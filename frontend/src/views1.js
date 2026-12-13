@@ -2,10 +2,16 @@
 const UI = { ckDay: 'today', qTab: 'active', diaryMonth: null, calMonth: null, calSel: null, finMonth: null, tTab: 'fichas', evoEx: null, badgeCat: 'Todas', showHist: false, timers: {} };
 const A = {}; // ações (data-a)
 
-const NAV_MAIN = [['inicio', 'Início', 'home'], ['checklist', 'Checklist', 'checksq'], ['metas', 'Metas', 'target'], ['diario', 'Diário', 'book'], ['quests', 'Quests', 'sword'], ['vicios', 'Vícios', 'noentry'], ['rotina', 'Rotina', 'clock']];
-const NAV_MORE = [['visao', 'Vision board', 'image'], ['videos', 'Vídeos', 'film'], ['treinos', 'Treinos', 'dumbbell'], ['desafios', 'Desafios', 'flag'], ['financas', 'Finanças', 'wallet'], ['calendario', 'Calendário', 'calendar'], ['canalizacao', 'Canalização', 'rocket'], ['egos', 'Egos', 'mask']];
+const NAV_MAIN = [['dashboard', 'Início', 'home'], ['checklist', 'Checklist', 'checksq'], ['goals', 'Metas', 'target'], ['diary', 'Diário', 'book'], ['quests', 'Quests', 'sword'], ['vices', 'Vícios', 'noentry'], ['routine', 'Rotina', 'clock']];
+const NAV_MORE = [['vision-board', 'Vision board', 'image'], ['videos', 'Vídeos', 'film'], ['workouts', 'Treinos', 'dumbbell'], ['challenges', 'Desafios', 'flag'], ['finance', 'Finanças', 'wallet'], ['calendar', 'Calendário', 'calendar'], ['channelings', 'Canalização', 'rocket'], ['egos', 'Egos', 'mask']];
 const ROUTES = {};
-const route = () => (location.hash.replace(/^#\/?/, '') || 'inicio').split('?')[0];
+// endereços antigos (telas em português) continuam funcionando: #/financas vira #/finance
+const ROUTE_ALIASES = { inicio: 'dashboard', metas: 'goals', rotina: 'routine', perfil: 'profile', assistente: 'assistant', diario: 'diary', notas: 'notes', vicios: 'vices', canalizacao: 'channelings', desafios: 'challenges', treinos: 'workouts', financas: 'finance', calendario: 'calendar', visao: 'vision-board' };
+const route = () => {
+  const r = (location.hash.replace(/^#\/?/, '') || 'dashboard').split('?')[0];
+  if (ROUTE_ALIASES[r]) { history.replaceState(null, '', '#/' + ROUTE_ALIASES[r] + location.hash.replace(/^[^?]*/, '')); return ROUTE_ALIASES[r]; }
+  return r;
+};
 const go = r => { location.hash = '#/' + r; };
 const firstName = () => (S.user.name || 'você').split(' ')[0];
 const egoName = s => S.user.egos[s] || (s === 'good' ? 'Titã' : 'Sombra');
@@ -14,7 +20,7 @@ const egoName = s => S.user.egos[s] || (s === 'good' ? 'Titã' : 'Sombra');
 function head(eyebrow, title, right = '', tip) {
   return `<div class="phead"><div><div class="eyebrow">${eyebrow}</div><h1 class="ptitle">${title}${tip ? ` <button class="helpbtn" data-a="tips" data-k="${tip}" aria-label="Dicas desta tela">?</button>` : ''}</h1></div><div class="row">${right}</div></div>`;
 }
-function lvChip() { const L = levelInfo(); const tr = tierOf(L.level); return `<a class="lvchip" href="#/perfil" title="${tr[1]}"><span style="color:${tr[2]}">${ic('bolt', 16)}</span>Nível ${L.level}${S.user.prestige ? ` <span class="acc">${'★'.repeat(S.user.prestige)}</span>` : ''}</a>`; }
+function lvChip() { const L = levelInfo(); const tr = tierOf(L.level); return `<a class="lvchip" href="#/profile" title="${tr[1]}"><span style="color:${tr[2]}">${ic('bolt', 16)}</span>Nível ${L.level}${S.user.prestige ? ` <span class="acc">${'★'.repeat(S.user.prestige)}</span>` : ''}</a>`; }
 function ring(pct, inner, size = 118, w = 9) {
   const r = (size - w) / 2, c = 2 * Math.PI * r;
   return `<div class="ring" style="width:${size}px;height:${size}px;flex-basis:${size}px"><svg width="${size}" height="${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" stroke="rgba(255,255,255,.08)" stroke-width="${w}" fill="none"/><circle cx="${size / 2}" cy="${size / 2}" r="${r}" stroke="var(--accent)" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - clamp(pct, 0, 1))}" style="transition:stroke-dashoffset .6s"/></svg><div class="in">${inner}</div></div>`;
@@ -22,7 +28,7 @@ function ring(pct, inner, size = 118, w = 9) {
 function prog(pct) { return `<div class="prog"><i style="width:${clamp(pct, 0, 100)}%"></i></div>`; }
 function empty(icon, title, text, btn = '') { return `<div class="empty"><div class="ico">${ic(icon, 24)}</div><h3>${title}</h3><p>${text}</p>${btn ? `<div class="mt16">${btn}</div>` : ''}</div>`; }
 // módulos: núcleo sempre ligado; extensões seguem S.modules (id = chave da rota)
-const CORE_MODULES = ['inicio', 'checklist', 'metas', 'rotina', 'perfil'];
+const CORE_MODULES = ['dashboard', 'checklist', 'goals', 'routine', 'profile'];
 function modOn(id) { return CORE_MODULES.includes(id) || !S || !S.modules || S.modules[id] !== false; }
 const navOn = x => modOn(x[0]);
 function sw(on, a, attrs = '') { return `<button class="switch ${on ? 'on' : ''}" data-a="${a}" ${attrs} role="switch" aria-checked="${on}"></button>`; }
@@ -69,11 +75,11 @@ A.tips = el => { const k = el.dataset.k; openModal(`${mhead('Dicas desta tela')}
 /* ============ INÍCIO ============ */
 function goalsMini() {
   const gs = (S.goals || []).filter(g => g.status === 'active').slice(0, 3);
-  return `<a class="card link" href="#/metas"><div class="ctitle"><span>Metas em andamento</span>${ic('target', 16)}</div>
+  return `<a class="card link" href="#/goals"><div class="ctitle"><span>Metas em andamento</span>${ic('target', 16)}</div>
     ${gs.length ? gs.map(g => `<div style="padding:4px 0"><div class="row between small"><span class="lbl">${esc(g.title)}</span><span class="muted">${g.progress_percent || 0}%</span></div>${prog(g.progress_percent || 0)}</div>`).join('') : '<div class="muted small">Nenhuma meta ativa ainda.</div>'}
   </a>`;
 }
-ROUTES.inicio = () => {
+ROUTES.dashboard = () => {
   const k = today(), st = dayStatus(k), dx = dayXP(k), L = levelInfo();
   const vf = S.vices.find(v => v.focus) || S.vices[0];
   const blocks = S.blocks.filter(b => b.days.includes(weekday(k))).sort((a, b) => a.start.localeCompare(b.start));
@@ -83,7 +89,7 @@ ROUTES.inicio = () => {
   const summary = st.rest ? 'Dia sem itens programados' : `${st.n} de ${st.total} itens do checklist`;
   const recent = [...S.xp].sort((a, b) => b.ts - a.ts).slice(0, 7);
   return `
-  ${head(fmtDay(k).toUpperCase(), `Bora, ${esc(firstName())}`, lvChip(), 'inicio')}
+  ${head(fmtDay(k).toUpperCase(), `Bora, ${esc(firstName())}`, lvChip(), 'dashboard')}
   <div class="grid g2">
     <div class="card hl">
       <div class="ctitle">Hoje</div>
@@ -104,7 +110,7 @@ ROUTES.inicio = () => {
     </div>
   </div>
   <div class="grid g2 mt16">
-    <a class="card link" href="#/rotina"><div class="ctitle"><span>Rotina de hoje</span>${ic('clock', 16)}</div>
+    <a class="card link" href="#/routine"><div class="ctitle"><span>Rotina de hoje</span>${ic('clock', 16)}</div>
       ${blocks.length ? blocks.slice(0, 4).map(b => `<div class="row between small" style="padding:4px 0"><span><span class="dot" style="background:${CAT_COLORS[b.cat]}"></span> ${esc(b.name)}</span><span class="muted">${b.start}–${b.end}</span></div>`).join('') : '<div class="bar-accent muted">Nenhum bloco hoje. A agenda é onde o dia ganha forma.</div>'}
     </a>
     ${modOn('quests') ? `    <a class="card link" href="#/quests"><div class="ctitle"><span>Quests ativas</span>${ic('sword', 16)}</div>
@@ -112,15 +118,15 @@ ROUTES.inicio = () => {
     </a>` : goalsMini()}
   </div>
   <div class="section-label">Estado</div>
-  <div class="grid g${1 + (modOn('vicios') ? 1 : 0) + (modOn('egos') ? 1 : 0) + (modOn('diario') ? 1 : 0)}">
+  <div class="grid g${1 + (modOn('vices') ? 1 : 0) + (modOn('egos') ? 1 : 0) + (modOn('diary') ? 1 : 0)}">
     <a class="card link" href="#/checklist"><div class="ctitle">Sequência ${ic('flame', 16)}</div><div class="big">${S.streak.cur}</div><div class="small muted mt8">dias seguidos · recorde ${S.streak.best}</div><div class="small mt8">${shieldIcons()} <span class="muted">${S.streak.shields} escudo${S.streak.shields === 1 ? '' : 's'}</span></div></a>
-    ${!modOn('vicios') ? '' : vf ? `<a class="card link" href="#/vicios"><div class="ctitle">${esc(vf.name)} ${ic('noentry', 16)}</div><div class="big">${daysSinceTs(vf.since)}</div><div class="small muted mt8">dias limpo · recorde ${Math.max(vf.best, daysSinceTs(vf.since))}</div></a>` : `<a class="card link" href="#/vicios"><div class="ctitle">Vícios</div><div class="muted">Rastreie um vício para ver o contador aqui.</div></a>`}
+    ${!modOn('vices') ? '' : vf ? `<a class="card link" href="#/vices"><div class="ctitle">${esc(vf.name)} ${ic('noentry', 16)}</div><div class="big">${daysSinceTs(vf.since)}</div><div class="small muted mt8">dias limpo · recorde ${Math.max(vf.best, daysSinceTs(vf.since))}</div></a>` : `<a class="card link" href="#/vices"><div class="ctitle">Vícios</div><div class="muted">Rastreie um vício para ver o contador aqui.</div></a>`}
     ${modOn('egos') ? `<a class="card link" href="#/egos"><div class="ctitle">Egos ${ic('mask', 16)}</div><div class="mid">${ev.good} × ${ev.bad}</div><div class="small muted mt8">${esc(egoName('good'))} × ${esc(egoName('bad'))}</div><div class="small mt8 ${S.egos.refl[k] ? 'good' : 'acc'}">${S.egos.refl[k] ? 'Reflexão feita' : 'Registrar a reflexão'}</div></a>` : ''}
-    ${modOn('diario') ? `<a class="card link" href="#/diario"><div class="ctitle">Diário ${ic('book', 16)}</div>${S.diary[k] ? `<div class="small muted" style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${esc(S.diary[k].text)}</div><div class="small good mt8">Escrito hoje</div>` : `<div class="muted small">Descarregue aqui o que viveu e o que sentiu.</div><div class="small acc mt8">Escrever agora</div>`}</a>` : ''}
+    ${modOn('diary') ? `<a class="card link" href="#/diary"><div class="ctitle">Diário ${ic('book', 16)}</div>${S.diary[k] ? `<div class="small muted" style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${esc(S.diary[k].text)}</div><div class="small good mt8">Escrito hoje</div>` : `<div class="muted small">Descarregue aqui o que viveu e o que sentiu.</div><div class="small acc mt8">Escrever agora</div>`}</a>` : ''}
   </div>
-  <div class="grid g${modOn('canalizacao') ? 2 : 1} mt16">
+  <div class="grid g${modOn('channelings') ? 2 : 1} mt16">
     <div class="card"><div class="ctitle">Recente</div><div class="feed">${recent.length ? recent.map(e => `<div class="fi"><div><div class="small lbl">${esc(e.reason)}</div><div class="tiny muted">${fmtShort(e.day)} · ${tsHM(e.ts)}</div></div><b class="${e.amount > 0 ? 'good' : 'bad'}">${e.amount > 0 ? '+' : ''}${e.amount}</b></div>`).join('') : '<div class="muted small">Seu histórico de XP aparece aqui.</div>'}</div></div>
-    ${modOn('canalizacao') ? `<button class="card link" data-a="channel" style="align-self:start;text-align:left;background:linear-gradient(135deg,rgba(var(--accent-rgb),.22),rgba(22,22,26,.8))"><div class="row" style="gap:16px"><div style="width:56px;height:56px;border-radius:18px;display:grid;place-items:center;background:var(--accent);color:#1b0c03">${ic('rocket', 26)}</div><div><div class="mid">Canalizar</div><div class="muted small">Transforme o impulso em ação agora. +${RULES.channelFirst} XP na primeira do dia.</div></div></div></button>` : ''}
+    ${modOn('channelings') ? `<button class="card link" data-a="channel" style="align-self:start;text-align:left;background:linear-gradient(135deg,rgba(var(--accent-rgb),.22),rgba(22,22,26,.8))"><div class="row" style="gap:16px"><div style="width:56px;height:56px;border-radius:18px;display:grid;place-items:center;background:var(--accent);color:#1b0c03">${ic('rocket', 26)}</div><div><div class="mid">Canalizar</div><div class="muted small">Transforme o impulso em ação agora. +${RULES.channelFirst} XP na primeira do dia.</div></div></div></button>` : ''}
   </div>`;
 };
 function shieldIcons() { return Array.from({ length: RULES.shieldMax }, (_, i) => `<span style="color:${i < S.streak.shields ? 'var(--info)' : 'var(--dim)'}">${ic('shield', 15)}</span>`).join(''); }
@@ -208,7 +214,7 @@ function habitForm(h) {
 }
 
 /* ============ DIÁRIO ============ */
-ROUTES.diario = () => {
+ROUTES.diary = () => {
   const t = today(); const mk = UI.diaryMonth || t.slice(0, 7);
   const [y, mo] = mk.split('-').map(Number);
   const first = `${mk}-01`, dim = new Date(Date.UTC(y, mo, 0)).getUTCDate(), off = weekday(first);
@@ -217,7 +223,7 @@ ROUTES.diario = () => {
   const maxY = Math.max(1, ...yearCounts);
   const recent = Object.keys(S.diary).sort().reverse().slice(0, 6);
   return `
-  ${head('Externalizar pensamento · registrar a vida', 'Seu diário', `<button class="btn pri" data-a="diaryWrite" data-d="${t}">${ic('edit', 16)} ${S.diary[t] ? 'Editar hoje' : 'Escrever hoje'}</button>`, 'diario')}
+  ${head('Externalizar pensamento · registrar a vida', 'Seu diário', `<button class="btn pri" data-a="diaryWrite" data-d="${t}">${ic('edit', 16)} ${S.diary[t] ? 'Editar hoje' : 'Escrever hoje'}</button>`, 'diary')}
   <div class="grid g2">
     <div class="card hl">
       <div class="row between mb12"><button class="iconbtn" data-a="diaryMonth" data-d="-1">${ic('chevl')}</button><b style="text-transform:capitalize">${MES[mo - 1]} ${y}</b><button class="iconbtn" data-a="diaryMonth" data-d="1">${ic('chev')}</button></div>

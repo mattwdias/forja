@@ -96,8 +96,14 @@ curl -s "$BASE/api/health"
 
 | Método | Rota | O que faz |
 |---|---|---|
-| `POST` | `/api/auth/register` | Cria uma conta e devolve um token de sessão (30 dias). *(sem token)* |
-| `POST` | `/api/auth/login` | Troca email e senha por um token de sessão (30 dias). Envie o token como "Authorization: Bearer <token>". *(sem token)* |
+| `POST` | `/api/auth/verify-email` | Confirma o e-mail do cadastro com o token do link recebido por e-mail e já devolve um token de sessão. *(sem token)* |
+| `POST` | `/api/auth/resend-verification` | Reenvia o e-mail de confirmação do cadastro. Sempre responde igual, exista a conta ou não. *(sem token)* |
+| `POST` | `/api/auth/forgot-password` | Manda por e-mail um link para redefinir a senha. Sempre responde igual, exista a conta ou não. *(sem token)* |
+| `POST` | `/api/auth/reset-password` | Define a nova senha com o token do link recebido por e-mail. Encerra as sessões abertas e já devolve uma sessão nova. *(sem token)* |
+| `POST` | `/api/auth/email` | Pede a troca do e-mail da conta (pede a senha). Manda um link para o endereço novo; o e-mail só muda quando a pessoa confirma. Em servidor sem e-mail, troca na hora. |
+| `POST` | `/api/auth/email/confirm` | Confirma o e-mail novo com o token do link recebido no endereço novo. *(sem token)* |
+| `POST` | `/api/auth/register` | Cria uma conta. Com e-mail ligado no servidor, manda um link de confirmação e não devolve token (verification_required: true); sem e-mail, devolve o token de sessão (30 dias). *(sem token)* |
+| `POST` | `/api/auth/login` | Troca email e senha por um token de sessão (30 dias). Envie o token como "Authorization: Bearer <token>". Conta com e-mail ainda não confirmado recebe 403 email_not_verified. *(sem token)* |
 | `POST` | `/api/auth/logout` | Invalida o token usado nesta requisição. |
 | `POST` | `/api/auth/password` | Troca a senha (pede a atual). Os outros tokens de sessão continuam válidos. |
 | `GET` | `/api/auth/me` | Quem é o dono do token, e de que tipo é o token. |
@@ -105,7 +111,56 @@ curl -s "$BASE/api/health"
 | `GET` | `/api/auth/tokens` | Lista os tokens ativos (sem o valor). |
 | `DELETE` | `/api/auth/tokens/:id` | Revoga um token. |
 
-**POST /api/auth/register** — Cria uma conta e devolve um token de sessão (30 dias).
+**POST /api/auth/verify-email** — Confirma o e-mail do cadastro com o token do link recebido por e-mail e já devolve um token de sessão.
+
+```bash
+curl -s -X POST "$BASE/api/auth/verify-email" \
+  -H 'Content-Type: application/json' \
+  -d '{"token":"token-do-link"}'
+```
+
+**POST /api/auth/resend-verification** — Reenvia o e-mail de confirmação do cadastro. Sempre responde igual, exista a conta ou não.
+
+```bash
+curl -s -X POST "$BASE/api/auth/resend-verification" \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"voce@email.com"}'
+```
+
+**POST /api/auth/forgot-password** — Manda por e-mail um link para redefinir a senha. Sempre responde igual, exista a conta ou não.
+
+```bash
+curl -s -X POST "$BASE/api/auth/forgot-password" \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"voce@email.com"}'
+```
+
+**POST /api/auth/reset-password** — Define a nova senha com o token do link recebido por e-mail. Encerra as sessões abertas e já devolve uma sessão nova.
+
+```bash
+curl -s -X POST "$BASE/api/auth/reset-password" \
+  -H 'Content-Type: application/json' \
+  -d '{"token":"token-do-link","password":"senhanova"}'
+```
+
+**POST /api/auth/email** — Pede a troca do e-mail da conta (pede a senha). Manda um link para o endereço novo; o e-mail só muda quando a pessoa confirma. Em servidor sem e-mail, troca na hora.
+
+```bash
+curl -s -X POST "$BASE/api/auth/email" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"new_email":"novo@email.com","password":"senhaatual"}'
+```
+
+**POST /api/auth/email/confirm** — Confirma o e-mail novo com o token do link recebido no endereço novo.
+
+```bash
+curl -s -X POST "$BASE/api/auth/email/confirm" \
+  -H 'Content-Type: application/json' \
+  -d '{"token":"token-do-link"}'
+```
+
+**POST /api/auth/register** — Cria uma conta. Com e-mail ligado no servidor, manda um link de confirmação e não devolve token (verification_required: true); sem e-mail, devolve o token de sessão (30 dias).
 
 ```bash
 curl -s -X POST "$BASE/api/auth/register" \
@@ -113,7 +168,7 @@ curl -s -X POST "$BASE/api/auth/register" \
   -d '{"email":"voce@email.com","password":"minhasenha","name":"Matheus","timezone":"America/Sao_Paulo"}'
 ```
 
-**POST /api/auth/login** — Troca email e senha por um token de sessão (30 dias). Envie o token como "Authorization: Bearer <token>".
+**POST /api/auth/login** — Troca email e senha por um token de sessão (30 dias). Envie o token como "Authorization: Bearer <token>". Conta com e-mail ainda não confirmado recebe 403 email_not_verified.
 
 ```bash
 curl -s -X POST "$BASE/api/auth/login" \
@@ -273,20 +328,20 @@ curl -s -X PUT "$BASE/api/modules/ID" \
 
 | Método | Rota | O que faz |
 |---|---|---|
-| `GET` | `/api/dashboard` | Resumo de hoje: XP, checklist, sequência, vício em foco, egos, diário, quests, metas e rotina. A melhor primeira chamada para um agente. |
 | `GET` | `/api/state` | Tudo de uma vez (menos vídeos). É o que o app web carrega; para agentes, prefira as rotas específicas. |
-
-**GET /api/dashboard** — Resumo de hoje: XP, checklist, sequência, vício em foco, egos, diário, quests, metas e rotina. A melhor primeira chamada para um agente.
-
-```bash
-curl -s "$BASE/api/dashboard" \
-  -H "Authorization: Bearer $TOKEN"
-```
+| `GET` | `/api/dashboard` | Resumo de hoje: XP, checklist, sequência, vício em foco, egos, diário, quests, metas e rotina. A melhor primeira chamada para um agente. |
 
 **GET /api/state** — Tudo de uma vez (menos vídeos). É o que o app web carrega; para agentes, prefira as rotas específicas.
 
 ```bash
 curl -s "$BASE/api/state" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+**GET /api/dashboard** — Resumo de hoje: XP, checklist, sequência, vício em foco, egos, diário, quests, metas e rotina. A melhor primeira chamada para um agente.
+
+```bash
+curl -s "$BASE/api/dashboard" \
   -H "Authorization: Bearer $TOKEN"
 ```
 

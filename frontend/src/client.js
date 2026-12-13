@@ -8,7 +8,7 @@ async function api(method, path, body) {
   const r = await fetch(path, { method, headers: { 'content-type': 'application/json', ...(TOKEN ? { authorization: 'Bearer ' + TOKEN } : {}) }, body: body == null ? undefined : JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
   if (r.status === 401 && TOKEN) { setToken(''); S = null; render(); throw new Error('Sessão expirada. Entre de novo.'); }
-  if (!r.ok) throw new Error((j.error && j.error.message) || `Erro ${r.status}`);
+  if (!r.ok) { const e = new Error((j.error && j.error.message) || `Erro ${r.status}`); e.code = j.error && j.error.code; throw e; }
   return j;
 }
 function showEffects(fx) {
@@ -84,48 +84,109 @@ function emotionPicker(sel) {
   return Object.keys(lab).map(k => `<div class="mt8"><div class="tiny" style="color:${col[k]};font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px">${lab[k]}</div><div class="row wrap" style="gap:6px">${(g[k] || []).map(e => `<button type="button" class="chip emo ${sel.includes(e) ? 'on' : ''}" data-emo="${esc(e)}">${esc(e)}</button>`).join('')}</div></div>`).join('');
 }
 
-/* ---------- entrar / criar conta ---------- */
+/* ---------- entrar / criar conta / senha esquecida / links do e-mail ---------- */
+// UI.auth.mode: login | register | forgot | sent (confirme o e-mail) | reset (nova senha) | busy (processando link) | info (aviso com botão Entrar)
 UI.auth = UI.auth || { mode: 'login' };
+const AUTH_MIN_PW = 8;
+function authView() {
+  const a = UI.auth, m = a.mode;
+  const mail = '<div class="field"><label>Email</label><input class="input" name="email" type="email" autocomplete="email" required autofocus value="' + esc(a.email || '') + '"></div>';
+  const pw = (label, auto) => '<div class="field"><label>' + label + '</label><input class="input" name="password" type="password" autocomplete="' + auto + '" minlength="' + AUTH_MIN_PW + '" required></div>';
+  const back = '<p class="small muted mt16" style="text-align:center"><a href="#" data-a="authMode" data-m="login" class="acc">Voltar para entrar</a></p>';
+  if (m === 'busy') return { t: a.title || 'Um instante…', sub: '', body: '<div class="muted" style="text-align:center;padding:12px 0"><span class="spin"></span></div>' };
+  if (m === 'info') return { t: a.title, sub: a.text, body: '<button class="btn pri block mt16" data-a="authMode" data-m="login">Entrar</button>' };
+  if (m === 'sent') return { t: 'Confirme seu e-mail', sub: 'Enviamos um link para <b>' + esc(a.email || '') + '</b>. Abra a mensagem e toque em “Confirmar e-mail” para ativar a conta. Se não achar, olhe o spam.',
+    body: '<button class="btn block mt16" data-a="authResend">Reenviar e-mail</button>' + back };
+  if (m === 'forgot') return { t: 'Esqueci a senha', sub: 'Digite o e-mail da conta e enviamos um link para criar uma senha nova.',
+    body: '<form id="authf" class="mt24">' + mail + '<button class="btn pri block" type="submit">Enviar link</button></form>' + back };
+  if (m === 'reset') return { t: 'Nova senha', sub: 'Escolha uma senha com pelo menos ' + AUTH_MIN_PW + ' caracteres.',
+    body: '<form id="authf" class="mt24">' + pw('Nova senha', 'new-password') + '<button class="btn pri block" type="submit">Salvar e entrar</button></form>' };
+  const reg = m === 'register';
+  return { t: reg ? 'Criar conta' : 'Entrar na ' + APP, sub: reg ? 'Você vai receber um e-mail para confirmar o endereço.' : 'Use o email e a senha da sua conta.',
+    body: '<form id="authf" class="mt24">' + (reg ? '<div class="field"><label>Nome</label><input class="input" name="name" autocomplete="name" placeholder="Como quer ser chamado"></div>' : '') + mail + pw('Senha', reg ? 'new-password' : 'current-password')
+      + '<button class="btn pri block" type="submit">' + (reg ? 'Criar conta' : 'Entrar') + '</button></form>'
+      + (reg ? '' : '<p class="small muted mt16" style="text-align:center"><a href="#" data-a="authMode" data-m="forgot" class="acc">Esqueci a senha</a></p>')
+      + '<p class="small muted mt16" style="text-align:center">' + (reg ? 'Já tem conta?' : 'Primeira vez?') + ' <a href="#" data-a="authMode" data-m="' + (reg ? 'login' : 'register') + '" class="acc">' + (reg ? 'Entrar' : 'Criar conta') + '</a></p>' };
+}
 function authScreen() {
-  const reg = UI.auth.mode === 'register';
+  const v = authView();
   return `<div style="min-height:100vh;display:grid;place-items:center;padding:20px"><div class="card hl fade-in" style="max-width:420px;width:100%;padding:30px">
     <div class="logo" style="width:56px;height:56px;border-radius:18px;display:grid;place-items:center;background:linear-gradient(145deg,var(--accent-2),var(--accent));color:#1a0d05;margin:0 auto 16px">${ic('flame', 28)}</div>
-    <h1 style="font-size:26px;text-align:center">${reg ? 'Criar conta' : 'Entrar na ' + APP}</h1>
-    <p class="muted small mt8" style="text-align:center">${reg ? 'Seus dados ficam no banco SQLite deste servidor.' : 'Use o email e a senha da sua conta.'}</p>
-    <form id="authf" class="mt24">
-      ${reg ? '<div class="field"><label>Nome</label><input class="input" name="name" autocomplete="name" placeholder="Como quer ser chamado"></div>' : ''}
-      <div class="field"><label>Email</label><input class="input" name="email" type="email" autocomplete="email" required autofocus></div>
-      <div class="field"><label>Senha</label><input class="input" name="password" type="password" autocomplete="${reg ? 'new-password' : 'current-password'}" minlength="6" required></div>
-      <button class="btn pri block" type="submit">${reg ? 'Criar conta' : 'Entrar'}</button>
-    </form>
-    <p class="small muted mt16" style="text-align:center">${reg ? 'Já tem conta?' : 'Primeira vez?'} <a href="#" data-a="authMode" class="acc">${reg ? 'Entrar' : 'Criar conta'}</a></p>
+    <h1 style="font-size:26px;text-align:center">${v.t}</h1>
+    ${v.sub ? `<p class="muted small mt8" style="text-align:center">${v.sub}</p>` : ''}
+    ${v.body}
   </div></div>`;
 }
-A.authMode = () => { UI.auth.mode = UI.auth.mode === 'login' ? 'register' : 'login'; render(); };
+A.authMode = el => { const m = el && el.dataset && el.dataset.m; UI.auth = { mode: m || (UI.auth.mode === 'login' ? 'register' : 'login'), email: UI.auth.email }; render(); };
+A.authResend = async () => {
+  try { await api('POST', '/api/auth/resend-verification', { email: UI.auth.email }); toast('E-mail reenviado. Pode levar um minuto.'); }
+  catch (err) { toast(esc(err.message), 'bad'); }
+};
 document.addEventListener('submit', async e => {
   if (e.target.id !== 'authf') return;
   e.preventDefault();
-  const f = new FormData(e.target), body = Object.fromEntries(f.entries());
-  if (UI.auth.mode === 'register') body.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  try { const r = await api('POST', UI.auth.mode === 'register' ? '/api/auth/register' : '/api/auth/login', body); setToken(r.token); await refresh(); }
-  catch (err) { toast(esc(err.message), 'bad'); }
+  const f = new FormData(e.target), body = Object.fromEntries(f.entries()), m = UI.auth.mode;
+  if (body.email) UI.auth.email = body.email.trim();
+  try {
+    if (m === 'forgot') {
+      await api('POST', '/api/auth/forgot-password', { email: body.email });
+      UI.auth = { mode: 'info', email: body.email, title: 'Confira seu e-mail', text: 'Se existir uma conta com <b>' + esc(body.email) + '</b>, enviamos um link para criar uma senha nova. Ele vale por 1 hora.' };
+      return render();
+    }
+    if (m === 'reset') {
+      const r = await api('POST', '/api/auth/reset-password', { token: UI.auth.token, password: body.password });
+      UI.auth = { mode: 'login' }; setToken(r.token); await refresh(); return toast('Senha alterada. Você já está dentro.');
+    }
+    if (m === 'register') body.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const r = await api('POST', m === 'register' ? '/api/auth/register' : '/api/auth/login', body);
+    if (r.verification_required) { UI.auth = { mode: 'sent', email: r.email }; return render(); }
+    setToken(r.token); await refresh();
+  } catch (err) {
+    if (err.code === 'email_not_verified') { UI.auth = { mode: 'sent', email: body.email }; render(); return toast('Confirme seu e-mail para entrar.', 'bad'); }
+    toast(esc(err.message), 'bad');
+  }
 });
-A.logout = () => confirmBox('Sair da conta?', 'Você vai precisar entrar de novo neste navegador.', 'Sair', async () => { try { await api('POST', '/api/auth/logout'); } catch { } setToken(''); S = null; go('inicio'); render(); }, false);
+// links que chegam por e-mail: #/confirm-email?token=…, #/reset-password?token=…, #/confirm-new-email?token=…
+function authLink() {
+  const m = /^#\/(confirm-email|reset-password|confirm-new-email)\?token=([\w-]+)/.exec(location.hash);
+  if (!m) return null;
+  history.replaceState(null, '', location.pathname + location.search); // tira o token da barra de endereço
+  return { kind: m[1], token: m[2] };
+}
+async function authLinkRun(lk) {
+  const fail = err => { UI.auth = { mode: 'info', title: 'Link não funcionou', text: esc(err.message) }; render(); };
+  if (lk.kind === 'reset-password') { setToken(''); S = null; UI.auth = { mode: 'reset', token: lk.token }; return render(); }
+  if (lk.kind === 'confirm-email') {
+    setToken(''); S = null; UI.auth = { mode: 'busy', title: 'Confirmando seu e-mail…' }; render();
+    try { const r = await api('POST', '/api/auth/verify-email', { token: lk.token }); UI.auth = { mode: 'login' }; setToken(r.token); await refresh(); toast('E-mail confirmado. Bem-vindo!'); }
+    catch (err) { fail(err); }
+    return;
+  }
+  try { const r = await api('POST', '/api/auth/email/confirm', { token: lk.token }); toast('E-mail alterado para ' + esc(r.data ? r.data.email : r.email)); if (TOKEN) await refresh(); else { UI.auth = { mode: 'info', title: 'E-mail alterado', text: 'Entre com o endereço novo.' }; render(); } }
+  catch (err) { TOKEN ? toast(esc(err.message), 'bad') : fail(err); }
+}
+A.logout = () => confirmBox('Sair da conta?', 'Você vai precisar entrar de novo neste navegador.', 'Sair', async () => { try { await api('POST', '/api/auth/logout'); } catch { } setToken(''); S = null; go('dashboard'); render(); }, false);
+
+// link do e-mail aberto com o app já aberto na mesma aba (só muda o #)
+window.addEventListener('hashchange', () => { const lk = authLink(); if (lk) authLinkRun(lk); });
 
 /* ---------- primeiro acesso ---------- */
 async function finishOnboarding(O) {
   try {
     if (O.name) await api('PATCH', '/api/profile', { name: O.name });
-    await act('POST', '/api/onboarding', { preset: O.preset || undefined, vices: modulePresetHas(O.preset, 'vicios') ? O.vices : [], habits: O.habits.map(h => ({ label: h, frequency: FREQ_API[(SUG_HABITS.find(x => x[0] === h) || [])[1]] || 'daily' })) }, `Tudo pronto. Bora!`);
-    UI.ob = null; go('inicio');
+    await act('POST', '/api/onboarding', { preset: O.preset || undefined, vices: modulePresetHas(O.preset, 'vices') ? O.vices : [], habits: O.habits.map(h => ({ label: h, frequency: FREQ_API[(SUG_HABITS.find(x => x[0] === h) || [])[1]] || 'daily' })) }, `Tudo pronto. Bora!`);
+    UI.ob = null; go('dashboard');
   } catch { }
 }
 
 /* ---------- início ---------- */
 async function boot() {
   applyThemeSafe();
-  if (!TOKEN) { render(); return; }
+  const lk = authLink();
+  if (lk && lk.kind !== 'confirm-new-email') { await authLinkRun(lk); return; }
+  if (!TOKEN) { render(); if (lk) authLinkRun(lk); return; }
   try { await refresh(); } catch (e) { render(); }
+  if (lk) authLinkRun(lk);
   setInterval(() => { if (TOKEN && S && !$('#overlay') && document.visibilityState === 'visible') refresh().catch(() => { }); }, 5 * 60 * 1000);
 }
 function applyThemeSafe() { if (S) applyTheme(); }

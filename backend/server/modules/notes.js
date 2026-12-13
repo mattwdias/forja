@@ -1,22 +1,22 @@
-// Notas livres em Markdown: pastas, tags, fixadas, links [[Título]] entre notas,
+// Módulo notes. Notas livres em Markdown: pastas, tags, fixadas, links [[Título]] entre notas,
 // ligações (metadados) com metas, ações, hábitos, rotina, quests, vícios e vision board,
 // mapa de relações e importação de arquivos .md (inclui o pacote vida-pessoal).
 const fs = require('fs');
 const path = require('path');
-const { route } = require('../app');
+const route = require('../app').moduleRoute('notes');
 const { db } = require('../db');
 const { uid, pick, bad, notFound, J } = require('../util');
 const E = require('../engine');
 
 const TYPES = {
-  goal: { table: 'goals', label: r => r.title, screen: 'metas' },
-  goal_action: { table: 'goal_actions', label: r => r.title, screen: 'metas' },
+  goal: { table: 'goals', label: r => r.title, screen: 'goals' },
+  goal_action: { table: 'goal_actions', label: r => r.title, screen: 'goals' },
   habit: { table: 'habits', label: r => r.label, screen: 'checklist' },
-  routine_block: { table: 'routine_blocks', label: r => `${r.name} · ${(J(r.weekdays) || []).map(d => ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'][d]).join(', ')} ${r.start}`, screen: 'rotina' },
+  routine_block: { table: 'routine_blocks', label: r => `${r.name} · ${(J(r.weekdays) || []).map(d => ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'][d]).join(', ')} ${r.start}`, screen: 'routine' },
   quest: { table: 'quests', label: r => r.title, screen: 'quests' },
-  vice: { table: 'vices', label: r => r.name, screen: 'vicios' },
-  note: { table: 'notes', label: r => r.title, screen: 'notas' },
-  vision_item: { table: 'vision_items', label: r => r.title || r.text.slice(0, 60), screen: 'visao' },
+  vice: { table: 'vices', label: r => r.name, screen: 'vices' },
+  note: { table: 'notes', label: r => r.title, screen: 'notes' },
+  vision_item: { table: 'vision_items', label: r => r.title || r.text.slice(0, 60), screen: 'vision-board' },
 };
 const TYPE_ENUM = Object.keys(TYPES).join(', ');
 const own = (id, u) => { const r = db.prepare('SELECT * FROM notes WHERE id=? AND user_id=?').get(id, u.id); if (!r) throw notFound('Note'); return r; };

@@ -60,6 +60,6 @@ function progress(u) {
     streak: { current: u.settings.streak.current, best: u.settings.streak.best, shields: u.settings.streak.shields, shield_max: E.RULES.shield_max }, xp_offset: u.settings.xp_offset };
 }
 const week = r => ({ week_start: r.week_start, priorities: J(r.priorities) || [], focus: r.focus, review: { went_well: r.went_well, got_stuck: r.got_stuck, adjust: r.adjust, reviewed_at: iso(r.reviewed_at) } });
-const userPublic = u => ({ id: u.id, email: u.email, name: u.name, created_at: iso(u.created_at) });
+const userPublic = u => ({ id: u.id, email: u.email, name: u.name, email_verified: !!u.email_verified_at, created_at: iso(u.created_at) });
 
 module.exports = { iso, mediaUrl, habit, diary, quest, relapse, vice, block, challenge, channeling, plan, session, entry, recurring, savings, xpEvent, action, goal, vision, video, settings, progress, userPublic, week };

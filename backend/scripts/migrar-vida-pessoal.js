@@ -9,8 +9,8 @@ require('../server/app'); // registra as rotas e abre o banco
 const { db, USER_TABLES, file: DBFILE } = require('../server/db');
 const E = require('../server/engine');
 const { uid, addDays, weekStart } = require('../server/util');
-const { importFiles, readBundle } = require('../server/routes/notes');
-const { hashPassword } = require('../server/routes/core');
+const { importFiles, readBundle } = require('../server/modules/notes');
+const { hashPassword } = require('../server/passwords');
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const EMAIL = (arg('email', 'matheus@forja.local')).toLowerCase();

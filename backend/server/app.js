@@ -8,6 +8,18 @@ const { HttpError } = require('./util');
 
 const app = express();
 app.disable('x-powered-by');
+// atrás do CloudFront o IP real vem em X-Forwarded-For; FORJA_TRUST_PROXY = quantos proxies confiar (1 na AWS)
+if (process.env.FORJA_TRUST_PROXY) app.set('trust proxy', +process.env.FORJA_TRUST_PROXY || process.env.FORJA_TRUST_PROXY);
+// na AWS só o CloudFront pode falar com o servidor: ele manda este cabeçalho secreto (o /api/health fica livre para o monitor)
+if (process.env.FORJA_ORIGIN_SECRET) {
+  const want = Buffer.from(process.env.FORJA_ORIGIN_SECRET);
+  app.use((req, res, next) => {
+    if (req.path === '/api/health') return next();
+    const got = Buffer.from(String(req.get('x-forja-origin') || ''));
+    if (got.length === want.length && crypto.timingSafeEqual(got, want)) return next();
+    res.status(403).json({ error: { code: 'forbidden', message: 'Acesso direto não permitido.' } });
+  });
+}
 app.use(express.json({ limit: '12mb' }));
 
 /* ---------------- tokens ---------------- */
@@ -37,17 +49,21 @@ function authenticate(req) {
 // Cada rota se descreve: método, caminho, resumo, corpo de exemplo e parâmetros.
 // GET /api devolve esse catálogo, e scripts/docs.js gera o API.md com curls a partir dele.
 const CATALOG = [];
+// uma linha por chamada: sempre na AWS (CloudWatch), e no local com FORJA_LOG=1
+const LOG = !!process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.FORJA_LOG === '1';
 const router = express.Router();
 function route(method, pathStr, meta, handler) {
   meta = { auth: true, ...meta };
   CATALOG.push({ method, path: pathStr, ...meta });
   const mw = meta.raw ? [express.raw({ type: () => true, limit: meta.raw })] : []; // corpo binário (upload de arquivo)
   router[method.toLowerCase()](pathStr, ...mw, async (req, res, next) => {
+    const t0 = Date.now();
     try {
       let u = null, ctx = null;
       if (meta.auth) { u = authenticate(req); E.closeDays(u); ctx = E.ctxFor(u); }
       const args = { req, res, u, ctx, body: req.body || {}, params: req.params, query: req.query };
       const result = meta.async ? await handler(args) : db.transaction(() => handler(args))();
+      if (LOG) res.on('finish', () => console.log(`[${meta.module || 'api'}] ${method} ${req.originalUrl.split('?')[0]} ${res.statusCode} ${Date.now() - t0}ms`));
       if (res.headersSent) return;
       const status = meta.status || 200;
       if (method === 'GET' || !ctx) return res.status(status).json(result ?? { ok: true });
@@ -56,15 +72,15 @@ function route(method, pathStr, meta, handler) {
   });
 }
 
-module.exports = { app, router, route, CATALOG, issueToken, hashToken };
+const MODULES = ['auth', 'core', 'profile', 'dashboard', 'checklist', 'diary', 'quests', 'vices', 'routine', 'challenges', 'channelings', 'egos', 'calendar', 'workouts', 'finance', 'goals', 'vision-board', 'videos', 'notes', 'assistant', 'voice'];
+// route() com o nome do módulo: aparece no catálogo (GET /api) e nos logs ([finance] POST /api/finance/entries 201 84ms)
+const moduleRoute = mod => (method, p, meta, handler) => route(method, p, { module: mod, ...meta }, handler);
+
+module.exports = { app, router, route, moduleRoute, CATALOG, issueToken, hashToken, MODULES };
 
 /* ---------------- rotas ---------------- */
-require('./routes/core');
-require('./routes/life');
-require('./routes/more');
-require('./routes/notes');
-require('./routes/assistant');
-require('./routes/voice');
+// um módulo por tela (backend/server/modules/<nome>.js). O nome é o mesmo da tela (#/<nome>), do prefixo da API e dos logs.
+for (const m of MODULES) require('./modules/' + m);
 
 route('GET', '/api', { auth: false, tag: 'Meta', summary: 'Catálogo de todas as rotas da API, com corpo de exemplo. Comece por aqui.' }, () => ({
   name: 'Forja API', version: '1.0',

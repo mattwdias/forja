@@ -1,8 +1,8 @@
-// Assistente (chat e voz) e lembretes.
+// Módulo assistant. Assistente (chat e voz) e lembretes.
 // Com FORJA_LLM_KEY (ou FORJA_LLM_URL), quem responde é a IA (agent/brain-ai.js), com três ferramentas: consultar,
 // criar e marcar_feito (agent/essenciais.js). Sem ela, o cérebro local, com as ferramentas de /api/assistant/tools,
 // que também servem para agentes externos via curl.
-const { route } = require('../app');
+const route = require('../app').moduleRoute('assistant');
 const { db } = require('../db');
 const E = require('../engine');
 const { uid, pick, bad, notFound, HttpError } = require('../util');
@@ -22,12 +22,12 @@ const conv = r => ({ id: r.id, title: r.title, created_at: iso(r.created_at), up
 const ownConv = (u, id) => { const r = db.prepare('SELECT * FROM chat_conversations WHERE id=? AND user_id=?').get(id, u.id); if (!r) throw notFound('Conversation'); return r; };
 const reminder = (u, r) => ({ id: r.id, text: r.text, due_at: iso(r.due_at), due_ts: r.due_at, when: describeWhen(r.due_at, u.settings.timezone), overdue: !!r.due_at && !r.done_at && r.due_at < Date.now(), source: r.source, notified_at: iso(r.notified_at), done_at: iso(r.done_at), created_at: iso(r.created_at) });
 const ownRem = (u, id) => { const r = db.prepare('SELECT * FROM reminders WHERE id=? AND user_id=?').get(id, u.id); if (!r) throw notFound('Reminder'); return r; };
-const needModule = u => { if (!E.moduleOn(u, 'assistente')) throw new HttpError(409, 'module_disabled', 'The "assistente" module is turned off. Turn it on with PUT /api/modules/assistente {"enabled":true}'); };
+const needModule = u => { if (!E.moduleOn(u, 'assistant')) throw new HttpError(409, 'module_disabled', 'The "assistant" module is turned off. Turn it on with PUT /api/modules/assistente {"enabled":true}'); };
 
 /* ---------- conversa ---------- */
 route('GET', '/api/assistant', { tag: 'Assistant', summary: 'Como o assistente funciona agora: se a IA está ligada (e qual modelo) ou se responde o cérebro local, quantas ferramentas ele tem e o limite de tokens da conversa.' }, ({ u }) => {
   const ai = brain.status();
-  return { brain: brain.name, ai_connected: ai.connected, model: ai.model, provider: ai.provider, tools: ai.connected ? brain.toolCount(u) : tools.definitions(u).length, context_limit: ai.connected ? require('../agent/contexto').limit() : null, enabled: E.moduleOn(u, 'assistente'), note: ai.connected ? 'A IA entende o pedido, lê fotos e PDFs anexados, consulta seus dados, cria e marca como feito, e explica como usar o app. Editar e apagar ficam nas telas. Conversas longas viram resumo para caber no limite. Se ela falhar, responde o cérebro local.' : 'Sem IA plugada: o cérebro local entende frases comuns em português e usa as ferramentas para consultar e mudar seus dados.' };
+  return { brain: brain.name, ai_connected: ai.connected, model: ai.model, provider: ai.provider, tools: ai.connected ? brain.toolCount(u) : tools.definitions(u).length, context_limit: ai.connected ? require('../agent/contexto').limit() : null, enabled: E.moduleOn(u, 'assistant'), note: ai.connected ? 'A IA entende o pedido, lê fotos e PDFs anexados, consulta seus dados, cria e marca como feito, e explica como usar o app. Editar e apagar ficam nas telas. Conversas longas viram resumo para caber no limite. Se ela falhar, responde o cérebro local.' : 'Sem IA plugada: o cérebro local entende frases comuns em português e usa as ferramentas para consultar e mudar seus dados.' };
 });
 route('GET', '/api/assistant/conversations', { tag: 'Assistant', summary: 'Conversas, da mais recente para a mais antiga.' }, ({ u }) => db.prepare('SELECT * FROM chat_conversations WHERE user_id=? ORDER BY updated_at DESC').all(u.id).map(conv));
 route('POST', '/api/assistant/conversations', { tag: 'Assistant', summary: 'Abre uma conversa nova (vazia).', body: { title: 'Planejamento da semana' }, status: 201 }, ({ u, body }) => {

@@ -37,8 +37,8 @@ onboarding = function () {
 };
 A.obPreset = el => { UI.ob.preset = el.dataset.p; render(); };
 const _obNext = A.obNext, _obBack = A.obBack;
-A.obNext = el => { _obNext(el); if (UI.ob.step === 2 && !modulePresetHas(UI.ob.preset, 'vicios')) { UI.ob.step = 3; render(); } };
-A.obBack = el => { _obBack(el); if (UI.ob.step === 2 && !modulePresetHas(UI.ob.preset, 'vicios')) { UI.ob.step = 1; render(); } };
+A.obNext = el => { _obNext(el); if (UI.ob.step === 2 && !modulePresetHas(UI.ob.preset, 'vices')) { UI.ob.step = 3; render(); } };
+A.obBack = el => { _obBack(el); if (UI.ob.step === 2 && !modulePresetHas(UI.ob.preset, 'vices')) { UI.ob.step = 1; render(); } };
 
 /* ---------- instalar como app (PWA) ---------- */
 let PWA_PROMPT = null;

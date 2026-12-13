@@ -362,6 +362,22 @@ try { db.exec('ALTER TABLE media ADD COLUMN name TEXT'); } catch { } // nome ori
 try { db.exec('ALTER TABLE chat_conversations ADD COLUMN summary TEXT'); } catch { } // resumo das mensagens antigas (agent/contexto.js)
 try { db.exec('ALTER TABLE chat_conversations ADD COLUMN summary_until INTEGER'); } catch { } // created_at da última mensagem resumida
 try { db.exec('ALTER TABLE quests ADD COLUMN category TEXT'); } catch { } // categoria (Gerar quest)
+// confirmação de e-mail: quem já tinha conta antes conta como confirmado
+try { db.exec('ALTER TABLE users ADD COLUMN email_verified_at INTEGER'); db.exec('UPDATE users SET email_verified_at = created_at'); } catch { }
+// links por e-mail (confirmar conta, redefinir senha, trocar e-mail): só o hash do token fica salvo, uso único
+db.exec(`
+CREATE TABLE IF NOT EXISTS auth_tokens (
+  id         TEXT PRIMARY KEY,
+  user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind       TEXT NOT NULL,              -- verify | reset | email
+  token_hash TEXT NOT NULL UNIQUE,
+  email      TEXT,                       -- novo e-mail (kind = email)
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL,
+  used_at    INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_auth_tokens_user ON auth_tokens(user_id, kind);
+`);
 
 // tabelas com dados do usuário (para exportar, importar e apagar)
 const USER_TABLES = ['chat_messages', 'chat_conversations', 'reminders', 'xp_events', 'habit_logs', 'habits', 'combos', 'diary_entries', 'quests', 'relapses', 'vices', 'routine_blocks', 'challenges', 'channelings', 'workout_sessions', 'workout_plans', 'finance_entries', 'finance_recurring', 'savings_goals', 'ego_reflections', 'badges', 'note_links', 'notes', 'goal_actions', 'goals', 'weekly_plans', 'vision_items', 'videos', 'video_channels', 'video_categories', 'media'];

@@ -45,7 +45,7 @@ function system(u, voice, summary) {
     '- Datas em YYYY-MM-DD, no fuso da pessoa; horários HH:MM.',
     '- Depois de criar ou marcar, confirme em uma frase o que foi feito e, se ajudar, diga o próximo passo.',
     '- Se vier foto, PDF ou documento, leia e responda sobre ele. Se a pessoa pedir para guardar, crie uma nota com o texto.',
-    ...(E.moduleOn(u, 'financas') ? ['- Extrato do banco (print ou PDF) para lançar: todas as linhas numa chamada só, com criar tipo extrato (nunca um lancamento por linha). Confira valor, sinal e data de cada linha. Depois diga quantos entraram, quantos já estavam, o que ficou de fora e os totais, para a pessoa conferir com o banco.'] : []),
+    ...(E.moduleOn(u, 'finance') ? ['- Extrato do banco (print ou PDF) para lançar: todas as linhas numa chamada só, com criar tipo extrato (nunca um lancamento por linha). Confira valor, sinal e data de cada linha. Depois diga quantos entraram, quantos já estavam, o que ficou de fora e os totais, para a pessoa conferir com o banco.'] : []),
     '- Notas com a tag "privada" não aparecem nas buscas. Não tente contornar.',
     '- Se algo é de uma tela desligada, diga que dá para ligar em Perfil → Módulos.',
     voice ? '- Esta conversa é por voz: responda em 1 a 3 frases curtas, sem Markdown, listas, emojis ou links. Escreva como se fala.' : '- Pode usar Markdown simples (negrito, listas curtas). Seja breve.',

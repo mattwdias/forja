@@ -1,12 +1,12 @@
 /* ===================== telas · parte 2 ===================== */
 
 /* ============ VÍCIOS ============ */
-ROUTES.vicios = () => {
+ROUTES.vices = () => {
   const vf = S.vices.find(v => v.focus) || S.vices[0];
   const others = S.vices.filter(v => v !== vf);
   const totalClean = sum(S.vices.map(v => daysSinceTs(v.since)));
   return `
-  ${head('Monitore e vença seus vícios', 'Seus vícios', `<span class="chip">${ic('trend', 14)} ${totalClean} dias limpos no total</span><button class="btn pri" data-a="viceNew">${ic('plus', 16)} Rastrear vício</button>`, 'vicios')}
+  ${head('Monitore e vença seus vícios', 'Seus vícios', `<span class="chip">${ic('trend', 14)} ${totalClean} dias limpos no total</span><button class="btn pri" data-a="viceNew">${ic('plus', 16)} Rastrear vício</button>`, 'vices')}
   ${vf ? viceFocus(vf) : `<div class="card">${empty('noentry', 'Nenhum vício rastreado', 'Dê um nome ao que você quer largar. O contador começa hoje e sobe sozinho.', `<button class="btn pri" data-a="viceNew">${ic('plus', 16)} Rastrear vício</button>`)}</div>`}
   ${others.length ? `<div class="section-label">Outros vícios rastreados</div><div class="grid g3">${others.map(v => { const d = daysSinceTs(v.since); return `<div class="card hl"><div class="ctitle"><span>${esc(v.name)}</span><button class="iconbtn" data-a="viceDel" data-id="${v.id}" aria-label="Excluir">${ic('trash', 15)}</button></div><div class="big">${d}</div><div class="small muted mt8">dias limpo · recorde ${Math.max(v.best, d)} · ${v.relapses.length} recaída${v.relapses.length === 1 ? '' : 's'}</div><div class="row mt12"><button class="btn sm" data-a="viceFocus" data-id="${v.id}">Colocar em foco</button><button class="btn sm danger" data-a="relapse" data-id="${v.id}">Recaída</button></div></div>`; }).join('')}</div>` : ''}`;
 };
@@ -55,13 +55,13 @@ A.review = el => {
 /* ============ ROTINA ============ */
 const CATS = [['trabalho', 'Trabalho'], ['exercicio', 'Exercício'], ['estudo', 'Estudo'], ['lazer', 'Lazer'], ['rotina', 'Rotina'], ['outro', 'Outro']];
 const CAT_COLORS = { trabalho: '#60a5fa', exercicio: '#f87171', estudo: '#a78bfa', lazer: '#34d399', rotina: '#fbbf24', outro: '#94a3b8' };
-ROUTES.rotina = () => {
+ROUTES.routine = () => {
   const t = today(), ws = weekStart(t), H0 = 5, H1 = 24, PX = 44;
   const order = [1, 2, 3, 4, 5, 6, 0];
   const toMin = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
   const nowM = toMin(nowHM());
   return `
-  ${head('Rotina semanal', 'Organize seus blocos de tempo', `<button class="btn pri" data-a="blockNew">${ic('plus', 16)} Novo bloco</button>`, 'rotina')}
+  ${head('Rotina semanal', 'Organize seus blocos de tempo', `<button class="btn pri" data-a="blockNew">${ic('plus', 16)} Novo bloco</button>`, 'routine')}
   <div class="row wrap mb12">${CATS.map(([k, l]) => `<span class="chip"><span class="dot" style="background:${CAT_COLORS[k]}"></span>${l}</span>`).join('')}</div>
   <div class="week">
     <div class="wh"></div>${order.map((d, i) => { const k = addDays(ws, i); return `<div class="wh ${k === t ? 'today' : ''}">${DOW[d]}<br><span style="font-size:15px">${parseDay(k).getUTCDate()}</span></div>`; }).join('')}
@@ -94,7 +94,7 @@ function blockForm(b) {
 
 /* ============ DESAFIOS ============ */
 function chDaysDone(c) { return Object.values(c.checks).filter(a => a.length && a.every(Boolean)).length; }
-ROUTES.desafios = () => {
+ROUTES.challenges = () => {
   const c = S.challenge, def = c && CHALLENGES.find(x => x.slug === c.slug);
   let body;
   if (c) {
@@ -112,7 +112,7 @@ ROUTES.desafios = () => {
   } else {
     body = `<div class="section-label" style="margin-top:0">Escolha um desafio</div><div class="grid g2">${CHALLENGES.map(d => `<div class="card hl"><div class="row between"><span class="tag acc">${d.days} dias</span>${S.challengesDone.includes(d.slug) ? '<span class="tag good">concluído</span>' : ''}</div><h3 style="font-size:19px;margin:10px 0 4px">${d.name}</h3><p class="small muted">${d.desc}</p><ul class="small mt12 col" style="gap:4px;padding-left:16px">${d.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul><button class="btn pri mt16" data-a="chStart" data-s="${d.slug}">Começar hoje</button></div>`).join('')}</div>`;
   }
-  return `${head('Desafios · um por vez', 'Um desafio com começo e fim', '', 'desafios')}${body}
+  return `${head('Desafios · um por vez', 'Um desafio com começo e fim', '', 'challenges')}${body}
   ${S.challengesDone.length ? `<div class="section-label">Concluídos</div><div class="row wrap">${S.challengesDone.map(s => `<span class="chip acc">${ic('trophy', 13)} ${CHALLENGES.find(c => c.slug === s).name}</span>`).join('')}</div>` : ''}`;
 };
 A.chStart = el => { const d = CHALLENGES.find(x => x.slug === el.dataset.s); confirmBox(`Começar ${d.name}?`, `São ${d.days} dias cumprindo todas as regras. Dá para ter só um desafio ativo por vez.`, 'Começar', () => act('POST', `/api/challenges/${d.slug}/start`, null, `Desafio iniciado: <b>${d.name}</b>`), false); };
@@ -120,12 +120,12 @@ A.chQuit = () => confirmBox('Desistir do desafio?', 'O progresso deste desafio s
 A.chCheck = el => act('POST', `/api/challenges/active/rules/${el.dataset.i}/toggle`);
 
 /* ============ CANALIZAÇÃO ============ */
-ROUTES.canalizacao = () => {
+ROUTES.channelings = () => {
   const t = today(), td = S.channel.filter(c => tsDay(c.ts) === t);
   const rec = [...S.channel].sort((a, b) => b.ts - a.ts).slice(0, 8);
   const avgDrop = S.channel.length ? (sum(S.channel.map(c => c.before - c.after)) / S.channel.length).toFixed(1) : 0;
   return `
-  ${head(`${td.length} canalizaç${td.length === 1 ? 'ão' : 'ões'} hoje`, 'Transforme o impulso', '', 'canalizacao')}
+  ${head(`${td.length} canalizaç${td.length === 1 ? 'ão' : 'ões'} hoje`, 'Transforme o impulso', '', 'channelings')}
   <div class="grid g3">
     <button class="card link span2" data-a="channel" style="text-align:left;padding:28px;background:linear-gradient(135deg,rgba(var(--accent-rgb),.25),rgba(22,22,26,.8))"><div class="row" style="gap:20px"><div style="width:74px;height:74px;border-radius:22px;display:grid;place-items:center;background:var(--accent);color:#1b0c03;box-shadow:0 12px 30px rgba(var(--accent-rgb),.4)">${ic('rocket', 34)}</div><div><div class="ptitle" style="margin:0">Canalizar agora</div><div class="muted">4 passos: respirar, escolher, agir, registrar. ${td.length ? 'Já pontuou hoje.' : `+${RULES.channelFirst} XP na primeira do dia.`}</div></div></div></button>
     <div class="card hl"><div class="ctitle">Seus números</div><div class="row between"><span class="muted small">Total</span><b>${S.channel.length}</b></div><div class="row between mt8"><span class="muted small">Hoje</span><b>${td.length}</b></div><div class="row between mt8"><span class="muted small">Queda média da vontade</span><b class="good">−${avgDrop}</b></div></div>
@@ -200,14 +200,14 @@ function channelFlow() {
 }
 
 /* ============ TREINOS ============ */
-ROUTES.treinos = () => {
+ROUTES.workouts = () => {
   const W = S.workouts, tab = UI.tTab;
   let body = '';
   if (tab === 'fichas') body = W.sheets.length ? `<div class="grid g2">${W.sheets.map(s => `<div class="card hl"><div class="row between"><span class="tag acc">${esc(s.goal || 'Treino')}</span><div class="row"><button class="iconbtn" data-a="sheetEdit" data-id="${s.id}" aria-label="Editar">${ic('edit', 15)}</button><button class="iconbtn" data-a="sheetDel" data-id="${s.id}" aria-label="Excluir">${ic('trash', 15)}</button></div></div><h3 style="font-size:18px;margin:8px 0">${esc(s.name)}</h3><div class="col" style="gap:4px">${s.ex.map(e => `<div class="row between small"><span>${esc(e.name)}</span><span class="muted">${e.kind === 'cardio' ? `${e.reps} min` : `${e.sets}×${e.reps} · ${e.kg} kg${e.rir !== '' && e.rir != null ? ` · RIR ${e.rir}` : ''}`}</span></div>`).join('')}</div><div class="row between mt16"><span class="small muted">${s.dur ? `~${s.dur} min` : ''}${s.rest ? ` · descanso ${fmtRest(s.rest)}` : ''}</span><button class="btn pri sm" data-a="sessionStart" data-id="${s.id}">${ic('play', 13)} Começar treino</button></div></div>`).join('')}</div>` : `<div class="card">${empty('dumbbell', 'Nenhuma ficha ainda', 'Crie sua primeira ficha de treino e ela aparece aqui.', `<button class="btn pri" data-a="sheetNew">${ic('plus', 16)} Nova ficha</button>`)}</div>`;
   if (tab === 'hist') { const ss = [...W.sessions].sort((a, b) => b.ts - a.ts); body = `<div class="card">${ss.length ? ss.map(s => `<div class="item"><div style="width:46px;text-align:center"><div class="lbl">${parseDay(s.day).getUTCDate()}</div><div class="tiny dim">${MES[parseDay(s.day).getUTCMonth()].slice(0, 3)}</div></div><div style="flex:1"><div class="lbl">${esc(s.name)}</div><div class="tiny muted">${s.dur} min · ${s.sets.filter(x => x.done).length} séries · volume ${Math.round(s.volume).toLocaleString('pt-BR')} kg</div></div><span class="tag good">+${RULES.workout}</span></div>`).join('') : empty('history', 'Sem treinos registrados', 'Comece um treino por uma ficha e ele aparece aqui.')}</div>`; }
   if (tab === 'evo') body = evoView();
   return `
-  ${head(`${W.sheets.length} ficha${W.sheets.length === 1 ? '' : 's'} montada${W.sheets.length === 1 ? '' : 's'}`, 'Treinos e evolução', `<button class="btn pri" data-a="sheetNew">${ic('plus', 16)} Nova ficha</button>`, 'treinos')}
+  ${head(`${W.sheets.length} ficha${W.sheets.length === 1 ? '' : 's'} montada${W.sheets.length === 1 ? '' : 's'}`, 'Treinos e evolução', `<button class="btn pri" data-a="sheetNew">${ic('plus', 16)} Nova ficha</button>`, 'workouts')}
   <div class="tabs"><button class="${tab === 'fichas' ? 'on' : ''}" data-a="tTab" data-v="fichas">Fichas</button><button class="${tab === 'hist' ? 'on' : ''}" data-a="tTab" data-v="hist">Histórico</button><button class="${tab === 'evo' ? 'on' : ''}" data-a="tTab" data-v="evo">Evolução</button></div>${body}`;
 };
 const fmtRest = s => s ? `${Math.floor(s / 60)}:${pad(s % 60)}` : 'sem';
