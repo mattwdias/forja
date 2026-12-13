@@ -14,8 +14,8 @@ const ytVars = extra => Object.assign({ rel: 0, modestbranding: 1, playsinline: 
 
 /* ---------- MÚSICA ---------- */
 // Player discreto no canto. Começa pausado: navegadores só liberam som depois de um clique.
-const MU = { player: null, ready: false, playing: false, loadedId: null, mode: (() => { try { return localStorage.getItem('forja.music') || (innerWidth < 760 ? 'min' : 'on'); } catch { return 'min'; } })(), want: false };
-const muSetMode = m => { MU.mode = m; try { localStorage.setItem('forja.music', m); } catch { } drawMusic(); };
+const MU = { player: null, ready: false, playing: false, loadedId: null, mode: 'min' /* sempre abre minimizado */, want: false };
+const muSetMode = m => { MU.mode = m; drawMusic(); };
 function drawMusic() {
   const root = $('#music'); if (!root) return;
   const cfg = S && S.music;

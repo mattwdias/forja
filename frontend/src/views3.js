@@ -287,7 +287,7 @@ A.more = el => {
   const mobile = innerWidth <= 760;
   const items = (mobile ? [...NAV_MAIN.slice(2).filter(x => x[0] !== 'diario'), ...NAV_MORE, ['perfil', 'Perfil', 'user']] : sideNav().rest).filter(navOn);
   const d = document.createElement('div'); d.className = 'moremenu'; d.id = 'more';
-  d.innerHTML = items.map(([k, l, i]) => `<a href="#/${k}">${ic(i, 17)} ${l}</a>`).join('') + `<hr><button data-a="tips" data-k="${route()}">${ic('help', 17)} Dicas desta tela</button><button data-a="about">${ic('compass', 17)} Sobre o app</button>${pwaInstalled() ? '' : `<button data-a="installApp">${ic('download', 17)} Instalar como app</button>`}<button data-a="logout">${ic('logout', 17)} Sair da conta</button>`;
+  d.innerHTML = items.map(([k, l, i]) => `<a href="#/${k}">${ic(i, 17)} ${l}</a>`).join('') + `<hr><button data-a="tour">${ic('compass', 17)} Tour pelo app</button><button data-a="tips" data-k="${route()}">${ic('help', 17)} Dicas desta tela</button><button data-a="about">${ic('compass', 17)} Sobre o app</button>${pwaInstalled() ? '' : `<button data-a="installApp">${ic('download', 17)} Instalar como app</button>`}<button data-a="logout">${ic('logout', 17)} Sair da conta</button>`;
   document.body.appendChild(d);
   const r = el.getBoundingClientRect();
   if (mobile) { d.style.right = '14px'; d.style.bottom = '86px'; } else { d.style.left = (r.right + 10) + 'px'; d.style.top = Math.min(r.top - 40, innerHeight - d.offsetHeight - 10) + 'px'; }

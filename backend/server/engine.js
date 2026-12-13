@@ -95,7 +95,7 @@ const MODULES = [
   { id: 'videos', name: 'Vídeos', description: 'Curadoria de canais e Shorts com tempo limitado.' },
 ];
 const MODULE_PRESETS = {
-  essential: { name: 'Essencial', description: 'Só o núcleo: hábitos, metas e rotina, mais diário e assistente.', on: ['diario', 'assistente'] },
+  essential: { name: 'Essencial', description: 'O núcleo (hábitos, metas e rotina) mais diário, treinos e assistente.', on: ['diario', 'treinos', 'assistente'] },
   balanced: { name: 'Equilibrado', description: 'Núcleo + assistente, diário, notas, quests, vícios, treinos, finanças e vision board.', on: ['assistente', 'diario', 'notas', 'quests', 'vicios', 'treinos', 'financas', 'visao'] },
   complete: { name: 'Completo', description: 'Tudo ligado.', on: MODULES.filter(m => !m.core).map(m => m.id) },
 };
@@ -113,7 +113,7 @@ function defaultSettings(tz) {
     start_day: null, last_closed_day: null,
     shorts: { enabled: true, minutes: 5, cooldown_hours: 1, deck_size: 200 },
     shorts_state: { remaining_ms: null, locked_until: 0, deck: [], seen: [] },
-    music: { enabled: true, video_id: 'iqr3khMncqM', title: 'Idea 25', artist: 'Gibran Alcocer & Andrea Vanzo', volume: 40 },
+    music: { enabled: false, video_id: 'iqr3khMncqM', title: 'Idea 25', artist: 'Gibran Alcocer & Andrea Vanzo', volume: 40 },
     identity: { who_i_am: '', i_sustain: [], i_reject: [] },
     emotions: { cultivate: ['Calma', 'Gratidão', 'Confiança', 'Alegria', 'Foco'], observe: ['Ansiedade', 'Tédio', 'Cansaço', 'Solidão'], reduce: ['Raiva', 'Culpa', 'Vergonha', 'Inveja'] }, streak: { current: 0, best: 0, shields: 0 }, shield_log: [], tips_seen: {}, onboarded: false,
   };

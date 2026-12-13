@@ -41,7 +41,8 @@ const router = express.Router();
 function route(method, pathStr, meta, handler) {
   meta = { auth: true, ...meta };
   CATALOG.push({ method, path: pathStr, ...meta });
-  router[method.toLowerCase()](pathStr, async (req, res, next) => {
+  const mw = meta.raw ? [express.raw({ type: () => true, limit: meta.raw })] : []; // corpo binário (upload de arquivo)
+  router[method.toLowerCase()](pathStr, ...mw, async (req, res, next) => {
     try {
       let u = null, ctx = null;
       if (meta.auth) { u = authenticate(req); E.closeDays(u); ctx = E.ctxFor(u); }
@@ -81,8 +82,10 @@ app.use(router);
 
 // imagens enviadas (avatar, fundo, vision board): id aleatório e impossível de adivinhar
 app.get('/media/:id', (req, res) => {
-  const m = db.prepare('SELECT mime, data FROM media WHERE id = ?').get(req.params.id);
+  const m = db.prepare('SELECT mime, data, name FROM media WHERE id = ?').get(req.params.id);
   if (!m) return res.status(404).end();
+  if (m.name) res.set('Content-Disposition', `${req.query.download ? 'attachment' : 'inline'}; filename*=UTF-8''${encodeURIComponent(m.name)}`);
+  if ((!/^(image|audio|video)\//.test(m.mime) && m.mime !== 'application/pdf') || /svg|xml|html/.test(m.mime)) res.set('X-Content-Type-Options', 'nosniff').set('Content-Security-Policy', "sandbox; default-src 'none'");
   res.set('Content-Type', m.mime).set('Cache-Control', 'private, max-age=31536000, immutable').send(m.data);
 });
 

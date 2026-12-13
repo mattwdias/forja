@@ -148,7 +148,15 @@ function helpText(c) {
 /**
  * respond({ u, ctx, text, voice, history }) → { text, tools: [{name, args, result}], suggestions, created, links }
  */
-function respond({ u, ctx, text, voice, source }) {
+function respond(args) {
+  const out = think(args), atts = args.attachments || [];
+  if (!atts.length) return out;
+  // sem IA ainda não dá para ler arquivos: o anexo fica guardado na conversa para a IA multimodal
+  const names = list(atts.map(a => a.name), 4), note = `Recebi ${atts.length === 1 ? 'o anexo' : `${atts.length} anexos`} (${names}) e ${atts.length === 1 ? 'ele ficou guardado' : 'eles ficaram guardados'} nesta conversa. Ler o conteúdo de arquivos e imagens vai funcionar quando a IA for plugada.`;
+  if (!String(args.text || '').trim()) return { intent: 'attachments', text: note, suggestions: [], created: [], links: [], tools: [] };
+  return { ...out, text: `${out.text}\n\n${note}` };
+}
+function think({ u, ctx, text, voice, source }) {
   const original = String(text || '').trim(), n = norm(original).replace(/[!?.]+$/g, '').trim(), used = [];
   const c = { u, ctx, voice, original, n, call: (name, args = {}) => { const result = tools.run({ u, ctx, source }, name, args); used.push({ name, args, result }); return result; } };
   if (!n) return { text: 'Pode falar.', tools: [] };

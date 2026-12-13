@@ -77,6 +77,7 @@ with sync_playwright() as p:
     # shorts e música
     go('videos'); pg.wait_for_timeout(800)
     step('shorts', lambda: (pg.click('[data-a=shorts]'), pg.wait_for_timeout(1200), pg.screenshot(path=f'{OUT}/d-shorts.png'), pg.click('[data-sh=next]'), pg.wait_for_timeout(500), pg.keyboard.press('Escape')))
+    step('música ligar no perfil', lambda: (pg.evaluate("act('PATCH', '/api/music', { enabled: true })"), pg.wait_for_timeout(900)))
     step('música abrir', lambda: (pg.locator('#music [data-mu]').first.click(), pg.wait_for_timeout(500), pg.screenshot(path=f'{OUT}/d-music.png')))
     step('música editar', lambda: (pg.click('#music [data-mu=edit]'), pg.wait_for_timeout(300), pg.fill('[name=v]', 'https://youtu.be/iqr3khMncqM'), pg.click('#sv'), pg.wait_for_timeout(600)))
     go('canalizacao')

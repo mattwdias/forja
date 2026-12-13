@@ -10,7 +10,7 @@ function currentPreset() {
 function modulesCard() {
   const cat = S.moduleCatalog || [], core = cat.filter(m => m.core), ext = cat.filter(m => !m.core), cur = currentPreset();
   const on = ext.filter(m => modOn(m.id)).length;
-  return `<div class="card">
+  return `<div class="card" id="modulesCard">
     <div class="row between wrap" style="gap:12px"><div><div class="lbl">Escolha o que aparece no app</div><div class="small muted">Desligar só esconde a tela e pausa as regras dela. Seus dados ficam guardados e voltam quando você religar.</div></div><span class="tag">${on} de ${ext.length} extensões ligadas</span></div>
     <div class="row wrap mt16" style="gap:8px">${Object.entries(S.modulePresets || {}).map(([id, p]) => `<button class="chip ${cur === id ? 'on' : ''}" data-a="modPreset" data-p="${id}" title="${esc(p.description)}">${esc(p.name)}</button>`).join('')}</div>
     <div class="tiny muted mt12">Sempre ligados: ${core.map(m => `<span class="chip" style="padding:2px 9px;font-size:11px;cursor:default">${ic(MOD_ICONS[m.id] || 'grid', 12)} ${esc(m.name)}</span>`).join(' ')}</div>

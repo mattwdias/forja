@@ -8,6 +8,9 @@ const { uid, pick, bad, notFound, HttpError } = require('../util');
 const tools = require('../agent/tools');
 const { parseWhen, describeWhen } = require('../agent/when');
 const brain = require('../agent/brain-local');
+const crypto = require('crypto');
+const MAX_FILE = 20 * 1024 * 1024;
+const attachmentOf = r => ({ id: r.id, name: r.name || 'arquivo', mime: r.mime, size: r.size, url: `/media/${r.id}` });
 
 const J = s => { try { return JSON.parse(s); } catch { return {}; } };
 const iso = t => t ? new Date(t).toISOString() : null;
@@ -31,22 +34,45 @@ route('PATCH', '/api/assistant/conversations/:id', { tag: 'Assistant', summary: 
   ownConv(u, params.id); const b = pick(body, { title: 'string!' });
   db.prepare('UPDATE chat_conversations SET title=? WHERE id=?').run(b.title.slice(0, 80), params.id); return conv(ownConv(u, params.id));
 });
-route('DELETE', '/api/assistant/conversations/:id', { tag: 'Assistant', summary: 'Apaga a conversa e as mensagens dela.' }, ({ u, params }) => { ownConv(u, params.id); db.prepare('DELETE FROM chat_conversations WHERE id=?').run(params.id); return { deleted: params.id }; });
+route('DELETE', '/api/assistant/conversations/:id', { tag: 'Assistant', summary: 'Apaga a conversa, as mensagens e os anexos dela.' }, ({ u, params }) => {
+  ownConv(u, params.id);
+  db.prepare('SELECT meta FROM chat_messages WHERE conversation_id=?').all(params.id).forEach(m => (J(m.meta).attachments || []).forEach(a => db.prepare("DELETE FROM media WHERE id=? AND user_id=? AND kind='chat'").run(a.id, u.id)));
+  db.prepare('DELETE FROM chat_conversations WHERE id=?').run(params.id); return { deleted: params.id };
+});
 
-route('POST', '/api/assistant/messages', { tag: 'Assistant', summary: 'Manda uma mensagem e recebe a resposta. Sem conversation_id, abre uma conversa nova. voice=true pede resposta curta, boa para ouvir. A resposta diz quais ferramentas foram usadas e o que foi criado (lembretes, notas).', body: { content: 'Me lembra de ligar pro dentista amanhã às 10h', conversation_id: null, voice: false } }, ({ u, ctx, body }) => {
+route('POST', '/api/assistant/messages', { tag: 'Assistant', summary: 'Manda uma mensagem e recebe a resposta. Sem conversation_id, abre uma conversa nova. voice=true pede resposta curta, boa para ouvir. attachment_ids anexa arquivos enviados antes em /api/assistant/attachments (content pode ficar vazio). A resposta diz quais ferramentas foram usadas e o que foi criado (lembretes, notas).', body: { content: 'Me lembra de ligar pro dentista amanhã às 10h', conversation_id: null, voice: false, attachment_ids: [] } }, ({ u, ctx, body }) => {
   needModule(u);
-  const b = pick(body, { content: 'string!', conversation_id: 'string', voice: 'bool' }), now = Date.now();
+  const b = pick(body, { content: 'string', conversation_id: 'string', voice: 'bool', attachment_ids: 'array' }), now = Date.now();
+  const atts = loadAttachments(u, b.attachment_ids); b.content = b.content || '';
+  if (!b.content.trim() && !atts.length) throw bad('Send content or attachment_ids');
   let cid = b.conversation_id;
   if (cid) ownConv(u, cid);
-  else { cid = uid(); db.prepare('INSERT INTO chat_conversations (id,user_id,title,created_at,updated_at) VALUES (?,?,?,?,?)').run(cid, u.id, b.content.slice(0, 48) + (b.content.length > 48 ? '…' : ''), now, now); }
+  else { const t = b.content.trim() || atts.map(a => a.name).join(', '); cid = uid(); db.prepare('INSERT INTO chat_conversations (id,user_id,title,created_at,updated_at) VALUES (?,?,?,?,?)').run(cid, u.id, t.slice(0, 48) + (t.length > 48 ? '…' : ''), now, now); }
   const userMsg = { id: uid(), role: 'user', content: b.content.slice(0, 4000) };
-  db.prepare('INSERT INTO chat_messages (id,user_id,conversation_id,role,content,meta,created_at) VALUES (?,?,?,?,?,?,?)').run(userMsg.id, u.id, cid, 'user', userMsg.content, JSON.stringify({ voice: !!b.voice }), now);
-  const out = brain.respond({ u, ctx, text: b.content, voice: !!b.voice, source: b.voice ? 'voice' : 'chat' });
+  db.prepare('INSERT INTO chat_messages (id,user_id,conversation_id,role,content,meta,created_at) VALUES (?,?,?,?,?,?,?)').run(userMsg.id, u.id, cid, 'user', userMsg.content, JSON.stringify({ voice: !!b.voice, ...(atts.length ? { attachments: atts } : {}) }), now);
+  const out = brain.respond({ u, ctx, text: b.content, voice: !!b.voice, source: b.voice ? 'voice' : 'chat', attachments: atts });
   const meta = { intent: out.intent, tools: (out.tools || []).map(t => ({ name: t.name, args: t.args })), suggestions: out.suggestions || [], created: out.created || [], links: out.links || [] };
   const aId = uid();
   db.prepare('INSERT INTO chat_messages (id,user_id,conversation_id,role,content,meta,created_at) VALUES (?,?,?,?,?,?,?)').run(aId, u.id, cid, 'assistant', out.text, JSON.stringify(meta), now + 1);
   db.prepare('UPDATE chat_conversations SET updated_at=? WHERE id=?').run(now + 1, cid);
   return { conversation_id: cid, message: msg(db.prepare('SELECT * FROM chat_messages WHERE id=?').get(userMsg.id)), reply: msg(db.prepare('SELECT * FROM chat_messages WHERE id=?').get(aId)) };
+});
+
+/* ---------- anexos ---------- */
+route('POST', '/api/assistant/attachments', { tag: 'Assistant', raw: '25mb', status: 201, summary: 'Envia um arquivo (até 20 MB) para anexar numa mensagem: corpo binário, com Content-Type do arquivo e o nome em X-Filename. Devolve o id para usar em attachment_ids. Ex.: curl --data-binary @foto.jpg -H "Content-Type: image/jpeg" -H "X-Filename: foto.jpg".' }, ({ u, req }) => {
+  needModule(u);
+  const buf = req.body; if (!Buffer.isBuffer(buf) || !buf.length) throw bad('Send the file as the raw request body');
+  if (buf.length > MAX_FILE) throw new HttpError(413, 'too_large', 'File is larger than 20 MB');
+  const mime = String(req.headers['content-type'] || 'application/octet-stream').split(';')[0].trim().toLowerCase() || 'application/octet-stream';
+  let name = 'arquivo'; try { name = decodeURIComponent(String(req.headers['x-filename'] || 'arquivo')); } catch { }
+  name = name.replace(/[\/\\\0]/g, '_').slice(0, 160);
+  const id = crypto.randomBytes(16).toString('hex');
+  db.prepare('INSERT INTO media (id,user_id,kind,mime,data,created_at,name) VALUES (?,?,?,?,?,?,?)').run(id, u.id, 'chat', mime, buf, Date.now(), name);
+  return { id, name, mime, size: buf.length, url: `/media/${id}` };
+});
+const loadAttachments = (u, ids) => (ids || []).slice(0, 10).map(id => {
+  const r = db.prepare("SELECT id, name, mime, length(data) size FROM media WHERE id=? AND user_id=? AND kind='chat'").get(String(id), u.id);
+  if (!r) throw bad(`Unknown attachment: ${id}`); return attachmentOf(r);
 });
 
 /* ---------- ferramentas (para a futura IA e para agentes externos) ---------- */

@@ -35,6 +35,10 @@ Tela **Assistente**: um chat que consulta seus dados e faz coisas por você. Fun
 - **Modo voz**: ele ouve, responde em voz alta e volta a ouvir sozinho. Diga "encerrar" para sair. No celular instalado, segure o ícone e escolha "Assistente por voz".
 - Notas com a tag `privada` não aparecem nas buscas do assistente nem são lidas no modo voz; só abrem pedindo o título exato. A migração marca assim as notas de Reflexões.
 
+**Anexos**: clipe no campo de mensagem, arrastar e soltar no chat ou colar uma imagem (até 10 arquivos de 20 MB). Ficam guardados na conversa; sem IA o assistente só confirma o recebimento, e uma IA multimodal plugada depois recebe os mesmos arquivos. Por curl: `POST /api/assistant/attachments` com o arquivo no corpo (`--data-binary @foto.jpg`, `Content-Type` e `X-Filename`) e depois `attachment_ids` em `/api/assistant/messages`.
+
+Conversas e Lembretes ficam nos botões dos cantos do topo e abrem de lado, para o chat ocupar a tela.
+
 **Lembretes** entendem datas faladas: "amanhã às 10h", "sexta de manhã", "dia 15", "18/12 às 14h30", "daqui a 20 minutos". Aparecem no Início e na tela do assistente e avisam com som, aviso na tela e notificação **enquanto o app está aberto** (em segundo plano, o navegador não garante o aviso).
 
 **Para plugar uma IA depois:** as ferramentas do assistente estão em `backend/server/agent/tools.js`, cada uma com nome, descrição e parâmetros em JSON Schema, o formato de "tool use" dos modelos. Um cérebro novo recebe a mensagem, manda `tools.definitions(u)` para o modelo e executa o que ele pedir com `tools.run(...)`; basta trocar o `brain-local` em `routes/assistant.js`. As mesmas ferramentas já funcionam por curl: `GET /api/assistant/tools` e `POST /api/assistant/tools/:nome`.
@@ -87,7 +91,7 @@ As três ideias vêm do projeto [foco](https://github.com/mattwdias/foco): ver s
 
 - **Vídeos:** só os mais recentes dos canais da sua curadoria, por categoria. Vídeo aberto some do feed; a estrela guarda nos favoritos. A busca ignora acento e caixa e usa um radical simples ("jejum" acha "jejuar").
 - **Shorts:** um baralho **finito**, com os canais intercalados e os não vistos primeiro. O relógio só anda **enquanto o Short toca** (padrão 5 min). Quando zera, a aba bloqueia por um tempo (padrão 1 h). O saldo e o bloqueio ficam no servidor: valem em qualquer aparelho e não somem limpando o navegador. Ajuste em Perfil → Shorts e música.
-- **Música de fundo:** um player discreto no canto. Pausa sozinho quando um vídeo ou Short abre e volta depois. Troque a música colando qualquer link do YouTube (o vídeo precisa permitir tocar fora do site).
+- **Música de fundo:** vem desligada; ligue em Perfil → Shorts e música. O player abre sempre minimizado, num canto. Pausa sozinho quando um vídeo ou Short abre e volta depois. Troque a música colando qualquer link do YouTube (o vídeo precisa permitir tocar fora do site).
 - **Atualizar:** busca vídeos e Shorts pelo RSS público do YouTube, sem chave de API (até 15 por canal a cada vez, acumulando no banco). Os Shorts vêm da playlist de Shorts do canal ou, se ela não existir, por eliminação: feed do canal menos vídeos longos e lives. O YouTube costuma bloquear IPs de datacenter, então rode o servidor no seu computador.
 - **Adicionar canal:** use o ID que começa com `UC`. Na página do canal: ver código-fonte e procurar por `channelId`.
 
