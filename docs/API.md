@@ -1531,18 +1531,18 @@ curl -s -X DELETE "$BASE/api/finance/savings-goals/ID" \
 
 | Método | Rota | O que faz |
 |---|---|---|
-| `GET` | `/api/assistant` | Como o assistente funciona agora: qual cérebro está ligado e quantas ferramentas ele tem. |
+| `GET` | `/api/assistant` | Como o assistente funciona agora: se a IA está ligada (e qual modelo) ou se responde o cérebro local, e quantas ferramentas ele tem. |
 | `GET` | `/api/assistant/conversations` | Conversas, da mais recente para a mais antiga. |
 | `POST` | `/api/assistant/conversations` | Abre uma conversa nova (vazia). |
 | `GET` | `/api/assistant/conversations/:id` | Uma conversa com todas as mensagens. |
 | `PATCH` | `/api/assistant/conversations/:id` | Renomeia a conversa. |
 | `DELETE` | `/api/assistant/conversations/:id` | Apaga a conversa, as mensagens e os anexos dela. |
-| `POST` | `/api/assistant/messages` | Manda uma mensagem e recebe a resposta. Sem conversation_id, abre uma conversa nova. voice=true pede resposta curta, boa para ouvir. attachment_ids anexa arquivos enviados antes em /api/assistant/attachments (content pode ficar vazio). A resposta diz quais ferramentas foram usadas e o que foi criado (lembretes, notas). |
+| `POST` | `/api/assistant/messages` | Manda uma mensagem e recebe a resposta. Sem conversation_id, abre uma conversa nova. voice=true pede resposta curta, boa para ouvir, e a resposta traz reply.speech (frases com fonemas para a voz do aparelho). attachment_ids anexa arquivos enviados antes em /api/assistant/attachments (content pode ficar vazio); com a IA ligada, ela lê fotos, PDFs e arquivos de texto. A resposta diz quem respondeu (brain: ai ou local), quais ferramentas foram usadas e o que foi criado (lembretes, notas). |
 | `POST` | `/api/assistant/attachments` | Envia um arquivo (até 20 MB) para anexar numa mensagem: corpo binário, com Content-Type do arquivo e o nome em X-Filename. Devolve o id para usar em attachment_ids. Ex.: curl --data-binary @foto.jpg -H "Content-Type: image/jpeg" -H "X-Filename: foto.jpg". |
 | `GET` | `/api/assistant/tools` | Ferramentas que o assistente usa, com parâmetros em JSON Schema (formato de "tool use"). Só aparecem as dos módulos ligados. |
 | `POST` | `/api/assistant/tools/:name` | Executa uma ferramenta direto. Ex.: /api/assistant/tools/search_notes com {"query":"entrevista"}. |
 
-**GET /api/assistant** — Como o assistente funciona agora: qual cérebro está ligado e quantas ferramentas ele tem.
+**GET /api/assistant** — Como o assistente funciona agora: se a IA está ligada (e qual modelo) ou se responde o cérebro local, e quantas ferramentas ele tem.
 
 ```bash
 curl -s "$BASE/api/assistant" \
@@ -1588,7 +1588,7 @@ curl -s -X DELETE "$BASE/api/assistant/conversations/ID" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
-**POST /api/assistant/messages** — Manda uma mensagem e recebe a resposta. Sem conversation_id, abre uma conversa nova. voice=true pede resposta curta, boa para ouvir. attachment_ids anexa arquivos enviados antes em /api/assistant/attachments (content pode ficar vazio). A resposta diz quais ferramentas foram usadas e o que foi criado (lembretes, notas).
+**POST /api/assistant/messages** — Manda uma mensagem e recebe a resposta. Sem conversation_id, abre uma conversa nova. voice=true pede resposta curta, boa para ouvir, e a resposta traz reply.speech (frases com fonemas para a voz do aparelho). attachment_ids anexa arquivos enviados antes em /api/assistant/attachments (content pode ficar vazio); com a IA ligada, ela lê fotos, PDFs e arquivos de texto. A resposta diz quem respondeu (brain: ai ou local), quais ferramentas foram usadas e o que foi criado (lembretes, notas).
 
 ```bash
 curl -s -X POST "$BASE/api/assistant/messages" \
@@ -1744,5 +1744,28 @@ curl -s -X POST "$BASE/api/onboarding" \
   -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"preset":"balanced","vices":["Scroll infinito"],"habits":[{"label":"Meditar 10 min","frequency":"daily"}]}'
+```
+
+## Voice
+
+| Método | Rota | O que faz |
+|---|---|---|
+| `GET` | `/api/voice` | Como a voz funciona: modelos que rodam no aparelho (com tamanho do download), quanto já está guardado no servidor e se o conversor de fonemas está pronto. |
+| `POST` | `/api/voice/phonemize` | Texto (pode ser Markdown) → frases prontas para falar, com os fonemas de cada uma para a voz Kokoro em pt-BR. Ou "texts" para converter várias frases já separadas. |
+
+**GET /api/voice** — Como a voz funciona: modelos que rodam no aparelho (com tamanho do download), quanto já está guardado no servidor e se o conversor de fonemas está pronto.
+
+```bash
+curl -s "$BASE/api/voice" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+**POST /api/voice/phonemize** — Texto (pode ser Markdown) → frases prontas para falar, com os fonemas de cada uma para a voz Kokoro em pt-BR. Ou "texts" para converter várias frases já separadas.
+
+```bash
+curl -s -X POST "$BASE/api/voice/phonemize" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"text":"Bom dia! Você tem 3 lembretes hoje, o primeiro às 9h."}'
 ```
 

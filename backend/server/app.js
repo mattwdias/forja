@@ -64,6 +64,7 @@ require('./routes/life');
 require('./routes/more');
 require('./routes/notes');
 require('./routes/assistant');
+require('./routes/voice');
 
 route('GET', '/api', { auth: false, tag: 'Meta', summary: 'Catálogo de todas as rotas da API, com corpo de exemplo. Comece por aqui.' }, () => ({
   name: 'Forja API', version: '1.0',
@@ -79,6 +80,9 @@ route('GET', '/api', { auth: false, tag: 'Meta', summary: 'Catálogo de todas as
 route('GET', '/api/health', { auth: false, tag: 'Meta', summary: 'Verifica se o servidor está no ar.' }, () => ({ ok: true, time: new Date().toISOString() }));
 
 app.use(router);
+
+// arquivos dos modelos de voz (baixados uma vez e servidos daqui)
+require('./voz/arquivos').mount(app);
 
 // imagens enviadas (avatar, fundo, vision board): id aleatório e impossível de adivinhar
 app.get('/media/:id', (req, res) => {

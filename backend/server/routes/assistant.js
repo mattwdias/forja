@@ -1,13 +1,14 @@
 // Assistente (chat e voz) e lembretes.
-// O cérebro de hoje é local (sem IA). As ferramentas em /api/assistant/tools são as mesmas que
-// um modelo de IA vai usar quando for plugado — e já servem para agentes externos via curl.
+// Com FORJA_LLM_KEY (ou FORJA_LLM_URL), quem responde é a IA (agent/brain-ai.js); sem ela, o cérebro local.
+// Os dois usam as mesmas ferramentas de /api/assistant/tools, que também servem para agentes externos via curl.
 const { route } = require('../app');
 const { db } = require('../db');
 const E = require('../engine');
 const { uid, pick, bad, notFound, HttpError } = require('../util');
 const tools = require('../agent/tools');
 const { parseWhen, describeWhen } = require('../agent/when');
-const brain = require('../agent/brain-local');
+const brain = require('../agent/brain-ai');
+const fonemas = require('../voz/fonemas');
 const crypto = require('crypto');
 const MAX_FILE = 20 * 1024 * 1024;
 const attachmentOf = r => ({ id: r.id, name: r.name || 'arquivo', mime: r.mime, size: r.size, url: `/media/${r.id}` });
@@ -22,7 +23,10 @@ const ownRem = (u, id) => { const r = db.prepare('SELECT * FROM reminders WHERE 
 const needModule = u => { if (!E.moduleOn(u, 'assistente')) throw new HttpError(409, 'module_disabled', 'The "assistente" module is turned off. Turn it on with PUT /api/modules/assistente {"enabled":true}'); };
 
 /* ---------- conversa ---------- */
-route('GET', '/api/assistant', { tag: 'Assistant', summary: 'Como o assistente funciona agora: qual cérebro está ligado e quantas ferramentas ele tem.' }, ({ u }) => ({ brain: brain.name, ai_connected: false, tools: tools.definitions(u).length, enabled: E.moduleOn(u, 'assistente'), note: 'Sem IA plugada: o cérebro local entende frases comuns em português e usa as ferramentas para consultar e mudar seus dados.' }));
+route('GET', '/api/assistant', { tag: 'Assistant', summary: 'Como o assistente funciona agora: se a IA está ligada (e qual modelo) ou se responde o cérebro local, e quantas ferramentas ele tem.' }, ({ u }) => {
+  const ai = brain.status();
+  return { brain: brain.name, ai_connected: ai.connected, model: ai.model, provider: ai.provider, tools: tools.definitions(u).length, enabled: E.moduleOn(u, 'assistente'), note: ai.connected ? 'A IA entende o pedido, lê fotos e PDFs anexados e usa as ferramentas para consultar e mudar seus dados. Se ela falhar, responde o cérebro local.' : 'Sem IA plugada: o cérebro local entende frases comuns em português e usa as ferramentas para consultar e mudar seus dados.' };
+});
 route('GET', '/api/assistant/conversations', { tag: 'Assistant', summary: 'Conversas, da mais recente para a mais antiga.' }, ({ u }) => db.prepare('SELECT * FROM chat_conversations WHERE user_id=? ORDER BY updated_at DESC').all(u.id).map(conv));
 route('POST', '/api/assistant/conversations', { tag: 'Assistant', summary: 'Abre uma conversa nova (vazia).', body: { title: 'Planejamento da semana' }, status: 201 }, ({ u, body }) => {
   const b = pick(body, { title: 'string' }), id = uid(), now = Date.now();
@@ -40,22 +44,29 @@ route('DELETE', '/api/assistant/conversations/:id', { tag: 'Assistant', summary:
   db.prepare('DELETE FROM chat_conversations WHERE id=?').run(params.id); return { deleted: params.id };
 });
 
-route('POST', '/api/assistant/messages', { tag: 'Assistant', summary: 'Manda uma mensagem e recebe a resposta. Sem conversation_id, abre uma conversa nova. voice=true pede resposta curta, boa para ouvir. attachment_ids anexa arquivos enviados antes em /api/assistant/attachments (content pode ficar vazio). A resposta diz quais ferramentas foram usadas e o que foi criado (lembretes, notas).', body: { content: 'Me lembra de ligar pro dentista amanhã às 10h', conversation_id: null, voice: false, attachment_ids: [] } }, ({ u, ctx, body }) => {
+route('POST', '/api/assistant/messages', { tag: 'Assistant', async: true, summary: 'Manda uma mensagem e recebe a resposta. Sem conversation_id, abre uma conversa nova. voice=true pede resposta curta, boa para ouvir, e a resposta traz reply.speech (frases com fonemas para a voz do aparelho). attachment_ids anexa arquivos enviados antes em /api/assistant/attachments (content pode ficar vazio); com a IA ligada, ela lê fotos, PDFs e arquivos de texto. A resposta diz quem respondeu (brain: ai ou local), quais ferramentas foram usadas e o que foi criado (lembretes, notas).', body: { content: 'Me lembra de ligar pro dentista amanhã às 10h', conversation_id: null, voice: false, attachment_ids: [] } }, async ({ u, ctx, body }) => {
   needModule(u);
   const b = pick(body, { content: 'string', conversation_id: 'string', voice: 'bool', attachment_ids: 'array' }), now = Date.now();
   const atts = loadAttachments(u, b.attachment_ids); b.content = b.content || '';
   if (!b.content.trim() && !atts.length) throw bad('Send content or attachment_ids');
   let cid = b.conversation_id;
   if (cid) ownConv(u, cid);
-  else { const t = b.content.trim() || atts.map(a => a.name).join(', '); cid = uid(); db.prepare('INSERT INTO chat_conversations (id,user_id,title,created_at,updated_at) VALUES (?,?,?,?,?)').run(cid, u.id, t.slice(0, 48) + (t.length > 48 ? '…' : ''), now, now); }
   const userMsg = { id: uid(), role: 'user', content: b.content.slice(0, 4000) };
-  db.prepare('INSERT INTO chat_messages (id,user_id,conversation_id,role,content,meta,created_at) VALUES (?,?,?,?,?,?,?)').run(userMsg.id, u.id, cid, 'user', userMsg.content, JSON.stringify({ voice: !!b.voice, ...(atts.length ? { attachments: atts } : {}) }), now);
-  const out = brain.respond({ u, ctx, text: b.content, voice: !!b.voice, source: b.voice ? 'voice' : 'chat', attachments: atts });
-  const meta = { intent: out.intent, tools: (out.tools || []).map(t => ({ name: t.name, args: t.args })), suggestions: out.suggestions || [], created: out.created || [], links: out.links || [] };
-  const aId = uid();
-  db.prepare('INSERT INTO chat_messages (id,user_id,conversation_id,role,content,meta,created_at) VALUES (?,?,?,?,?,?,?)').run(aId, u.id, cid, 'assistant', out.text, JSON.stringify(meta), now + 1);
-  db.prepare('UPDATE chat_conversations SET updated_at=? WHERE id=?').run(now + 1, cid);
-  return { conversation_id: cid, message: msg(db.prepare('SELECT * FROM chat_messages WHERE id=?').get(userMsg.id)), reply: msg(db.prepare('SELECT * FROM chat_messages WHERE id=?').get(aId)) };
+  db.transaction(() => {
+    if (!cid) { const t = b.content.trim() || atts.map(a => a.name).join(', '); cid = uid(); db.prepare('INSERT INTO chat_conversations (id,user_id,title,created_at,updated_at) VALUES (?,?,?,?,?)').run(cid, u.id, t.slice(0, 48) + (t.length > 48 ? '…' : ''), now, now); }
+    db.prepare('INSERT INTO chat_messages (id,user_id,conversation_id,role,content,meta,created_at) VALUES (?,?,?,?,?,?,?)').run(userMsg.id, u.id, cid, 'user', userMsg.content, JSON.stringify({ voice: !!b.voice, ...(atts.length ? { attachments: atts } : {}) }), now);
+  })();
+  // a IA pode levar alguns segundos: as ferramentas que ela chama gravam cada uma na sua transação
+  const out = await brain.respond({ u, ctx, text: b.content, voice: !!b.voice, source: b.voice ? 'voice' : 'chat', attachments: atts, conversation_id: cid, message_id: userMsg.id });
+  const meta = { intent: out.intent, brain: out.brain || 'local', ...(out.model ? { model: out.model } : {}), ...(out.ai_error ? { ai_error: out.ai_error } : {}), tools: (out.tools || []).map(t => ({ name: t.name, args: t.args })), suggestions: out.suggestions || [], created: out.created || [], links: out.links || [] };
+  const aId = uid(), at = Math.max(Date.now(), now + 1);
+  db.transaction(() => {
+    db.prepare('INSERT INTO chat_messages (id,user_id,conversation_id,role,content,meta,created_at) VALUES (?,?,?,?,?,?,?)').run(aId, u.id, cid, 'assistant', out.text, JSON.stringify(meta), at);
+    db.prepare('UPDATE chat_conversations SET updated_at=? WHERE id=?').run(at, cid);
+  })();
+  const reply = msg(db.prepare('SELECT * FROM chat_messages WHERE id=?').get(aId));
+  if (b.voice && fonemas.ready()) reply.speech = fonemas.speech(out.text); // frases + fonemas: o aparelho já começa a falar
+  return { conversation_id: cid, message: msg(db.prepare('SELECT * FROM chat_messages WHERE id=?').get(userMsg.id)), reply };
 });
 
 /* ---------- anexos ---------- */
@@ -75,7 +86,7 @@ const loadAttachments = (u, ids) => (ids || []).slice(0, 10).map(id => {
   if (!r) throw bad(`Unknown attachment: ${id}`); return attachmentOf(r);
 });
 
-/* ---------- ferramentas (para a futura IA e para agentes externos) ---------- */
+/* ---------- ferramentas (as mesmas da IA, para agentes externos) ---------- */
 route('GET', '/api/assistant/tools', { tag: 'Assistant', summary: 'Ferramentas que o assistente usa, com parâmetros em JSON Schema (formato de "tool use"). Só aparecem as dos módulos ligados.' }, ({ u }) => tools.definitions(u));
 route('POST', '/api/assistant/tools/:name', { tag: 'Assistant', summary: 'Executa uma ferramenta direto. Ex.: /api/assistant/tools/search_notes com {"query":"entrevista"}.', body: { query: 'entrevista' } }, ({ u, ctx, params, body }) => {
   try { return { tool: params.name, result: tools.run({ u, ctx, source: 'api' }, params.name, body || {}) }; }

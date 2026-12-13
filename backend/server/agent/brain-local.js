@@ -156,8 +156,10 @@ function respond(args) {
   if (!String(args.text || '').trim()) return { intent: 'attachments', text: note, suggestions: [], created: [], links: [], tools: [] };
   return { ...out, text: `${out.text}\n\n${note}` };
 }
+// muletas no começo da fala ("espera, me lembra de...", "então, como está meu dia?") não mudam o pedido
+const FILLER = /^(?:(?:espera|pera[ií]?|ah+|hum+|hmm+|ent[aã]o|olha|ok|okay|ei|tipo|ali[aá]s|por favor)[\s,.!?-]+)+/i;
 function think({ u, ctx, text, voice, source }) {
-  const original = String(text || '').trim(), n = norm(original).replace(/[!?.]+$/g, '').trim(), used = [];
+  const said = String(text || '').trim(), original = said.replace(FILLER, '') || said, n = norm(original).replace(/[!?.]+$/g, '').trim(), used = [];
   const c = { u, ctx, voice, original, n, call: (name, args = {}) => { const result = tools.run({ u, ctx, source }, name, args); used.push({ name, args, result }); return result; } };
   if (!n) return { text: 'Pode falar.', tools: [] };
   let off = null;

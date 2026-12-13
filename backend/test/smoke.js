@@ -172,10 +172,12 @@ async function call(method, path, body, expect = [200, 201]) {
   // assistente e lembretes
   const ask = async (content, voice) => (await call('POST', '/api/assistant/messages', { content, voice, conversation_id: conv || undefined }));
   let conv = null;
+  // com a IA ligada (FORJA_LLM_KEY), as respostas vêm do modelo: só dá para conferir que veio resposta
+  const aiOn = (await call('GET', '/api/assistant')).ai_connected; if (aiOn) console.log('  (IA ligada: conferindo só que o assistente responde)');
   let a1 = await ask('me lembra de ligar pro dentista amanhã às 10h'); conv = a1.conversation_id;
-  if (a1.reply.intent !== 'reminder' || !/amanhã às 10:00/.test(a1.reply.content)) { fails++; console.log('FAIL reminder intent', a1.reply.content); }
+  if (aiOn ? !a1.reply.content : (a1.reply.intent !== 'reminder' || !/amanhã às 10:00/.test(a1.reply.content))) { fails++; console.log('FAIL reminder intent', a1.reply.content); }
   for (const q of ['como está meu dia?', 'o que falta no checklist', 'minhas metas', 'metas de saúde', 'próximas ações', 'minha rotina de amanhã', 'quanto gastei este mês', 'quantos dias estou limpo', 'meu nível', 'quem eu sou', 'meus lembretes', 'ajuda', 'anota uma ideia: testar o assistente', 'diário: escrito pelo assistente']) {
-    const r = await ask(q, true); if (!r.reply.content || r.reply.intent === 'fallback') { fails++; console.log('FAIL intent', q, r.reply.intent, r.reply.content.slice(0, 80)); }
+    const r = await ask(q, true); if (!r.reply.content || (!aiOn && r.reply.intent === 'fallback')) { fails++; console.log('FAIL intent', q, r.reply.intent, r.reply.content.slice(0, 80)); }
   }
   const cv = await call('GET', `/api/assistant/conversations/${conv}`); if (cv.messages.length < 30) { fails++; console.log('FAIL conv messages', cv.messages.length); }
   await call('PATCH', `/api/assistant/conversations/${conv}`, { title: 'Teste' });
@@ -206,7 +208,7 @@ async function call(method, path, body, expect = [200, 201]) {
   if (up.status !== 201 || !upj.data.id) { fails++; console.log('FAIL attachment upload', up.status, JSON.stringify(upj)); }
   else {
     const am = await call('POST', '/api/assistant/messages', { conversation_id: conv, attachment_ids: [upj.data.id] });
-    if (am.reply.intent !== 'attachments' || (am.message.attachments || []).length !== 1) { fails++; console.log('FAIL attachment message', JSON.stringify(am.reply)); }
+    if ((!aiOn && am.reply.intent !== 'attachments') || !am.reply.content || (am.message.attachments || []).length !== 1) { fails++; console.log('FAIL attachment message', JSON.stringify(am.reply)); }
     const mr = await fetch(B + upj.data.url); n++; if (mr.status !== 200 || !/foto%20teste/.test(mr.headers.get('content-disposition') || '')) { fails++; console.log('FAIL media name'); }
   }
   await call('POST', '/api/assistant/messages', { attachment_ids: ['nope'] }, 400);
