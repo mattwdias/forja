@@ -149,7 +149,7 @@ db.transaction(() => {
       ((V.shorts || {})[ch.id] || []).forEach(v => db.prepare('INSERT OR IGNORE INTO videos (user_id,youtube_id,channel_id,title,channel_name,published_at,is_short) VALUES (?,?,?,?,?,?,1)').run(U, v.id, chid, v.title, ch.name, v.published));
     });
   });
-  if (V.music) u.settings.music = { enabled: true, video_id: V.music.videoId, title: V.music.titulo, artist: V.music.artista, volume: V.music.volume };
+  if (V.music) u.settings.music = { enabled: false, video_id: V.music.videoId, title: V.music.titulo, artist: V.music.artista, volume: V.music.volume };
 
   /* ---------- configurações ---------- */
   Object.assign(u.settings, { onboarded: true, start_day: t, last_closed_day: addDays(t, -1), good_ego_name: 'Adulto funcional', bad_ego_name: 'Piloto automático',

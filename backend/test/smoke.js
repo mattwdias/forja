@@ -200,6 +200,16 @@ async function call(method, path, body, expect = [200, 201]) {
   await call('PUT', '/api/modules/assistente', { enabled: false });
   await call('POST', '/api/assistant/messages', { content: 'oi' }, 409);
   await call('PUT', '/api/modules/assistente', { enabled: true });
+  // anexos: corpo binário
+  const up = await fetch(B + '/api/assistant/attachments', { method: 'POST', headers: { Authorization: 'Bearer ' + T, 'Content-Type': 'image/png', 'X-Filename': encodeURIComponent('foto teste.png') }, body: Buffer.from('89504e470d0a1a0a', 'hex') });
+  const upj = await up.json(); n++;
+  if (up.status !== 201 || !upj.data.id) { fails++; console.log('FAIL attachment upload', up.status, JSON.stringify(upj)); }
+  else {
+    const am = await call('POST', '/api/assistant/messages', { conversation_id: conv, attachment_ids: [upj.data.id] });
+    if (am.reply.intent !== 'attachments' || (am.message.attachments || []).length !== 1) { fails++; console.log('FAIL attachment message', JSON.stringify(am.reply)); }
+    const mr = await fetch(B + upj.data.url); n++; if (mr.status !== 200 || !/foto%20teste/.test(mr.headers.get('content-disposition') || '')) { fails++; console.log('FAIL media name'); }
+  }
+  await call('POST', '/api/assistant/messages', { attachment_ids: ['nope'] }, 400);
   await call('DELETE', `/api/assistant/conversations/${conv}`);
   // troca de senha
   await call('POST', '/api/auth/password', { current_password: 'errada', new_password: 'qualquer1' }, 401);

@@ -13,7 +13,7 @@ function seedDemo(u) {
   s.start_day = start; s.last_closed_day = start;
   s.good_ego_profile = 'Acorda cedo, treina mesmo cansado, fala a verdade e termina o que começa. Não negocia o sono nem o treino.';
   s.bad_ego_profile = 'Aparece à noite, cansado e entediado. Diz "só cinco minutinhos" e "amanhã você compensa".';
-  if (VIDEOS.music) s.music = { enabled: true, video_id: VIDEOS.music.videoId, title: VIDEOS.music.titulo, artist: VIDEOS.music.artista, volume: VIDEOS.music.volume };
+  if (VIDEOS.music) s.music = { enabled: false, video_id: VIDEOS.music.videoId, title: VIDEOS.music.titulo, artist: VIDEOS.music.artista, volume: VIDEOS.music.volume };
   s.identity = { who_i_am: 'Alguém que cumpre o que promete a si mesmo, com calma e constância.', i_sustain: ['Treino e sono em dia', 'Honestidade comigo e com os outros', 'Aprender um pouco todo dia', 'Dinheiro com propósito'], i_reject: ['Rolagem infinita', 'Promessa vazia', 'Comparação com os outros', 'Gastar por impulso'] };
   // horário local aproximado → timestamp
   const offsetMin = (() => { const d = new Date(); const local = new Date(d.toLocaleString('en-US', { timeZone: s.timezone })); return Math.round((local - new Date(d.toLocaleString('en-US', { timeZone: 'UTC' }))) / 60000); })();
