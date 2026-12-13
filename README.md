@@ -54,6 +54,7 @@ Se o `npm install` reclamar ao compilar o `better-sqlite3` (acontece com versõe
 | `FORJA_LLM_KEY` | (vazia) | Chave do OpenRouter: liga a IA do assistente. Sem ela, responde o cérebro local |
 | `FORJA_LLM_MODEL` | `qwen/qwen4-35b-a3b` | Modelo da IA |
 | `FORJA_LLM_URL` | `https://openrouter.ai/api/v1` | Outro servidor de IA com API no formato OpenAI (o servidor próprio, por exemplo) |
+| `FORJA_LLM_CONTEXT` | `32000` | Tokens que cabem numa mensagem para a IA (instruções, conversa e resposta). Passou disso, as mensagens antigas viram resumo |
 | `FORJA_LLM_PDF` | `pdf-text` | Como o OpenRouter lê PDFs: `pdf-text` (grátis, só texto) ou `mistral-ocr` (pago, lê escaneados) |
 
 As variáveis podem ficar num arquivo `.env` na raiz (`NOME=valor`, uma por linha). Ele está no `.gitignore`, então a chave não vai para o git. Veja "Ligar a IA" no [GUIA](docs/GUIA.md#ligar-a-ia).
@@ -73,7 +74,7 @@ forja/
 │   ├── server/serialize.js  linhas do banco → JSON da API
 │   ├── server/routes/       core (inclui módulos), life, more, notes, assistant (chat e lembretes), voice
 │   ├── server/env.js        lê o .env da raiz (chave da IA)
-│   ├── server/agent/        assistente: tools.js (ferramentas rápidas em JSON Schema), api-tool.js (call_api: a IA usa qualquer rota do app), brain-ai.js (IA via OpenRouter ou servidor próprio), brain-local.js (sem IA), when.js (datas faladas)
+│   ├── server/agent/        assistente: tools.js (ferramentas do cérebro local em JSON Schema), essenciais.js (as 3 da IA: consultar, criar, marcar_feito), guia.js (como o app funciona e a situação da pessoa), contexto.js (limite de tokens e resumo da conversa), brain-ai.js (IA via OpenRouter ou servidor próprio), brain-local.js (sem IA), when.js (datas faladas)
 │   ├── server/voz/          fonemas.js (texto → fonemas pt-BR com eSpeak NG) e arquivos.js (baixa e serve os modelos de voz em /ai)
 │   ├── server/seed.js       dados de exemplo
 │   ├── import/vida-pessoal/ suas notas .md, prontas para importar pelo app

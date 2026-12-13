@@ -19,7 +19,7 @@ function validateHabit(h) {
   if (h.type !== 'check' && !(h.goal > 0)) throw bad('goal must be > 0 for number/minutes habits');
 }
 route('GET', '/api/habits', { tag: 'Habits', summary: 'Lista os hábitos ativos. Use ?include_archived=true para ver os arquivados.', query: { include_archived: 'true|false' } }, ({ u, query }) => E.listHabits(u, query.include_archived === 'true'));
-route('POST', '/api/habits', { status: 201, tag: 'Habits', summary: 'Cria um hábito. frequency: daily, times_per_week, weekdays, every_n_days, once ou on_date. type: check, number ou minutes.', body: { label: 'Ler', frequency: 'daily', type: 'number', goal: 20, unit: 'páginas', due_time: '22:00' } }, ({ u, body }) => {
+route('POST', '/api/habits', { status: 201, tag: 'Habits', summary: 'Cria um hábito. frequency: daily, times_per_week (com times_per_week: 3), weekdays (com weekdays: [1,3,5], 0 = domingo), every_n_days (com every_n_days: 2), once ou on_date (com on_date). type: check (padrão, só marcar), number ou minutes (com goal e unit).', body: { label: 'Ler', frequency: 'daily', type: 'number', goal: 20, unit: 'páginas', due_time: '22:00' } }, ({ u, body }) => {
   const b = pick(body, { ...habitBody, label: 'string!' });
   const h = { frequency: 'daily', type: 'check', weekdays: [], ...b };
   validateHabit(h);

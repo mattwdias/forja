@@ -343,7 +343,7 @@ curl -s "$BASE/api/stats" \
 | Método | Rota | O que faz |
 |---|---|---|
 | `GET` | `/api/habits` | Lista os hábitos ativos. Use ?include_archived=true para ver os arquivados. |
-| `POST` | `/api/habits` | Cria um hábito. frequency: daily, times_per_week, weekdays, every_n_days, once ou on_date. type: check, number ou minutes. |
+| `POST` | `/api/habits` | Cria um hábito. frequency: daily, times_per_week (com times_per_week: 3), weekdays (com weekdays: [1,3,5], 0 = domingo), every_n_days (com every_n_days: 2), once ou on_date (com on_date). type: check (padrão, só marcar), number ou minutes (com goal e unit). |
 | `GET` | `/api/habits/:id` | Um hábito, com o histórico dos últimos 30 dias. |
 | `PATCH` | `/api/habits/:id` | Edita um hábito. Mande só os campos que mudam. |
 | `DELETE` | `/api/habits/:id` | Arquiva o hábito (sai do checklist; o XP ganho continua). |
@@ -357,7 +357,7 @@ curl -s "$BASE/api/habits" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
-**POST /api/habits** — Cria um hábito. frequency: daily, times_per_week, weekdays, every_n_days, once ou on_date. type: check, number ou minutes.
+**POST /api/habits** — Cria um hábito. frequency: daily, times_per_week (com times_per_week: 3), weekdays (com weekdays: [1,3,5], 0 = domingo), every_n_days (com every_n_days: 2), once ou on_date (com on_date). type: check (padrão, só marcar), number ou minutes (com goal e unit).
 
 ```bash
 curl -s -X POST "$BASE/api/habits" \
@@ -1531,7 +1531,7 @@ curl -s -X DELETE "$BASE/api/finance/savings-goals/ID" \
 
 | Método | Rota | O que faz |
 |---|---|---|
-| `GET` | `/api/assistant` | Como o assistente funciona agora: se a IA está ligada (e qual modelo) ou se responde o cérebro local, e quantas ferramentas ele tem. |
+| `GET` | `/api/assistant` | Como o assistente funciona agora: se a IA está ligada (e qual modelo) ou se responde o cérebro local, quantas ferramentas ele tem e o limite de tokens da conversa. |
 | `GET` | `/api/assistant/conversations` | Conversas, da mais recente para a mais antiga. |
 | `POST` | `/api/assistant/conversations` | Abre uma conversa nova (vazia). |
 | `GET` | `/api/assistant/conversations/:id` | Uma conversa com todas as mensagens. |
@@ -1542,7 +1542,7 @@ curl -s -X DELETE "$BASE/api/finance/savings-goals/ID" \
 | `GET` | `/api/assistant/tools` | Ferramentas que o assistente usa, com parâmetros em JSON Schema (formato de "tool use"). Só aparecem as dos módulos ligados. |
 | `POST` | `/api/assistant/tools/:name` | Executa uma ferramenta direto. Ex.: /api/assistant/tools/search_notes com {"query":"entrevista"}. |
 
-**GET /api/assistant** — Como o assistente funciona agora: se a IA está ligada (e qual modelo) ou se responde o cérebro local, e quantas ferramentas ele tem.
+**GET /api/assistant** — Como o assistente funciona agora: se a IA está ligada (e qual modelo) ou se responde o cérebro local, quantas ferramentas ele tem e o limite de tokens da conversa.
 
 ```bash
 curl -s "$BASE/api/assistant" \
