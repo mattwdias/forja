@@ -73,7 +73,7 @@ forja/
 │   ├── server/serialize.js  linhas do banco → JSON da API
 │   ├── server/routes/       core (inclui módulos), life, more, notes, assistant (chat e lembretes), voice
 │   ├── server/env.js        lê o .env da raiz (chave da IA)
-│   ├── server/agent/        assistente: tools.js (ferramentas em JSON Schema), brain-ai.js (IA via OpenRouter ou servidor próprio), brain-local.js (sem IA), when.js (datas faladas)
+│   ├── server/agent/        assistente: tools.js (ferramentas rápidas em JSON Schema), api-tool.js (call_api: a IA usa qualquer rota do app), brain-ai.js (IA via OpenRouter ou servidor próprio), brain-local.js (sem IA), when.js (datas faladas)
 │   ├── server/voz/          fonemas.js (texto → fonemas pt-BR com eSpeak NG) e arquivos.js (baixa e serve os modelos de voz em /ai)
 │   ├── server/seed.js       dados de exemplo
 │   ├── import/vida-pessoal/ suas notas .md, prontas para importar pelo app

@@ -33,7 +33,7 @@ async function asSend(text, voice) {
     const d = r.data, isNew = AS.cid !== d.conversation_id; AS.cid = d.conversation_id;
     AS.msgs.pop(); AS.msgs.push(d.message, d.reply);
     AS.busy = false;
-    if ((d.reply.created || []).length || (d.reply.tools || []).some(t => /complete_|append_|create_/.test(t.name))) refreshQuiet();
+    if ((d.reply.created || []).length || (d.reply.tools || []).some(t => /complete_|append_|create_/.test(t.name) || (t.name === 'call_api' && String(t.args?.method).toUpperCase() !== 'GET'))) refreshQuiet();
     if (isNew) { await asLoadConvs(); if (route() === 'assistente') { render(); asScroll(); } } else drawMsgs();
     return d.reply;
   } catch (e) { AS.msgs.pop(); AS.busy = false; drawMsgs(); toast(esc(e.message), 'bad'); return null; }
@@ -42,7 +42,7 @@ async function refreshQuiet() { try { const st = await api('GET', '/api/state');
 
 /* ---------- tela ---------- */
 const asMd = s => typeof mdToHtml === 'function' ? mdToHtml(s) : esc(s).replace(/\n/g, '<br>');
-const TOOL_LABEL = { get_today: 'hoje', get_progress: 'progresso', get_identity: 'identidade', list_habits: 'hábitos', complete_habit: 'checklist', list_goals: 'metas', get_goal: 'meta', next_actions: 'planos de ação', get_routine: 'rotina', create_reminder: 'lembretes', list_reminders: 'lembretes', complete_reminder: 'lembretes', search_notes: 'notas', read_note: 'notas', create_note: 'notas', append_diary: 'diário', vices_status: 'vícios', recent_workouts: 'treinos', finance_summary: 'finanças', search_everything: 'busca' };
+const TOOL_LABEL = { get_today: 'hoje', get_progress: 'progresso', get_identity: 'identidade', list_habits: 'hábitos', complete_habit: 'checklist', list_goals: 'metas', get_goal: 'meta', next_actions: 'planos de ação', get_routine: 'rotina', create_reminder: 'lembretes', list_reminders: 'lembretes', complete_reminder: 'lembretes', search_notes: 'notas', read_note: 'notas', create_note: 'notas', append_diary: 'diário', vices_status: 'vícios', recent_workouts: 'treinos', finance_summary: 'finanças', search_everything: 'busca', call_api: 'app' };
 const fsize = b => b > 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
 const fileIcon = mime => /^image\//.test(mime) ? 'image' : /^audio\//.test(mime) ? 'volume' : /^video\//.test(mime) ? 'film' : /pdf/.test(mime) ? 'book' : 'note';
 function attHtml(a) {
@@ -62,7 +62,7 @@ function msgHtml(m) {
 function emptyChat() {
   const ex = ['Como está meu dia?', 'O que falta no checklist?', 'Me lembra de beber água daqui a 30 minutos', 'Próximas ações', 'Minhas metas', modOn('notas') ? 'O que eu escrevi sobre carreira?' : 'Minha rotina de amanhã', 'Ajuda'];
   return `<div class="as-empty"><div class="as-orb">${ic('sparkle', 26)}</div><h2 style="font-size:22px">Oi, ${esc(firstName())}. Em que posso ajudar?</h2>
-    <p class="small muted mt8" style="max-width:440px;margin-inline:auto">Eu consulto seus dados e respondo, crio lembretes e anoto ideias. ${AS.ai && AS.ai.ai_connected ? 'Pode falar do seu jeito, e mandar fotos e PDFs.' : 'Por enquanto sem IA: entendo frases comuns em português.'}</p>
+    <p class="small muted mt8" style="max-width:440px;margin-inline:auto">Eu consulto seus dados e respondo, crio lembretes e anoto ideias. ${AS.ai && AS.ai.ai_connected ? 'Pode pedir do seu jeito qualquer coisa que dá para fazer nas telas, e mandar fotos e PDFs.' : 'Por enquanto sem IA: entendo frases comuns em português.'}</p>
     <div class="row wrap mt16" style="gap:8px;justify-content:center">${ex.map(s => `<button class="chip" data-a="asSuggest" data-t="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>`;
 }
 function drawMsgs() {

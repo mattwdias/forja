@@ -34,16 +34,35 @@ async function voice(name) {
   const v = new Float32Array(buf); voices.set(name, v); return v;
 }
 
+const progress_callback = p => { if (p.status === 'progress' || p.status === 'done') post({ type: 'progress', who: 'tts', file: p.file, loaded: p.loaded ?? p.total ?? 0, total: p.total ?? 0 }); };
+// na placa de vídeo o fp32 é o que soa certo; no processador o q8 (92 MB) é leve e rápido
+async function loadModel(dev) { model = await T.StyleTextToSpeech2Model.from_pretrained(REPO, { device: dev, dtype: dev === 'webgpu' ? 'fp32' : 'q8', progress_callback }); device = dev; }
+// a placa de vídeo falhou ou gerou áudio mudo: troca para o processador e avisa a página
+async function toCpu(why) {
+  post({ type: 'warn', message: `A voz na placa de vídeo ${why}. Usando o processador.` });
+  try { await model?.dispose?.(); } catch { }
+  await loadModel('wasm'); post({ type: 'device', device });
+}
+// áudio de verdade: sem NaN e com algum som (alguns drivers de placa de vídeo devolvem zeros ou NaN)
+function audible(a) {
+  if (!(a instanceof Float32Array) || !a.length) return false;
+  let peak = 0; for (let i = 0; i < a.length; i++) { const v = a[i]; if (v !== v || v === Infinity || v === -Infinity) return false; const x = v < 0 ? -v : v; if (x > peak) peak = x; }
+  return peak > 0.005;
+}
+
 async function load(want, voiceName) {
   await lib();
-  const gpu = want !== 'wasm' && await webgpu();
-  const progress_callback = p => { if (p.status === 'progress' || p.status === 'done') post({ type: 'progress', who: 'tts', file: p.file, loaded: p.loaded ?? p.total ?? 0, total: p.total ?? 0 }); };
+  const gpu = want !== 'wasm' && await webgpu(), vn = voiceName || 'pf_dora';
   tok = await T.AutoTokenizer.from_pretrained(REPO, { progress_callback });
-  // na placa de vídeo o fp32 é o que soa certo; no processador o q8 (92 MB) é leve e rápido
-  try { model = await T.StyleTextToSpeech2Model.from_pretrained(REPO, { device: gpu ? 'webgpu' : 'wasm', dtype: gpu ? 'fp32' : 'q8', progress_callback }); device = gpu ? 'webgpu' : 'wasm'; }
-  catch (e) { if (!gpu) throw e; post({ type: 'warn', message: 'WebGPU falhou na voz, usando o processador: ' + (e.message || e) }); model = await T.StyleTextToSpeech2Model.from_pretrained(REPO, { device: 'wasm', dtype: 'q8', progress_callback }); device = 'wasm'; }
-  await voice(voiceName || 'pf_dora');
-  await synth('olˈa.', voiceName || 'pf_dora', 1); // aquece
+  if (gpu) { try { await loadModel('webgpu'); } catch (e) { await toCpu('não carregou (' + (e.message || e) + ')'); } }
+  else await loadModel('wasm');
+  await voice(vn);
+  // aquece e confere se sai som de verdade
+  const a = await synth('olˈa, tˈudʊ bˈAŋ.', vn, 1).catch(e => e);
+  if (audible(a)) return;
+  if (device !== 'webgpu') throw a instanceof Error ? a : new Error('o Kokoro gerou áudio mudo');
+  await toCpu(a instanceof Error ? 'falhou (' + (a.message || a) + ')' : 'gerou áudio mudo');
+  if (!audible(await synth('olˈa.', vn, 1))) throw new Error('o Kokoro gerou áudio mudo');
 }
 
 async function synth(ps, voiceName, speed) {
@@ -61,8 +80,13 @@ async function pump() {
     const job = queue.shift();
     if (job.id < cancelBelow) continue;
     const t0 = performance.now();
-    try { const audio = await synth(job.ps, job.voice, job.speed); if (job.id >= cancelBelow) post({ type: 'audio', id: job.id, i: job.i, audio, sr: 24000, ms: Math.round(performance.now() - t0) }, [audio.buffer]); }
-    catch (e) { post({ type: 'sayError', id: job.id, i: job.i, message: String(e.message || e) }); }
+    try {
+      let audio = await synth(job.ps, job.voice, job.speed).catch(e => e);
+      if (!audible(audio) && device === 'webgpu') { await toCpu(audio instanceof Error ? 'falhou (' + (audio.message || audio) + ')' : 'gerou áudio mudo'); audio = await synth(job.ps, job.voice, job.speed); }
+      if (audio instanceof Error) throw audio;
+      if (!audible(audio)) throw new Error('áudio mudo');
+      if (job.id >= cancelBelow) post({ type: 'audio', id: job.id, i: job.i, audio, sr: 24000, ms: Math.round(performance.now() - t0) }, [audio.buffer]);
+    } catch (e) { post({ type: 'sayError', id: job.id, i: job.i, message: String(e.message || e) }); }
   }
   busy = false;
 }

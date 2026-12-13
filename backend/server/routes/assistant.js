@@ -14,6 +14,7 @@ const MAX_FILE = 20 * 1024 * 1024;
 const attachmentOf = r => ({ id: r.id, name: r.name || 'arquivo', mime: r.mime, size: r.size, url: `/media/${r.id}` });
 
 const J = s => { try { return JSON.parse(s); } catch { return {}; } };
+const short = v => { const s = JSON.stringify(v ?? null); return s.length > 600 ? s.slice(0, 600) + '…' : s; }; // resultado da ferramenta guardado na conversa (a IA relê no histórico)
 const iso = t => t ? new Date(t).toISOString() : null;
 const msg = r => ({ id: r.id, role: r.role, content: r.content, created_at: iso(r.created_at), ...J(r.meta) });
 const conv = r => ({ id: r.id, title: r.title, created_at: iso(r.created_at), updated_at: iso(r.updated_at), last_message: db.prepare('SELECT content FROM chat_messages WHERE conversation_id=? ORDER BY created_at DESC LIMIT 1').get(r.id)?.content?.slice(0, 120) || '' });
@@ -44,7 +45,7 @@ route('DELETE', '/api/assistant/conversations/:id', { tag: 'Assistant', summary:
   db.prepare('DELETE FROM chat_conversations WHERE id=?').run(params.id); return { deleted: params.id };
 });
 
-route('POST', '/api/assistant/messages', { tag: 'Assistant', async: true, summary: 'Manda uma mensagem e recebe a resposta. Sem conversation_id, abre uma conversa nova. voice=true pede resposta curta, boa para ouvir, e a resposta traz reply.speech (frases com fonemas para a voz do aparelho). attachment_ids anexa arquivos enviados antes em /api/assistant/attachments (content pode ficar vazio); com a IA ligada, ela lê fotos, PDFs e arquivos de texto. A resposta diz quem respondeu (brain: ai ou local), quais ferramentas foram usadas e o que foi criado (lembretes, notas).', body: { content: 'Me lembra de ligar pro dentista amanhã às 10h', conversation_id: null, voice: false, attachment_ids: [] } }, async ({ u, ctx, body }) => {
+route('POST', '/api/assistant/messages', { tag: 'Assistant', async: true, summary: 'Manda uma mensagem e recebe a resposta. Sem conversation_id, abre uma conversa nova. voice=true pede resposta curta, boa para ouvir, e a resposta traz reply.speech (frases com fonemas para a voz do aparelho). attachment_ids anexa arquivos enviados antes em /api/assistant/attachments (content pode ficar vazio); com a IA ligada, ela lê fotos, PDFs e arquivos de texto. A resposta diz quem respondeu (brain: ai ou local), quais ferramentas foram usadas e o que foi criado (lembretes, notas).', body: { content: 'Me lembra de ligar pro dentista amanhã às 10h', conversation_id: null, voice: false, attachment_ids: [] } }, async ({ u, ctx, body, req }) => {
   needModule(u);
   const b = pick(body, { content: 'string', conversation_id: 'string', voice: 'bool', attachment_ids: 'array' }), now = Date.now();
   const atts = loadAttachments(u, b.attachment_ids); b.content = b.content || '';
@@ -57,8 +58,10 @@ route('POST', '/api/assistant/messages', { tag: 'Assistant', async: true, summar
     db.prepare('INSERT INTO chat_messages (id,user_id,conversation_id,role,content,meta,created_at) VALUES (?,?,?,?,?,?,?)').run(userMsg.id, u.id, cid, 'user', userMsg.content, JSON.stringify({ voice: !!b.voice, ...(atts.length ? { attachments: atts } : {}) }), now);
   })();
   // a IA pode levar alguns segundos: as ferramentas que ela chama gravam cada uma na sua transação
-  const out = await brain.respond({ u, ctx, text: b.content, voice: !!b.voice, source: b.voice ? 'voice' : 'chat', attachments: atts, conversation_id: cid, message_id: userMsg.id });
-  const meta = { intent: out.intent, brain: out.brain || 'local', ...(out.model ? { model: out.model } : {}), ...(out.ai_error ? { ai_error: out.ai_error } : {}), tools: (out.tools || []).map(t => ({ name: t.name, args: t.args })), suggestions: out.suggestions || [], created: out.created || [], links: out.links || [] };
+  // a IA chama a própria API com o token da pessoa (call_api), no endereço em que esta requisição chegou
+  const host = String(req.socket.localAddress || '127.0.0.1').replace(/^::ffff:/, ''), api = { auth: req.headers.authorization, base: `http://${host.includes(':') ? `[${host}]` : host}:${req.socket.localPort}` };
+  const out = await brain.respond({ u, ctx, text: b.content, voice: !!b.voice, source: b.voice ? 'voice' : 'chat', attachments: atts, conversation_id: cid, message_id: userMsg.id, api });
+  const meta = { intent: out.intent, brain: out.brain || 'local', ...(out.model ? { model: out.model } : {}), ...(out.ai_error ? { ai_error: out.ai_error } : {}), tools: (out.tools || []).map(t => ({ name: t.name, args: t.args, result: short(t.result) })), suggestions: out.suggestions || [], created: out.created || [], links: out.links || [] };
   const aId = uid(), at = Math.max(Date.now(), now + 1);
   db.transaction(() => {
     db.prepare('INSERT INTO chat_messages (id,user_id,conversation_id,role,content,meta,created_at) VALUES (?,?,?,?,?,?,?)').run(aId, u.id, cid, 'assistant', out.text, JSON.stringify(meta), at);

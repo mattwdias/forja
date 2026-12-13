@@ -34,6 +34,7 @@ Tela **Assistente**: um chat que consulta seus dados e faz coisas por você. Com
 
 - Perguntas: "como está meu dia?", "o que falta no checklist?", "minhas metas de carreira", "como está a meta da casa?", "próximas ações", "minha rotina de segunda", "o que eu escrevi sobre entrevistas?", "quanto gastei este mês?", "meu nível".
 - Ações: "fiz o rito da manhã" (marca o hábito e dá XP), "me lembra de pagar a fatura dia 15 às 9h", "anota uma ideia: …" (vira nota na pasta Ideias), "diário: …".
+- **Com a IA ligada, dá para fazer pela voz tudo o que dá para fazer nas telas**: "cria um hábito de beber 2 litros de água por dia", "adiciona a ação comprar um tênis na meta da meia maratona, para sexta", "põe academia na rotina das 7 às 8, de segunda a sexta", "registra um gasto de 45 reais no mercado", "conclui a quest mais fácil", "desliga o módulo de vídeos", "baixa a música para 30". Para apagar, ela pergunta antes e só apaga depois do seu sim.
 - **Modo voz**: conversa sem as mãos, explicado logo abaixo. Diga "encerrar", "tchau" ou "sair" para fechar. No celular instalado, segure o ícone e escolha "Assistente por voz".
 - Notas com a tag `privada` não aparecem nas buscas do assistente nem são lidas no modo voz; só abrem pedindo o título exato. A migração marca assim as notas de Reflexões.
 
@@ -80,13 +81,17 @@ Ao subir, o terminal mostra `IA: qwen/qwen4-35b-a3b (openrouter)`, e `GET /api/a
 
 Como funciona (`backend/server/agent/brain-ai.js`):
 
-- A IA recebe a mensagem, as últimas 16 mensagens da conversa, os anexos, a data e o fuso, e as ferramentas dos módulos ligados (as mesmas do cérebro local, em `agent/tools.js`). Ela chama as ferramentas que quiser, até 6 rodadas por mensagem, e cada chamada grava no banco na hora.
+- A IA recebe a mensagem, as últimas 16 mensagens da conversa (com as ferramentas que cada resposta usou), os anexos, a data e o fuso. Ela chama as ferramentas que quiser, até 8 rodadas por mensagem, e cada chamada grava no banco na hora.
+- **Ferramentas:** as rápidas (`agent/tools.js`, as mesmas do cérebro local) e `call_api` (`agent/api-tool.js`), que chama qualquer rota da API como você, com o seu token: as mesmas rotas que as telas usam, com as mesmas regras de XP. A lista de rotas vai nas instruções da IA e sai do catálogo (`GET /api`), então rota nova entra sozinha. Ficam de fora a conta e a senha, os tokens, apagar, importar e exportar tudo, os dados de exemplo, o próprio chat e a voz.
+- **Apagar e ações irreversíveis** (prestígio) são confirmados pelo servidor, não pela IA: a primeira chamada só registra o pedido e a IA pergunta. A ação só acontece se a mesma chamada vier numa mensagem seguinte sua, em até 10 minutos.
+- **Antes de criar**, ela confere se já existe algo parecido (hábito, meta) e pergunta se é para criar outro.
+- **Se a IA disser que fez algo sem ter chamado nenhuma ferramenta**, o servidor devolve a resposta para ela uma vez, avisando que nada foi feito.
 - No modo voz, ela é instruída a responder em até 3 frases curtas, sem Markdown nem emoji.
 - Se a IA falhar (rede, chave errada, tempo esgotado), o cérebro local responde, e a resposta traz `brain: "local"` e `ai_error` com o motivo. Se a IA já tinha mudado algo antes de cair, o cérebro local não repete o pedido (para não criar o lembrete duas vezes).
 - Toda resposta diz quem respondeu (`brain: "ai"` ou `"local"`) e quais ferramentas foram usadas.
 - No OpenRouter, o pedido vai sem o modo "pensar", que deixaria a resposta mais lenta, e só para provedores que não guardam os dados (`data_collection: deny`). Os PDFs são lidos como texto pelo próprio OpenRouter, de graça. Para ler PDF escaneado, `FORJA_LLM_PDF=mistral-ocr` usa o OCR pago deles.
 - **Privacidade:** com a IA ligada, o que as ferramentas devolvem (checklist, metas, trechos de notas, finanças) vai para o OpenRouter e para o provedor do modelo. As notas `privada` seguem fora das buscas.
-- **Velocidade medida** (13/12/2026, Qwen4 35B-A3B pelo OpenRouter): de 0,9 a 1,8 s para respostas com uma ferramenta ou para ler uma foto ou um PDF curto, e ~3 s para um resumo do dia mais longo, em texto.
+- **Velocidade medida** (13/12/2026, Qwen4 35B-A3B pelo OpenRouter): de 0,9 a 1,8 s para respostas com uma ferramenta ou para ler uma foto ou um PDF curto, e ~3 s para um resumo do dia mais longo, em texto. Ações pela `call_api`: de 1,6 a 2,7 s quando ela já sabe a rota, e de 3,4 a 4,2 s quando precisa achar o id antes (listar, depois mudar).
 
 As mesmas ferramentas funcionam por curl, para agentes de fora: `GET /api/assistant/tools` e `POST /api/assistant/tools/:nome`.
 

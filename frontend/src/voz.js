@@ -71,16 +71,20 @@ function vzMouthMsg(m) {
   if (m.type === 'progress') return vzProgress(m);
   if (m.type === 'warn') return console.warn('voz:', m.message);
   if (m.type === 'ready') { VZ.mouthState = 'ready'; VZ.mouthDev = m.device; vzUI(); return; }
+  if (m.type === 'device') { VZ.mouthDev = m.device; vzUI(); return; }
   if (m.type === 'error') { VZ.mouthState = 'error'; console.warn('voz: fala local falhou:', m.message); vzUI(); return; }
   const p = VZ.say.pending; if (!p || p.id !== m.id) return;
+  if (m.type === 'sayError') console.warn('voz: frase não saiu:', m.message);
   if (m.type === 'audio') {
     const ctx = VZ.au && VZ.au.ctx; if (!ctx) return;
+    p.got++; clearTimeout(p.watch);
     const buf = ctx.createBuffer(1, m.audio.length, m.sr); buf.copyToChannel(m.audio, 0);
     const s = ctx.createBufferSource(); s.buffer = buf; s.connect(VZ.au.voice);
     const t = Math.max(ctx.currentTime + 0.03, VZ.say.next); s.start(t); VZ.say.next = t + buf.duration;
     VZ.say.srcs.push(s);
     if (m.i === p.n - 1) s.onended = () => vzSayDone(p, true);
   } else if (m.type === 'sayError' && m.i === p.n - 1) {
+    if (!p.got) return vzSayFallback(p); // nenhuma frase saiu: fala com a voz do navegador
     const ctx = VZ.au && VZ.au.ctx; setTimeout(() => vzSayDone(p, true), ctx ? Math.max(0, (VZ.say.next - ctx.currentTime) * 1000) : 0);
   }
 }
@@ -123,16 +127,31 @@ async function vzEchoSafeOut(ctx) {
     a.onicecandidate = e => e.candidate && b.addIceCandidate(e.candidate).catch(() => {});
     b.onicecandidate = e => e.candidate && a.addIceCandidate(e.candidate).catch(() => {});
     const el = new Audio(); el.autoplay = true;
-    b.ontrack = e => { el.srcObject = e.streams[0]; el.play().catch(() => {}); };
+    let played = null; b.ontrack = e => { el.srcObject = e.streams[0]; played = el.play().then(() => true, err => { console.warn('voz: o player da conexão local não tocou:', err.message); return false; }); };
     dest.stream.getTracks().forEach(t => a.addTrack(t, dest.stream));
     const offer = await a.createOffer(); await a.setLocalDescription(offer); await b.setRemoteDescription(offer);
     const ans = await b.createAnswer();
     const pt = (ans.sdp.match(/a=rtpmap:(\d+) opus\/48000/i) || [])[1];
     if (pt) ans.sdp = ans.sdp.replace(new RegExp(`(a=fmtp:${pt} [^\\r\\n]*)`), '$1;maxaveragebitrate=128000;usedtx=0');
     await b.setLocalDescription(ans); await a.setRemoteDescription(ans);
+    // se a conexão local não abrir (rede, VPN, firewall), a voz sairia muda: toca direto
+    const up = await new Promise(res => {
+      const t = setTimeout(() => res(false), 4000);
+      const chk = () => { const s = a.iceConnectionState; if (s === 'connected' || s === 'completed') { clearTimeout(t); res(true); } else if (s === 'failed' || s === 'closed') { clearTimeout(t); res(false); } };
+      a.oniceconnectionstatechange = chk; chk();
+    });
+    if (!up || (played && !(await played))) { console.warn('voz: a conexão local de áudio não abriu (' + a.iceConnectionState + '). Tocando direto, sem o truque do eco.'); a.close(); b.close(); return ctx.destination; }
+    a.oniceconnectionstatechange = () => { if (/failed|disconnected|closed/.test(a.iceConnectionState)) vzOutDirect('conexão local ' + a.iceConnectionState); };
     VZ.loop = { a, b, el };
     return dest;
   } catch (e) { console.warn('voz: saída com cancelamento de eco indisponível', e); return ctx.destination; }
+}
+// a conexão local caiu no meio: passa a tocar direto no alto-falante
+function vzOutDirect(why) {
+  const au = VZ.au; if (!au || au.out === au.ctx.destination) return;
+  console.warn('voz: ' + why + '. Tocando direto, sem o truque do eco.');
+  try { au.voice.disconnect(); } catch { }
+  au.out = au.ctx.destination; au.voice.connect(au.out); vzUI();
 }
 async function vzMicOn() {
   const au = await vzAudio(); if (au.mic) return;
@@ -186,13 +205,16 @@ async function vzSay(x) {
 }
 function vzPlay(items) {
   vzStopSpeaking(true);
-  const id = ++VZ.say.id;
+  const id = ++VZ.say.id, text = items.map(i => i.text).join(' ');
   return new Promise(resolve => {
-    VZ.say.pending = { id, n: items.length, resolve }; VZ.say.next = 0;
+    const p = VZ.say.pending = { id, n: items.length, resolve, text, got: 0 }; VZ.say.next = 0;
+    // se nenhuma frase chegar em 25 s (worker travado), fala com a voz do navegador
+    p.watch = setTimeout(() => { if (VZ.say.pending === p && !p.got) { console.warn('voz: o Kokoro não respondeu em 25 s'); if (VZ.mouth) VZ.mouth.postMessage({ type: 'cancel', id }); vzSayFallback(p); } }, 25000);
     items.forEach((it, i) => VZ.mouth.postMessage({ type: 'say', id, i, ps: it.ps, voice: VZC.voice, speed: VZC.speed }));
   });
 }
-function vzSayDone(p, ok) { if (VZ.say.pending !== p) return; VZ.say.pending = null; VZ.say.srcs = []; p.resolve(ok); }
+function vzSayDone(p, ok) { if (VZ.say.pending !== p) return; clearTimeout(p.watch); VZ.say.pending = null; VZ.say.srcs = []; p.resolve(ok); }
+function vzSayFallback(p) { if (VZ.say.pending !== p) return; clearTimeout(p.watch); VZ.say.pending = null; VZ.say.srcs = []; vzBrowserSay(p.text).then(p.resolve); }
 function vzBrowserSay(text) {
   return new Promise(res => {
     if (!canSpeak() || VOICE.muted || !text) return res(false);
@@ -212,7 +234,7 @@ function vzStopSpeaking(quiet) {
   }
   VZ.say.srcs = [];
   if (VZ.mouth && VZ.say.pending) VZ.mouth.postMessage({ type: 'cancel', id: VZ.say.id });
-  const p = VZ.say.pending; VZ.say.pending = null; if (p) p.resolve(false);
+  const p = VZ.say.pending; VZ.say.pending = null; if (p) { clearTimeout(p.watch); p.resolve(false); }
   if (canSpeak() && (VZ.bsay || speechSynthesis.speaking)) { speechSynthesis.cancel(); const r = VZ.bsay; VZ.bsay = null; r && r(false); }
   if (!quiet) vzStrict(false);
 }
@@ -302,6 +324,7 @@ A.asVoice = async () => {
   if (route() !== 'assistente') go('assistente');
   if (!vzLocal()) return vzBrowserStart();
   const audio = vzAudio(); // cria o áudio ainda dentro do toque
+  if (canSpeak()) try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch { } // libera a voz do navegador (reserva) ainda no toque (iPhone)
   VOICE.state = VZ.earState === 'ready' ? vzIdleState() : 'loading'; vzUI();
   try { await audio; vzEar(); vzMouth(); await vzMicOn(); }
   catch (e) { toast(e && e.name === 'NotAllowedError' ? 'Permita o microfone para usar o modo voz.' : 'Microfone: ' + esc(e.message || e), 'bad'); return A.asVoiceStop(); }
@@ -327,7 +350,8 @@ const vzUISoon = () => { if (!VZ.uiT) VZ.uiT = requestAnimationFrame(() => { VZ.
 function vzEngineLabel() {
   if (VOICE.engine === 'browser') return 'reconhecimento do navegador';
   const d = x => (x === 'webgpu' ? 'placa de vídeo' : x === 'wasm' ? 'processador' : '…');
-  return `no aparelho · ouvido: ${d(VZ.earDev)} · voz: ${VZ.mouthState === 'ready' ? d(VZ.mouthDev) : VZ.mouthState === 'error' ? 'do navegador' : 'carregando'}`;
+  const out = VZ.au ? (VZ.au.out === VZ.au.ctx.destination ? ' · saída direta' : ' · saída sem eco') : '';
+  return `no aparelho · ouvido: ${d(VZ.earDev)} · voz: ${VZ.mouthState === 'ready' ? d(VZ.mouthDev) : VZ.mouthState === 'error' ? 'do navegador' : 'carregando'}${out}`;
 }
 function vzUI() {
   let o = $('#asVoice');
