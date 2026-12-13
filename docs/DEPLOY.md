@@ -1,6 +1,6 @@
 # A Forja na AWS
 
-Como a Forja roda na nuvem, quanto custa (quase nada) e como publicar e investigar. O código é o mesmo do computador: só muda onde ficam os dados.
+Como a Forja roda na nuvem, quanto custa (quase nada) e como publicar e investigar. O código é o mesmo do computador: só muda onde ficam os dados. Os desenhos de cada peça e o porquê de cada decisão de custo estão em [ARQUITETURA.md](ARQUITETURA.md).
 
 ## O desenho
 
@@ -41,7 +41,7 @@ A conta está no plano pago, sem créditos e sem a cota de 12 meses. O desenho u
 O que custa centavos:
 
 - **API Gateway REST:** US$ 4,25 por milhão de chamadas em São Paulo. ~10 a 20 mil chamadas por mês: **~US$ 0,05**.
-- **S3:** ~1,1 GB (o app e os modelos de voz): **~US$ 0,03** por mês.
+- **S3:** ~1,1 GB (o app e os modelos de voz): **~US$ 0,05** por mês.
 - **SES:** US$ 0,10 por mil e-mails.
 - **IA (OpenRouter):** fora da AWS, cobrada por mensagem pelo OpenRouter.
 
