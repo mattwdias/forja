@@ -86,7 +86,7 @@ forja/
 │   └── test/                smoke.js (API) e ui.py (navegador)
 ├── frontend/
 │   ├── src/                 código do app web (CSS + JS, sem framework); voz.js é o modo voz
-│   ├── public/              ícones, manifest, service worker do PWA e os workers de voz (voz-ouvido.js, voz-fala.js)
+│   ├── public/              ícones, manifest, service worker do PWA, workers de voz (voz-ouvido.js, voz-fala.js) e a foto de fundo padrão (fundo-estacao.jpg)
 │   ├── build.sh             junta tudo em dist/index.html
 │   ├── dist/index.html      o app que o servidor entrega
 │   └── offline/             a primeira versão, sem backend (localStorage)

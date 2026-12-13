@@ -106,15 +106,37 @@ function drawFiles() {
   box.innerHTML = AS.files.map((f, i) => `<div class="as-chip ${f.status}">${f.preview ? `<img src="${f.preview}" alt="">` : ic(fileIcon(f.mime), 15)}<span>${esc(f.name)}</span>${f.status === 'up' ? '<i class="spin"></i>' : f.status === 'err' ? `<b class="bad">erro</b>` : ''}<button data-a="asFileDel" data-i="${i}" aria-label="Tirar anexo">${ic('x', 12)}</button></div>`).join('');
   box.style.display = AS.files.length ? '' : 'none';
 }
+async function asUpload(file, mime = file.type || 'application/octet-stream', name = file.name || 'arquivo') {
+  const res = await fetch('/api/assistant/attachments', { method: 'POST', headers: { 'Content-Type': mime, 'X-Filename': encodeURIComponent(name), Authorization: 'Bearer ' + localStorage.getItem(TOKEN_KEY) }, body: file });
+  const j = await res.json(); if (!res.ok) throw new Error(j.error?.message || 'falhou');
+  return j.data;
+}
+/* Finanças → Lançar extrato: sobe o print e manda para a IA numa conversa nova, o mesmo caminho do chat */
+document.addEventListener('change', async e => {
+  if (e.target.dataset.c !== 'finStatement' || !e.target.files.length) return;
+  const files = [...e.target.files].slice(0, 10); e.target.value = '';
+  if (!modOn('assistente')) return toast('Ligue o Assistente em Perfil → Módulos: é a IA dele que lê o extrato.', 'bad');
+  if (files.some(f => f.size > 20 * 1048576)) return toast('Cada arquivo pode ter até 20 MB.', 'bad');
+  const ai = await api('GET', '/api/assistant').catch(() => null);
+  if (!ai || !ai.ai_connected) return toast('Ler o extrato precisa da IA ligada. Sem ela, use Nova entrada.', 'bad');
+  const m = openModal(`${mhead('Lançando o extrato', files.length > 1 ? `${files.length} arquivos` : esc(files[0].name))}<div class="row mt8" style="gap:12px"><i class="spin"></i><span class="muted">Lendo cada linha e lançando. Pode levar um minuto.</span></div>`);
+  try {
+    const ids = []; for (const f of files) ids.push((await asUpload(f)).id);
+    const r = await api('POST', '/api/assistant/messages', { content: 'Lança esse extrato nas minhas finanças.', attachment_ids: ids });
+    showEffects(r.effects); AS.convs = null; refreshQuiet();
+    if (m.isConnected) m.innerHTML = `${mhead('Extrato lido')}<div class="md as-b" style="max-height:55vh;overflow:auto">${asMd(r.data.reply.content)}</div><div class="row mt16" style="justify-content:flex-end;gap:8px"><button class="btn" data-a="finStmtChat" data-id="${r.data.conversation_id}">Continuar no Assistente</button><button class="btn pri" data-a="close">Fechar</button></div>`;
+    else toast('Extrato lido. A conversa está no Assistente.');
+  } catch (err) { if (m.isConnected) closeModal(); toast(esc(err.message), 'bad'); }
+});
+A.finStmtChat = async el => { closeModal(); Object.assign(AS, { loadedFor: S.apiUser.id, convs: null, drawer: null, files: [] }); await asOpen(el.dataset.id); go('assistente'); setTimeout(asScroll, 80); };
 async function asAddFiles(list) {
   for (const file of [...list].slice(0, 10 - AS.files.length)) {
     if (file.size > 20 * 1048576) { toast(`${esc(file.name)} passa de 20 MB.`, 'bad'); continue; }
     const f = { name: file.name || 'arquivo', mime: file.type || 'application/octet-stream', size: file.size, status: 'up', preview: /^image\//.test(file.type) ? URL.createObjectURL(file) : null };
     AS.files.push(f); drawFiles();
     try {
-      const res = await fetch('/api/assistant/attachments', { method: 'POST', headers: { 'Content-Type': f.mime, 'X-Filename': encodeURIComponent(f.name), Authorization: 'Bearer ' + localStorage.getItem(TOKEN_KEY) }, body: file });
-      const j = await res.json(); if (!res.ok) throw new Error(j.error?.message || 'falhou');
-      Object.assign(f, { id: j.data.id, url: j.data.url, status: 'ok' });
+      const d = await asUpload(file, f.mime, f.name);
+      Object.assign(f, { id: d.id, url: d.url, status: 'ok' });
     } catch (e) { f.status = 'err'; toast('Não consegui subir ' + esc(f.name) + ': ' + esc(e.message), 'bad'); }
     drawFiles();
   }

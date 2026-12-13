@@ -77,7 +77,7 @@ for (const [kind, key, label] of [['avatar', 'avatar_media_id', 'foto de perfil'
   });
   route('DELETE', `/api/profile/${kind}`, { tag: 'Profile', summary: `Remove a ${label}.` }, ({ u }) => {
     dropMedia(u.settings[key]); u.settings[key] = null;
-    if (kind === 'background' && u.settings.background_preset === 'photo') u.settings.background_preset = 'none';
+    if (kind === 'background' && u.settings.background_preset === 'photo') u.settings.background_preset = E.defaultSettings().background_preset; // volta para a foto que vem com o app
     E.saveSettings(u); return X.settings(u);
   });
 }

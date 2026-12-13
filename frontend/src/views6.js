@@ -3,6 +3,8 @@ P.note = 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 
 P.link = 'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71';
 P.pin = 'M12 17v5M9 10.76V6h6v4.76l2 3.24H7z M8 2h8';
 P.map = 'M1 6v16l7-4 8 4 7-4V2l-7 4-8-4zM8 2v16M16 6v16';
+P.expand = 'M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7';
+P.shrink = 'M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7';
 NAV_MAIN.splice(3, 0, ['notas', 'Notas', 'note']);
 TIPS.notas = ['Notas são textos livres em Markdown, independentes do diário. Use pastas e tags para organizar.', 'Escreva [[Título de outra nota]] para ligar notas entre si, e use "Ligar a…" para conectar a nota a uma meta, hábito, bloco da rotina, quest ou vício.', 'O Mapa mostra como suas notas se conectam com o resto do sistema.'];
 const LINK_TYPES = { goal: ['Meta', 'target', '#34d399'], goal_action: ['Ação', 'check', '#22c55e'], habit: ['Hábito', 'checksq', '#60a5fa'], routine_block: ['Rotina', 'clock', '#fbbf24'], quest: ['Quest', 'sword', '#a78bfa'], vice: ['Vício', 'noentry', '#f87171'], note: ['Nota', 'note', '#ff7a3d'], vision_item: ['Vision', 'image', '#f472b6'] };
@@ -46,7 +48,7 @@ function mdToHtml(src) {
 }
 
 /* ---------- estado da tela ---------- */
-UI.n = UI.n || { list: null, folders: null, bundles: null, sel: null, note: null, q: '', folder: null, tag: null, mode: 'read', view: 'list', graph: null, dirty: false, saveT: 0, key: '' };
+UI.n = UI.n || { list: null, folders: null, bundles: null, sel: null, note: null, q: '', folder: null, tag: null, mode: 'read', view: 'list', focus: false, fs: false, graph: null, dirty: false, saveT: 0, key: '' };
 async function notesLoad(force) {
   const N = UI.n;
   const key = JSON.stringify([N.q, N.folder, N.tag]);
@@ -81,20 +83,21 @@ ROUTES.notas = () => {
   </div>`}`;
 };
 function linkChip(l, del) { const T = LINK_TYPES[l.type] || ['?', 'link', '#94a3b8']; return `<span class="lchip" style="--c:${T[2]}"><button data-a="noteGo" data-type="${l.type}" data-id="${l.id}" data-screen="${l.screen || ''}">${ic(T[1], 12)} <small>${T[0]}</small> ${esc(l.label)}</button>${del ? `<button class="x" data-a="noteUnlink" data-type="${l.type}" data-id="${l.id}" aria-label="Remover ligação">${ic('x', 11)}</button>` : ''}</span>`; }
+const noteMetaLine = n => `${n.folder ? esc(n.folder) + ' · ' : ''}${n.words} palavras · editada ${new Date(n.updated_at).toLocaleString('pt-BR')}${n.tags.length ? ' · ' + n.tags.map(t => '#' + esc(t)).join(' ') : ''}`;
 function noteEditor(n) {
-  const N = UI.n, edit = N.mode === 'edit';
-  return `<div class="card hl note-card">
-    <div class="row between wrap" style="gap:8px">
+  const N = UI.n, edit = N.mode === 'edit', full = N.focus;
+  return `<div class="card hl note-card${full ? ' nfull' : ''}${edit ? ' editing' : ''}"${full ? ` role="dialog" aria-modal="true" aria-label="${esc(n.title)}" data-keep="nota-${n.id}-${N.mode}"` : ''}>
+    <div class="row between wrap nhead" style="gap:8px">
       <div class="tabs" style="margin:0;max-width:220px"><button class="${!edit ? 'on' : ''}" data-a="noteMode" data-v="read">Ler</button><button class="${edit ? 'on' : ''}" data-a="noteMode" data-v="edit">Editar</button></div>
-      <div class="row"><span class="tiny dim" id="nsave">${N.dirty ? 'salvando…' : 'salvo'}</span><button class="iconbtn ${n.pinned ? 'acc' : ''}" data-a="notePin" title="${n.pinned ? 'Desafixar' : 'Fixar no topo'}">${ic('pin', 16)}</button><button class="iconbtn" data-a="noteDel" title="Apagar">${ic('trash', 16)}</button></div>
+      <div class="row"><span class="tiny dim" id="nsave">${N.dirty ? 'salvando…' : 'salvo'}</span><button class="iconbtn" data-a="noteFocus" title="${full ? 'Sair da tela cheia (Esc)' : 'Tela cheia'}" aria-label="${full ? 'Sair da tela cheia' : 'Tela cheia'}">${ic(full ? 'shrink' : 'expand', 16)}</button><button class="iconbtn nf-hide ${n.pinned ? 'acc' : ''}" data-a="notePin" title="${n.pinned ? 'Desafixar' : 'Fixar no topo'}">${ic('pin', 16)}</button><button class="iconbtn nf-hide" data-a="noteDel" title="Apagar">${ic('trash', 16)}</button></div>
     </div>
     ${edit ? `<input class="input ntitle mt12" id="ntitle" value="${esc(n.title)}" placeholder="Título">
-      <div class="grid g2 mt8"><input class="input" id="nfolder" value="${esc(n.folder)}" placeholder="Pasta (ex: Trabalho)" list="nfl"><input class="input" id="ntags" value="${esc(n.tags.join(', '))}" placeholder="Tags, separadas por vírgula"></div>
+      <div class="grid g2 mt8 nf-hide"><input class="input" id="nfolder" value="${esc(n.folder)}" placeholder="Pasta (ex: Trabalho)" list="nfl"><input class="input" id="ntags" value="${esc(n.tags.join(', '))}" placeholder="Tags, separadas por vírgula"></div>
       <datalist id="nfl">${((N.folders || {}).folders || []).map(f => `<option value="${esc(f.name)}">`).join('')}</datalist>
       <textarea class="input nbody mt8" id="nbody" placeholder="Escreva em Markdown. # título, **negrito**, - [ ] tarefa, [[Outra nota]]">${esc(n.body)}</textarea>
-      <div class="tiny dim mt8">Markdown: # Título · **negrito** · *itálico* · - lista · - [ ] tarefa · > citação · [[Outra nota]] liga notas</div>`
-    : `<h1 class="ptitle" style="margin-top:14px">${esc(n.title)}</h1><div class="tiny muted mt8">${n.folder ? esc(n.folder) + ' · ' : ''}${n.words} palavras · editada ${new Date(n.updated_at).toLocaleString('pt-BR')}${n.tags.length ? ' · ' + n.tags.map(t => '#' + esc(t)).join(' ') : ''}</div><div class="md mt16">${mdToHtml(n.body) || '<p class="muted">Nota vazia. Toque em Editar.</p>'}</div>`}
-    <div class="nmeta mt16">
+      <div class="tiny dim mt8 nf-hide">Markdown: # Título · **negrito** · *itálico* · - lista · - [ ] tarefa · > citação · [[Outra nota]] liga notas</div>`
+    : `<h1 class="ptitle" style="margin-top:14px">${esc(n.title)}</h1><div class="tiny muted mt8">${noteMetaLine(n)}</div><div class="md mt16">${mdToHtml(n.body) || '<p class="muted">Nota vazia. Toque em Editar.</p>'}</div>`}
+    <div class="nmeta mt16 nf-hide">
       <div class="flabel mb8">${ic('link', 12)} Ligada a</div>
       <div class="row wrap" style="gap:6px">${n.linked_items.map(l => linkChip(l, true)).join('')}<button class="chip" data-a="noteLink">${ic('plus', 12)} Ligar a…</button></div>
       ${n.wiki_links.length ? `<div class="flabel mt12 mb8">Notas citadas no texto</div><div class="row wrap" style="gap:6px">${n.wiki_links.map(w => w.note_id ? linkChip({ type: 'note', id: w.note_id, label: w.title, screen: 'notas' }) : `<button class="chip" data-a="noteCreateTitle" data-t="${esc(w.title)}" title="Criar esta nota">${ic('plus', 11)} ${esc(w.title)}</button>`).join('')}</div>` : ''}
@@ -102,6 +105,32 @@ function noteEditor(n) {
     </div>
   </div>`;
 }
+/* ---------- tela cheia (Ler e Editar) ----------
+   O próprio cartão da nota cobre a tela (classe nfull), então o salvamento automático segue igual.
+   Também pede a tela cheia do navegador quando há suporte; no iPhone o cartão sozinho já cobre o app. */
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+function noteFocusRender() {
+  const b = $('#nbody'), had = b && document.activeElement === b, pos = b && [b.selectionStart, b.selectionEnd, b.scrollTop]; // o cursor fica onde estava
+  render();
+  const nb = $('#nbody'); if (nb && (had || UI.n.focus)) { nb.focus(); if (pos) { nb.setSelectionRange(pos[0], pos[1]); nb.scrollTop = pos[2]; } }
+}
+function noteFsExit() {
+  const N = UI.n; if (!N.fs) return; N.fs = false;
+  if (fsEl()) { const ex = document.exitFullscreen || document.webkitExitFullscreen, p = ex && ex.call(document); if (p && p.catch) p.catch(() => {}); }
+}
+A.noteFocus = () => {
+  const N = UI.n;
+  if (N.focus) { noteFsExit(); return noteFlushThen(() => { N.focus = false; noteFocusRender(); }); }
+  const d = document.documentElement, req = d.requestFullscreen || d.webkitRequestFullscreen; // pedido ainda dentro do toque
+  if (req && !fsEl()) { N.fs = true; try { const p = req.call(d); if (p && p.catch) p.catch(() => { N.fs = false; }); } catch { N.fs = false; } }
+  noteFlushThen(() => { N.focus = true; noteFocusRender(); });
+};
+const noteFocusOn = () => UI.n.focus && route() === 'notas' && $('.nfull');
+// Esc do navegador sai da tela cheia dele: a nota sai junto
+['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { if (!fsEl() && UI.n.fs) { UI.n.fs = false; if (noteFocusOn()) noteFlushThen(() => { UI.n.focus = false; noteFocusRender(); }); } }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && noteFocusOn() && !$('#overlay') && !$('#more') && !(typeof VOICE !== 'undefined' && VOICE.on)) A.noteFocus(); });
+window.addEventListener('hashchange', () => { if (UI.n.focus && route() !== 'notas') { UI.n.focus = false; noteFsExit(); } });
+
 /* ---------- salvar automático ---------- */
 function noteQueueSave() {
   const N = UI.n; N.dirty = true; const s = $('#nsave'); if (s) s.textContent = 'salvando…';
