@@ -288,7 +288,7 @@ A.more = el => {
   const mobile = innerWidth <= 760;
   const items = (mobile ? [...NAV_MAIN.slice(2).filter(x => x[0] !== 'diary'), ...NAV_MORE, ['profile', 'Perfil', 'user']] : sideNav().rest).filter(navOn);
   const d = document.createElement('div'); d.className = 'moremenu'; d.id = 'more';
-  d.innerHTML = items.map(([k, l, i]) => `<a href="#/${k}">${ic(i, 17)} ${l}</a>`).join('') + `<hr><button data-a="tour">${ic('compass', 17)} Tour pelo app</button><button data-a="tips" data-k="${route()}">${ic('help', 17)} Dicas desta tela</button><button data-a="about">${ic('compass', 17)} Sobre o app</button>${pwaInstalled() ? '' : `<button data-a="installApp">${ic('download', 17)} Instalar como app</button>`}<button data-a="logout">${ic('logout', 17)} Sair da conta</button>`;
+  d.innerHTML = items.map(([k, l, i]) => `<a href="#/${k}">${ic(i, 17)} ${l}</a>`).join('') + `<hr><button data-a="tour">${ic('compass', 17)} Tour pelo app</button>${TIPS[route()] ? `<button data-a="tips" data-k="${route()}">${ic('help', 17)} Dicas desta tela</button>` : ''}<button data-a="about">${ic('compass', 17)} Sobre o app</button>${pwaInstalled() ? '' : `<button data-a="installApp">${ic('download', 17)} Instalar como app</button>`}<button data-a="logout">${ic('logout', 17)} Sair da conta</button>`;
   document.body.appendChild(d);
   const r = el.getBoundingClientRect();
   if (mobile) { d.style.right = '14px'; d.style.bottom = '86px'; } else { d.style.left = (r.right + 10) + 'px'; d.style.top = Math.min(r.top - 40, innerHeight - d.offsetHeight - 10) + 'px'; }
@@ -310,10 +310,11 @@ function render() {
   keep.forEach(([k, t]) => { const e = app.querySelector(`[data-keep="${k}"]`); if (e) e.scrollTop = t; });
   if (r !== lastRoute) { scrollTo(0, 0); maybeTour(r); } else scrollTo(0, y);
   lastRoute = r;
-  document.title = `${APP} · ${({ inicio: 'Início', egos: 'Egos', financas: 'Finanças', canalizacao: 'Canalização', calendario: 'Calendário', diario: 'Diário', vicios: 'Vícios', visao: 'Vision board', videos: 'Vídeos' })[r] || r[0].toUpperCase() + r.slice(1)}`;
+  document.title = `${APP} · ${(NAV_MAIN.concat(NAV_MORE, [['profile', 'Perfil'], ['notes', 'Notas'], ['assistant', 'Assistente']]).find(x => x[0] === r) || [, r[0].toUpperCase() + r.slice(1)])[1]}`;
 }
 function maybeTour(r) {
-  if (S.tipsSeen[r] || !TIPS[r]) return;
+  const antigo = Object.keys(ROUTE_ALIASES).find(k => ROUTE_ALIASES[k] === r); // quem viu as dicas quando a tela tinha nome em português
+  if (S.tipsSeen[r] || (antigo && S.tipsSeen[antigo]) || !TIPS[r]) return;
   S.tipsSeen[r] = true; api('POST', '/api/profile/tips-seen', { screen: r }).catch(() => {});
   setTimeout(() => { if ($('#overlay')) return; const t = TIPS[r]; let i = 0; const m = openModal(''); const draw = () => { m.innerHTML = `<div class="eyebrow">Dica ${i + 1} de ${t.length}</div><p class="mt12" style="font-size:16px;line-height:1.55">${t[i]}</p><div class="row mt24 between"><button class="btn" data-a="close">Agora não</button><button class="btn white" id="nx">${i < t.length - 1 ? 'Próxima' : 'Entendi'}</button></div>`; m.querySelector('#nx').onclick = () => { if (++i >= t.length) closeModal(); else draw(); }; }; draw(); }, 350);
 }
