@@ -22,6 +22,17 @@ Como o modo voz ouve e fala sem chamar IA de fora, o que já foi medido e o que 
 6. **Falar.** O worker da fala gera cada frase com o Kokoro (24 kHz), e a página toca uma depois da outra. A primeira toca enquanto as outras são geradas.
 7. **Sem eco.** No Chrome, o cancelamento de eco do microfone só reconhece o som que sai por WebRTC. Por isso a voz da Forja passa por uma conexão WebRTC local (as duas pontas no mesmo aparelho) antes de tocar. Assim dá para interromper falando, mesmo sem fone. Safari e Firefox já cancelam o eco de tudo que a página toca.
 
+## Quando algo falha, a voz não fica muda
+
+| Falha | O que acontece |
+|---|---|
+| Kokoro na placa de vídeo dá erro ou gera áudio mudo ou com NaN (conferido no aquecimento e em cada frase) | troca sozinho para o processador (q8) e avisa no console: "voz: A voz na placa de vídeo…" |
+| A conexão WebRTC local não abre em 4 s (rede, VPN, firewall) ou cai no meio | toca direto no alto-falante. O painel mostra "saída direta" em vez de "saída sem eco". No Chrome, aí falar por cima pode ser atrapalhado pelo eco |
+| Nenhuma frase sai do Kokoro, ou ele não responde em 25 s | fala com a voz pt-BR do navegador |
+| iPhone | a voz do navegador é liberada já no toque que abre o modo voz, para a reserva também ter som |
+
+Testado no Chromium sem tela, simulando cada falha: nos quatro casos a frase saiu com som. O caso da placa de vídeo não dá para simular sem placa e ainda falta conferir num Chrome de verdade.
+
 ## Arquivos
 
 | Arquivo | O que faz |
