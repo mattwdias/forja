@@ -1,14 +1,18 @@
-// Banco SQLite: um arquivo só (data/forja.db), criado na primeira execução.
+// Banco SQLite. Dois modos, com o mesmo código em cima:
+//   arquivo (padrão): um arquivo só (data/forja.db), criado na primeira execução. É o `npm start`.
+//   dynamo (FORJA_STORE=dynamo, na AWS): cada requisição usa um SQLite em memória com os dados de uma pessoa,
+//     carregado do DynamoDB e gravado de volta no fim (store-dynamo.js).
+// O resto do código usa `db` sem saber o modo: ele aponta para o banco da requisição atual.
 const path = require('path');
 const fs = require('fs');
+const { AsyncLocalStorage } = require('async_hooks');
 const Database = require('better-sqlite3');
 
-const file = process.env.FORJA_DB || path.join(__dirname, '..', 'data', 'forja.db');
-fs.mkdirSync(path.dirname(file), { recursive: true });
-const db = new Database(file);
-db.pragma('journal_mode = WAL');
-db.pragma('foreign_keys = ON');
+const MODE = process.env.FORJA_STORE === 'dynamo' ? 'dynamo' : 'file';
+const file = MODE === 'file' ? (process.env.FORJA_DB || path.join(__dirname, '..', 'data', 'forja.db')) : null;
 
+function initSchema(db) {
+db.pragma('foreign_keys = ON');
 db.exec(`
 CREATE TABLE IF NOT EXISTS users (
   id            TEXT PRIMARY KEY,
@@ -378,8 +382,27 @@ CREATE TABLE IF NOT EXISTS auth_tokens (
 );
 CREATE INDEX IF NOT EXISTS idx_auth_tokens_user ON auth_tokens(user_id, kind);
 `);
+}
 
 // tabelas com dados do usuário (para exportar, importar e apagar)
 const USER_TABLES = ['chat_messages', 'chat_conversations', 'reminders', 'xp_events', 'habit_logs', 'habits', 'combos', 'diary_entries', 'quests', 'relapses', 'vices', 'routine_blocks', 'challenges', 'channelings', 'workout_sessions', 'workout_plans', 'finance_entries', 'finance_recurring', 'savings_goals', 'ego_reflections', 'badges', 'note_links', 'notes', 'goal_actions', 'goals', 'weekly_plans', 'vision_items', 'videos', 'video_channels', 'video_categories', 'media'];
 
-module.exports = { db, USER_TABLES, file };
+// banco da requisição atual (modo dynamo) ou o arquivo (modo arquivo)
+const als = new AsyncLocalStorage();
+let fileDb = null;
+if (MODE === 'file') {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fileDb = new Database(file);
+  fileDb.pragma('journal_mode = WAL');
+  initSchema(fileDb);
+}
+const current = () => {
+  const s = als.getStore();
+  if (s) return s.db;
+  if (fileDb) return fileDb;
+  throw new Error('Nenhum banco aberto nesta requisição (modo dynamo).');
+};
+const db = new Proxy({}, { get(_, k) { const d = current(); const v = d[k]; return typeof v === 'function' ? v.bind(d) : v; } });
+const memoryDb = () => { const d = new Database(':memory:'); initSchema(d); return d; };
+
+module.exports = { db, USER_TABLES, file, MODE, als, memoryDb };

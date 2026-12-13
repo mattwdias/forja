@@ -17,7 +17,7 @@ async function http(c, method, path, body) {
   if (!c.api || !c.api.auth) throw new Error('API indisponível neste contexto');
   const res = await fetch(c.api.base + path, {
     method, signal: AbortSignal.timeout(60000),
-    headers: { authorization: c.api.auth, ...(body ? { 'content-type': 'application/json' } : {}) },
+    headers: { authorization: c.api.auth, ...(c.api.ctx ? { 'x-forja-ctx': c.api.ctx } : {}), ...(body ? { 'content-type': 'application/json' } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   });
   const j = await res.json().catch(() => null);

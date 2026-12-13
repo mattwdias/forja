@@ -55,6 +55,13 @@ Se o `npm install` reclamar ao compilar o `better-sqlite3` (acontece com versõe
 | `FORJA_LLM_MODEL` | `qwen/qwen4-35b-a3b` | Modelo da IA |
 | `FORJA_LLM_URL` | `https://openrouter.ai/api/v1` | Outro servidor de IA com API no formato OpenAI (o servidor próprio, por exemplo) |
 | `FORJA_LLM_CONTEXT` | `32000` | Tokens que cabem numa mensagem para a IA (instruções, conversa e resposta). Passou disso, as mensagens antigas viram resumo |
+| `FORJA_MAIL_FROM` | (vazia) | Remetente dos e-mails da conta (`Forja <voce@dominio.com>`, verificado no Amazon SES). Vazia: sem confirmação de e-mail nem "esqueci a senha". `console` imprime os e-mails no terminal (para testar) |
+| `FORJA_PUBLIC_URL` | `http://localhost:<PORT>` | Endereço do app usado nos links dos e-mails |
+| `FORJA_STORE` | `file` | `dynamo` guarda os dados no DynamoDB (na AWS; veja [docs/DEPLOY.md](docs/DEPLOY.md)) |
+| `FORJA_TABLE` | `forja-data` | Tabela do DynamoDB (modo `dynamo`) |
+| `FORJA_ORIGIN_SECRET` | (vazia) | Na AWS: só aceita chamadas que trazem este segredo no cabeçalho `X-Forja-Origin` (o CloudFront manda) |
+| `FORJA_TRUST_PROXY` | (vazia) | Quantos proxies na frente (para o IP real no limite de tentativas). `2` na AWS |
+| `FORJA_LOG` | (vazia) | `1` imprime uma linha por chamada: `[finance] POST /api/finance/entries 201 84ms` (na AWS é sempre ligado) |
 | `FORJA_LLM_PDF` | `pdf-text` | Como o OpenRouter lê PDFs: `pdf-text` (grátis, só texto) ou `mistral-ocr` (pago, lê escaneados) |
 
 As variáveis podem ficar num arquivo `.env` na raiz (`NOME=valor`, uma por linha). Ele está no `.gitignore`, então a chave não vai para o git. Veja "Ligar a IA" no [GUIA](docs/GUIA.md#ligar-a-ia).
@@ -68,11 +75,16 @@ forja/
 ├── .env                     chave da IA e outras variáveis (fora do git; crie se precisar)
 ├── backend/                 servidor, banco e regras
 │   ├── server.js            inicia o servidor
-│   ├── server/app.js        Express, autenticação por token e catálogo de rotas (GET /api)
-│   ├── server/db.js         schema SQLite (uma tabela por recurso)
+│   ├── lambda.js            entrada das Lambdas na AWS (sobe o Express e responde em streaming)
+│   ├── server/app.js        Express, autenticação por token, catálogo de rotas (GET /api) e banco por requisição
+│   ├── server/db.js         schema SQLite (uma tabela por recurso); modo arquivo ou dynamo
+│   ├── server/store-dynamo.js  na AWS: SQLite em memória por pessoa, guardado no DynamoDB
+│   ├── server/mailer.js     e-mails da conta (confirmar, esqueci a senha, trocar e-mail) pelo Amazon SES
+│   ├── server/passwords.js  hash das senhas (scrypt)
+│   ├── server/ratelimit.js  limite de tentativas (login, cadastro, e-mails)
 │   ├── server/engine.js     regras: XP, níveis, fechamento de dias, escudos, medalhas, egos
 │   ├── server/serialize.js  linhas do banco → JSON da API
-│   ├── server/routes/       core (inclui módulos), life, more, notes, assistant (chat e lembretes), voice
+│   ├── server/modules/      um arquivo por tela, com o nome dela em inglês: finance.js atende #/finance e /api/finance
 │   ├── server/env.js        lê o .env da raiz (chave da IA)
 │   ├── server/agent/        assistente: tools.js (ferramentas do cérebro local em JSON Schema), essenciais.js (as 3 da IA: consultar, criar, marcar_feito), guia.js (como o app funciona e a situação da pessoa), contexto.js (limite de tokens e resumo da conversa), brain-ai.js (IA via OpenRouter ou servidor próprio), brain-local.js (sem IA), gerar-quest.js (Gerar quest), when.js (datas faladas)
 │   ├── server/voz/          fonemas.js (texto → fonemas pt-BR com eSpeak NG) e arquivos.js (baixa e serve os modelos de voz em /ai)
@@ -84,6 +96,8 @@ forja/
 │   ├── scripts/docs.js      gera docs/API.md
 │   ├── scripts/migrar-vida-pessoal.js  cria a sua conta já preenchida
 │   └── test/                smoke.js (API) e ui.py (navegador)
+├── infra/                   AWS: forja.yml (CloudFormation), bootstrap.sh (cria tudo), deploy.sh (publica), api.js (rotas do API Gateway)
+├── .github/workflows/deploy.yml  a cada push na main: testa e publica na AWS
 ├── frontend/
 │   ├── src/                 código do app web (CSS + JS, sem framework); voz.js é o modo voz
 │   ├── public/              ícones, manifest, service worker do PWA, workers de voz (voz-ouvido.js, voz-fala.js) e a foto de fundo padrão (fundo-estacao.jpg)
@@ -94,6 +108,7 @@ forja/
     ├── API.md               um curl para cada uma das rotas
     ├── GUIA.md              como o sistema funciona: módulos, assistente, celular, XP, metas, notas, vídeos
     ├── VOZ.md               a voz no aparelho por dentro: modelos, fonemas, downloads, medições e o que falta
+    ├── DEPLOY.md            a Forja na AWS: desenho, custos, como publicar e como investigar
     └── mapa-mbcplanner.md   o mapa do app que serviu de referência
 ```
 
@@ -108,6 +123,6 @@ Referência completa: [docs/API.md](docs/API.md). Como tudo se encaixa: [docs/GU
 
 ## Backup
 
-O banco é o arquivo `backend/data/forja.db`: copie-o com o servidor parado. Ou use Perfil → Exportar (`GET /api/export`) e Importar (`POST /api/import`).
+No seu computador, o banco é o arquivo `backend/data/forja.db`: copie-o com o servidor parado. Na AWS, os dados ficam no DynamoDB ([docs/DEPLOY.md](docs/DEPLOY.md#backup)). Ou use Perfil → Exportar (`GET /api/export`) e Importar (`POST /api/import`).
 
 **Atenção:** `backend/import/vida-pessoal/` e `backend/import/vida-pessoal-vision/` contêm as suas notas e fotos pessoais. Não publique essas pastas.

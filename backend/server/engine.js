@@ -333,7 +333,7 @@ function badgeList(u) {
 
 module.exports = {
   RULES, LIFE_AREAS, TIERS, CHALLENGES, CHANNELING_ACTIONS, FINANCE_CATEGORIES, QUEST_CATEGORIES, ROUTINE_CATEGORIES, BADGES,
-  MODULES, MODULE_PRESETS, isModule, moduleOn, moduleList, setModules, applyPreset,
+  MODULES, MODULE_PRESETS, isModule, modId, moduleOn, moduleList, setModules, applyPreset,
   defaultSettings, loadUser, saveSettings, today, ctxFor, effects,
   rawXP, totalXP, levelInfo, tierOf, dayXP, addXP, removeXPRef, hasRef, xpNeeded,
   habitFromRow, listHabits, isDue, isDone, isDoneVal, logValue, weekCount, dayStatus, isOverdue, setHabitValue,

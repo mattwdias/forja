@@ -28,15 +28,68 @@ async function asSend(text, voice) {
   if (!voice) { AS.files = []; drawFiles(); }
   AS.busy = true; AS.msgs.push({ role: 'user', content: text, pending: true, attachments: files.map(f => ({ id: f.id, name: f.name, mime: f.mime, size: f.size, url: f.url })) }); drawMsgs();
   try {
-    const r = await api('POST', '/api/assistant/messages', { content: text, conversation_id: AS.cid, voice: !!voice, attachment_ids: files.map(f => f.id) });
+    AS.status = '';
+    const r = await apiStream('/api/assistant/messages', { content: text, conversation_id: AS.cid, voice: !!voice, attachment_ids: files.map(f => f.id) }, ev => {
+      if (ev.type === 'tool') { AS.status = toolLabel(ev); const st = $('#asStatus'); if (st) st.textContent = AS.status + '…'; }
+    });
     showEffects(r.effects);
     const d = r.data, isNew = AS.cid !== d.conversation_id; AS.cid = d.conversation_id;
-    AS.msgs.pop(); AS.msgs.push(d.message, d.reply);
+    AS.msgs.pop(); d.reply._anim = !voice; AS.msgs.push(d.message, d.reply);
     AS.busy = false;
     if ((d.reply.created || []).length || (d.reply.tools || []).some(t => /complete_|append_|create_|^criar$|^marcar_feito$/.test(t.name))) refreshQuiet();
     if (isNew) { await asLoadConvs(); if (route() === 'assistant') { render(); asScroll(); } } else drawMsgs();
     return d.reply;
   } catch (e) { AS.msgs.pop(); AS.busy = false; drawMsgs(); toast(esc(e.message), 'bad'); return null; }
+}
+// POST com stream=true: lê a resposta linha a linha (NDJSON) e devolve o evento "done" ({ data, effects })
+async function apiStream(path, body, onEvent) {
+  const r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json', ...(TOKEN ? { authorization: 'Bearer ' + TOKEN } : {}) }, body: JSON.stringify({ ...body, stream: true }) });
+  if (!r.ok || !r.body) {
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401 && TOKEN) { setToken(''); S = null; render(); throw new Error('Sessão expirada. Entre de novo.'); }
+    throw new Error((j.error && j.error.message) || `Erro ${r.status}`);
+  }
+  const reader = r.body.getReader(), dec = new TextDecoder(); let buf = '', done = null;
+  for (;;) {
+    const { value, done: end } = await reader.read();
+    if (value) buf += dec.decode(value, { stream: true });
+    let i;
+    while ((i = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+      if (!line) continue;
+      const ev = JSON.parse(line);
+      if (ev.type === 'done') done = ev;
+      else if (ev.type === 'error') { const e = new Error(ev.error.message); e.code = ev.error.code; throw e; }
+      else onEvent && onEvent(ev);
+    }
+    if (end) break;
+  }
+  if (!done) throw new Error('A resposta foi interrompida. Tente de novo.');
+  return done;
+}
+// a resposta nova entra palavra por palavra, com um fade suave (só uma vez; sem animação se o sistema pede menos movimento)
+function animateWords(root) {
+  const els = root.querySelectorAll('[data-anim]');
+  if (!els.length) return;
+  AS.msgs.forEach(m => { m._anim = false; });
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  els.forEach(el => {
+    el.removeAttribute('data-anim');
+    if (calm) return;
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [];
+    while (walker.nextNode()) if (walker.currentNode.nodeValue.trim()) nodes.push(walker.currentNode);
+    const total = nodes.reduce((n, t) => n + t.nodeValue.split(/\s+/).filter(Boolean).length, 0);
+    const step = Math.max(12, Math.min(45, 2600 / Math.max(1, total))); let i = 0;
+    for (const t of nodes) {
+      const frag = document.createDocumentFragment();
+      for (const part of t.nodeValue.split(/(\s+)/)) {
+        if (!part) continue;
+        if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); continue; }
+        const w = document.createElement('span'); w.className = 'w-in'; w.style.animationDelay = Math.round(i++ * step) + 'ms'; w.textContent = part; frag.appendChild(w);
+      }
+      t.parentNode.replaceChild(frag, t);
+    }
+  });
 }
 async function refreshQuiet() { try { const st = await api('GET', '/api/state'); S = toS(st); if (route() !== 'assistant') render(); else drawSide(); } catch { } }
 
@@ -58,7 +111,7 @@ function msgHtml(m) {
   if (m.role === 'user') return `<div class="as-row me"><div class="col" style="align-items:flex-end;gap:6px;min-width:0">${(m.attachments || []).length ? `<div class="as-atts">${m.attachments.map(attHtml).join('')}</div>` : ''}${m.content ? `<div class="as-b me">${esc(m.content).replace(/\n/g, '<br>')}</div>` : ''}</div></div>`;
   const used = [...new Set((m.tools || []).map(toolLabel))];
   return `<div class="as-row"><div class="as-av">${ic('sparkle', 15)}</div><div style="min-width:0;max-width:100%">
-    <div class="as-b md">${asMd(m.content)}</div>
+    <div class="as-b md"${m._anim ? ' data-anim' : ''}>${asMd(m.content)}</div>
     ${used.length ? `<div class="tiny muted mt8">${ic('search', 11)} ${used.join(' · ')}</div>` : ''}
     ${m.context?.compacted ? `<div class="tiny muted mt8">As mensagens mais antigas desta conversa viraram um resumo, para caber no limite da IA.</div>` : ''}
     ${(m.suggestions || []).length ? `<div class="row wrap mt8" style="gap:6px">${m.suggestions.map(s => `<button class="chip" data-a="asSuggest" data-t="${esc(s)}">${esc(s)}</button>`).join('')}</div>` : ''}
@@ -72,7 +125,8 @@ function emptyChat() {
 }
 function drawMsgs() {
   const box = $('#asMsgs'); if (!box) return;
-  box.innerHTML = AS.msgs.length ? AS.msgs.map(msgHtml).join('') + (AS.busy ? `<div class="as-row"><div class="as-av">${ic('sparkle', 15)}</div><div class="as-b"><span class="as-dots"><i></i><i></i><i></i></span></div></div>` : '') : emptyChat();
+  box.innerHTML = AS.msgs.length ? AS.msgs.map(msgHtml).join('') + (AS.busy ? `<div class="as-row"><div class="as-av">${ic('sparkle', 15)}</div><div class="as-b"><span class="as-dots"><i></i><i></i><i></i></span> <small id="asStatus" class="muted">${AS.status ? esc(AS.status) + '…' : ''}</small></div></div>` : '') : emptyChat();
+  animateWords(box);
   asScroll();
 }
 const asScroll = () => { const b = $('#asMsgs'); if (b) b.scrollTop = b.scrollHeight; };
@@ -106,7 +160,22 @@ function drawFiles() {
   box.innerHTML = AS.files.map((f, i) => `<div class="as-chip ${f.status}">${f.preview ? `<img src="${f.preview}" alt="">` : ic(fileIcon(f.mime), 15)}<span>${esc(f.name)}</span>${f.status === 'up' ? '<i class="spin"></i>' : f.status === 'err' ? `<b class="bad">erro</b>` : ''}<button data-a="asFileDel" data-i="${i}" aria-label="Tirar anexo">${ic('x', 12)}</button></div>`).join('');
   box.style.display = AS.files.length ? '' : 'none';
 }
+// fotos e prints ficam leves antes de subir (o servidor na AWS recebe até ~6 MB por chamada)
+const MAX_UP = 4 * 1048576;
+async function shrinkImage(file) {
+  if (!/^image\/(jpeg|png|webp|bmp)$/.test(file.type) || file.size < 450 * 1024) return file;
+  try {
+    const bmp = await createImageBitmap(file), k = Math.min(1, 1800 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.85));
+    return blob && blob.size < file.size ? new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : file;
+  } catch { return file; }
+}
+const tooBig = f => !/^image\//.test(f.type) ? f.size > MAX_UP : f.size > 25 * 1048576;
 async function asUpload(file, mime = file.type || 'application/octet-stream', name = file.name || 'arquivo') {
+  if (/^image\//.test(mime)) { file = await shrinkImage(file); mime = file.type || mime; name = file.name || name; }
+  if (file.size > MAX_UP) throw new Error('o arquivo passa de 4 MB');
   const res = await fetch('/api/assistant/attachments', { method: 'POST', headers: { 'Content-Type': mime, 'X-Filename': encodeURIComponent(name), Authorization: 'Bearer ' + localStorage.getItem(TOKEN_KEY) }, body: file });
   const j = await res.json(); if (!res.ok) throw new Error(j.error?.message || 'falhou');
   return j.data;
@@ -116,7 +185,7 @@ document.addEventListener('change', async e => {
   if (e.target.dataset.c !== 'finStatement' || !e.target.files.length) return;
   const files = [...e.target.files].slice(0, 10); e.target.value = '';
   if (!modOn('assistant')) return toast('Ligue o Assistente em Perfil → Módulos: é a IA dele que lê o extrato.', 'bad');
-  if (files.some(f => f.size > 20 * 1048576)) return toast('Cada arquivo pode ter até 20 MB.', 'bad');
+  if (files.some(tooBig)) return toast('Cada PDF ou arquivo pode ter até 4 MB (fotos são reduzidas sozinhas).', 'bad');
   const ai = await api('GET', '/api/assistant').catch(() => null);
   if (!ai || !ai.ai_connected) return toast('Ler o extrato precisa da IA ligada. Sem ela, use Nova entrada.', 'bad');
   const m = openModal(`${mhead('Lançando o extrato', files.length > 1 ? `${files.length} arquivos` : esc(files[0].name))}<div class="row mt8" style="gap:12px"><i class="spin"></i><span class="muted">Lendo cada linha e lançando. Pode levar um minuto.</span></div>`);
@@ -131,7 +200,7 @@ document.addEventListener('change', async e => {
 A.finStmtChat = async el => { closeModal(); Object.assign(AS, { loadedFor: S.apiUser.id, convs: null, drawer: null, files: [] }); await asOpen(el.dataset.id); go('assistant'); setTimeout(asScroll, 80); };
 async function asAddFiles(list) {
   for (const file of [...list].slice(0, 10 - AS.files.length)) {
-    if (file.size > 20 * 1048576) { toast(`${esc(file.name)} passa de 20 MB.`, 'bad'); continue; }
+    if (tooBig(file)) { toast(`${esc(file.name)} passa de 4 MB.`, 'bad'); continue; }
     const f = { name: file.name || 'arquivo', mime: file.type || 'application/octet-stream', size: file.size, status: 'up', preview: /^image\//.test(file.type) ? URL.createObjectURL(file) : null };
     AS.files.push(f); drawFiles();
     try {

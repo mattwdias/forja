@@ -157,6 +157,7 @@ async function respond(args) {
         try {
           result = await ess.run({ u, ctx, source, api: args.api }, name, a);
           used.push({ name, args: a, result });
+          if (args.onEvent) args.onEvent({ type: 'tool', name, args: a }); // a tela mostra o que a IA está fazendo
           if (name === 'criar' && result?.created && CREATED[a.tipo] && result.item?.id) created.push({ type: CREATED[a.tipo], id: result.item.id });
         } catch (e) { result = { error: e.message }; }
         messages.push({ role: 'tool', tool_call_id: call.id, content: ess.trim(result) });

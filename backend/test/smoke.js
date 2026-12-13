@@ -1,9 +1,11 @@
 // Teste de fumaça da API: node test/smoke.js http://127.0.0.1:3999
 const B = process.argv[2] || 'http://127.0.0.1:3000';
 let T = '', fails = 0, n = 0;
+// direto no API Gateway da AWS (sem CloudFront): FORJA_ORIGIN_SECRET=... node test/smoke.js https://<api>/prod
+const ORIGIN = process.env.FORJA_ORIGIN_SECRET ? { 'x-forja-origin': process.env.FORJA_ORIGIN_SECRET } : {};
 async function call(method, path, body, expect = [200, 201]) {
   n++;
-  const r = await fetch(B + path, { method, headers: { 'content-type': 'application/json', ...(T ? { authorization: 'Bearer ' + T } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const r = await fetch(B + path, { method, headers: { 'content-type': 'application/json', ...(T ? { authorization: 'Bearer ' + T } : {}), ...ORIGIN }, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => null);
   const ok = [].concat(expect).includes(r.status);
   if (!ok) { fails++; console.log('FAIL', method, path, r.status, JSON.stringify(j).slice(0, 300)); }
@@ -125,7 +127,7 @@ async function call(method, path, body, expect = [200, 201]) {
   const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
   const vi = await call('POST', '/api/vision-board', { kind: 'image', text: 'legenda', image_data_url: png, goal_id: g.id }, 201);
   await call('POST', '/api/vision-board', { kind: 'image' }, 400);
-  const m = await fetch(B + vi.image); if (m.status !== 200) { fails++; console.log('FAIL media', m.status); }
+  const m = await fetch(B + vi.image, { headers: ORIGIN }); if (m.status !== 200) { fails++; console.log('FAIL media', m.status); }
   await call('PATCH', `/api/vision-board/${vi.id}`, { text: 'nova' });
   await call('PUT', '/api/vision-board/order', { ids: [vi.id] });
   await call('DELETE', `/api/vision-board/${vi.id}`);
@@ -160,9 +162,12 @@ async function call(method, path, body, expect = [200, 201]) {
   await call('GET', '/api/notes/link-targets');
   const gr = await call('GET', '/api/notes/graph'); if (!gr.edges.length) { fails++; console.log('FAIL graph'); }
   const bundles = await call('GET', '/api/notes/bundles');
-  const imp = await call('POST', '/api/notes/bundles/vida-pessoal/import');
-  if (imp.created !== bundles[0].files) { fails++; console.log('FAIL bundle import', JSON.stringify(imp)); }
-  const imp2 = await call('POST', '/api/notes/bundles/vida-pessoal/import'); if (imp2.created !== 0 || !imp2.updated) { fails++; console.log('FAIL reimport'); }
+  // as notas pessoais (import/vida-pessoal) não vão para a nuvem: lá não há pacote para importar
+  if (bundles.length) {
+    const imp = await call('POST', '/api/notes/bundles/vida-pessoal/import');
+    if (imp.created !== bundles[0].files) { fails++; console.log('FAIL bundle import', JSON.stringify(imp)); }
+    const imp2 = await call('POST', '/api/notes/bundles/vida-pessoal/import'); if (imp2.created !== 0 || !imp2.updated) { fails++; console.log('FAIL reimport'); }
+  }
   const metas = (await call('GET', '/api/notes?q=identidade'))[0];
   await call('POST', '/api/notes/import', { files: [{ path: 'Pasta/Arquivo.md', content: '---\napple-note-id: zz\n---\nCorpo' }] });
   await call('POST', '/api/notes/bundles/..%2Fetc/import', null, [400, 404]);
@@ -193,7 +198,7 @@ async function call(method, path, body, expect = [200, 201]) {
   await call('PUT', '/api/modules/checklist', { enabled: false }, 400);
   await call('PUT', '/api/modules/nope', { enabled: false }, 404);
   await call('PATCH', '/api/modules', { preset: 'essential' });
-  st0 = await call('GET', '/api/state'); if (st0.settings.modules.financas || !st0.settings.modules.assistente) { fails++; console.log('FAIL preset essential'); }
+  st0 = await call('GET', '/api/state'); if (st0.settings.modules.finance || !st0.settings.modules.assistant) { fails++; console.log('FAIL preset essential'); }
   await call('PATCH', '/api/modules', { modules: { notas: true, banana: true } }, 400);
   await call('PATCH', '/api/modules', { preset: 'complete' });
   // assistente e lembretes
@@ -228,15 +233,15 @@ async function call(method, path, body, expect = [200, 201]) {
   await call('DELETE', `/api/reminders/${r1.id}`);
   await call('PUT', '/api/modules/assistente', { enabled: false });
   await call('POST', '/api/assistant/messages', { content: 'oi' }, 409);
-  await call('PUT', '/api/modules/assistente', { enabled: true });
+  await call('PUT', '/api/modules/assistant', { enabled: true });
   // anexos: corpo binário
-  const up = await fetch(B + '/api/assistant/attachments', { method: 'POST', headers: { Authorization: 'Bearer ' + T, 'Content-Type': 'image/png', 'X-Filename': encodeURIComponent('foto teste.png') }, body: Buffer.from('89504e470d0a1a0a', 'hex') });
+  const up = await fetch(B + '/api/assistant/attachments', { method: 'POST', headers: { ...ORIGIN, Authorization: 'Bearer ' + T, 'Content-Type': 'image/png', 'X-Filename': encodeURIComponent('foto teste.png') }, body: Buffer.from('89504e470d0a1a0a', 'hex') });
   const upj = await up.json(); n++;
   if (up.status !== 201 || !upj.data.id) { fails++; console.log('FAIL attachment upload', up.status, JSON.stringify(upj)); }
   else {
     const am = await call('POST', '/api/assistant/messages', { conversation_id: conv, attachment_ids: [upj.data.id] });
     if ((!aiOn && am.reply.intent !== 'attachments') || !am.reply.content || (am.message.attachments || []).length !== 1) { fails++; console.log('FAIL attachment message', JSON.stringify(am.reply)); }
-    const mr = await fetch(B + upj.data.url); n++; if (mr.status !== 200 || !/foto%20teste/.test(mr.headers.get('content-disposition') || '')) { fails++; console.log('FAIL media name'); }
+    const mr = await fetch(B + upj.data.url, { headers: ORIGIN }); n++; if (mr.status !== 200 || !/foto%20teste/.test(mr.headers.get('content-disposition') || '')) { fails++; console.log('FAIL media name'); }
   }
   await call('POST', '/api/assistant/messages', { attachment_ids: ['nope'] }, 400);
   await call('DELETE', `/api/assistant/conversations/${conv}`);

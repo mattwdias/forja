@@ -1,0 +1,50 @@
+# A cada push na main: testa a API e publica na AWS (Lambdas, rotas do API Gateway e site).
+# Entra na AWS sem chave guardada: o GitHub troca um token de curta duração pela função forja-github-deploy
+# (OIDC), que só aceita esta branch deste repositório. A variável AWS_ROLE_ARN é gravada pelo infra/bootstrap.sh.
+name: Deploy na AWS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-aws
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: ${{ vars.AWS_ROLE_ARN != '' }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Dependências
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Teste de fumaça (API com banco de teste, sem IA)
+        run: |
+          bash frontend/build.sh
+          cd backend
+          PORT=3999 FORJA_DB="$RUNNER_TEMP/teste.db" FORJA_LLM_KEY= node server.js > "$RUNNER_TEMP/servidor.log" 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:3999/api/health >/dev/null && break; sleep 1; done
+          node test/smoke.js http://127.0.0.1:3999 | tee "$RUNNER_TEMP/smoke.txt"
+          grep -q ' 0 falhas' "$RUNNER_TEMP/smoke.txt"
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: sa-east-1
+
+      - name: Publicar
+        run: bash infra/deploy.sh
