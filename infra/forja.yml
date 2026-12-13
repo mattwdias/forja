@@ -14,6 +14,7 @@ Description: Forja - site no S3 + CloudFront, API Gateway REST, 3 Lambdas e Dyna
 Parameters:
   GitHubRepo: { Type: String, Default: mattwdias/forja, Description: dono/repositório que pode fazer deploy }
   GitHubBranch: { Type: String, Default: main, Description: só esta branch pode fazer deploy }
+  GitHubSubjectPrefix: { Type: String, Default: '', Description: "prefixo do sub no token do GitHub, se o repositório usa ids fixos (repo:dono@id/repo@id); o bootstrap lê do GitHub" }
   OriginSecret: { Type: String, NoEcho: true, MinLength: 24, Description: segredo que o CloudFront manda à API (cabeçalho X-Forja-Origin) }
   CreateOidcProvider: { Type: String, Default: 'true', AllowedValues: ['true', 'false'], Description: "false se a conta já tem o provedor token.actions.githubusercontent.com" }
   TableCapacity: { Type: Number, Default: 25, Description: "leitura e escrita provisionadas (25 + 25 é o grátis permanente da conta)" }
@@ -25,6 +26,7 @@ Conditions:
   MakeOidc: !Equals [!Ref CreateOidcProvider, 'true']
   HasAlertEmail: !Not [!Equals [!Ref AlertEmail, '']]
   HasCdn: !Equals [!Ref EnableCdn, 'true']
+  HasSubjectPrefix: !Not [!Equals [!Ref GitHubSubjectPrefix, '']]
 
 Resources:
   # ---------- S3: site/ (app e modelos de voz) e releases/ (código das Lambdas) ----------
@@ -225,7 +227,11 @@ Resources:
             Condition:
               StringEquals:
                 'token.actions.githubusercontent.com:aud': sts.amazonaws.com
-                'token.actions.githubusercontent.com:sub': !Sub 'repo:${GitHubRepo}:ref:refs/heads/${GitHubBranch}'
+                # o GitHub manda o repositório pelo nome (repo:dono/repo) ou, com ids fixos, repo:dono@id/repo@id
+                'token.actions.githubusercontent.com:sub': !If
+                  - HasSubjectPrefix
+                  - [!Sub 'repo:${GitHubRepo}:ref:refs/heads/${GitHubBranch}', !Sub '${GitHubSubjectPrefix}:ref:refs/heads/${GitHubBranch}']
+                  - [!Sub 'repo:${GitHubRepo}:ref:refs/heads/${GitHubBranch}']
       Policies:
         - PolicyName: forja-deploy
           PolicyDocument:

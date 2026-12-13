@@ -13,6 +13,8 @@ STACK=forja
 export AWS_DEFAULT_REGION=${AWS_REGION:-sa-east-1}
 REPO=${GITHUB_REPO:-$(git remote get-url origin | sed -E 's#(git@github.com:|https://github.com/)##; s#\.git$##')}
 aws sts get-caller-identity --query Account --output text >/dev/null || { echo 'Sem credenciais AWS.'; exit 1; }
+# formato do "sub" no token do GitHub (repositórios novos usam ids fixos: repo:dono@id/repo@id)
+SUBJECT=$(gh api "repos/$REPO/actions/oidc/customization/sub" --jq 'select(.use_immutable_subject) | .sub_claim_prefix' 2>/dev/null || true)
 
 # segredo entre CloudFront e API: nasce uma vez e fica no SSM (SecureString)
 SECRET=$(aws ssm get-parameter --name /forja/env/FORJA_ORIGIN_SECRET --with-decryption --query Parameter.Value --output text 2>/dev/null || true)
@@ -27,7 +29,7 @@ fi
 
 echo "== CloudFormation ($STACK em $AWS_DEFAULT_REGION)"
 aws cloudformation deploy --stack-name "$STACK" --template-file infra/forja.yml --capabilities CAPABILITY_NAMED_IAM --no-fail-on-empty-changeset \
-  --parameter-overrides "GitHubRepo=$REPO" "OriginSecret=$SECRET" "CreateOidcProvider=$OIDC" "AlertEmail=${ALERT_EMAIL:-}" "EnableCdn=${CDN:-true}"
+  --parameter-overrides "GitHubRepo=$REPO" "OriginSecret=$SECRET" "CreateOidcProvider=$OIDC" "AlertEmail=${ALERT_EMAIL:-}" "EnableCdn=${CDN:-true}" "GitHubSubjectPrefix=${SUBJECT:-}"
 out() { aws cloudformation describe-stacks --stack-name "$STACK" --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text; }
 URL=$(out SiteUrl); BUCKET=$(out BucketName)
 
