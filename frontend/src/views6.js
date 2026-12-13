@@ -5,8 +5,8 @@ P.pin = 'M12 17v5M9 10.76V6h6v4.76l2 3.24H7z M8 2h8';
 P.map = 'M1 6v16l7-4 8 4 7-4V2l-7 4-8-4zM8 2v16M16 6v16';
 P.expand = 'M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7';
 P.shrink = 'M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7';
-NAV_MAIN.splice(3, 0, ['notas', 'Notas', 'note']);
-TIPS.notas = ['Notas são textos livres em Markdown, independentes do diário. Use pastas e tags para organizar.', 'Escreva [[Título de outra nota]] para ligar notas entre si, e use "Ligar a…" para conectar a nota a uma meta, hábito, bloco da rotina, quest ou vício.', 'O Mapa mostra como suas notas se conectam com o resto do sistema.'];
+NAV_MAIN.splice(3, 0, ['notes', 'Notas', 'note']);
+TIPS.notes = ['Notas são textos livres em Markdown, independentes do diário. Use pastas e tags para organizar.', 'Escreva [[Título de outra nota]] para ligar notas entre si, e use "Ligar a…" para conectar a nota a uma meta, hábito, bloco da rotina, quest ou vício.', 'O Mapa mostra como suas notas se conectam com o resto do sistema.'];
 const LINK_TYPES = { goal: ['Meta', 'target', '#34d399'], goal_action: ['Ação', 'check', '#22c55e'], habit: ['Hábito', 'checksq', '#60a5fa'], routine_block: ['Rotina', 'clock', '#fbbf24'], quest: ['Quest', 'sword', '#a78bfa'], vice: ['Vício', 'noentry', '#f87171'], note: ['Nota', 'note', '#ff7a3d'], vision_item: ['Vision', 'image', '#f472b6'] };
 
 /* ---------- Markdown mínimo e seguro (escapa tudo, depois formata) ---------- */
@@ -61,15 +61,15 @@ async function notesLoad(force) {
     if (N.sel && (force || !N.note || N.note.id !== N.sel)) N.note = await api('GET', '/api/notes/' + N.sel);
     if (N.view === 'map' && (force || !N.graph)) N.graph = await api('GET', '/api/notes/graph');
   } catch (e) { toast(esc(e.message), 'bad'); }
-  if (route() === 'notas') render();
+  if (route() === 'notes') render();
 }
-ROUTES.notas = () => {
+ROUTES.notes = () => {
   const N = UI.n;
   if (!N.list || N.key !== JSON.stringify([N.q, N.folder, N.tag]) || (N.sel && (!N.note || N.note.id !== N.sel)) || (N.view === 'map' && !N.graph)) setTimeout(() => notesLoad(), 0);
   const pend = (N.bundles || []).filter(b => b.imported < b.files);
   const banner = pend.map(b => `<div class="card mb12" style="border-color:rgba(var(--accent-rgb),.45);display:flex;align-items:center;gap:14px;flex-wrap:wrap"><span class="acc">${ic('download', 20)}</span><div style="flex:1;min-width:200px"><b>Suas notas do ${esc(b.name)} estão prontas para entrar</b><div class="small muted">${b.files} arquivos .md, com pastas, e os links entre elas viram ligações.</div></div><button class="btn pri" data-a="noteBundle" data-n="${esc(b.name)}">Importar agora</button></div>`).join('');
   return `
-  ${head('Anotações livres, em Markdown', 'Notas', `<div class="tabs" style="margin:0"><button class="${N.view === 'list' ? 'on' : ''}" data-a="noteView" data-v="list">${ic('note', 14)} Notas</button><button class="${N.view === 'map' ? 'on' : ''}" data-a="noteView" data-v="map">${ic('map', 14)} Mapa</button></div><button class="btn pri" data-a="noteNew">${ic('plus', 16)} Nova nota</button>`, 'notas')}
+  ${head('Anotações livres, em Markdown', 'Notas', `<div class="tabs" style="margin:0"><button class="${N.view === 'list' ? 'on' : ''}" data-a="noteView" data-v="list">${ic('note', 14)} Notas</button><button class="${N.view === 'map' ? 'on' : ''}" data-a="noteView" data-v="map">${ic('map', 14)} Mapa</button></div><button class="btn pri" data-a="noteNew">${ic('plus', 16)} Nova nota</button>`, 'notes')}
   ${banner}
   ${N.view === 'map' ? notesMap() : `<div class="notes-wrap">
     <aside class="notes-side card">
@@ -100,8 +100,8 @@ function noteEditor(n) {
     <div class="nmeta mt16 nf-hide">
       <div class="flabel mb8">${ic('link', 12)} Ligada a</div>
       <div class="row wrap" style="gap:6px">${n.linked_items.map(l => linkChip(l, true)).join('')}<button class="chip" data-a="noteLink">${ic('plus', 12)} Ligar a…</button></div>
-      ${n.wiki_links.length ? `<div class="flabel mt12 mb8">Notas citadas no texto</div><div class="row wrap" style="gap:6px">${n.wiki_links.map(w => w.note_id ? linkChip({ type: 'note', id: w.note_id, label: w.title, screen: 'notas' }) : `<button class="chip" data-a="noteCreateTitle" data-t="${esc(w.title)}" title="Criar esta nota">${ic('plus', 11)} ${esc(w.title)}</button>`).join('')}</div>` : ''}
-      ${n.backlinks.length ? `<div class="flabel mt12 mb8">Mencionada em</div><div class="row wrap" style="gap:6px">${n.backlinks.map(b => linkChip({ type: 'note', id: b.id, label: b.title, screen: 'notas' })).join('')}</div>` : ''}
+      ${n.wiki_links.length ? `<div class="flabel mt12 mb8">Notas citadas no texto</div><div class="row wrap" style="gap:6px">${n.wiki_links.map(w => w.note_id ? linkChip({ type: 'note', id: w.note_id, label: w.title, screen: 'notes' }) : `<button class="chip" data-a="noteCreateTitle" data-t="${esc(w.title)}" title="Criar esta nota">${ic('plus', 11)} ${esc(w.title)}</button>`).join('')}</div>` : ''}
+      ${n.backlinks.length ? `<div class="flabel mt12 mb8">Mencionada em</div><div class="row wrap" style="gap:6px">${n.backlinks.map(b => linkChip({ type: 'note', id: b.id, label: b.title, screen: 'notes' })).join('')}</div>` : ''}
     </div>
   </div>`;
 }
@@ -125,11 +125,11 @@ A.noteFocus = () => {
   if (req && !fsEl()) { N.fs = true; try { const p = req.call(d); if (p && p.catch) p.catch(() => { N.fs = false; }); } catch { N.fs = false; } }
   noteFlushThen(() => { N.focus = true; noteFocusRender(); });
 };
-const noteFocusOn = () => UI.n.focus && route() === 'notas' && $('.nfull');
+const noteFocusOn = () => UI.n.focus && route() === 'notes' && $('.nfull');
 // Esc do navegador sai da tela cheia dele: a nota sai junto
 ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { if (!fsEl() && UI.n.fs) { UI.n.fs = false; if (noteFocusOn()) noteFlushThen(() => { UI.n.focus = false; noteFocusRender(); }); } }));
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && noteFocusOn() && !$('#overlay') && !$('#more') && !(typeof VOICE !== 'undefined' && VOICE.on)) A.noteFocus(); });
-window.addEventListener('hashchange', () => { if (UI.n.focus && route() !== 'notas') { UI.n.focus = false; noteFsExit(); } });
+window.addEventListener('hashchange', () => { if (UI.n.focus && route() !== 'notes') { UI.n.focus = false; noteFsExit(); } });
 
 /* ---------- salvar automático ---------- */
 function noteQueueSave() {
@@ -154,16 +154,16 @@ A.noteFolder = el => { UI.n.folder = el.dataset.f === '__all' ? null : el.datase
 A.noteTag = el => { UI.n.tag = UI.n.tag === el.dataset.t ? null : el.dataset.t; UI.n.list = null; render(); };
 A.noteSel = el => noteFlushThen(() => { UI.n.sel = el.dataset.id; UI.n.note = null; UI.n.mode = 'read'; render(); });
 A.noteMode = el => noteFlushThen(async () => { UI.n.mode = el.dataset.v; if (el.dataset.v === 'read') { UI.n.list = null; await notesLoad(true); } else { render(); const b = $('#nbody'); if (b) b.focus(); } });
-A.noteNew = async (el, ev, title) => { try { const r = await api('POST', '/api/notes', { title: title || 'Nova nota', folder: UI.n.folder || '' }); Object.assign(UI.n, { sel: r.data.id, note: r.data, mode: 'edit', view: 'list', list: null }); await notesLoad(true); go('notas'); setTimeout(() => { const t = $('#ntitle'); if (t && !title) { t.focus(); t.select(); } }, 50); } catch (e) { toast(esc(e.message), 'bad'); } };
+A.noteNew = async (el, ev, title) => { try { const r = await api('POST', '/api/notes', { title: title || 'Nova nota', folder: UI.n.folder || '' }); Object.assign(UI.n, { sel: r.data.id, note: r.data, mode: 'edit', view: 'list', list: null }); await notesLoad(true); go('notes'); setTimeout(() => { const t = $('#ntitle'); if (t && !title) { t.focus(); t.select(); } }, 50); } catch (e) { toast(esc(e.message), 'bad'); } };
 A.noteCreateTitle = el => A.noteNew(el, null, el.dataset.t);
-A.noteOpenTitle = async el => { const t = el.dataset.t.toLowerCase(); const all = await api('GET', '/api/notes?limit=1000'); const n = all.find(x => x.title.toLowerCase() === t); if (n) { await noteFlushThen(() => {}); Object.assign(UI.n, { sel: n.id, note: null, mode: 'read', view: 'list' }); go('notas'); render(); } else if (confirm(`Criar a nota "${el.dataset.t}"?`)) A.noteNew(el, null, el.dataset.t); };
+A.noteOpenTitle = async el => { const t = el.dataset.t.toLowerCase(); const all = await api('GET', '/api/notes?limit=1000'); const n = all.find(x => x.title.toLowerCase() === t); if (n) { await noteFlushThen(() => {}); Object.assign(UI.n, { sel: n.id, note: null, mode: 'read', view: 'list' }); go('notes'); render(); } else if (confirm(`Criar a nota "${el.dataset.t}"?`)) A.noteNew(el, null, el.dataset.t); };
 A.notePin = () => act('PATCH', '/api/notes/' + UI.n.note.id, { pinned: !UI.n.note.pinned }).then(() => notesLoad(true));
 A.noteDel = () => confirmBox('Apagar nota?', `"${esc(UI.n.note.title)}" some para sempre.`, 'Apagar', async () => { await api('DELETE', '/api/notes/' + UI.n.note.id); Object.assign(UI.n, { sel: null, note: null }); await notesLoad(true); toast('Nota apagada'); });
 A.noteUnlink = el => { const n = UI.n.note, links = n.linked_items.filter(l => !(l.type === el.dataset.type && l.id === el.dataset.id)).map(l => ({ type: l.type, id: l.id })); api('PUT', `/api/notes/${n.id}/links`, { links }).then(r => { UI.n.note = r.data; render(); }).catch(e => toast(esc(e.message), 'bad')); };
 A.noteGo = el => {
   const t = el.dataset.type;
-  if (t === 'note') return noteFlushThen(() => { Object.assign(UI.n, { sel: el.dataset.id, note: null, mode: 'read', view: 'list' }); go('notas'); render(); });
-  go(el.dataset.screen || ({ goal: 'metas', goal_action: 'metas', habit: 'checklist', routine_block: 'rotina', quest: 'quests', vice: 'vicios', vision_item: 'visao' })[t]);
+  if (t === 'note') return noteFlushThen(() => { Object.assign(UI.n, { sel: el.dataset.id, note: null, mode: 'read', view: 'list' }); go('notes'); render(); });
+  go(el.dataset.screen || ({ goal: 'goals', goal_action: 'goals', habit: 'checklist', routine_block: 'routine', quest: 'quests', vice: 'vices', vision_item: 'vision-board' })[t]);
 };
 A.noteLink = async () => {
   const n = UI.n.note, targets = (await api('GET', '/api/notes/link-targets')).filter(t => !(t.type === 'note' && t.id === n.id));
@@ -209,4 +209,4 @@ function notesMap() {
 
 /* ---------- metas mostram as notas ligadas ---------- */
 const _goalCard = goalCard;
-goalCard = g => { const html = _goalCard(g); if (!g.notes || !g.notes.length) return html; const chips = `<div class="row wrap mt12" style="gap:6px">${g.notes.map(n => linkChip({ type: 'note', id: n.id, label: n.title, screen: 'notas' })).join('')}</div>`; return html.replace(/<\/div>\s*$/, chips + '</div>'); };
+goalCard = g => { const html = _goalCard(g); if (!g.notes || !g.notes.length) return html; const chips = `<div class="row wrap mt12" style="gap:6px">${g.notes.map(n => linkChip({ type: 'note', id: n.id, label: n.title, screen: 'notes' })).join('')}</div>`; return html.replace(/<\/div>\s*$/, chips + '</div>'); };

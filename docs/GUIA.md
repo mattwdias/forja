@@ -28,6 +28,14 @@ O app tem um **núcleo sempre ligado** (Início, Checklist, Metas, Rotina e Perf
 - **Tour pelo app** (menu **Mais → Tour pelo app**): percorre só as telas ligadas, na ordem em que o sistema funciona (do porquê ao dia a dia), e destaca onde clicar para chegar em cada uma. As setas do teclado avançam e voltam; Esc sai.
 - Pela API: `GET /api/modules`, `PUT /api/modules/:id {"enabled":false}` ou `PATCH /api/modules {"preset":"essential"}`. As rotas de um módulo desligado continuam respondendo (só o assistente avisa que está desligado).
 
+## Conta
+
+- **Criar conta:** nome, e-mail e senha (mínimo de 8 caracteres). Com e-mail ligado no servidor (`FORJA_MAIL_FROM`, como na AWS), chega um link para confirmar o endereço, e só depois dá para entrar. O link vale 24 horas; "Reenviar e-mail" manda outro.
+- **Esqueci a senha:** na tela de entrada. Chega um link que vale 1 hora e funciona uma vez; a senha nova encerra as sessões abertas nos outros aparelhos (os tokens de API continuam).
+- **Trocar e-mail e senha:** Perfil → E-mail e senha. O e-mail novo só passa a valer quando você abre o link que chega nele, e o endereço antigo recebe um aviso.
+- Sem e-mail ligado (o `npm start` de sempre), criar conta entra direto e "esqueci a senha" fica indisponível.
+- Muitas tentativas seguidas de entrar ou de pedir e-mail esperam alguns minutos.
+
 ## Aparência
 
 Em **Perfil → Personalização**. Conta nova começa com a cor de destaque **Branco** e o fundo **Estação**, a foto que vem com o app (`frontend/public/fundo-estacao.jpg`, também mostrada na tela de entrada). Dá para trocar a cor, escolher outro fundo ou enviar a sua foto; apagar a sua foto volta para a Estação. **Voltar tudo ao padrão** reaplica Branco e Estação e mantém as fotos salvas. Pela API: `PATCH /api/profile {"accent_color":"#ffffff","background_preset":"estacao"}`.
@@ -67,9 +75,11 @@ Na primeira vez, o modo voz baixa os modelos (cerca de 170 MB no celular). O **s
 
 **Velocidade:** no processador, ouvir uma frase de 2 a 3 s leva ~2,2 s, e a resposta chega ~3 s depois que você para de falar. A voz ainda demora mais um pouco, porque o Kokoro no processador gera o som 1,5 vez mais devagar que o tempo real. Com a placa de vídeo deve ser bem mais rápido, mas isso ainda não foi medido: nos testes, a placa de vídeo não chegou a ser usada (a causa está sendo investigada). O painel do modo voz mostra onde cada parte está rodando ("ouvido: placa de vídeo" ou "processador"); se a placa de vídeo falhar, o motivo aparece no console do navegador.
 
-**Anexos**: clipe no campo de mensagem, arrastar e soltar no chat ou colar uma imagem (até 10 arquivos de 20 MB). Com a IA ligada, ela lê fotos (PNG, JPG, WebP, GIF), PDFs com texto e arquivos de texto (.txt, .md, .csv, .json), e depois dá para pedir "cria uma nota com isso". PDF escaneado (só imagem) ainda não é lido: mande a foto da página. Sem IA, os arquivos ficam guardados na conversa e o assistente só confirma o recebimento. Por curl: `POST /api/assistant/attachments` com o arquivo no corpo (`--data-binary @foto.jpg`, `Content-Type` e `X-Filename`) e depois `attachment_ids` em `/api/assistant/messages`.
+**Anexos**: clipe no campo de mensagem, arrastar e soltar no chat ou colar uma imagem (até 10 arquivos). Fotos e prints são reduzidos no aparelho antes de subir (lado maior de 1800 px), sem perder a leitura do texto; PDFs e outros arquivos vão até 4 MB, o limite de uma chamada na AWS. Com a IA ligada, ela lê fotos (PNG, JPG, WebP, GIF), PDFs com texto e arquivos de texto (.txt, .md, .csv, .json), e depois dá para pedir "cria uma nota com isso". PDF escaneado (só imagem) ainda não é lido: mande a foto da página. Sem IA, os arquivos ficam guardados na conversa e o assistente só confirma o recebimento. Por curl: `POST /api/assistant/attachments` com o arquivo no corpo (`--data-binary @foto.jpg`, `Content-Type` e `X-Filename`) e depois `attachment_ids` em `/api/assistant/messages`.
 
 Conversas e Lembretes ficam nos botões dos cantos do topo e abrem de lado, para o chat ocupar a tela.
+
+**A resposta chega aos poucos:** enquanto a IA trabalha, o indicador mostra o que ela está fazendo ("consultou finanças…", "criou lembrete…"), e a resposta entra palavra por palavra, com um fade suave (sem animação se o sistema pede menos movimento). Por baixo, `POST /api/assistant/messages` com `stream: true` responde em NDJSON, uma linha por evento, e manda um sinal a cada 10 s para a conexão não cair em respostas longas.
 
 **Lembretes** entendem datas faladas: "amanhã às 10h", "sexta de manhã", "dia 15", "18/12 às 14h30", "daqui a 20 minutos". Aparecem no Início e na tela do assistente e avisam com som, aviso na tela e notificação **enquanto o app está aberto** (em segundo plano, o navegador não garante o aviso).
 

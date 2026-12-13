@@ -1,7 +1,7 @@
-// Voz: ouvir (detector de fala + Whisper) e falar (Kokoro) rodam no aparelho, no navegador.
+// Módulo voice. Voz: ouvir (detector de fala + Whisper) e falar (Kokoro) rodam no aparelho, no navegador.
 // O servidor entrega os arquivos dos modelos (/ai/...) e converte texto em fonemas para a voz em pt-BR.
 // A IA de texto (a sua LLM) só recebe e devolve texto: nenhuma chamada de IA é gasta com áudio.
-const { route } = require('../app');
+const route = require('../app').moduleRoute('voice');
 const { pick, bad } = require('../util');
 const F = require('../voz/fonemas');
 const A = require('../voz/arquivos');

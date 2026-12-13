@@ -321,7 +321,7 @@ async function vzTurn(text) {
 A.asVoice = async () => {
   if (!isSecureContext || !navigator.mediaDevices?.getUserMedia) { toast('O modo voz precisa de https (ou localhost) para usar o microfone.', 'bad'); return; }
   VOICE.on = true; VOICE.reply = ''; VOICE.heard = ''; VOICE.misses = 0; VOICE.cfg = false;
-  if (route() !== 'assistente') go('assistente');
+  if (route() !== 'assistant') go('assistant');
   if (!vzLocal()) return vzBrowserStart();
   const audio = vzAudio(); // cria o áudio ainda dentro do toque
   if (canSpeak()) try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch { } // libera a voz do navegador (reserva) ainda no toque (iPhone)
@@ -341,7 +341,7 @@ A.asVoiceStop = () => {
   VOICE.on = false; VOICE.state = 'idle'; VOICE.engine = ''; VOICE.cfg = false; clearTimeout(VZ.followT); ++VZ.turn;
   vzStopSpeaking(); try { VOICE.rec && VOICE.rec.abort(); } catch { }
   if (!VZ.dict) vzMicOff();
-  vzUI(); if (route() === 'assistente') render();
+  vzUI(); if (route() === 'assistant') render();
 };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && VOICE.on) { if (VOICE.cfg) { VOICE.cfg = false; vzUI(); } else A.asVoiceStop(); } });
 

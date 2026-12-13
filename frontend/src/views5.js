@@ -154,14 +154,14 @@ ROUTES.videos = () => {
   return html.replace('<button class="btn" data-a="vidRefresh">', btn + '<button class="btn" data-a="vidRefresh">');
 };
 Object.assign(TIPS.videos, TIPS.videos.concat(['Shorts é um baralho finito: o tempo só conta enquanto toca e, quando acaba, a aba bloqueia por um tempo.']));
-const _perfil = ROUTES.perfil;
-ROUTES.perfil = () => {
+const _perfil = ROUTES.profile;
+ROUTES.profile = () => {
   const html = _perfil(), c = S.shortsCfg || {}, mu = S.music || {};
   const card = `<div class="card"><div class="ctitle">Shorts e música</div>
     <div class="row between"><div><div class="lbl">Aba Shorts</div><div class="small muted">Baralho finito com orçamento de tempo.</div></div>${sw(c.enabled, 'shortsToggle')}</div>
     ${c.enabled ? `<div class="grid g3 mt12"><div class="field" style="margin:0"><label>Minutos</label><input class="input" type="number" min="1" max="120" value="${c.minutes}" data-c="shMin"></div><div class="field" style="margin:0"><label>Espera (h)</label><input class="input" type="number" min="0" max="48" step="0.5" value="${c.cooldown_hours}" data-c="shWait"></div><div class="field" style="margin:0"><label>Baralho</label><input class="input" type="number" min="1" max="500" value="${c.deck_size}" data-c="shDeck"></div></div>` : ''}
     <div class="row between mt16"><div style="min-width:0"><div class="lbl">Música de fundo</div><div class="small muted">${esc(mu.title || 'Sem título')}${mu.artist ? ' · ' + esc(mu.artist) : ''}</div></div><div class="row"><button class="btn sm" data-a="musicEdit">Trocar</button>${sw(mu.enabled, 'musicToggle')}</div></div></div>`;
-  return html.replace('<div class="card"><div class="ctitle">Prestígio</div>', card + '<div class="card"><div class="ctitle">Prestígio</div>');
+  return html.replace('<div class="card"><div class="ctitle">Prestígio</div>', card + accountCard() + '<div class="card"><div class="ctitle">Prestígio</div>');
 };
 A.shortsToggle = () => act('PATCH', '/api/shorts/settings', { enabled: !S.shortsCfg.enabled });
 A.musicToggle = () => act('PATCH', '/api/music', { enabled: !S.music.enabled }).then(() => { if (!S.music.enabled) muPause(); });

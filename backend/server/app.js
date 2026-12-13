@@ -2,12 +2,24 @@
 const path = require('path');
 const crypto = require('crypto');
 const express = require('express');
-const { db } = require('./db');
+const { db, MODE, als } = require('./db');
 const E = require('./engine');
 const { HttpError } = require('./util');
 
 const app = express();
 app.disable('x-powered-by');
+// atrás do CloudFront o IP real vem em X-Forwarded-For; FORJA_TRUST_PROXY = quantos proxies confiar (1 na AWS)
+if (process.env.FORJA_TRUST_PROXY) app.set('trust proxy', +process.env.FORJA_TRUST_PROXY || process.env.FORJA_TRUST_PROXY);
+// na AWS só o CloudFront pode falar com o servidor: ele manda este cabeçalho secreto (o /api/health fica livre para o monitor)
+if (process.env.FORJA_ORIGIN_SECRET) {
+  const want = Buffer.from(process.env.FORJA_ORIGIN_SECRET);
+  app.use((req, res, next) => {
+    if (req.path === '/api/health') return next();
+    const got = Buffer.from(String(req.get('x-forja-origin') || ''));
+    if (got.length === want.length && crypto.timingSafeEqual(got, want)) return next();
+    res.status(403).json({ error: { code: 'forbidden', message: 'Acesso direto não permitido.' } });
+  });
+}
 app.use(express.json({ limit: '12mb' }));
 
 /* ---------------- tokens ---------------- */
@@ -33,38 +45,65 @@ function authenticate(req) {
   return u;
 }
 
+/* ---------------- banco por requisição (modo dynamo) ---------------- */
+const STORE = MODE === 'dynamo' ? require('./store-dynamo') : null;
+async function withStore(req, fn, retries = 0) {
+  if (!STORE) return fn();
+  for (let attempt = 0; ; attempt++) {
+    const c = await STORE.begin(req);
+    try { return await als.run(c, async () => { const out = await fn(); await STORE.commit(c); return out; }); }
+    catch (e) {
+      STORE.abort(c);
+      if (e instanceof STORE.Conflict && attempt < retries) { await new Promise(r => setTimeout(r, 40 + Math.random() * 160 * (attempt + 1))); continue; }
+      throw e;
+    }
+    finally { STORE.end(c); }
+  }
+}
+
+// grava agora o que a requisição já mudou (na AWS); no modo arquivo já está gravado
+async function saveNow() { const c = STORE && als.getStore(); if (c) await STORE.commit(c); }
+
 /* ---------------- catálogo de rotas ---------------- */
 // Cada rota se descreve: método, caminho, resumo, corpo de exemplo e parâmetros.
 // GET /api devolve esse catálogo, e scripts/docs.js gera o API.md com curls a partir dele.
 const CATALOG = [];
+// uma linha por chamada: sempre na AWS (CloudWatch), e no local com FORJA_LOG=1
+const LOG = !!process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.FORJA_LOG === '1';
 const router = express.Router();
 function route(method, pathStr, meta, handler) {
   meta = { auth: true, ...meta };
   CATALOG.push({ method, path: pathStr, ...meta });
   const mw = meta.raw ? [express.raw({ type: () => true, limit: meta.raw })] : []; // corpo binário (upload de arquivo)
   router[method.toLowerCase()](pathStr, ...mw, async (req, res, next) => {
+    const t0 = Date.now();
+    if (LOG) res.on('finish', () => console.log(`[${meta.module || 'api'}] ${method} ${req.originalUrl.split('?')[0]} ${res.statusCode} ${Date.now() - t0}ms`));
     try {
-      let u = null, ctx = null;
-      if (meta.auth) { u = authenticate(req); E.closeDays(u); ctx = E.ctxFor(u); }
-      const args = { req, res, u, ctx, body: req.body || {}, params: req.params, query: req.query };
-      const result = meta.async ? await handler(args) : db.transaction(() => handler(args))();
-      if (res.headersSent) return;
-      const status = meta.status || 200;
-      if (method === 'GET' || !ctx) return res.status(status).json(result ?? { ok: true });
-      res.status(status).json({ data: result ?? { ok: true }, effects: E.effects(ctx) });
+      // na AWS, abre o banco da pessoa e grava no fim; conflito com outra aba: repete (só rotas síncronas)
+      const out = await withStore(req, async () => {
+        let u = null, ctx = null;
+        if (meta.auth) { u = authenticate(req); E.closeDays(u); ctx = E.ctxFor(u); }
+        const args = { req, res, u, ctx, body: req.body || {}, params: req.params, query: req.query };
+        const result = meta.async ? await handler(args) : db.transaction(() => handler(args))();
+        if (res.headersSent) return null;
+        const status = meta.status || 200;
+        if (method === 'GET' || !ctx) return [status, result ?? { ok: true }];
+        return [status, { data: result ?? { ok: true }, effects: E.effects(ctx) }];
+      }, meta.async ? 0 : 4);
+      if (out && !res.headersSent) res.status(out[0]).json(out[1]);
     } catch (e) { next(e); }
   });
 }
 
-module.exports = { app, router, route, CATALOG, issueToken, hashToken };
+const MODULES = ['auth', 'core', 'profile', 'dashboard', 'checklist', 'diary', 'quests', 'vices', 'routine', 'challenges', 'channelings', 'egos', 'calendar', 'workouts', 'finance', 'goals', 'vision-board', 'videos', 'notes', 'assistant', 'voice'];
+// route() com o nome do módulo: aparece no catálogo (GET /api) e nos logs ([finance] POST /api/finance/entries 201 84ms)
+const moduleRoute = mod => (method, p, meta, handler) => route(method, p, { module: mod, ...meta }, handler);
+
+module.exports = { app, router, route, moduleRoute, CATALOG, issueToken, hashToken, MODULES, withStore, saveNow };
 
 /* ---------------- rotas ---------------- */
-require('./routes/core');
-require('./routes/life');
-require('./routes/more');
-require('./routes/notes');
-require('./routes/assistant');
-require('./routes/voice');
+// um módulo por tela (backend/server/modules/<nome>.js). O nome é o mesmo da tela (#/<nome>), do prefixo da API e dos logs.
+for (const m of MODULES) require('./modules/' + m);
 
 route('GET', '/api', { auth: false, tag: 'Meta', summary: 'Catálogo de todas as rotas da API, com corpo de exemplo. Comece por aqui.' }, () => ({
   name: 'Forja API', version: '1.0',
@@ -85,8 +124,9 @@ app.use(router);
 require('./voz/arquivos').mount(app);
 
 // imagens enviadas (avatar, fundo, vision board): id aleatório e impossível de adivinhar
-app.get('/media/:id', (req, res) => {
-  const m = db.prepare('SELECT mime, data, name FROM media WHERE id = ?').get(req.params.id);
+app.get('/media/:id', async (req, res, next) => {
+  req.forjaMedia = req.params.id;
+  let m; try { m = await withStore(req, () => db.prepare('SELECT mime, data, name FROM media WHERE id = ?').get(req.params.id)); } catch (e) { return next(e); }
   if (!m) return res.status(404).end();
   if (m.name) res.set('Content-Disposition', `${req.query.download ? 'attachment' : 'inline'}; filename*=UTF-8''${encodeURIComponent(m.name)}`);
   if ((!/^(image|audio|video)\//.test(m.mime) && m.mime !== 'application/pdf') || /svg|xml|html/.test(m.mime)) res.set('X-Content-Type-Options', 'nosniff').set('Content-Security-Policy', "sandbox; default-src 'none'");
@@ -97,6 +137,7 @@ app.use(express.static(path.join(__dirname, '..', '..', 'frontend', 'dist'), { i
 app.use('/api', (req, res) => res.status(404).json({ error: { code: 'not_found', message: `No route ${req.method} ${req.originalUrl}. See GET /api for the full list.` } }));
 
 app.use((err, req, res, next) => {
+  if (res.headersSent) { if (!(err instanceof HttpError)) console.error(err); return res.end(); } // streaming já começou
   if (err instanceof HttpError) return res.status(err.status).json({ error: { code: err.code, message: err.message, details: err.details } });
   if (err.type === 'entity.parse.failed') return res.status(400).json({ error: { code: 'invalid_json', message: 'Body is not valid JSON' } });
   if (err.type === 'entity.too.large') return res.status(413).json({ error: { code: 'too_large', message: 'Body too large (limit 12 MB)' } });

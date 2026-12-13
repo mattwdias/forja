@@ -422,3 +422,8 @@ body.r-assist .main{padding-bottom:20px}
 @keyframes tourPulse{0%,100%{outline-color:rgba(var(--accent-rgb),1)}50%{outline-color:rgba(var(--accent-rgb),.35)}}
 #tour .tour-card{position:absolute;pointer-events:auto;background:var(--card-solid);border:1px solid var(--line-2);border-radius:18px;padding:16px 16px 14px;box-shadow:0 20px 60px rgba(0,0,0,.55);transition:left .25s ease,top .25s ease}
 .tour-dots{display:flex;gap:4px;flex-wrap:wrap;margin-top:14px}.tour-dots i{width:6px;height:6px;border-radius:50%;background:var(--line-2)}.tour-dots i.done{background:rgba(var(--accent-rgb),.45)}.tour-dots i.on{background:var(--accent);width:16px;border-radius:4px}
+
+/* assistente: a resposta entra palavra por palavra */
+.w-in{display:inline;opacity:0;filter:blur(4px);animation:wIn .5s cubic-bezier(.2,.7,.2,1) forwards}
+@keyframes wIn{from{opacity:0;filter:blur(4px);transform:translateY(2px)}to{opacity:1;filter:none;transform:none}}
+@media (prefers-reduced-motion:reduce){.w-in{animation:none;opacity:1;filter:none}}

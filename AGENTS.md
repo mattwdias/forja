@@ -6,7 +6,9 @@ Guia para agentes de código (Claude Code, Codex e afins) que mexem neste reposi
 
 Forja é um sistema de vida gamificado: backend Node.js + Express + SQLite (`backend/`) e um app web sem framework (`frontend/`). O frontend é só uma interface sobre a API REST, então tudo o que o app faz também dá para fazer por curl. Visão geral: [README.md](README.md). Como as partes se encaixam: [docs/GUIA.md](docs/GUIA.md). A voz no aparelho por dentro: [docs/VOZ.md](docs/VOZ.md).
 
-Textos do app, docs e mensagens de commit são em português do Brasil. Nomes de rotas, campos JSON e códigos de erro são em inglês.
+Textos do app, docs e mensagens de commit são em português do Brasil. Nomes de rotas, campos JSON, códigos de erro, telas e módulos são em inglês (o app vai ter tradução para inglês).
+
+**Um nome por tela, igual em todas as peças:** a tela `#/finance` usa as rotas `/api/finance/...`, que ficam em `backend/server/modules/finance.js`, aparecem como `[finance]` nos logs e, na AWS, como `/api/finance` no API Gateway. Tela nova: crie o módulo com esse nome e acrescente-o em `MODULES` (`backend/server/app.js`). Os nomes antigos em português (`#/financas`, módulo `financas`) continuam aceitos como apelido.
 
 ## Rodar e testar
 
@@ -29,10 +31,13 @@ npm test                      # smoke da API contra o servidor em :3000
 | uma rota (caminho, resumo, corpo de exemplo) | `npm run docs` para regerar `docs/API.md` |
 | comportamento que a pessoa vê | atualizar `docs/GUIA.md` (e `docs/VOZ.md`, se for voz) |
 | arquivo novo ou variável de ambiente | atualizar a árvore de pastas e a tabela de variáveis no `README.md` |
+| um módulo novo, ou rota com prefixo novo | nada na AWS: o deploy gera as rotas do API Gateway a partir do catálogo (`infra/api.js`). Módulo que precisa de Lambda própria: `LAMBDA` em `infra/api.js` e uma função em `infra/forja.yml` |
 
 ## Como o código é organizado
 
-- **Rotas** se registram com `route(método, caminho, meta, handler)` (`backend/server/app.js`). O `meta` vira o catálogo de `GET /api` e o `docs/API.md`, então escreva `summary` e `body` de exemplo. Handlers síncronos rodam numa transação. Os que esperam rede usam `async: true` e abrem as próprias transações.
+- **Rotas** se registram dentro do módulo da tela com `const route = require('../app').moduleRoute('<módulo>')` e `route(método, caminho, meta, handler)`. O `meta` vira o catálogo de `GET /api`, o `docs/API.md` e as rotas do API Gateway (`infra/api.js`), então escreva `summary` e `body` de exemplo. Handlers síncronos rodam numa transação. Os que esperam rede usam `async: true` e abrem as próprias transações.
+- **Banco, dois modos com o mesmo código:** `db` (`backend/server/db.js`) aponta para o banco da requisição atual. No computador é o arquivo SQLite. Na AWS (`FORJA_STORE=dynamo`) é um SQLite em memória com os dados de uma pessoa, carregado do DynamoDB e gravado de volta no fim da requisição (`store-dynamo.js`). Por isso: não guarde `db.prepare(...)` em variável no nível do módulo, não consulte dados de duas pessoas na mesma requisição, e em rota `async` que demora (IA) chame `saveNow()` antes da parte lenta. Para testar o modo dynamo, veja [docs/DEPLOY.md](docs/DEPLOY.md#testar-o-modo-dynamo-no-computador).
+- **AWS:** `infra/` (CloudFormation, bootstrap e deploy). Push na `main` publica sozinho (`.github/workflows/deploy.yml`). O que pode custar dinheiro e como ficar no grátis: [docs/DEPLOY.md](docs/DEPLOY.md).
 - Escritas devolvem `{ data, effects }`. O XP passa pelo `ctx` (`E.ctxFor(u)`) e pelas regras de `engine.js`.
 - **Assistente:** `brain-ai.js` manda a conversa para um modelo com API no formato OpenAI (hoje Qwen4 35B-A3B pelo OpenRouter) e cai para `brain-local.js` (regex, sem IA) se der erro. O cérebro local usa as ferramentas de `agent/tools.js`, que também servem a `POST /api/assistant/tools/:nome`.
 - **A IA tem só três ferramentas** (`agent/essenciais.js`): `consultar`, `criar` e `marcar_feito`. Foi decisão do dono do projeto: poucas ferramentas claras em vez de dar a API inteira (um modelo pequeno erra menos e o prompt fica curto). Editar, mover e apagar ficam nas telas, e a IA diz onde. Para a IA criar um tipo novo, acrescente uma linha em `CRIAR` apontando para a rota; os campos vêm do `summary` e do `body` de exemplo da rota, então escreva os dois completos (valores aceitos e campos que andam juntos).
@@ -48,4 +53,5 @@ npm test                      # smoke da API contra o servidor em :3000
 - **Dados pessoais:** `backend/import/vida-pessoal/` e `backend/import/vida-pessoal-vision/` têm notas e fotos pessoais. Ficam fora do git, e não publique nem mande para serviços de fora. `backend/data/` (banco e modelos baixados) também fica fora do git.
 - Notas com a tag `privada` não podem aparecer em buscas do assistente. Mantenha o filtro `PUBLIC_NOTES` em `tools.js`.
 - O eSpeak NG (`@echogarden/espeak-ng-emscripten`) é GPL-3 e roda só no servidor. Não o mande para o navegador.
-- Trabalhe numa branch e abra PR para `main`. Não faça commit direto na `main`.
+- Trabalhe numa branch e abra PR para `main`. Não faça commit direto na `main`: cada push nela publica na AWS.
+- **Custo zero na AWS:** o DynamoDB fica em modo provisionado (25/25, o grátis permanente) e numa tabela só; não troque para on-demand nem crie tabelas. Nada de EC2, RDS, NAT ou API Gateway HTTP. Chaves AWS nunca no repositório: o GitHub entra por OIDC.

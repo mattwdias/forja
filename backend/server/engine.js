@@ -84,36 +84,39 @@ const BADGES = [
 
 /* ---------------- usuário ---------------- */
 /* ---------- módulos: núcleo fixo + extensões que o usuário liga e desliga ---------- */
-// O id de cada módulo é a mesma chave da tela no app (#/diario, #/quests…).
+// O id de cada módulo é a mesma chave da tela no app (#/diary, #/quests…), do prefixo da API e do arquivo em modules/.
+// Ids antigos em português (antes da tradução) continuam aceitos: MODULE_ALIASES converte.
+const MODULE_ALIASES = {'inicio': 'dashboard', 'metas': 'goals', 'rotina': 'routine', 'perfil': 'profile', 'assistente': 'assistant', 'diario': 'diary', 'notas': 'notes', 'vicios': 'vices', 'canalizacao': 'channelings', 'desafios': 'challenges', 'treinos': 'workouts', 'financas': 'finance', 'calendario': 'calendar', 'visao': 'vision-board'};
+const modId = id => MODULE_ALIASES[id] || id;
 const MODULES = [
-  { id: 'inicio', name: 'Início', description: 'Painel do dia: XP, checklist, rotina e estado.', core: true },
+  { id: 'dashboard', name: 'Início', description: 'Painel do dia: XP, checklist, rotina e estado.', core: true },
   { id: 'checklist', name: 'Checklist', description: 'Hábitos do dia, sequência e escudos.', core: true },
-  { id: 'metas', name: 'Metas', description: 'Identidade, metas, planos de ação e semana.', core: true },
-  { id: 'rotina', name: 'Rotina', description: 'Blocos do dia ligados às metas.', core: true },
-  { id: 'perfil', name: 'Perfil', description: 'Conta, personalização, módulos e dados.', core: true },
-  { id: 'assistente', name: 'Assistente', description: 'Chat e voz que consulta seus dados, cria lembretes e anota ideias.' },
-  { id: 'diario', name: 'Diário', description: 'Escrita do dia, gratidão e emoções. Desligado, para de tirar XP por dia sem diário.' },
-  { id: 'notas', name: 'Notas', description: 'Notas livres em Markdown, ligadas a metas e hábitos, com mapa.' },
+  { id: 'goals', name: 'Metas', description: 'Identidade, metas, planos de ação e semana.', core: true },
+  { id: 'routine', name: 'Rotina', description: 'Blocos do dia ligados às metas.', core: true },
+  { id: 'profile', name: 'Perfil', description: 'Conta, personalização, módulos e dados.', core: true },
+  { id: 'assistant', name: 'Assistente', description: 'Chat e voz que consulta seus dados, cria lembretes e anota ideias.' },
+  { id: 'diary', name: 'Diário', description: 'Escrita do dia, gratidão e emoções. Desligado, para de tirar XP por dia sem diário.' },
+  { id: 'notes', name: 'Notas', description: 'Notas livres em Markdown, ligadas a metas e hábitos, com mapa.' },
   { id: 'quests', name: 'Quests', description: 'Missões com etapas e dificuldade.' },
-  { id: 'vicios', name: 'Vícios', description: 'Dias limpo, recaídas e revisão.' },
-  { id: 'canalizacao', name: 'Canalização', description: 'Transformar o impulso em ação, em 4 passos.' },
+  { id: 'vices', name: 'Vícios', description: 'Dias limpo, recaídas e revisão.' },
+  { id: 'channelings', name: 'Canalização', description: 'Transformar o impulso em ação, em 4 passos.' },
   { id: 'egos', name: 'Egos', description: 'Seu lado forte contra o fraco, votos do dia.' },
-  { id: 'desafios', name: 'Desafios', description: 'Desafios de 30 dias com regras fixas.' },
-  { id: 'treinos', name: 'Treinos', description: 'Fichas, sessões e volume.' },
-  { id: 'financas', name: 'Finanças', description: 'Entradas, saídas, recorrentes e caixinhas.' },
-  { id: 'calendario', name: 'Calendário', description: 'O mês inteiro num lugar só.' },
-  { id: 'visao', name: 'Vision board', description: 'Imagens e frases do que você quer viver.' },
+  { id: 'challenges', name: 'Desafios', description: 'Desafios de 30 dias com regras fixas.' },
+  { id: 'workouts', name: 'Treinos', description: 'Fichas, sessões e volume.' },
+  { id: 'finance', name: 'Finanças', description: 'Entradas, saídas, recorrentes e caixinhas.' },
+  { id: 'calendar', name: 'Calendário', description: 'O mês inteiro num lugar só.' },
+  { id: 'vision-board', name: 'Vision board', description: 'Imagens e frases do que você quer viver.' },
   { id: 'videos', name: 'Vídeos', description: 'Curadoria de canais e Shorts com tempo limitado.' },
 ];
 const MODULE_PRESETS = {
-  essential: { name: 'Essencial', description: 'O núcleo (hábitos, metas e rotina) mais diário, treinos e assistente.', on: ['diario', 'treinos', 'assistente'] },
-  balanced: { name: 'Equilibrado', description: 'Núcleo + assistente, diário, notas, quests, vícios, treinos, finanças e vision board.', on: ['assistente', 'diario', 'notas', 'quests', 'vicios', 'treinos', 'financas', 'visao'] },
+  essential: { name: 'Essencial', description: 'O núcleo (hábitos, metas e rotina) mais diário, treinos e assistente.', on: ['diary', 'workouts', 'assistant'] },
+  balanced: { name: 'Equilibrado', description: 'Núcleo + assistente, diário, notas, quests, vícios, treinos, finanças e vision board.', on: ['assistant', 'diary', 'notes', 'quests', 'vices', 'workouts', 'finance', 'vision-board'] },
   complete: { name: 'Completo', description: 'Tudo ligado.', on: MODULES.filter(m => !m.core).map(m => m.id) },
 };
-const isModule = id => MODULES.some(m => m.id === id);
-function moduleOn(u, id) { const m = MODULES.find(x => x.id === id); return !m || m.core || (u.settings.modules || {})[id] !== false; }
+const isModule = id => MODULES.some(m => m.id === modId(id));
+function moduleOn(u, id) { id = modId(id); const m = MODULES.find(x => x.id === id); return !m || m.core || (u.settings.modules || {})[id] !== false; }
 function moduleList(u) { return MODULES.map(m => ({ ...m, core: !!m.core, enabled: moduleOn(u, m.id) })); }
-function setModules(u, map) { const cur = { ...(u.settings.modules || {}) }; for (const [k, v] of Object.entries(map)) { const m = MODULES.find(x => x.id === k); if (m && !m.core) cur[k] = !!v; } u.settings.modules = cur; }
+function setModules(u, map) { const cur = { ...(u.settings.modules || {}) }; for (let [k, v] of Object.entries(map)) { k = modId(k); const m = MODULES.find(x => x.id === k); if (m && !m.core) cur[k] = !!v; } u.settings.modules = cur; }
 function applyPreset(u, name) { const p = MODULE_PRESETS[name]; if (!p) return false; u.settings.modules = Object.fromEntries(MODULES.filter(m => !m.core).map(m => [m.id, p.on.includes(m.id)])); return true; }
 
 function defaultSettings(tz) {
@@ -133,6 +136,10 @@ function loadUser(id) {
   const row = db.prepare('SELECT * FROM users WHERE id = ?').get(id);
   if (!row) return null;
   row.settings = { ...defaultSettings(), ...(J(row.settings) || {}) };
+  // telas e módulos passaram a ter nome em inglês: converte o que foi salvo com os nomes antigos
+  const en = o => o && Object.fromEntries(Object.entries(o).map(([k, v]) => [modId(k), v]));
+  row.settings.modules = en(row.settings.modules) || {};
+  row.settings.tips_seen = en(row.settings.tips_seen) || {};
   return row;
 }
 function saveSettings(u) { db.prepare('UPDATE users SET settings = ?, name = ? WHERE id = ?').run(JSON.stringify(u.settings), u.name, u.id); }
@@ -254,7 +261,7 @@ function closeDay(ctx, day, habits) {
     }
   }
   const wrote = db.prepare('SELECT 1 FROM diary_entries WHERE user_id=? AND day=?').get(u.id, day);
-  if (moduleOn(u, 'diario') && !s.paper_diary && !wrote && s.start_day && diffDays(s.start_day, day) >= 0) addXP(ctx, RULES.diary_missed, 'Diário não escrito', 'mind', o);
+  if (moduleOn(u, 'diary') && !s.paper_diary && !wrote && s.start_day && diffDays(s.start_day, day) >= 0) addXP(ctx, RULES.diary_missed, 'Diário não escrito', 'mind', o);
   s.shield_log = s.shield_log.slice(-60);
 }
 
@@ -326,7 +333,7 @@ function badgeList(u) {
 
 module.exports = {
   RULES, LIFE_AREAS, TIERS, CHALLENGES, CHANNELING_ACTIONS, FINANCE_CATEGORIES, QUEST_CATEGORIES, ROUTINE_CATEGORIES, BADGES,
-  MODULES, MODULE_PRESETS, isModule, moduleOn, moduleList, setModules, applyPreset,
+  MODULES, MODULE_PRESETS, isModule, modId, moduleOn, moduleList, setModules, applyPreset,
   defaultSettings, loadUser, saveSettings, today, ctxFor, effects,
   rawXP, totalXP, levelInfo, tierOf, dayXP, addXP, removeXPRef, hasRef, xpNeeded,
   habitFromRow, listHabits, isDue, isDone, isDoneVal, logValue, weekCount, dayStatus, isOverdue, setHabitValue,

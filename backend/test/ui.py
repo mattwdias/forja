@@ -2,7 +2,7 @@ import sys, os, time
 from playwright.sync_api import sync_playwright
 URL = sys.argv[1]; OUT = sys.argv[2]; os.makedirs(OUT, exist_ok=True)
 errors = []
-ROUTES = ['inicio', 'assistente', 'checklist', 'metas', 'notas', 'diario', 'quests', 'vicios', 'rotina', 'visao', 'videos', 'desafios', 'canalizacao', 'treinos', 'financas', 'calendario', 'egos', 'perfil']
+ROUTES = ['dashboard', 'assistant', 'checklist', 'goals', 'notes', 'diary', 'quests', 'vices', 'routine', 'vision-board', 'videos', 'challenges', 'channelings', 'workouts', 'finance', 'calendar', 'egos', 'profile']
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     ctx = b.new_context(viewport={'width': 1360, 'height': 900}, timezone_id='America/Sao_Paulo', locale='pt-BR')
@@ -11,7 +11,7 @@ with sync_playwright() as p:
     pg.on('console', lambda m: errors.append(f'console: {m.text}') if m.type == 'error' and 'ytimg' not in m.text and 'youtube' not in m.text and 'ERR_' not in m.text else None)
     pg.goto(URL); pg.wait_for_timeout(500)
     pg.screenshot(path=f'{OUT}/00-login.png')
-    pg.click('[data-a=authMode]'); pg.fill('[name=name]', 'Matheus'); pg.fill('[name=email]', f'ui{int(time.time())}@x.com'); pg.fill('[name=password]', 'segredo1'); pg.click('#authf button[type=submit]')
+    pg.click('[data-a=authMode][data-m=register]'); pg.fill('[name=name]', 'Matheus'); pg.fill('[name=email]', f'ui{int(time.time())}@x.com'); pg.fill('[name=password]', 'segredo1'); pg.click('#authf button[type=submit]')
     pg.wait_for_timeout(800); pg.screenshot(path=f'{OUT}/01-onboarding.png')
     pg.click('text=Explorar com dados de exemplo'); pg.wait_for_timeout(1500)
     def close():
@@ -31,7 +31,7 @@ with sync_playwright() as p:
     def habit():
         pg.click('[data-a=habitNew] >> nth=0'); pg.fill('[name=label]', 'Hábito UI'); pg.click('[data-seg=freq] button[data-v=days]'); pg.click('#sv'); pg.wait_for_timeout(600)
     step('novo hábito', habit)
-    go('metas')
+    go('goals')
     def goal():
         pg.click('[data-a=goalNew] >> nth=0'); pg.fill('[name=title]', 'Meta UI'); pg.fill('[name=if_then_plan]', 'Se X, Y'); pg.fill('[name=metric_target]', '10'); pg.fill('[name=metric_current]', '2'); pg.screenshot(path=f'{OUT}/m-goal.png'); pg.click('#sv'); pg.wait_for_timeout(700)
     step('meta', goal)
@@ -48,11 +48,11 @@ with sync_playwright() as p:
         pg.click('[data-a=weekEdit]'); pg.wait_for_timeout(200); pg.click('#sv'); pg.wait_for_timeout(500)
     step('semana', week)
     pg.screenshot(path=f'{OUT}/d-metas-after.png', full_page=True)
-    go('diario')
+    go('diary')
     def diary():
         pg.click('[data-a=diaryWrite]'); pg.fill('[name=text]', 'Hoje foi bom'); pg.locator('[data-emo]').first.click(); pg.screenshot(path=f'{OUT}/m-diary.png'); pg.click('#sv'); pg.wait_for_timeout(600)
     step('diário', diary)
-    go('visao')
+    go('vision-board')
     def vis():
         pg.click('[data-a=visNew] >> nth=0'); pg.click('[data-seg=kind] button[data-v=image]'); pg.set_input_files('#vf', sys.argv[3]); pg.wait_for_timeout(400); pg.fill('[name=text]', 'O que isso representa'); pg.screenshot(path=f'{OUT}/m-vision.png'); pg.click('#sv'); pg.wait_for_timeout(800)
     step('vision', vis)
@@ -63,7 +63,7 @@ with sync_playwright() as p:
     step('vid search', lambda: (pg.fill('#vq', 'ingles'), pg.keyboard.press('Enter'), pg.wait_for_timeout(700), pg.screenshot(path=f'{OUT}/d-videos-search.png')))
     step('vid manage', lambda: (pg.click('[data-a=vidManage]'), pg.wait_for_timeout(500), pg.screenshot(path=f'{OUT}/m-channels.png')))
     # notas
-    go('notas'); pg.wait_for_timeout(700)
+    go('notes'); pg.wait_for_timeout(700)
     step('importar vida-pessoal', lambda: (pg.click('[data-a=noteBundle]'), pg.wait_for_timeout(1200), pg.screenshot(path=f'{OUT}/d-notas-import.png', full_page=True)))
     def note_new():
         pg.click('[data-a=noteNew] >> nth=0'); pg.wait_for_timeout(700); pg.fill('#ntitle', 'Minha nota'); pg.fill('#nbody', '## Teste\n- [ ] tarefa\n**negrito** e [[Metas]]'); pg.wait_for_timeout(1300)
@@ -80,38 +80,38 @@ with sync_playwright() as p:
     step('música ligar no perfil', lambda: (pg.evaluate("act('PATCH', '/api/music', { enabled: true })"), pg.wait_for_timeout(900)))
     step('música abrir', lambda: (pg.locator('#music [data-mu]').first.click(), pg.wait_for_timeout(500), pg.screenshot(path=f'{OUT}/d-music.png')))
     step('música editar', lambda: (pg.click('#music [data-mu=edit]'), pg.wait_for_timeout(300), pg.fill('[name=v]', 'https://youtu.be/iqr3khMncqM'), pg.click('#sv'), pg.wait_for_timeout(600)))
-    go('canalizacao')
+    go('channelings')
     def channel():
         pg.click('[data-a=channel] >> nth=0'); pg.wait_for_timeout(200); pg.click('#nx'); pg.locator('#acts [data-v]').first.click(); pg.click('#nx'); pg.click('#nx'); pg.click('#fin'); pg.wait_for_timeout(600)
     step('canalização', channel)
     go('quests')
     step('quest done', lambda: pg.locator('[data-a=qDone]').first.click())
-    go('vicios')
+    go('vices')
     def rel():
         pg.locator('[data-a=relapse]').first.click(); pg.click('#sv'); pg.wait_for_timeout(600); pg.locator('[data-a=review]').first.click(); pg.fill('[name=lesson]', 'ok'); pg.click('#sv')
     step('recaída', rel)
-    go('treinos')
+    go('workouts')
     def wo():
         pg.locator('[data-a=sessionStart]').first.click(); pg.wait_for_timeout(200); pg.locator('.modal [data-s]').first.click(); pg.click('#fin'); pg.wait_for_timeout(600)
     step('treino', wo)
-    go('financas')
+    go('finance')
     step('fin', lambda: (pg.click('[data-a=finNew]'), pg.fill('[name=amount]', '12,50'), pg.click('#sv')))
     go('egos'); step('refl', lambda: pg.click('[data-a=refl][data-v=good]'))
-    go('desafios'); step('desafio', lambda: pg.locator('[data-a=chCheck]').first.click())
-    go('perfil')
+    go('challenges'); step('desafio', lambda: pg.locator('[data-a=chCheck]').first.click())
+    go('profile')
     step('accent', lambda: pg.locator('[data-a=accent]').nth(2).click())
     step('bg', lambda: pg.click('[data-a=bgMode][data-v=aurora]'))
     def tok():
         pg.click('[data-a=tokenNew]'); pg.fill('[name=n]', 'agente'); pg.click('#sv'); pg.wait_for_timeout(600); pg.screenshot(path=f'{OUT}/m-token.png')
     step('token', tok)
-    pg.screenshot(path=f'{OUT}/d-inicio-final.png')
-    go('inicio'); pg.screenshot(path=f'{OUT}/d-inicio-final.png', full_page=True)
+    pg.screenshot(path=f'{OUT}/d-dashboard-final.png')
+    go('dashboard'); pg.screenshot(path=f'{OUT}/d-dashboard-final.png', full_page=True)
     # mobile
     m = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True, timezone_id='America/Sao_Paulo')
     mp = m.new_page(); mp.on('pageerror', lambda e: errors.append(f'mobile: {e}'))
     tok_ = pg.evaluate("localStorage.getItem('forja.token')")
     mp.goto(URL); mp.evaluate(f"localStorage.setItem('forja.token','{tok_}')"); mp.reload(); mp.wait_for_timeout(1200)
-    for r in ['inicio', 'metas', 'notas', 'visao', 'videos']:
+    for r in ['dashboard', 'goals', 'notes', 'vision-board', 'videos']:
         mp.evaluate(f"location.hash='#/{r}'"); mp.wait_for_timeout(900)
         for _ in range(5):
             if mp.locator('#overlay').count(): mp.keyboard.press('Escape'); mp.wait_for_timeout(100)

@@ -7,8 +7,8 @@ P.clip = 'M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5
 P.stop = 'M6 6h12v12H6z';
 P.volume = 'M11 5L6 9H2v6h4l5 4zM15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14';
 P.mute = 'M11 5L6 9H2v6h4l5 4zM23 9l-6 6M17 9l6 6';
-NAV_MAIN.splice(2, 0, ['assistente', 'Assistente', 'chat']);
-TIPS.assistente = ['Não sabe por onde começar? Pergunte "por onde eu começo?" ou "o que faço agora?": o assistente olha o que você já montou e sugere o próximo passo.', 'O assistente consulta seus dados, cria metas, hábitos, lembretes e o resto, e marca o que você fez. Editar e apagar ficam nas telas, e ele diz onde.', 'Peça lembretes do jeito que você fala: "me lembra de pagar a fatura dia 15 às 9h". Eles avisam com som e notificação enquanto o app está aberto.', 'Toque em <b>Modo voz</b> para conversar sem as mãos: ele ouve o tempo todo, para de falar quando você fala e, com a palavra de ativação ligada, acorda quando você diz "Forja". Ouvir e falar rodam no seu aparelho.', 'Anexe fotos, PDFs ou arquivos de texto pelo clipe, arrastando para o chat ou colando uma imagem. Com a IA ligada, ela lê o anexo e pode transformar em nota; sem IA, eles ficam guardados na conversa.', 'Conversas e Lembretes ficam nos botões dos cantos, de lado, para o chat ter a tela toda.'];
+NAV_MAIN.splice(2, 0, ['assistant', 'Assistente', 'chat']);
+TIPS.assistant = ['Não sabe por onde começar? Pergunte "por onde eu começo?" ou "o que faço agora?": o assistente olha o que você já montou e sugere o próximo passo.', 'O assistente consulta seus dados, cria metas, hábitos, lembretes e o resto, e marca o que você fez. Editar e apagar ficam nas telas, e ele diz onde.', 'Peça lembretes do jeito que você fala: "me lembra de pagar a fatura dia 15 às 9h". Eles avisam com som e notificação enquanto o app está aberto.', 'Toque em <b>Modo voz</b> para conversar sem as mãos: ele ouve o tempo todo, para de falar quando você fala e, com a palavra de ativação ligada, acorda quando você diz "Forja". Ouvir e falar rodam no seu aparelho.', 'Anexe fotos, PDFs ou arquivos de texto pelo clipe, arrastando para o chat ou colando uma imagem. Com a IA ligada, ela lê o anexo e pode transformar em nota; sem IA, eles ficam guardados na conversa.', 'Conversas e Lembretes ficam nos botões dos cantos, de lado, para o chat ter a tela toda.'];
 
 const AS = { convs: null, cid: null, msgs: [], busy: false, drawer: null, loadedFor: null, files: [], ai: null };
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -18,7 +18,7 @@ const canListen = () => !!SR && isSecureContext, canSpeak = () => 'speechSynthes
 async function asLoadConvs() { AS.convs = await api('GET', '/api/assistant/conversations').catch(() => []); }
 async function asOpen(id) {
   AS.cid = id; AS.msgs = id ? (await api('GET', '/api/assistant/conversations/' + id)).messages : [];
-  if (route() === 'assistente') { render(); asScroll(); }
+  if (route() === 'assistant') { render(); asScroll(); }
 }
 async function asSend(text, voice) {
   text = String(text || '').trim();
@@ -28,21 +28,74 @@ async function asSend(text, voice) {
   if (!voice) { AS.files = []; drawFiles(); }
   AS.busy = true; AS.msgs.push({ role: 'user', content: text, pending: true, attachments: files.map(f => ({ id: f.id, name: f.name, mime: f.mime, size: f.size, url: f.url })) }); drawMsgs();
   try {
-    const r = await api('POST', '/api/assistant/messages', { content: text, conversation_id: AS.cid, voice: !!voice, attachment_ids: files.map(f => f.id) });
+    AS.status = '';
+    const r = await apiStream('/api/assistant/messages', { content: text, conversation_id: AS.cid, voice: !!voice, attachment_ids: files.map(f => f.id) }, ev => {
+      if (ev.type === 'tool') { AS.status = toolLabel(ev); const st = $('#asStatus'); if (st) st.textContent = AS.status + '…'; }
+    });
     showEffects(r.effects);
     const d = r.data, isNew = AS.cid !== d.conversation_id; AS.cid = d.conversation_id;
-    AS.msgs.pop(); AS.msgs.push(d.message, d.reply);
+    AS.msgs.pop(); d.reply._anim = !voice; AS.msgs.push(d.message, d.reply);
     AS.busy = false;
     if ((d.reply.created || []).length || (d.reply.tools || []).some(t => /complete_|append_|create_|^criar$|^marcar_feito$/.test(t.name))) refreshQuiet();
-    if (isNew) { await asLoadConvs(); if (route() === 'assistente') { render(); asScroll(); } } else drawMsgs();
+    if (isNew) { await asLoadConvs(); if (route() === 'assistant') { render(); asScroll(); } } else drawMsgs();
     return d.reply;
   } catch (e) { AS.msgs.pop(); AS.busy = false; drawMsgs(); toast(esc(e.message), 'bad'); return null; }
 }
-async function refreshQuiet() { try { const st = await api('GET', '/api/state'); S = toS(st); if (route() !== 'assistente') render(); else drawSide(); } catch { } }
+// POST com stream=true: lê a resposta linha a linha (NDJSON) e devolve o evento "done" ({ data, effects })
+async function apiStream(path, body, onEvent) {
+  const r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json', ...(TOKEN ? { authorization: 'Bearer ' + TOKEN } : {}) }, body: JSON.stringify({ ...body, stream: true }) });
+  if (!r.ok || !r.body) {
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401 && TOKEN) { setToken(''); S = null; render(); throw new Error('Sessão expirada. Entre de novo.'); }
+    throw new Error((j.error && j.error.message) || `Erro ${r.status}`);
+  }
+  const reader = r.body.getReader(), dec = new TextDecoder(); let buf = '', done = null;
+  for (;;) {
+    const { value, done: end } = await reader.read();
+    if (value) buf += dec.decode(value, { stream: true });
+    let i;
+    while ((i = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+      if (!line) continue;
+      const ev = JSON.parse(line);
+      if (ev.type === 'done') done = ev;
+      else if (ev.type === 'error') { const e = new Error(ev.error.message); e.code = ev.error.code; throw e; }
+      else onEvent && onEvent(ev);
+    }
+    if (end) break;
+  }
+  if (!done) throw new Error('A resposta foi interrompida. Tente de novo.');
+  return done;
+}
+// a resposta nova entra palavra por palavra, com um fade suave (só uma vez; sem animação se o sistema pede menos movimento)
+function animateWords(root) {
+  const els = root.querySelectorAll('[data-anim]');
+  if (!els.length) return;
+  AS.msgs.forEach(m => { m._anim = false; });
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  els.forEach(el => {
+    el.removeAttribute('data-anim');
+    if (calm) return;
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [];
+    while (walker.nextNode()) if (walker.currentNode.nodeValue.trim()) nodes.push(walker.currentNode);
+    const total = nodes.reduce((n, t) => n + t.nodeValue.split(/\s+/).filter(Boolean).length, 0);
+    const step = Math.max(12, Math.min(45, 2600 / Math.max(1, total))); let i = 0;
+    for (const t of nodes) {
+      const frag = document.createDocumentFragment();
+      for (const part of t.nodeValue.split(/(\s+)/)) {
+        if (!part) continue;
+        if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); continue; }
+        const w = document.createElement('span'); w.className = 'w-in'; w.style.animationDelay = Math.round(i++ * step) + 'ms'; w.textContent = part; frag.appendChild(w);
+      }
+      t.parentNode.replaceChild(frag, t);
+    }
+  });
+}
+async function refreshQuiet() { try { const st = await api('GET', '/api/state'); S = toS(st); if (route() !== 'assistant') render(); else drawSide(); } catch { } }
 
 /* ---------- tela ---------- */
 const asMd = s => typeof mdToHtml === 'function' ? mdToHtml(s) : esc(s).replace(/\n/g, '<br>');
-const TOOL_LABEL = { get_today: 'hoje', get_progress: 'progresso', get_identity: 'identidade', list_habits: 'hábitos', complete_habit: 'checklist', list_goals: 'metas', get_goal: 'meta', next_actions: 'planos de ação', get_routine: 'rotina', create_reminder: 'lembretes', list_reminders: 'lembretes', complete_reminder: 'lembretes', search_notes: 'notas', read_note: 'notas', create_note: 'notas', append_diary: 'diário', vices_status: 'vícios', recent_workouts: 'treinos', finance_summary: 'finanças', finance_entries: 'lançamentos', search_everything: 'busca' };
+const TOOL_LABEL = { get_today: 'hoje', get_progress: 'progresso', get_identity: 'identidade', list_habits: 'hábitos', complete_habit: 'checklist', list_goals: 'metas', get_goal: 'meta', next_actions: 'planos de ação', get_routine: 'rotina', create_reminder: 'lembretes', list_reminders: 'lembretes', complete_reminder: 'lembretes', search_notes: 'notas', read_note: 'notes', create_note: 'notas', append_diary: 'diário', vices_status: 'vícios', recent_workouts: 'treinos', finance_summary: 'finanças', finance_entries: 'lançamentos', search_everything: 'busca' };
 // ferramentas da IA: consultar (o quê), criar (o quê), marcar_feito (o quê)
 const PRETTY_TOOL = { acoes: 'ações', acao: 'ação', vicios: 'vícios', vicio: 'vício', financas: 'finanças', diario: 'diário', habitos: 'hábitos', habito: 'hábito', lancamento: 'lançamento', lancamentos: 'lançamentos', bloco_rotina: 'bloco da rotina', revisao_semana: 'revisão da semana', canalizacao: 'canalização', modulos: 'módulos' };
 const pt = k => PRETTY_TOOL[k] || String(k || '').replace(/_/g, ' ');
@@ -58,21 +111,22 @@ function msgHtml(m) {
   if (m.role === 'user') return `<div class="as-row me"><div class="col" style="align-items:flex-end;gap:6px;min-width:0">${(m.attachments || []).length ? `<div class="as-atts">${m.attachments.map(attHtml).join('')}</div>` : ''}${m.content ? `<div class="as-b me">${esc(m.content).replace(/\n/g, '<br>')}</div>` : ''}</div></div>`;
   const used = [...new Set((m.tools || []).map(toolLabel))];
   return `<div class="as-row"><div class="as-av">${ic('sparkle', 15)}</div><div style="min-width:0;max-width:100%">
-    <div class="as-b md">${asMd(m.content)}</div>
+    <div class="as-b md"${m._anim ? ' data-anim' : ''}>${asMd(m.content)}</div>
     ${used.length ? `<div class="tiny muted mt8">${ic('search', 11)} ${used.join(' · ')}</div>` : ''}
     ${m.context?.compacted ? `<div class="tiny muted mt8">As mensagens mais antigas desta conversa viraram um resumo, para caber no limite da IA.</div>` : ''}
     ${(m.suggestions || []).length ? `<div class="row wrap mt8" style="gap:6px">${m.suggestions.map(s => `<button class="chip" data-a="asSuggest" data-t="${esc(s)}">${esc(s)}</button>`).join('')}</div>` : ''}
   </div></div>`;
 }
 function emptyChat() {
-  const ex = ['Por onde eu começo?', 'Como está meu dia?', 'O que falta no checklist?', 'Me lembra de beber água daqui a 30 minutos', 'Próximas ações', 'Minhas metas', modOn('notas') ? 'O que eu escrevi sobre carreira?' : 'Minha rotina de amanhã', 'Ajuda'];
+  const ex = ['Por onde eu começo?', 'Como está meu dia?', 'O que falta no checklist?', 'Me lembra de beber água daqui a 30 minutos', 'Próximas ações', 'Minhas metas', modOn('notes') ? 'O que eu escrevi sobre carreira?' : 'Minha rotina de amanhã', 'Ajuda'];
   return `<div class="as-empty"><div class="as-orb">${ic('sparkle', 26)}</div><h2 style="font-size:22px">Oi, ${esc(firstName())}. Em que posso ajudar?</h2>
     <p class="small muted mt8" style="max-width:440px;margin-inline:auto">${AS.ai && AS.ai.ai_connected ? 'Eu te mostro como o app funciona e o que fazer agora, consulto seus dados, crio metas, hábitos, lembretes e o resto, e marco o que você fez. Pode pedir do seu jeito e mandar fotos e PDFs.' : 'Eu consulto seus dados e respondo, crio lembretes e anoto ideias. Por enquanto sem IA: entendo frases comuns em português.'}</p>
     <div class="row wrap mt16" style="gap:8px;justify-content:center">${ex.map(s => `<button class="chip" data-a="asSuggest" data-t="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>`;
 }
 function drawMsgs() {
   const box = $('#asMsgs'); if (!box) return;
-  box.innerHTML = AS.msgs.length ? AS.msgs.map(msgHtml).join('') + (AS.busy ? `<div class="as-row"><div class="as-av">${ic('sparkle', 15)}</div><div class="as-b"><span class="as-dots"><i></i><i></i><i></i></span></div></div>` : '') : emptyChat();
+  box.innerHTML = AS.msgs.length ? AS.msgs.map(msgHtml).join('') + (AS.busy ? `<div class="as-row"><div class="as-av">${ic('sparkle', 15)}</div><div class="as-b"><span class="as-dots"><i></i><i></i><i></i></span> <small id="asStatus" class="muted">${AS.status ? esc(AS.status) + '…' : ''}</small></div></div>` : '') : emptyChat();
+  animateWords(box);
   asScroll();
 }
 const asScroll = () => { const b = $('#asMsgs'); if (b) b.scrollTop = b.scrollHeight; };
@@ -106,7 +160,22 @@ function drawFiles() {
   box.innerHTML = AS.files.map((f, i) => `<div class="as-chip ${f.status}">${f.preview ? `<img src="${f.preview}" alt="">` : ic(fileIcon(f.mime), 15)}<span>${esc(f.name)}</span>${f.status === 'up' ? '<i class="spin"></i>' : f.status === 'err' ? `<b class="bad">erro</b>` : ''}<button data-a="asFileDel" data-i="${i}" aria-label="Tirar anexo">${ic('x', 12)}</button></div>`).join('');
   box.style.display = AS.files.length ? '' : 'none';
 }
+// fotos e prints ficam leves antes de subir (o servidor na AWS recebe até ~6 MB por chamada)
+const MAX_UP = 4 * 1048576;
+async function shrinkImage(file) {
+  if (!/^image\/(jpeg|png|webp|bmp)$/.test(file.type) || file.size < 450 * 1024) return file;
+  try {
+    const bmp = await createImageBitmap(file), k = Math.min(1, 1800 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.85));
+    return blob && blob.size < file.size ? new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : file;
+  } catch { return file; }
+}
+const tooBig = f => !/^image\//.test(f.type) ? f.size > MAX_UP : f.size > 25 * 1048576;
 async function asUpload(file, mime = file.type || 'application/octet-stream', name = file.name || 'arquivo') {
+  if (/^image\//.test(mime)) { file = await shrinkImage(file); mime = file.type || mime; name = file.name || name; }
+  if (file.size > MAX_UP) throw new Error('o arquivo passa de 4 MB');
   const res = await fetch('/api/assistant/attachments', { method: 'POST', headers: { 'Content-Type': mime, 'X-Filename': encodeURIComponent(name), Authorization: 'Bearer ' + localStorage.getItem(TOKEN_KEY) }, body: file });
   const j = await res.json(); if (!res.ok) throw new Error(j.error?.message || 'falhou');
   return j.data;
@@ -115,8 +184,8 @@ async function asUpload(file, mime = file.type || 'application/octet-stream', na
 document.addEventListener('change', async e => {
   if (e.target.dataset.c !== 'finStatement' || !e.target.files.length) return;
   const files = [...e.target.files].slice(0, 10); e.target.value = '';
-  if (!modOn('assistente')) return toast('Ligue o Assistente em Perfil → Módulos: é a IA dele que lê o extrato.', 'bad');
-  if (files.some(f => f.size > 20 * 1048576)) return toast('Cada arquivo pode ter até 20 MB.', 'bad');
+  if (!modOn('assistant')) return toast('Ligue o Assistente em Perfil → Módulos: é a IA dele que lê o extrato.', 'bad');
+  if (files.some(tooBig)) return toast('Cada PDF ou arquivo pode ter até 4 MB (fotos são reduzidas sozinhas).', 'bad');
   const ai = await api('GET', '/api/assistant').catch(() => null);
   if (!ai || !ai.ai_connected) return toast('Ler o extrato precisa da IA ligada. Sem ela, use Nova entrada.', 'bad');
   const m = openModal(`${mhead('Lançando o extrato', files.length > 1 ? `${files.length} arquivos` : esc(files[0].name))}<div class="row mt8" style="gap:12px"><i class="spin"></i><span class="muted">Lendo cada linha e lançando. Pode levar um minuto.</span></div>`);
@@ -128,10 +197,10 @@ document.addEventListener('change', async e => {
     else toast('Extrato lido. A conversa está no Assistente.');
   } catch (err) { if (m.isConnected) closeModal(); toast(esc(err.message), 'bad'); }
 });
-A.finStmtChat = async el => { closeModal(); Object.assign(AS, { loadedFor: S.apiUser.id, convs: null, drawer: null, files: [] }); await asOpen(el.dataset.id); go('assistente'); setTimeout(asScroll, 80); };
+A.finStmtChat = async el => { closeModal(); Object.assign(AS, { loadedFor: S.apiUser.id, convs: null, drawer: null, files: [] }); await asOpen(el.dataset.id); go('assistant'); setTimeout(asScroll, 80); };
 async function asAddFiles(list) {
   for (const file of [...list].slice(0, 10 - AS.files.length)) {
-    if (file.size > 20 * 1048576) { toast(`${esc(file.name)} passa de 20 MB.`, 'bad'); continue; }
+    if (tooBig(file)) { toast(`${esc(file.name)} passa de 4 MB.`, 'bad'); continue; }
     const f = { name: file.name || 'arquivo', mime: file.type || 'application/octet-stream', size: file.size, status: 'up', preview: /^image\//.test(file.type) ? URL.createObjectURL(file) : null };
     AS.files.push(f); drawFiles();
     try {
@@ -142,11 +211,11 @@ async function asAddFiles(list) {
   }
 }
 
-ROUTES.assistente = () => {
+ROUTES.assistant = () => {
   if (AS.loadedFor !== S.apiUser.id) { AS.loadedFor = S.apiUser.id; AS.convs = null; AS.cid = null; AS.msgs = []; AS.files = []; }
-  if (AS.convs === null) { AS.convs = []; asLoadConvs().then(() => { if (route() === 'assistente') drawSide(); }); }
-  if (!AS.ai) { AS.ai = {}; api('GET', '/api/assistant').then(r => { AS.ai = r; if (route() === 'assistente' && !AS.msgs.length) drawMsgs(); }).catch(() => { }); }
-  if (/voz=1/.test(location.hash)) setTimeout(() => { history.replaceState(null, '', '#/assistente'); A.asVoice(); }, 300);
+  if (AS.convs === null) { AS.convs = []; asLoadConvs().then(() => { if (route() === 'assistant') drawSide(); }); }
+  if (!AS.ai) { AS.ai = {}; api('GET', '/api/assistant').then(r => { AS.ai = r; if (route() === 'assistant' && !AS.msgs.length) drawMsgs(); }).catch(() => { }); }
+  if (/voz=1/.test(location.hash)) setTimeout(() => { history.replaceState(null, '', '#/assistant'); A.asVoice(); }, 300);
   const n = pendingRem().length, title = AS.cid ? ((AS.convs || []).find(c => c.id === AS.cid) || {}).title : '';
   return `<div class="as-wrap">
     <div class="as-top">
@@ -180,8 +249,8 @@ render = function () {
   const draft = $('#asInput')?.value;
   _render8();
   if (draft && $('#asInput')) $('#asInput').value = draft;
-  document.body.classList.toggle('r-assist', route() === 'assistente');
-  if (route() !== 'assistente' || !S || !S.onboarded) return;
+  document.body.classList.toggle('r-assist', route() === 'assistant');
+  if (route() !== 'assistant' || !S || !S.onboarded) return;
   drawMsgs();
   const t = $('#asInput'); if (!t) return;
   t.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); A.asSendBtn(); } };
@@ -201,10 +270,10 @@ A.asNew = () => { AS.cid = null; AS.msgs = []; AS.drawer = null; render(); $('#a
 A.asOpen = el => { AS.drawer = null; asOpen(el.dataset.id); };
 A.asDel = async el => { if (!confirm('Apagar esta conversa e os anexos dela?')) return; await api('DELETE', '/api/assistant/conversations/' + el.dataset.id); if (AS.cid === el.dataset.id) { AS.cid = null; AS.msgs = []; } await asLoadConvs(); render(); };
 A.asDrawer = el => { AS.drawer = el.dataset.d || null; render(); if (AS.drawer === 'rem') setTimeout(() => $('#remNew')?.focus(), 50); };
-A.asRemOpen = () => { AS.drawer = 'rem'; if (route() === 'assistente') render(); else go('assistente'); };
+A.asRemOpen = () => { AS.drawer = 'rem'; if (route() === 'assistant') render(); else go('assistant'); };
 A.asAttach = () => $('#asFile')?.click();
 A.asFileDel = el => { AS.files.splice(+el.dataset.i, 1); drawFiles(); };
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && AS.drawer && route() === 'assistente' && !TOUR?.on) { AS.drawer = null; render(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && AS.drawer && route() === 'assistant' && !TOUR?.on) { AS.drawer = null; render(); } });
 
 /* ---------- lembretes ---------- */
 A.remAdd = async () => { const i = $('#remNew'); const v = i && i.value.trim(); if (!v) return; await act('POST', '/api/reminders', { text: v }, 'Lembrete criado'); };
@@ -216,7 +285,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target &&
 
 // aviso dos lembretes que venceram (enquanto o app está aberto)
 async function notifyDue() {
-  if (!S || !S.reminders || !modOn('assistente')) return;
+  if (!S || !S.reminders || !modOn('assistant')) return;
   const due = S.reminders.filter(r => !r.done_at && !r.notified_at && r.due_ts && r.due_ts <= Date.now());
   for (const r of due) {
     r.notified_at = new Date().toISOString();
@@ -228,17 +297,17 @@ async function notifyDue() {
     if (VOICE.on) speak(`Lembrete: ${r.text}`);
     api('POST', `/api/reminders/${r.id}/notified`).catch(() => {});
   }
-  if (due.length && route() === 'assistente') drawSide();
+  if (due.length && route() === 'assistant') drawSide();
 }
 setInterval(notifyDue, 15000);
-setInterval(() => { if (S && modOn('assistente') && document.visibilityState === 'visible') api('GET', '/api/reminders?status=all').then(rs => { const keep = (S.reminders || []).filter(x => x.done_at && Date.now() - Date.parse(x.done_at) < 864e5); S.reminders = rs.filter(r => !r.done_at).concat(keep); notifyDue(); }).catch(() => {}); }, 60000);
+setInterval(() => { if (S && modOn('assistant') && document.visibilityState === 'visible') api('GET', '/api/reminders?status=all').then(rs => { const keep = (S.reminders || []).filter(x => x.done_at && Date.now() - Date.parse(x.done_at) < 864e5); S.reminders = rs.filter(r => !r.done_at).concat(keep); notifyDue(); }).catch(() => {}); }, 60000);
 
 /* ---------- voz: ouvir e falar ficam em voz.js ---------- */
 
 /* ---------- Início: lembretes e atalho de voz ---------- */
-const _inicio8 = ROUTES.inicio;
-ROUTES.inicio = () => {
-  const h = _inicio8(); if (!modOn('assistente')) return h;
+const _inicio8 = ROUTES.dashboard;
+ROUTES.dashboard = () => {
+  const h = _inicio8(); if (!modOn('assistant')) return h;
   const rs = (S.reminders || []).filter(r => !r.done_at).slice(0, 4);
   const card = `<div class="grid g2 mt16">
     <button class="card link" data-a="asRemOpen" style="text-align:left"><div class="ctitle"><span>Lembretes</span>${ic('bell', 16)}</div>

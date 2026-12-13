@@ -11,14 +11,14 @@ Object.assign(TIPS, {
 /* ============ METAS → PLANOS → ROTINA ============ */
 UI.gTab = UI.gTab || 'active';
 const fmtD = d => d ? fmtShort(d) : '';
-ROUTES.metas = () => {
+ROUTES.goals = () => {
   const id = S.user.identity || { who_i_am: '', i_sustain: [], i_reject: [] };
   const ws = weekStart(today()), wk = (S.weeks || []).find(w => w.week_start === ws) || { priorities: [], focus: '', review: {} };
   const last = (S.weeks || []).find(w => w.week_start === addDays(ws, -7));
   const goals = S.goals.filter(g => UI.gTab === 'all' || g.status === UI.gTab);
   const prio = wk.priorities.map(id => S.goals.find(g => g.id === id)).filter(Boolean);
   return `
-  ${head('Identidade → metas → planos → rotina', 'Suas metas', `<button class="btn pri" data-a="goalNew">${ic('plus', 16)} Nova meta</button>`, 'metas')}
+  ${head('Identidade → metas → planos → rotina', 'Suas metas', `<button class="btn pri" data-a="goalNew">${ic('plus', 16)} Nova meta</button>`, 'goals')}
   <div class="grid g3">
     <div class="card hl span2">
       <div class="ctitle"><span>Identidade · o critério de tudo</span><button class="btn sm" data-a="identityEdit">${ic('edit', 13)} Editar</button></div>
@@ -54,7 +54,7 @@ function goalCard(g) {
       ${a.status !== 'done' ? `<button class="chip ${a.status === 'doing' ? 'acc' : ''}" data-a="actDoing" data-g="${g.id}" data-id="${a.id}" data-s="${a.status}">${st[a.status]}</button><button class="iconbtn" title="Levar para a rotina" data-a="actSchedule" data-g="${g.id}" data-id="${a.id}">${ic('clock', 15)}</button>` : ''}
       <button class="iconbtn" data-a="actDel" data-g="${g.id}" data-id="${a.id}" aria-label="Remover">${ic('x', 14)}</button></div>`).join('') : '<div class="small muted">Nenhuma ação ainda. O que é o próximo passo concreto?</div>'}
     ${g.status === 'active' ? `<div class="row wrap mt12"><button class="btn sm" data-a="actNew" data-g="${g.id}">${ic('plus', 13)} Ação</button><button class="btn sm" data-a="goalHabit" data-g="${g.id}">${ic('checksq', 13)} Hábito que sustenta</button><button class="btn sm pri" data-a="goalAchieve" data-id="${g.id}">${ic('trophy', 13)} Alcancei</button><button class="btn sm" data-a="goalDrop" data-id="${g.id}">Deixar de lado</button></div>` : `<button class="btn sm mt12" data-a="goalReopen" data-id="${g.id}">Reabrir</button>`}
-    ${(g.habits.length || g.routine_blocks.length) ? `<div class="row wrap mt12" style="gap:6px">${g.habits.map(h => `<a class="chip" href="#/checklist">${ic('checksq', 12)} ${esc(h.label)}</a>`).join('')}${g.routine_blocks.map(b => `<a class="chip" href="#/rotina">${ic('clock', 12)} ${esc(b.name)} · ${b.weekdays.map(d => DOW_S[d]).join(', ')} ${b.start}</a>`).join('')}</div>` : ''}
+    ${(g.habits.length || g.routine_blocks.length) ? `<div class="row wrap mt12" style="gap:6px">${g.habits.map(h => `<a class="chip" href="#/checklist">${ic('checksq', 12)} ${esc(h.label)}</a>`).join('')}${g.routine_blocks.map(b => `<a class="chip" href="#/routine">${ic('clock', 12)} ${esc(b.name)} · ${b.weekdays.map(d => DOW_S[d]).join(', ')} ${b.start}</a>`).join('')}</div>` : ''}
   </div>`;
 }
 A.gTab = el => { UI.gTab = el.dataset.v; render(); };
@@ -140,12 +140,12 @@ A.weekReview = el => {
 
 /* ============ VISION BOARD ============ */
 UI.vYear = UI.vYear || null;
-ROUTES.visao = () => {
+ROUTES['vision-board'] = () => {
   const cur = +today().slice(0, 4), y = UI.vYear || cur;
   const years = [...new Set([cur, cur + 1, ...S.vision.map(v => v.year)])].sort();
   const items = S.vision.filter(v => v.year === y).sort((a, b) => a.position - b.position);
   return `
-  ${head('Meus objetivos', 'Vision board', `<button class="btn pri" data-a="visNew">${ic('plus', 16)} Adicionar</button>`, 'visao')}
+  ${head('Meus objetivos', 'Vision board', `<button class="btn pri" data-a="visNew">${ic('plus', 16)} Adicionar</button>`, 'vision-board')}
   <div class="row wrap mb12">${years.map(x => `<button class="chip ${x === y ? 'on' : ''}" data-a="vYear" data-v="${x}">${x}</button>`).join('')}</div>
   ${items.length ? `<div class="vboard">${items.map(visCard).join('')}</div>` : `<div class="card">${empty('image', `Quadro de ${y} em branco`, 'Adicione imagens, frases e textos que representam suas metas. Cada imagem pede uma legenda: o que ela significa para você?', `<button class="btn pri" data-a="visNew">${ic('plus', 16)} Adicionar</button>`)}</div>`}`;
 };
@@ -255,6 +255,36 @@ A.vidManage = async () => {
   };
 };
 
+/* ============ CONTA: e-mail e senha (perfil) ============ */
+function accountCard() {
+  return `<div class="card"><div class="ctitle"><span>E-mail e senha</span>${ic('lock', 16)}</div>
+    <div class="row between mb12"><div style="min-width:0"><div class="lbl" style="overflow-wrap:anywhere">${esc(S.user.email || '')}</div><div class="small muted">É com ele que você entra e recebe os avisos da conta.</div></div></div>
+    <div class="col"><button class="btn block" data-a="emailChange">${ic('edit', 14)} Trocar e-mail</button><button class="btn block" data-a="passChange">${ic('key', 14)} Trocar senha</button></div></div>`;
+}
+A.emailChange = () => {
+  const m = openModal(`${mhead('Trocar e-mail', 'Mandamos um link para o endereço novo. O e-mail só muda quando você confirmar.')}
+    <div class="field"><label>Novo e-mail</label><input class="input" name="e" type="email" autocomplete="email" autofocus></div>
+    <div class="field"><label>Sua senha</label><input class="input" name="p" type="password" autocomplete="current-password"></div>
+    <div class="row" style="justify-content:flex-end"><button class="btn" data-a="close">Cancelar</button><button class="btn pri" id="sv">Enviar link</button></div>`);
+  m.querySelector('#sv').onclick = async () => {
+    try {
+      const r = (await api('POST', '/api/auth/email', { new_email: fval(m, 'e'), password: fval(m, 'p') })).data;
+      closeModal();
+      if (r.pending) toast('Link enviado para ' + esc(r.email) + '. Abra o e-mail para confirmar.'); else { toast('E-mail alterado'); await refresh(); }
+    } catch (e) { toast(esc(e.message), 'bad'); }
+  };
+};
+A.passChange = () => {
+  const m = openModal(`${mhead('Trocar senha', 'Mínimo de 8 caracteres.')}
+    <div class="field"><label>Senha atual</label><input class="input" name="a" type="password" autocomplete="current-password" autofocus></div>
+    <div class="field"><label>Senha nova</label><input class="input" name="n" type="password" autocomplete="new-password" minlength="8"></div>
+    <div class="row" style="justify-content:flex-end"><button class="btn" data-a="close">Cancelar</button><button class="btn pri" id="sv">Trocar</button></div>`);
+  m.querySelector('#sv').onclick = async () => {
+    try { await api('POST', '/api/auth/password', { current_password: fval(m, 'a'), new_password: fval(m, 'n') }); closeModal(); toast('Senha alterada'); }
+    catch (e) { toast(esc(e.message), 'bad'); }
+  };
+};
+
 /* ============ ACESSO POR API (perfil) ============ */
 function apiCard() {
   return `<div class="card"><div class="ctitle"><span>Acesso por API</span>${ic('key', 16)}</div><p class="small muted mb12">Para um agente de IA ou script usar a Forja: crie um token sem validade e envie como <code>Authorization: Bearer …</code>. A lista de rotas está em <a class="acc" href="/api" target="_blank">/api</a>.</p><div class="row wrap"><button class="btn sm pri" data-a="tokenNew">${ic('plus', 13)} Criar token de API</button><button class="btn sm" data-a="tokenList">Ver tokens</button></div></div>`;
@@ -276,12 +306,12 @@ A.tokenList = async () => {
 };
 
 /* ============ INÍCIO: próximas ações das metas ============ */
-const _home = ROUTES.inicio;
-ROUTES.inicio = () => {
+const _home = ROUTES.dashboard;
+ROUTES.dashboard = () => {
   const acts = S.goals.filter(g => g.status === 'active').flatMap(g => g.actions.filter(a => a.status !== 'done').map(a => ({ ...a, goal: g }))).sort((a, b) => (a.due_day || '9999').localeCompare(b.due_day || '9999')).slice(0, 4);
   const html = _home();
   if (!acts.length) return html;
-  const sec = `<div class="section-label">Próximas ações das metas</div><div class="grid g2">${acts.map(a => `<a class="card link" href="#/metas"><div class="row between"><span class="lbl small">${esc(a.title)}</span>${a.due_day ? `<span class="tag ${diffDays(today(), a.due_day) < 0 ? 'bad' : ''}">${fmtShort(a.due_day)}</span>` : ''}</div><div class="tiny muted mt8">${ic('target', 11)} ${esc(a.goal.title)}${a.status === 'doing' ? ' · fazendo' : ''}</div></a>`).join('')}</div>`;
+  const sec = `<div class="section-label">Próximas ações das metas</div><div class="grid g2">${acts.map(a => `<a class="card link" href="#/goals"><div class="row between"><span class="lbl small">${esc(a.title)}</span>${a.due_day ? `<span class="tag ${diffDays(today(), a.due_day) < 0 ? 'bad' : ''}">${fmtShort(a.due_day)}</span>` : ''}</div><div class="tiny muted mt8">${ic('target', 11)} ${esc(a.goal.title)}${a.status === 'doing' ? ' · fazendo' : ''}</div></a>`).join('')}</div>`;
   const i = html.indexOf('<div class="section-label">Estado</div>');
   return i > 0 ? html.slice(0, i) + sec + html.slice(i) : html + sec;
 };

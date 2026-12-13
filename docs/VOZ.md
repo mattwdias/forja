@@ -134,3 +134,7 @@ O processador usa um núcleo só porque a página não tem isolamento de origem 
 
 - Dicas para esse teste: `VZ`, `VOICE` e `AS` são `const` do script, então não ficam em `window` (use `typeof VZ`). Recarregue a página depois de pôr o token no `localStorage`. Sem `%noloop`, o Chrome repete o WAV sem parar.
 - API: `npm test` passa (224 chamadas, 0 falhas).
+
+## Na AWS
+
+Na nuvem não há servidor ligado para baixar e guardar os modelos. Eles ficam no S3, nos mesmos caminhos que o app pede (`/ai/hf/<repo>/resolve/main/<arquivo>` e `/ai/npm/<pacote>`), e o CloudFront entrega como se fosse o proxy: os aparelhos continuam sem falar com o Hugging Face nem com o jsDelivr. O `infra/bootstrap.sh` com `MODELS=1` envia o que está em `backend/data/ai` (as revisões fixadas em `voz/arquivos.js`). Modelo que nunca foi baixado no computador não existe na nuvem: use-o uma vez no `npm start` e rode o bootstrap de novo com `MODELS=1`. Os fonemas (eSpeak NG, GPL-3) rodam na Lambda `forja-backend-voice`, só no servidor, como antes.

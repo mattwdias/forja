@@ -1,14 +1,14 @@
 /* ===================== telas · parte 3 ===================== */
 
 /* ============ FINANÇAS ============ */
-ROUTES.financas = () => {
+ROUTES.finance = () => {
   const mk = UI.finMonth || today().slice(0, 7); const [y, mo] = mk.split('-').map(Number);
   const es = S.fin.entries.filter(e => e.date.startsWith(mk)).sort((a, b) => b.date.localeCompare(a.date));
   const inc = sum(es.filter(e => e.type === 'in').map(e => e.amount)), out = sum(es.filter(e => e.type === 'out').map(e => e.amount));
   const byCat = {}; es.filter(e => e.type === 'out').forEach(e => byCat[e.cat] = (byCat[e.cat] || 0) + e.amount);
   const cats = Object.entries(byCat).sort((a, b) => b[1] - a[1]); const mxC = cats.length ? cats[0][1] : 1;
   return `
-  ${head('Controle simples de receitas e despesas', 'Suas finanças', `<label class="btn" title="Mande o print ou PDF do extrato do banco: a IA lança tudo">${ic('image', 16)} Lançar extrato<input type="file" accept="image/*,application/pdf" multiple data-c="finStatement" hidden></label><button class="btn pri" data-a="finNew">${ic('plus', 16)} Nova entrada</button>`, 'financas')}
+  ${head('Controle simples de receitas e despesas', 'Suas finanças', `<label class="btn" title="Mande o print ou PDF do extrato do banco: a IA lança tudo">${ic('image', 16)} Lançar extrato<input type="file" accept="image/*,application/pdf" multiple data-c="finStatement" hidden></label><button class="btn pri" data-a="finNew">${ic('plus', 16)} Nova entrada</button>`, 'finance')}
   <div class="row between mb12"><button class="iconbtn" data-a="finMonth" data-d="-1">${ic('chevl')}</button><b style="text-transform:capitalize">${MES[mo - 1]} de ${y}</b><button class="iconbtn" data-a="finMonth" data-d="1">${ic('chev')}</button></div>
   <div class="grid g3">
     <div class="card hl"><div class="ctitle">Receitas</div><div class="mid good">${brl(inc)}</div><div class="small muted mt8">${es.filter(e => e.type === 'in').length} lançamentos</div></div>
@@ -56,7 +56,7 @@ A.boxMove = el => {
 A.boxDel = el => { const b = S.fin.boxes.find(x => x.id === el.dataset.id); confirmBox('Apagar caixinha?', `"${esc(b.name)}" será removida.`, 'Apagar', () => act('DELETE', `/api/finance/savings-goals/${b.id}`)); };
 
 /* ============ CALENDÁRIO ============ */
-ROUTES.calendario = () => {
+ROUTES.calendar = () => {
   const t = today(), mk = UI.calMonth || t.slice(0, 7); const [y, mo] = mk.split('-').map(Number);
   const first = `${mk}-01`, dim = new Date(Date.UTC(y, mo, 0)).getUTCDate(), off = weekday(first);
   const days = Array.from({ length: dim }, (_, i) => `${mk}-${pad(i + 1)}`);
@@ -64,7 +64,7 @@ ROUTES.calendario = () => {
   const all = days.map(info);
   const sel = UI.calSel && UI.calSel.startsWith(mk) ? UI.calSel : null;
   return `
-  ${head('Todos os pilares', 'Calendário', `<span class="chip">${all.filter(a => a.active).length} dias ativos</span>`, 'calendario')}
+  ${head('Todos os pilares', 'Calendário', `<span class="chip">${all.filter(a => a.active).length} dias ativos</span>`, 'calendar')}
   <div class="grid g3">
     <div class="card hl span2">
       <div class="row between mb12"><button class="iconbtn" data-a="calMonth" data-d="-1">${ic('chevl')}</button><b style="text-transform:capitalize">${MES[mo - 1]} ${y}</b><button class="iconbtn" data-a="calMonth" data-d="1">${ic('chev')}</button></div>
@@ -130,7 +130,7 @@ const BADGE_CAT_LABEL = { basics: 'Base', mind: 'Mente', quests: 'Missões', cha
 const RARITY = { common: ['Comum', 'comum'], rare: ['Raro', 'raro'], epic: ['Épico', 'epico'], legendary: ['Lendário', 'lendario'] };
 const TZS = [['America/Sao_Paulo', 'Brasília (GMT−3)'], ['America/Manaus', 'Manaus (GMT−4)'], ['America/Belem', 'Belém (GMT−3)'], ['America/Rio_Branco', 'Rio Branco (GMT−5)'], ['America/Noronha', 'Noronha (GMT−2)'], ['UTC', 'UTC'], ['America/New_York', 'Nova York'], ['America/Los_Angeles', 'Los Angeles'], ['Europe/Lisbon', 'Lisboa'], ['Europe/London', 'Londres'], ['Europe/Paris', 'Paris'], ['Asia/Tokyo', 'Tóquio'], ['Australia/Sydney', 'Sydney']];
 const SOUNDS = [['complete', 'Checklist completo', 'vitória curta'], ['levelup', 'Subiu de nível', 'fanfarra'], ['channel', 'Canalização', 'impulso'], ['streak', 'Sequência', 'combo'], ['lose', 'XP perdido', 'baque'], ['relapse', 'Recaída', 'tom neutro'], ['prestige', 'Prestígio', 'ascensão'], ['badge', 'Medalha nova', 'conquista'], ['reflection', 'Reflexão', 'sino suave']];
-ROUTES.perfil = () => {
+ROUTES.profile = () => {
   const L = levelInfo(), tr = tierOf(L.level), st = stats();
   const wk = Array.from({ length: 7 }, (_, i) => dayXP(addDays(today(), -i)));
   const wg = sum(wk.map(x => x.gained)), wl = sum(wk.map(x => x.lost));
@@ -139,7 +139,7 @@ ROUTES.perfil = () => {
   const list = BL.filter(b => cat === 'Todas' || b.category === cat);
   const canPrestige = L.level >= PRESTIGE_LEVEL && S.user.prestige < PRESTIGE_MAX;
   return `
-  ${head('Sua conta', 'Perfil e ajustes', lvChip(), 'perfil')}
+  ${head('Sua conta', 'Perfil e ajustes', lvChip(), 'profile')}
   <div class="grid g3">
     <div class="card hl span2"><div class="row" style="gap:18px;align-items:flex-start">
       <label class="avatar" title="Trocar foto de perfil" style="cursor:pointer;width:84px;height:84px;font-size:30px;${S.user.avatar ? `background-image:url(${S.user.avatar})` : ''}">${S.user.avatar ? '' : esc((S.user.name || '?')[0].toUpperCase())}<input type="file" accept="image/*" data-c="avatarUp" hidden><span class="lv" style="padding:3px;line-height:0">${ic('edit', 11, 2.4)}</span></label>
@@ -159,7 +159,7 @@ ROUTES.perfil = () => {
   ${modulesCard()}
   <div class="grid g2 mt16" style="align-items:start">
     <div class="col" style="gap:14px">
-${modOn('diario') ? `<div class="card"><div class="row between"><div><div class="lbl">Diário de papel</div><div class="small muted">Ligue se você escreve num caderno. O diário do app para de dar e de tirar XP.</div></div>${sw(S.user.paperDiary, 'paper')}</div></div>` : ''}
+${modOn('diary') ? `<div class="card"><div class="row between"><div><div class="lbl">Diário de papel</div><div class="small muted">Ligue se você escreve num caderno. O diário do app para de dar e de tirar XP.</div></div>${sw(S.user.paperDiary, 'paper')}</div></div>` : ''}
       <div class="card"><div class="row between mb12"><div><div class="lbl">Sons do app</div><div class="small muted">Toque num som para ouvir.</div></div>${sw(S.user.sounds, 'sounds')}</div><div class="grid g3">${SOUNDS.map(([k, l, d]) => `<button class="card link" style="padding:10px;text-align:left" data-a="hear" data-k="${k}"><div class="small lbl">${l}</div><div class="tiny muted">${d}</div></button>`).join('')}</div></div>
       <div class="card"><div class="ctitle">Prestígio</div><p class="small muted">No nível ${PRESTIGE_LEVEL} dá para voltar ao 1 com uma estrela. É irreversível, e é a prova de que você dominou o ciclo inteiro.</p><div class="row mt12">${[1, 2, 3].map(i => `<span class="chip ${S.user.prestige >= i ? 'acc' : ''}">${'★'.repeat(i)} Prestígio ${'I'.repeat(i)}</span>`).join('')}</div><button class="btn ${canPrestige ? 'pri' : ''} mt12" data-a="prestige" ${canPrestige ? '' : 'disabled'}>${canPrestige ? 'Fazer prestígio' : S.user.prestige >= PRESTIGE_MAX ? 'Prestígio máximo' : `Disponível no nível ${PRESTIGE_LEVEL}`}</button></div>
     </div>
@@ -212,8 +212,8 @@ A.tzDevice = () => act('PATCH', '/api/profile', { timezone: Intl.DateTimeFormat(
 A.prestige = () => confirmBox('Fazer prestígio?', 'Você volta ao nível 1 com uma estrela. É irreversível. Medalhas, histórico e sequências continuam.', 'Fazer prestígio', () => act('POST', '/api/progress/prestige', null, '<b class="plus">Prestígio!</b> Nível 1 com uma estrela.').then(() => sound('prestige', true)), false);
 A.share = () => { const L = levelInfo(); const txt = `${APP}: nível ${L.level}, ${L.total} XP, ${S.streak.cur} dias de sequência e ${S.badgeList.filter(b => b.earned).length} medalhas.`; (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('Resumo copiado')).catch(() => openModal(`${mhead('Copie o resumo')}<textarea class="input">${esc(txt)}</textarea>`)); };
 A.export = async () => { const d = await api('GET', '/api/export'); const b = new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `forja-backup-${today()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
-A.demo = () => confirmBox('Recarregar dados de exemplo?', 'Seus dados atuais serão substituídos por dados fictícios. Exporte antes se quiser guardar.', 'Recarregar', () => act('POST', '/api/demo', null, 'Dados de exemplo carregados').then(() => go('inicio')));
-A.wipe = () => confirmBox('Apagar tudo?', 'Todos os seus registros somem do banco. A conta continua. Não tem volta.', 'Apagar tudo', () => act('DELETE', '/api/data').then(() => go('inicio')));
+A.demo = () => confirmBox('Recarregar dados de exemplo?', 'Seus dados atuais serão substituídos por dados fictícios. Exporte antes se quiser guardar.', 'Recarregar', () => act('POST', '/api/demo', null, 'Dados de exemplo carregados').then(() => go('dashboard')));
+A.wipe = () => confirmBox('Apagar tudo?', 'Todos os seus registros somem do banco. A conta continua. Não tem volta.', 'Apagar tudo', () => act('DELETE', '/api/data').then(() => go('dashboard')));
 
 /* ============ PRIMEIRO ACESSO ============ */
 const SUG_VICES = ['Redes sociais de manhã', 'Pornografia', 'Scroll infinito', 'Apostas', 'Cigarro', 'Álcool', 'Doce', 'Apps de namoro'];
@@ -232,7 +232,7 @@ function onboarding() {
   return `<div style="min-height:100vh;display:grid;place-items:center;padding:20px"><div class="card hl fade-in" style="max-width:480px;width:100%;text-align:center;padding:30px">${body}</div></div>`;
 }
 const obName = () => { const i = $('#obn'); if (i) UI.ob.name = i.value.trim(); };
-A.obDemo = async () => { obName(); if (UI.ob.name) await api('PATCH', '/api/profile', { name: UI.ob.name }); await act('POST', '/api/demo', null, 'Dados de exemplo carregados. Explore à vontade!'); UI.ob = null; go('inicio'); };
+A.obDemo = async () => { obName(); if (UI.ob.name) await api('PATCH', '/api/profile', { name: UI.ob.name }); await act('POST', '/api/demo', null, 'Dados de exemplo carregados. Explore à vontade!'); UI.ob = null; go('dashboard'); };
 A.obNext = () => { obName(); UI.ob.step++; render(); };
 A.obBack = () => { UI.ob.step--; render(); };
 A.obVice = el => { const v = el.dataset.v, a = UI.ob.vices; a.includes(v) ? a.splice(a.indexOf(v), 1) : a.push(v); render(); };
@@ -241,14 +241,14 @@ A.obFinish = () => {
   const O = UI.ob; finishOnboarding(O); return;
   O.vices.forEach((v, i) => S.vices.push({ id: uid(), name: v, since: Date.now(), best: 0, created: Date.now(), focus: i === 0, relapses: [] }));
   O.habits.forEach(h => { const f = SUG_HABITS.find(x => x[0] === h)[1]; S.habits.push({ id: uid(), label: h, desc: '', freq: f, times: 3, days: [1, 3, 5], created: Date.now(), start: today(), type: 'check' }); });
-  UI.ob = null; save(); applyTheme(); go('inicio'); render(); toast(`Tudo pronto, ${esc(firstName())}. Bora!`);
+  UI.ob = null; save(); applyTheme(); go('dashboard'); render(); toast(`Tudo pronto, ${esc(firstName())}. Bora!`);
 };
 
 /* ============ ESTRUTURA E NAVEGAÇÃO ============ */
 // barra lateral: telas principais ligadas + extensões ligadas enquanto couberem na altura da janela;
 // o que não couber vai para o menu "Mais telas"
 function sideCapacity() {
-  const fixed = 90 + (modOn('canalizacao') ? 52 : 0) + 52 + 110; // topo (logo e divisória), canalizar, botão Mais, perfil e avatar
+  const fixed = 90 + (modOn('channelings') ? 52 : 0) + 52 + 110; // topo (logo e divisória), canalizar, botão Mais, perfil e avatar
   return Math.max(0, Math.floor((innerHeight - fixed) / 52));
 }
 function sideNav() {
@@ -261,32 +261,32 @@ addEventListener('resize', () => { clearTimeout(window._rsz); window._rsz = setT
 function shell(content) {
   const r = route(), L = levelInfo();
   const nb = ([k, l, i]) => `<a class="navbtn ${r === k ? 'on' : ''}" href="#/${k}" aria-label="${l}">${ic(i)}<span class="tip">${l}</span></a>`;
-  const nav = sideNav(), moreOn = nav.rest.some(x => x[0] === r), moreList = nav.rest, ch = modOn('canalizacao'); lastCap = sideCapacity();
+  const nav = sideNav(), moreOn = nav.rest.some(x => x[0] === r), moreList = nav.rest, ch = modOn('channelings'); lastCap = sideCapacity();
   return `<div class="layout">
     <aside class="side" aria-label="Navegação principal">
-      <a class="logo" href="#/inicio" title="${APP}">${ic('flame', 22)}</a>
+      <a class="logo" href="#/dashboard" title="${APP}">${ic('flame', 22)}</a>
       ${ch ? `<button class="navbtn channel" data-a="channel" aria-label="Canalizar">${ic('rocket')}<span class="tip">Canalizar</span></button>` : ''}
       <div class="sep"></div>
       ${nav.side.map(nb).join('')}
       <button class="navbtn ${moreOn ? 'on' : ''}" data-a="more" aria-label="Mais telas">${ic('dots')}<span class="tip">${moreList.length ? 'Mais telas' : 'Mais'}</span></button>
       <div class="grow"></div>
-      <a class="navbtn ${r === 'perfil' ? 'on' : ''}" href="#/perfil" aria-label="Perfil">${ic('user')}<span class="tip">Perfil</span></a>
-      <a href="#/perfil" class="avatar" style="${S.user.avatar ? `background-image:url(${S.user.avatar})` : ''}" title="${esc(S.user.name)} · Nível ${L.level}">${S.user.avatar ? '' : esc((S.user.name || '?')[0].toUpperCase())}<span class="lv">${L.level}</span></a>
+      <a class="navbtn ${r === 'profile' ? 'on' : ''}" href="#/profile" aria-label="Perfil">${ic('user')}<span class="tip">Perfil</span></a>
+      <a href="#/profile" class="avatar" style="${S.user.avatar ? `background-image:url(${S.user.avatar})` : ''}" title="${esc(S.user.name)} · Nível ${L.level}">${S.user.avatar ? '' : esc((S.user.name || '?')[0].toUpperCase())}<span class="lv">${L.level}</span></a>
     </aside>
     <main class="main fade-in">${content}</main>
     <nav class="bottombar" aria-label="Navegação">
-      <a href="#/inicio" class="${r === 'inicio' ? 'on' : ''}">${ic('home', 21)}Início</a>
+      <a href="#/dashboard" class="${r === 'dashboard' ? 'on' : ''}">${ic('home', 21)}Início</a>
       <a href="#/checklist" class="${r === 'checklist' ? 'on' : ''}">${ic('checksq', 21)}Checklist</a>
-      ${ch ? `<button class="center" data-a="channel" aria-label="Canalizar">${ic('rocket', 24)}</button>` : `<a href="#/metas" class="${r === 'metas' ? 'on' : ''}">${ic('target', 21)}Metas</a>`}
-      ${modOn('diario') ? `<a href="#/diario" class="${r === 'diario' ? 'on' : ''}">${ic('book', 21)}Diário</a>` : `<a href="#/rotina" class="${r === 'rotina' ? 'on' : ''}">${ic('clock', 21)}Rotina</a>`}
-      <button data-a="more" class="${NAV_MORE.some(x => x[0] === r) || ['metas', 'quests', 'vicios', 'rotina', 'notas', 'perfil'].includes(r) ? 'on' : ''}">${ic('grid', 21)}Mais</button>
+      ${ch ? `<button class="center" data-a="channel" aria-label="Canalizar">${ic('rocket', 24)}</button>` : `<a href="#/goals" class="${r === 'goals' ? 'on' : ''}">${ic('target', 21)}Metas</a>`}
+      ${modOn('diary') ? `<a href="#/diary" class="${r === 'diary' ? 'on' : ''}">${ic('book', 21)}Diário</a>` : `<a href="#/routine" class="${r === 'routine' ? 'on' : ''}">${ic('clock', 21)}Rotina</a>`}
+      <button data-a="more" class="${NAV_MORE.some(x => x[0] === r) || ['goals', 'quests', 'vices', 'routine', 'notes', 'profile'].includes(r) ? 'on' : ''}">${ic('grid', 21)}Mais</button>
     </nav>
   </div>`;
 }
 A.more = el => {
   const old = $('#more'); if (old) { old.remove(); return; }
   const mobile = innerWidth <= 760;
-  const items = (mobile ? [...NAV_MAIN.slice(2).filter(x => x[0] !== 'diario'), ...NAV_MORE, ['perfil', 'Perfil', 'user']] : sideNav().rest).filter(navOn);
+  const items = (mobile ? [...NAV_MAIN.slice(2).filter(x => x[0] !== 'diary'), ...NAV_MORE, ['profile', 'Perfil', 'user']] : sideNav().rest).filter(navOn);
   const d = document.createElement('div'); d.className = 'moremenu'; d.id = 'more';
   d.innerHTML = items.map(([k, l, i]) => `<a href="#/${k}">${ic(i, 17)} ${l}</a>`).join('') + `<hr><button data-a="tour">${ic('compass', 17)} Tour pelo app</button><button data-a="tips" data-k="${route()}">${ic('help', 17)} Dicas desta tela</button><button data-a="about">${ic('compass', 17)} Sobre o app</button>${pwaInstalled() ? '' : `<button data-a="installApp">${ic('download', 17)} Instalar como app</button>`}<button data-a="logout">${ic('logout', 17)} Sair da conta</button>`;
   document.body.appendChild(d);
@@ -303,7 +303,7 @@ function render() {
   const app = $('#app'); if (!app) return;
   if (!S) { const bg = $('#bgimg'); if (bg && !TOKEN) { bg.style.backgroundImage = (BG_PRESETS.find(p => p[0] === BG_DEFAULT) || [])[2]; bg.classList.add('on'); } app.innerHTML = TOKEN ? '<div style="min-height:100vh;display:grid;place-items:center" class="muted">Carregando…</div>' : authScreen(); return; }
   if (!S.onboarded) { app.innerHTML = onboarding(); return; }
-  const r = route(); const fn = (modOn(r) && ROUTES[r]) || ROUTES.inicio;
+  const r = route(); const fn = (modOn(r) && ROUTES[r]) || ROUTES.dashboard;
   const y = r === lastRoute ? scrollY : 0;
   const keep = [...app.querySelectorAll('[data-keep]')].map(e => [e.dataset.keep, e.scrollTop]); // rolagem interna (ex.: nota em tela cheia) sobrevive ao render
   app.innerHTML = shell(fn());
