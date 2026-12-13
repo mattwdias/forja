@@ -23,7 +23,9 @@ Essa cadeia veio das premissas do repositório vida-pessoal: identidade e metas 
 O app tem um **núcleo sempre ligado** (Início, Checklist, Metas, Rotina e Perfil) e **extensões** que cada pessoa liga ou desliga em **Perfil → Módulos**: Assistente, Diário, Notas, Quests, Vícios, Canalização, Egos, Desafios, Treinos, Finanças, Calendário, Vision board e Vídeos.
 
 - Desligar um módulo tira a tela do menu e do Início e pausa as regras dele (Diário desligado não tira XP por dia sem diário). Os dados ficam guardados e voltam quando você religar.
-- Três conjuntos prontos: **Essencial** (núcleo + diário + assistente), **Equilibrado** e **Completo**. Quem cria conta escolhe um no começo.
+- Três conjuntos prontos: **Essencial** (núcleo + diário, treinos e assistente), **Equilibrado** e **Completo**. Quem cria conta escolhe um no começo.
+- Na barra lateral do computador, as extensões ligadas aparecem enquanto couberem na altura da janela; o que não couber fica no menu **Mais**.
+- **Tour pelo app** (menu **Mais → Tour pelo app**): percorre só as telas ligadas, na ordem em que o sistema funciona (do porquê ao dia a dia), e destaca onde clicar para chegar em cada uma. As setas do teclado avançam e voltam; Esc sai.
 - Pela API: `GET /api/modules`, `PUT /api/modules/:id {"enabled":false}` ou `PATCH /api/modules {"preset":"essential"}`. As rotas de um módulo desligado continuam respondendo (só o assistente avisa que está desligado).
 
 ## Assistente (chat e voz)
