@@ -18,8 +18,17 @@ Abra http://localhost:3000 e crie a conta. Em "Explorar com dados de exemplo" o 
 Para criar a sua conta já preenchida com o vida-pessoal (identidade, metas, vision board, notas, hábitos e rotina):
 
 ```bash
-npm run migrar                     # cria matheus@forja.local com a senha forja2026
-npm run migrar -- --email voce@email.com --senha outra --refazer   # outro login, ou apagar e preencher de novo
+cd ~/source/repos/forja
+npm run migrar -- --senha 'UMA_SENHA_SUA'
+npm start
+```
+
+Depois entre com `matheus@forja.local` e a senha que você escolheu. Sem `--senha`, a senha fica `forja2026`. Use aspas simples na senha se ela tiver caracteres especiais como `!`.
+
+Se a conta já existir, acrescente `--refazer` (apaga os dados dela e preenche de novo). Para outro login:
+
+```bash
+npm run migrar -- --email voce@email.com --senha 'outra' --refazer
 ```
 
 Se o `npm install` reclamar ao compilar o `better-sqlite3` (acontece com versões muito novas do Node, sem binário pronto), instale as ferramentas de compilação (`xcode-select --install` no Mac) ou use a versão LTS do Node.
