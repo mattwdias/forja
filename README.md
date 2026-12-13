@@ -44,6 +44,7 @@ Se o `npm install` reclamar ao compilar o `better-sqlite3` (acontece com versõe
 | `npm run build` | Gera `frontend/dist/index.html` a partir de `frontend/src` |
 | `npm run docs` | Regera `docs/API.md` a partir das rotas do código |
 | `npm test` | Passa por todas as rotas da API (com o servidor rodando) |
+| `npm run nuvem` | Abre o app deste computador usando o backend e os dados da AWS (em http://localhost:3100; precisa de credenciais AWS) |
 
 | Variável | Padrão | Para quê |
 |---|---|---|
@@ -94,6 +95,7 @@ forja/
 │   ├── import/vida-pessoal-vision/ as 15 imagens do seu vision board
 │   ├── data/                o banco forja.db (criado na primeira execução) e ai/ (modelos de voz baixados)
 │   ├── scripts/docs.js      gera docs/API.md
+│   ├── scripts/nuvem.js     o app daqui com o backend da AWS (npm run nuvem)
 │   ├── scripts/migrar-vida-pessoal.js  cria a sua conta já preenchida
 │   └── test/                smoke.js (API) e ui.py (navegador)
 ├── infra/                   AWS: forja.yml (CloudFormation), bootstrap.sh (cria tudo), deploy.sh (publica), api.js (rotas do API Gateway)

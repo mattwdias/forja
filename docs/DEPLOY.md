@@ -109,6 +109,10 @@ aws ssm put-parameter --name /forja/env/FORJA_LLM_KEY --type SecureString --valu
 
 No DynamoDB, cada item é uma linha de uma tabela do app: `sk = <tabela>#<rowid>`, e o atributo `d` é a linha em JSON. Linha com mais de 350 KB (uma imagem grande) vai em partes: `<tabela>#<rowid>~1`, `~2`…
 
+### Usar o app daqui com o backend da nuvem
+
+`npm run nuvem` (com credenciais AWS no ambiente) abre o app em http://localhost:3100: o site sai deste computador, e `/api` e `/media` vão para o API Gateway com o cabeçalho secreto que normalmente o CloudFront põe (o segredo não chega ao navegador). Os dados são os de verdade, da nuvem. Serve para testar antes do CloudFront existir e para depurar o frontend contra a nuvem.
+
 ### Testar o modo dynamo no computador
 
 Com credenciais AWS no ambiente e uma tabela de teste (crie em modo on-demand e apague depois):
