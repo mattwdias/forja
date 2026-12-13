@@ -118,7 +118,7 @@ function applyPreset(u, name) { const p = MODULE_PRESETS[name]; if (!p) return f
 
 function defaultSettings(tz) {
   return {
-    timezone: tz || 'America/Sao_Paulo', modules: {}, accent_color: '#ff7a3d', background_preset: 'none', background_dim: 0.6,
+    timezone: tz || 'America/Sao_Paulo', modules: {}, accent_color: '#ffffff', background_preset: 'estacao', background_dim: 0.6,
     avatar_media_id: null, background_media_id: null, sounds_enabled: true, paper_diary: false, notifications: true,
     prestige: 0, xp_offset: 0, good_ego_name: 'Titã', bad_ego_name: 'Sombra', good_ego_profile: '', bad_ego_profile: '',
     start_day: null, last_closed_day: null, city: '',

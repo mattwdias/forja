@@ -28,6 +28,10 @@ O app tem um **núcleo sempre ligado** (Início, Checklist, Metas, Rotina e Perf
 - **Tour pelo app** (menu **Mais → Tour pelo app**): percorre só as telas ligadas, na ordem em que o sistema funciona (do porquê ao dia a dia), e destaca onde clicar para chegar em cada uma. As setas do teclado avançam e voltam; Esc sai.
 - Pela API: `GET /api/modules`, `PUT /api/modules/:id {"enabled":false}` ou `PATCH /api/modules {"preset":"essential"}`. As rotas de um módulo desligado continuam respondendo (só o assistente avisa que está desligado).
 
+## Aparência
+
+Em **Perfil → Personalização**. Conta nova começa com a cor de destaque **Branco** e o fundo **Estação**, a foto que vem com o app (`frontend/public/fundo-estacao.jpg`, também mostrada na tela de entrada). Dá para trocar a cor, escolher outro fundo ou enviar a sua foto; apagar a sua foto volta para a Estação. **Voltar tudo ao padrão** reaplica Branco e Estação e mantém as fotos salvas. Pela API: `PATCH /api/profile {"accent_color":"#ffffff","background_preset":"estacao"}`.
+
 ## Assistente (chat e voz)
 
 Tela **Assistente**: um chat que consulta seus dados, cria coisas por você e te guia pelo app. Com a **IA ligada** (por enquanto, para testar: Qwen4 35B-A3B pelo OpenRouter), você fala do seu jeito e manda fotos e PDFs. Sem IA, um cérebro local entende frases comuns em português, e é ele também que responde se a IA falhar. Como ligar: "Ligar a IA", no fim desta seção.
@@ -143,7 +147,7 @@ Desafios fora da zona de conforto, com passos, dificuldade (o XP vem dela) e pra
 
 Entradas e saídas do mês, contas recorrentes (entram sozinhas todo mês, semana ou ano) e caixinhas para juntar dinheiro.
 
-- **Extrato do banco pelo assistente:** mande o print (ou o PDF) do extrato no Assistente e peça para lançar. A IA lê todas as linhas e lança o extrato inteiro de uma vez (precisa da IA ligada). Pode mandar prints que se sobrepõem: o que já está lançado não entra de novo.
+- **Extrato do banco pelo print:** em Finanças, **Lançar extrato** recebe o print (ou o PDF) do app do banco, até 10 arquivos. A IA lê todas as linhas e lança o extrato inteiro de uma vez, e a resposta aparece na própria tela; "Continuar no Assistente" abre a conversa para pedir ajustes. Dá no mesmo mandar o print direto no Assistente e pedir para lançar. Precisa do módulo Assistente e da IA ligados. Pode mandar prints que se sobrepõem: o que já está lançado não entra de novo.
 - **O que conta como "já lançado":** mesmo dia, tipo e valor. Um lançamento que veio de uma conta recorrente vale com até 3 dias de diferença, porque o banco paga no dia útil e a recorrência lança no dia marcado. Duas compras iguais no mesmo dia continuam sendo duas.
 - **O que fica de fora:** pagamento de fatura do cartão (os gastos entram pelo extrato do cartão; senão contariam duas vezes), aplicação e resgate de investimento ou caixinha do banco, linha de saldo e data no futuro. A IA diz o que deixou de fora; se quiser lançar mesmo assim, peça e ela lança avulso. Transferência entre as suas próprias contas ela também não lança.
 - **Conferir:** no fim, a IA diz quantos entraram, quantos já estavam e os totais de entradas e saídas do extrato, calculados pelo servidor. Compare com o total do banco.
@@ -155,6 +159,7 @@ Entradas e saídas do mês, contas recorrentes (entram sozinhas todo mês, seman
 Notas são textos livres em Markdown, independentes do diário: o diário é um registro por dia, e as notas são documentos que você reabre e edita.
 
 - **Organização:** pasta, tags e fixar no topo.
+- **Tela cheia:** o botão ao lado de "salvo" abre a nota ocupando a tela toda, em Ler (texto maior, numa coluna) e em Editar (só título e texto). Dá para trocar entre Ler e Editar sem sair, e o salvamento automático continua. No computador também entra na tela cheia do navegador. Esc ou o mesmo botão saem.
 - **Ligações entre notas:** escreva `[[Título]]` no texto. A outra nota mostra a primeira em "Mencionada em".
 - **Ligações com o sistema:** "Ligar a…" conecta a nota a metas, ações, hábitos, blocos da rotina, quests, vícios, vision board ou outras notas. A meta passa a mostrar as notas ligadas a ela.
 - **Mapa:** a aba Mapa desenha um grafo com as notas e tudo que está ligado a elas. Linha cheia é ligação; tracejada é citação `[[…]]` no texto.

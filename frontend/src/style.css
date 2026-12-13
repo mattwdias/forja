@@ -1,5 +1,5 @@
 :root{
-  --accent:#ff7a3d; --accent-2:#ffb26b; --accent-rgb:255,122,61;
+  --accent:#ffffff; --accent-2:#ffffff; --accent-rgb:255,255,255;
   --bg:#0b0b0d; --bg-2:#111114; --card:rgba(22,22,26,.72); --card-solid:#16161a;
   --line:rgba(255,255,255,.08); --line-2:rgba(255,255,255,.14);
   --txt:#f4f2ef; --muted:#9a968f; --dim:#6b6862;
@@ -313,6 +313,23 @@ details summary::-webkit-details-marker{color:var(--muted)}
 .mdtable{overflow:auto;margin:.8em 0}.md table{border-collapse:collapse;font-size:13.5px}.md th,.md td{border:1px solid var(--line-2);padding:6px 10px;text-align:left}.md th{background:rgba(255,255,255,.05)}
 .ngraph text{paint-order:stroke;stroke:#0b0b0d;stroke-width:3px}
 .gn:hover circle{filter:brightness(1.3)}
+/* nota em tela cheia: o próprio cartão cobre a tela, em Ler e em Editar */
+body:has(.nfull){overflow:hidden}
+body:has(.nfull) .main.fade-in{animation:none} /* opacidade animada no .main prenderia o cartão abaixo da barra lateral e do player */
+.note-card.nfull{position:fixed;inset:0;z-index:85;margin:0;border:0;border-radius:0;box-shadow:none;background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none;overflow-y:auto;overscroll-behavior:contain;padding:0 28px calc(110px + env(safe-area-inset-bottom))}
+.nfull>*{width:100%;max-width:720px;margin-left:auto;margin-right:auto}
+.nfull .nf-hide{display:none!important}
+.nfull .nhead{position:sticky;top:0;z-index:2;padding:calc(12px + env(safe-area-inset-top)) 0 14px;background:linear-gradient(var(--bg) 78%,rgba(11,11,13,0))}
+.nfull .nhead>*{opacity:.5;transition:opacity .2s}.nfull .nhead:hover>*,.nfull .nhead:focus-within>*{opacity:1}
+.nfull .ptitle{font-size:36px;margin-top:22px!important}
+.nfull .md{font-size:18.5px;line-height:1.8;max-width:720px;margin-top:30px}
+.nfull .md h1{font-size:28px}.nfull .md h2{font-size:23px}.nfull .md h3{font-size:19.5px}
+.note-card.nfull.editing{display:flex;flex-direction:column;overflow:hidden;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+.nfull.editing>*{flex:none}
+.nfull .ntitle,.nfull .nbody{border:0;background:transparent;box-shadow:none;outline:0}
+.nfull .ntitle{font-size:32px;padding:6px 0;margin-top:14px}
+.nfull.editing .nbody{flex:1;min-height:0;resize:none;padding:8px 0;font-size:16px;line-height:1.75}
+@media (max-width:760px){.note-card.nfull{padding-left:18px;padding-right:18px}.nfull .ptitle{font-size:27px}.nfull .ntitle{font-size:25px}.nfull .md{font-size:17px;margin-top:24px}}
 @media (max-width:900px){.notes-wrap{grid-template-columns:1fr}.notes-side{position:static;max-height:none}.nlist{max-height:40vh}}
 /* ---------- assistente ---------- */
 body.r-assist .main{padding-bottom:20px}
@@ -336,6 +353,7 @@ body.r-assist .main{padding-bottom:20px}
 .as-chip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .as-chip button{background:none;border:0;color:var(--muted);cursor:pointer;display:grid;place-items:center;padding:2px}
 .as-chip.err{border-color:#ef4444}
+.spin{display:inline-block;width:18px;height:18px;border:2px solid var(--line-2);border-top-color:var(--accent);border-radius:50%;animation:avSpin .8s linear infinite;flex:none}
 .as-chip .spin{width:12px;height:12px;border:2px solid var(--line-2);border-top-color:var(--accent);border-radius:50%;animation:avSpin .8s linear infinite;flex:0 0 12px}
 .as-atts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:min(520px,100%)}
 .as-att.img{display:block;width:150px;height:150px;border-radius:14px;overflow:hidden;border:1px solid var(--line-2)}

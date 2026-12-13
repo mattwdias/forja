@@ -8,7 +8,7 @@ ROUTES.financas = () => {
   const byCat = {}; es.filter(e => e.type === 'out').forEach(e => byCat[e.cat] = (byCat[e.cat] || 0) + e.amount);
   const cats = Object.entries(byCat).sort((a, b) => b[1] - a[1]); const mxC = cats.length ? cats[0][1] : 1;
   return `
-  ${head('Controle simples de receitas e despesas', 'Suas finanças', `<button class="btn pri" data-a="finNew">${ic('plus', 16)} Nova entrada</button>`, 'financas')}
+  ${head('Controle simples de receitas e despesas', 'Suas finanças', `<label class="btn" title="Mande o print ou PDF do extrato do banco: a IA lança tudo">${ic('image', 16)} Lançar extrato<input type="file" accept="image/*,application/pdf" multiple data-c="finStatement" hidden></label><button class="btn pri" data-a="finNew">${ic('plus', 16)} Nova entrada</button>`, 'financas')}
   <div class="row between mb12"><button class="iconbtn" data-a="finMonth" data-d="-1">${ic('chevl')}</button><b style="text-transform:capitalize">${MES[mo - 1]} de ${y}</b><button class="iconbtn" data-a="finMonth" data-d="1">${ic('chev')}</button></div>
   <div class="grid g3">
     <div class="card hl"><div class="ctitle">Receitas</div><div class="mid good">${brl(inc)}</div><div class="small muted mt8">${es.filter(e => e.type === 'in').length} lançamentos</div></div>
@@ -190,7 +190,7 @@ function personalizeCard() {
     <div class="flabel mt24 mb8">Fundo do app</div>
     <div class="ptiles">
       ${tile(mode === 'none', `<span class="ph" style="background:#0b0b0d"></span><b class="aa">Aa</b>`, 'Nenhum', 'data-a="bgMode" data-v="none"')}
-      ${BG_PRESETS.map(([k, n, css]) => tile(mode === k, `<span class="ph" style="background:${css}"></span><b class="aa">Aa</b>`, n, `data-a="bgMode" data-v="${k}"`)).join('')}
+      ${BG_PRESETS.map(([k, n, css]) => tile(mode === k, `<span class="ph" style="background:${css};background-size:cover;background-position:center"></span><b class="aa">Aa</b>`, n, `data-a="bgMode" data-v="${k}"`)).join('')}
       ${S.user.bg ? tile(mode === 'photo', `<span class="ph" style="background-image:url(${S.user.bg})"></span><b class="aa">Aa</b>`, 'A sua', 'data-a="bgMode" data-v="photo"') : ''}
       <label class="ptile up"><div class="pv">${ic('image', 22)}</div><span>${S.user.bg ? 'Trocar foto' : 'Enviar foto'}</span><input type="file" accept="image/*" data-c="bgUp" hidden></label>
     </div>
@@ -202,7 +202,7 @@ A.bgMode = el => act('PATCH', '/api/profile', { background_preset: el.dataset.v 
 A.badgeCat = el => { UI.badgeCat = el.dataset.v; render(); };
 A.nameEdit = () => { const m = openModal(`${mhead('Seu nome')}<div class="field"><input class="input" name="n" value="${esc(S.user.name)}" autofocus></div><div class="row" style="justify-content:flex-end"><button class="btn" data-a="close">Cancelar</button><button class="btn pri" id="sv">Salvar</button></div>`); m.querySelector('#sv').onclick = () => act('PATCH', '/api/profile', { name: fval(m, 'n') || S.user.name }).then(closeModal).catch(() => {}); };
 A.accent = el => act('PATCH', '/api/profile', { accent_color: el.dataset.c });
-A.themeReset = () => act('PATCH', '/api/profile', { accent_color: '#ff7a3d', background_preset: 'none', background_dim: 0.6 }, 'Visual voltou ao padrão. Suas fotos continuam salvas.');
+A.themeReset = () => act('PATCH', '/api/profile', { accent_color: '#ffffff', background_preset: BG_DEFAULT, background_dim: 0.6 }, 'Visual voltou ao padrão. Suas fotos continuam salvas.');
 A.avatarDel = () => act('DELETE', '/api/profile/avatar');
 A.bgDel = () => act('DELETE', '/api/profile/background');
 A.paper = () => act('PATCH', '/api/profile', { paper_diary: !S.user.paperDiary });
@@ -301,11 +301,13 @@ A.close = () => closeModal();
 let lastRoute = null;
 function render() {
   const app = $('#app'); if (!app) return;
-  if (!S) { app.innerHTML = TOKEN ? '<div style="min-height:100vh;display:grid;place-items:center" class="muted">Carregando…</div>' : authScreen(); return; }
+  if (!S) { const bg = $('#bgimg'); if (bg && !TOKEN) { bg.style.backgroundImage = (BG_PRESETS.find(p => p[0] === BG_DEFAULT) || [])[2]; bg.classList.add('on'); } app.innerHTML = TOKEN ? '<div style="min-height:100vh;display:grid;place-items:center" class="muted">Carregando…</div>' : authScreen(); return; }
   if (!S.onboarded) { app.innerHTML = onboarding(); return; }
   const r = route(); const fn = (modOn(r) && ROUTES[r]) || ROUTES.inicio;
   const y = r === lastRoute ? scrollY : 0;
+  const keep = [...app.querySelectorAll('[data-keep]')].map(e => [e.dataset.keep, e.scrollTop]); // rolagem interna (ex.: nota em tela cheia) sobrevive ao render
   app.innerHTML = shell(fn());
+  keep.forEach(([k, t]) => { const e = app.querySelector(`[data-keep="${k}"]`); if (e) e.scrollTop = t; });
   if (r !== lastRoute) { scrollTo(0, 0); maybeTour(r); } else scrollTo(0, y);
   lastRoute = r;
   document.title = `${APP} · ${({ inicio: 'Início', egos: 'Egos', financas: 'Finanças', canalizacao: 'Canalização', calendario: 'Calendário', diario: 'Diário', vicios: 'Vícios', visao: 'Vision board', videos: 'Vídeos' })[r] || r[0].toUpperCase() + r.slice(1)}`;

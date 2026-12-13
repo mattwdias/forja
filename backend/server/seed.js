@@ -8,7 +8,7 @@ function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let
 
 function seedDemo(u) {
   const R = rng(42), pick = a => a[Math.floor(R() * a.length)], uidv = u.id;
-  const s = u.settings = { ...E.defaultSettings(u.settings.timezone), onboarded: true, accent_color: u.settings.accent_color || '#ff7a3d' };
+  const s = u.settings = { ...E.defaultSettings(u.settings.timezone), onboarded: true, accent_color: u.settings.accent_color || '#ffffff' };
   const t = E.today(u), DAYS = 34, start = addDays(t, -DAYS);
   s.start_day = start; s.last_closed_day = start;
   s.good_ego_profile = 'Acorda cedo, treina mesmo cansado, fala a verdade e termina o que começa. Não negocia o sono nem o treino.';

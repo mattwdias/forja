@@ -1,8 +1,8 @@
 // Service worker da Forja: guarda a casca do app para abrir rápido e sem rede.
 // Dados (/api, /media) nunca vão para o cache: sempre vêm do servidor.
 // Modelos de voz (/ai) também não: o Transformers.js já guarda os dele no cache próprio.
-const CACHE = 'forja-shell-v3';
-const SHELL = ['/', '/manifest.webmanifest', '/favicon.svg', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'];
+const CACHE = 'forja-shell-v4';
+const SHELL = ['/', '/manifest.webmanifest', '/favicon.svg', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png', '/fundo-estacao.jpg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('forja-shell-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
