@@ -110,6 +110,7 @@ forja/
     ├── API.md               um curl para cada uma das rotas
     ├── GUIA.md              como o sistema funciona: módulos, assistente, celular, XP, metas, notas, vídeos
     ├── VOZ.md               a voz no aparelho por dentro: modelos, fonemas, downloads, medições e o que falta
+    ├── ARQUITETURA.md       a Forja na AWS por dentro: desenhos, divisão das peças e as decisões de custo zero
     ├── DEPLOY.md            a Forja na AWS: desenho, custos, como publicar e como investigar
     └── mapa-mbcplanner.md   o mapa do app que serviu de referência
 ```
