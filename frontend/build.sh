@@ -1,0 +1,17 @@
+#!/bin/bash
+# Gera dist/index.html a partir de src/ e copia public/ (ícones, manifest e service worker do PWA) (um arquivo só, sem dependências).
+set -e
+cd "$(dirname "$0")"
+OUT=dist/index.html
+mkdir -p dist
+{
+echo '<!doctype html>'
+echo '<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b0b0d"><title>Forja</title>'
+echo '<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Forja">'
+echo '<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Crect width=%2224%22 height=%2224%22 rx=%226%22 fill=%22%23ff7a3d%22/%3E%3C/svg%3E">'
+echo '<style>'; cat src/style.css; echo '</style></head><body>'
+echo '<div id="bgimg"></div><div id="bgshade"></div><div id="app"></div><div id="toasts" aria-live="polite"></div><div id="shorts"></div><div id="music" class="off"><div class="mu-ui"></div><div class="mu-hidden"><div id="muPlayer"></div></div></div>'
+echo '<script>'; cat src/core.js src/views1.js src/views2.js src/views3.js src/views4.js src/views5.js src/views6.js src/views7.js src/views8.js src/client.js; echo '</script></body></html>'
+} > $OUT
+cp public/* dist/
+echo "ok: $OUT ($(wc -c < $OUT) bytes)"

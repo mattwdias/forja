@@ -1,0 +1,91 @@
+// Assistente (chat e voz) e lembretes.
+// O cérebro de hoje é local (sem IA). As ferramentas em /api/assistant/tools são as mesmas que
+// um modelo de IA vai usar quando for plugado — e já servem para agentes externos via curl.
+const { route } = require('../app');
+const { db } = require('../db');
+const E = require('../engine');
+const { uid, pick, bad, notFound, HttpError } = require('../util');
+const tools = require('../agent/tools');
+const { parseWhen, describeWhen } = require('../agent/when');
+const brain = require('../agent/brain-local');
+
+const J = s => { try { return JSON.parse(s); } catch { return {}; } };
+const iso = t => t ? new Date(t).toISOString() : null;
+const msg = r => ({ id: r.id, role: r.role, content: r.content, created_at: iso(r.created_at), ...J(r.meta) });
+const conv = r => ({ id: r.id, title: r.title, created_at: iso(r.created_at), updated_at: iso(r.updated_at), last_message: db.prepare('SELECT content FROM chat_messages WHERE conversation_id=? ORDER BY created_at DESC LIMIT 1').get(r.id)?.content?.slice(0, 120) || '' });
+const ownConv = (u, id) => { const r = db.prepare('SELECT * FROM chat_conversations WHERE id=? AND user_id=?').get(id, u.id); if (!r) throw notFound('Conversation'); return r; };
+const reminder = (u, r) => ({ id: r.id, text: r.text, due_at: iso(r.due_at), due_ts: r.due_at, when: describeWhen(r.due_at, u.settings.timezone), overdue: !!r.due_at && !r.done_at && r.due_at < Date.now(), source: r.source, notified_at: iso(r.notified_at), done_at: iso(r.done_at), created_at: iso(r.created_at) });
+const ownRem = (u, id) => { const r = db.prepare('SELECT * FROM reminders WHERE id=? AND user_id=?').get(id, u.id); if (!r) throw notFound('Reminder'); return r; };
+const needModule = u => { if (!E.moduleOn(u, 'assistente')) throw new HttpError(409, 'module_disabled', 'The "assistente" module is turned off. Turn it on with PUT /api/modules/assistente {"enabled":true}'); };
+
+/* ---------- conversa ---------- */
+route('GET', '/api/assistant', { tag: 'Assistant', summary: 'Como o assistente funciona agora: qual cérebro está ligado e quantas ferramentas ele tem.' }, ({ u }) => ({ brain: brain.name, ai_connected: false, tools: tools.definitions(u).length, enabled: E.moduleOn(u, 'assistente'), note: 'Sem IA plugada: o cérebro local entende frases comuns em português e usa as ferramentas para consultar e mudar seus dados.' }));
+route('GET', '/api/assistant/conversations', { tag: 'Assistant', summary: 'Conversas, da mais recente para a mais antiga.' }, ({ u }) => db.prepare('SELECT * FROM chat_conversations WHERE user_id=? ORDER BY updated_at DESC').all(u.id).map(conv));
+route('POST', '/api/assistant/conversations', { tag: 'Assistant', summary: 'Abre uma conversa nova (vazia).', body: { title: 'Planejamento da semana' }, status: 201 }, ({ u, body }) => {
+  const b = pick(body, { title: 'string' }), id = uid(), now = Date.now();
+  db.prepare('INSERT INTO chat_conversations (id,user_id,title,created_at,updated_at) VALUES (?,?,?,?,?)').run(id, u.id, b.title || 'Nova conversa', now, now);
+  return conv(ownConv(u, id));
+});
+route('GET', '/api/assistant/conversations/:id', { tag: 'Assistant', summary: 'Uma conversa com todas as mensagens.' }, ({ u, params }) => ({ ...conv(ownConv(u, params.id)), messages: db.prepare('SELECT * FROM chat_messages WHERE conversation_id=? ORDER BY created_at').all(params.id).map(msg) }));
+route('PATCH', '/api/assistant/conversations/:id', { tag: 'Assistant', summary: 'Renomeia a conversa.', body: { title: 'Ideias de carreira' } }, ({ u, params, body }) => {
+  ownConv(u, params.id); const b = pick(body, { title: 'string!' });
+  db.prepare('UPDATE chat_conversations SET title=? WHERE id=?').run(b.title.slice(0, 80), params.id); return conv(ownConv(u, params.id));
+});
+route('DELETE', '/api/assistant/conversations/:id', { tag: 'Assistant', summary: 'Apaga a conversa e as mensagens dela.' }, ({ u, params }) => { ownConv(u, params.id); db.prepare('DELETE FROM chat_conversations WHERE id=?').run(params.id); return { deleted: params.id }; });
+
+route('POST', '/api/assistant/messages', { tag: 'Assistant', summary: 'Manda uma mensagem e recebe a resposta. Sem conversation_id, abre uma conversa nova. voice=true pede resposta curta, boa para ouvir. A resposta diz quais ferramentas foram usadas e o que foi criado (lembretes, notas).', body: { content: 'Me lembra de ligar pro dentista amanhã às 10h', conversation_id: null, voice: false } }, ({ u, ctx, body }) => {
+  needModule(u);
+  const b = pick(body, { content: 'string!', conversation_id: 'string', voice: 'bool' }), now = Date.now();
+  let cid = b.conversation_id;
+  if (cid) ownConv(u, cid);
+  else { cid = uid(); db.prepare('INSERT INTO chat_conversations (id,user_id,title,created_at,updated_at) VALUES (?,?,?,?,?)').run(cid, u.id, b.content.slice(0, 48) + (b.content.length > 48 ? '…' : ''), now, now); }
+  const userMsg = { id: uid(), role: 'user', content: b.content.slice(0, 4000) };
+  db.prepare('INSERT INTO chat_messages (id,user_id,conversation_id,role,content,meta,created_at) VALUES (?,?,?,?,?,?,?)').run(userMsg.id, u.id, cid, 'user', userMsg.content, JSON.stringify({ voice: !!b.voice }), now);
+  const out = brain.respond({ u, ctx, text: b.content, voice: !!b.voice, source: b.voice ? 'voice' : 'chat' });
+  const meta = { intent: out.intent, tools: (out.tools || []).map(t => ({ name: t.name, args: t.args })), suggestions: out.suggestions || [], created: out.created || [], links: out.links || [] };
+  const aId = uid();
+  db.prepare('INSERT INTO chat_messages (id,user_id,conversation_id,role,content,meta,created_at) VALUES (?,?,?,?,?,?,?)').run(aId, u.id, cid, 'assistant', out.text, JSON.stringify(meta), now + 1);
+  db.prepare('UPDATE chat_conversations SET updated_at=? WHERE id=?').run(now + 1, cid);
+  return { conversation_id: cid, message: msg(db.prepare('SELECT * FROM chat_messages WHERE id=?').get(userMsg.id)), reply: msg(db.prepare('SELECT * FROM chat_messages WHERE id=?').get(aId)) };
+});
+
+/* ---------- ferramentas (para a futura IA e para agentes externos) ---------- */
+route('GET', '/api/assistant/tools', { tag: 'Assistant', summary: 'Ferramentas que o assistente usa, com parâmetros em JSON Schema (formato de "tool use"). Só aparecem as dos módulos ligados.' }, ({ u }) => tools.definitions(u));
+route('POST', '/api/assistant/tools/:name', { tag: 'Assistant', summary: 'Executa uma ferramenta direto. Ex.: /api/assistant/tools/search_notes com {"query":"entrevista"}.', body: { query: 'entrevista' } }, ({ u, ctx, params, body }) => {
+  try { return { tool: params.name, result: tools.run({ u, ctx, source: 'api' }, params.name, body || {}) }; }
+  catch (e) { if (e.code === 'unknown_tool') throw notFound('Tool'); if (e.code === 'bad_request') throw bad(e.message); throw e; }
+});
+
+/* ---------- lembretes ---------- */
+route('GET', '/api/reminders', { tag: 'Reminders', summary: 'Lembretes. status: pending (padrão), done ou all. due=1 traz só os que já venceram e ainda não foram avisados (o app usa para notificar).' }, ({ u, query }) => {
+  const st = query.status || 'pending';
+  let rows = db.prepare(`SELECT * FROM reminders WHERE user_id=? ${st === 'done' ? 'AND done_at IS NOT NULL' : st === 'all' ? '' : 'AND done_at IS NULL'} ORDER BY done_at IS NOT NULL, due_at IS NULL, due_at, created_at`).all(u.id);
+  if (query.due) rows = rows.filter(r => r.due_at && r.due_at <= Date.now() && !r.notified_at && !r.done_at);
+  return rows.map(r => reminder(u, r));
+});
+route('POST', '/api/reminders', { tag: 'Reminders', summary: 'Cria um lembrete. Mande due_at (ISO) ou "when" em português ("amanhã às 10h", "daqui a 20 minutos"). A data também pode vir dentro do texto.', body: { text: 'Pagar a fatura', when: 'dia 15 às 9h' }, status: 201 }, ({ u, body }) => {
+  const b = pick(body, { text: 'string!', when: 'string', due_at: 'string', source: 'string' });
+  let due = b.due_at ? Date.parse(b.due_at) : null, text = b.text;
+  if (b.due_at && isNaN(due)) throw bad('due_at must be an ISO date');
+  if (!b.due_at) { const p = parseWhen(`${b.text} ${b.when || ''}`, u.settings.timezone); due = p.due_at; text = p.text || b.text; if (b.when && !due) throw bad(`Could not understand "when": ${b.when}`); }
+  const id = uid(); db.prepare('INSERT INTO reminders (id,user_id,text,due_at,source,created_at) VALUES (?,?,?,?,?,?)').run(id, u.id, text, due, b.source || 'app', Date.now());
+  return reminder(u, ownRem(u, id));
+});
+route('PATCH', '/api/reminders/:id', { tag: 'Reminders', summary: 'Edita texto ou horário (due_at ISO, when em português, ou due_at null para tirar a hora).', body: { when: 'sexta às 18h' } }, ({ u, params, body }) => {
+  const r = ownRem(u, params.id), b = pick(body, { text: 'string', when: 'string', due_at: 'any' });
+  let due = r.due_at;
+  if (body.due_at === null) due = null; else if (b.due_at) { due = Date.parse(b.due_at); if (isNaN(due)) throw bad('due_at must be an ISO date'); }
+  else if (b.when) { due = parseWhen(b.when, u.settings.timezone).due_at; if (!due) throw bad(`Could not understand "when": ${b.when}`); }
+  db.prepare('UPDATE reminders SET text=?, due_at=?, notified_at=CASE WHEN ? THEN NULL ELSE notified_at END WHERE id=?').run(b.text || r.text, due, due !== r.due_at ? 1 : 0, r.id);
+  return reminder(u, ownRem(u, r.id));
+});
+route('POST', '/api/reminders/:id/done', { tag: 'Reminders', summary: 'Marca como feito.' }, ({ u, params }) => { ownRem(u, params.id); db.prepare('UPDATE reminders SET done_at=? WHERE id=?').run(Date.now(), params.id); return reminder(u, ownRem(u, params.id)); });
+route('POST', '/api/reminders/:id/undone', { tag: 'Reminders', summary: 'Volta para pendente.' }, ({ u, params }) => { ownRem(u, params.id); db.prepare('UPDATE reminders SET done_at=NULL WHERE id=?').run(params.id); return reminder(u, ownRem(u, params.id)); });
+route('POST', '/api/reminders/:id/notified', { tag: 'Reminders', summary: 'Registra que o app já avisou (evita aviso repetido em outro aparelho).' }, ({ u, params }) => { ownRem(u, params.id); db.prepare('UPDATE reminders SET notified_at=? WHERE id=?').run(Date.now(), params.id); return { id: params.id, notified: true }; });
+route('POST', '/api/reminders/:id/snooze', { tag: 'Reminders', summary: 'Adia: minutes (padrão 10) a partir de agora.', body: { minutes: 10 } }, ({ u, params, body }) => {
+  ownRem(u, params.id); const b = pick(body, { minutes: 'number' });
+  db.prepare('UPDATE reminders SET due_at=?, notified_at=NULL WHERE id=?').run(Date.now() + (b.minutes || 10) * 60e3, params.id); return reminder(u, ownRem(u, params.id));
+});
+route('DELETE', '/api/reminders/:id', { tag: 'Reminders', summary: 'Apaga o lembrete.' }, ({ u, params }) => { ownRem(u, params.id); db.prepare('DELETE FROM reminders WHERE id=?').run(params.id); return { deleted: params.id }; });
+
+module.exports = { reminder };

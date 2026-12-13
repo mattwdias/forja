@@ -1,0 +1,22 @@
+{
+  "name": "forja-backend",
+  "version": "1.0.0",
+  "description": "Sistema de vida gamificado: app web + API REST + SQLite",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "docs": "node scripts/docs.js",
+    "test": "node test/smoke.js http://127.0.0.1:3000",
+    "migrar": "node scripts/migrar-vida-pessoal.js"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "express": "^4.22.3"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "private": true
+}

@@ -1,0 +1,98 @@
+// Servidor HTTP: Express + catálogo de rotas autodescritivo (GET /api).
+const path = require('path');
+const crypto = require('crypto');
+const express = require('express');
+const { db } = require('./db');
+const E = require('./engine');
+const { HttpError } = require('./util');
+
+const app = express();
+app.disable('x-powered-by');
+app.use(express.json({ limit: '12mb' }));
+
+/* ---------------- tokens ---------------- */
+const SESSION_DAYS = 30;
+const hashToken = t => crypto.createHash('sha256').update(t).digest('hex');
+function issueToken(userId, kind = 'session', name = 'session') {
+  const token = 'fj_' + crypto.randomBytes(24).toString('base64url');
+  const now = Date.now(), id = crypto.randomBytes(8).toString('hex');
+  const expires = kind === 'session' ? now + SESSION_DAYS * 864e5 : null;
+  db.prepare('INSERT INTO api_tokens (id,user_id,token_hash,name,kind,created_at,expires_at) VALUES (?,?,?,?,?,?,?)').run(id, userId, hashToken(token), name, kind, now, expires);
+  return { id, token, token_type: 'Bearer', kind, name, expires_at: expires ? new Date(expires).toISOString() : null };
+}
+function authenticate(req) {
+  const h = req.get('authorization') || '';
+  const token = h.startsWith('Bearer ') ? h.slice(7).trim() : (req.get('x-api-key') || '').trim();
+  if (!token) throw new HttpError(401, 'unauthorized', 'Missing token. Send "Authorization: Bearer <token>" (get one at POST /api/auth/login).');
+  const row = db.prepare('SELECT * FROM api_tokens WHERE token_hash = ?').get(hashToken(token));
+  if (!row || (row.expires_at && row.expires_at < Date.now())) throw new HttpError(401, 'unauthorized', 'Invalid or expired token. Log in again at POST /api/auth/login.');
+  db.prepare('UPDATE api_tokens SET last_used_at = ? WHERE id = ?').run(Date.now(), row.id);
+  const u = E.loadUser(row.user_id);
+  if (!u) throw new HttpError(401, 'unauthorized', 'User no longer exists');
+  u.token = row;
+  return u;
+}
+
+/* ---------------- catálogo de rotas ---------------- */
+// Cada rota se descreve: método, caminho, resumo, corpo de exemplo e parâmetros.
+// GET /api devolve esse catálogo, e scripts/docs.js gera o API.md com curls a partir dele.
+const CATALOG = [];
+const router = express.Router();
+function route(method, pathStr, meta, handler) {
+  meta = { auth: true, ...meta };
+  CATALOG.push({ method, path: pathStr, ...meta });
+  router[method.toLowerCase()](pathStr, async (req, res, next) => {
+    try {
+      let u = null, ctx = null;
+      if (meta.auth) { u = authenticate(req); E.closeDays(u); ctx = E.ctxFor(u); }
+      const args = { req, res, u, ctx, body: req.body || {}, params: req.params, query: req.query };
+      const result = meta.async ? await handler(args) : db.transaction(() => handler(args))();
+      if (res.headersSent) return;
+      const status = meta.status || 200;
+      if (method === 'GET' || !ctx) return res.status(status).json(result ?? { ok: true });
+      res.status(status).json({ data: result ?? { ok: true }, effects: E.effects(ctx) });
+    } catch (e) { next(e); }
+  });
+}
+
+module.exports = { app, router, route, CATALOG, issueToken, hashToken };
+
+/* ---------------- rotas ---------------- */
+require('./routes/core');
+require('./routes/life');
+require('./routes/more');
+require('./routes/notes');
+require('./routes/assistant');
+
+route('GET', '/api', { auth: false, tag: 'Meta', summary: 'Catálogo de todas as rotas da API, com corpo de exemplo. Comece por aqui.' }, () => ({
+  name: 'Forja API', version: '1.0',
+  auth: 'POST /api/auth/login (ou /register) devolve um token. Envie em todas as outras rotas: "Authorization: Bearer <token>". Para agentes, crie um token sem validade em POST /api/auth/tokens.',
+  conventions: {
+    dates: 'Dias no formato YYYY-MM-DD, sempre no fuso do usuário (settings.timezone). Horários HH:MM.',
+    responses: 'GET devolve o recurso direto. POST/PUT/PATCH/DELETE devolvem { data, effects }: effects diz quanto XP entrou ou saiu, medalhas novas e se subiu de nível.',
+    errors: '{ error: { code, message } } com o status HTTP certo (400 validação, 401 token, 404 não encontrado, 409 conflito).',
+    ids: 'Ids são strings opacas. Use os valores devolvidos pelas rotas de listagem.',
+  },
+  endpoints: CATALOG.map(r => ({ method: r.method, path: r.path, tag: r.tag, summary: r.summary, auth: r.auth, query: r.query, body: r.body })),
+}));
+route('GET', '/api/health', { auth: false, tag: 'Meta', summary: 'Verifica se o servidor está no ar.' }, () => ({ ok: true, time: new Date().toISOString() }));
+
+app.use(router);
+
+// imagens enviadas (avatar, fundo, vision board): id aleatório e impossível de adivinhar
+app.get('/media/:id', (req, res) => {
+  const m = db.prepare('SELECT mime, data FROM media WHERE id = ?').get(req.params.id);
+  if (!m) return res.status(404).end();
+  res.set('Content-Type', m.mime).set('Cache-Control', 'private, max-age=31536000, immutable').send(m.data);
+});
+
+app.use(express.static(path.join(__dirname, '..', '..', 'frontend', 'dist'), { index: 'index.html' }));
+app.use('/api', (req, res) => res.status(404).json({ error: { code: 'not_found', message: `No route ${req.method} ${req.originalUrl}. See GET /api for the full list.` } }));
+
+app.use((err, req, res, next) => {
+  if (err instanceof HttpError) return res.status(err.status).json({ error: { code: err.code, message: err.message, details: err.details } });
+  if (err.type === 'entity.parse.failed') return res.status(400).json({ error: { code: 'invalid_json', message: 'Body is not valid JSON' } });
+  if (err.type === 'entity.too.large') return res.status(413).json({ error: { code: 'too_large', message: 'Body too large (limit 12 MB)' } });
+  console.error(err);
+  res.status(500).json({ error: { code: 'internal_error', message: err.message } });
+});

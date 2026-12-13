@@ -1,0 +1,21 @@
+{
+  "name": "forja",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Forja: app web + API REST + SQLite",
+  "workspaces": [
+    "backend"
+  ],
+  "scripts": {
+    "start": "npm run build --silent && npm -w backend start",
+    "start:rede": "npm run build --silent && HOST=0.0.0.0 npm -w backend start",
+    "dev": "npm -w backend run dev",
+    "build": "bash frontend/build.sh",
+    "migrar": "npm -w backend run migrar --",
+    "docs": "npm -w backend run docs",
+    "test": "npm -w backend test"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

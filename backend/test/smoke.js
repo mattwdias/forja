@@ -1,0 +1,216 @@
+// Teste de fumaça da API: node test/smoke.js http://127.0.0.1:3999
+const B = process.argv[2] || 'http://127.0.0.1:3000';
+let T = '', fails = 0, n = 0;
+async function call(method, path, body, expect = [200, 201]) {
+  n++;
+  const r = await fetch(B + path, { method, headers: { 'content-type': 'application/json', ...(T ? { authorization: 'Bearer ' + T } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => null);
+  const ok = [].concat(expect).includes(r.status);
+  if (!ok) { fails++; console.log('FAIL', method, path, r.status, JSON.stringify(j).slice(0, 300)); }
+  return j && j.data !== undefined && j.effects ? j.data : j;
+}
+(async () => {
+  const email = `t${Date.now()}@x.com`;
+  await call('POST', '/api/auth/register', { email, password: 'abc' }, 400);
+  T = (await call('POST', '/api/auth/register', { email, password: 'segredo1', name: 'Teste' }, 201)).token;
+  await call('POST', '/api/auth/register', { email, password: 'segredo1' }, 409);
+  T = (await call('POST', '/api/auth/login', { email, password: 'segredo1' })).token;
+  const api = (await call('POST', '/api/auth/tokens', { name: 'agente' }, 201)).token;
+  const sess = T; T = api; await call('GET', '/api/auth/me'); T = sess;
+  await call('GET', '/api/auth/tokens');
+  await call('POST', '/api/demo');
+  for (const p of ['/api/dashboard', '/api/state', '/api/profile', '/api/progress', '/api/xp/events?limit=5', '/api/badges', '/api/stats', '/api/rules', '/api/catalog', '/api/checklist', '/api/habits', '/api/diary?month=2026-12', '/api/quests?status=all', '/api/vices', '/api/routine/blocks', '/api/routine/day', '/api/challenges', '/api/channelings', '/api/channelings/actions', '/api/egos/today', '/api/egos/reflections', '/api/calendar', '/api/workouts/plans', '/api/workouts/sessions', '/api/workouts/progress', '/api/finance/summary', '/api/finance/entries', '/api/finance/recurring', '/api/finance/savings-goals', '/api/identity', '/api/goals', '/api/goals?status=all', '/api/weeks/current', '/api/weeks', '/api/vision-board', '/api/videos/categories', '/api/videos/feed', '/api/videos/favorites', '/api/videos/search?q=ingles', '/api/export']) await call('GET', p);
+  const st = await call('GET', '/api/state');
+  // hábitos
+  const h = await call('POST', '/api/habits', { label: 'Beber água', type: 'number', goal: 8, unit: 'copos' }, 201);
+  await call('POST', `/api/habits/${h.id}/increment`, { amount: 3 });
+  let r = await call('POST', `/api/habits/${h.id}/check`, {});
+  await call('POST', `/api/habits/${h.id}/uncheck`);
+  await call('PATCH', `/api/habits/${h.id}`, { goal: 10 });
+  await call('GET', `/api/habits/${h.id}`);
+  await call('POST', '/api/habits', { label: 'X', frequency: 'weekdays', weekdays: [] }, 400);
+  for (const hb of st.habits.filter(x => x.frequency === 'daily')) await call('POST', `/api/habits/${hb.id}/check`, {});
+  await call('DELETE', `/api/habits/${h.id}`);
+  // diário
+  await call('PUT', `/api/diary/${st.today}`, { text: 'Teste', gratitude: ['a'], emotions: ['Calma'] });
+  await call('PUT', '/api/diary/2020-01-01', { text: 'velho' }, 409);
+  await call('GET', `/api/diary/${st.today}`);
+  await call('PUT', '/api/diary-emotions', { cultivate: ['Calma', 'Coragem'] });
+  // quests
+  const q = await call('POST', '/api/quests', { title: 'Q', difficulty: 'legendary', steps: ['a', 'b'], repeat: 'weekly' }, 201);
+  await call('POST', `/api/quests/${q.id}/steps/0/toggle`);
+  await call('PATCH', `/api/quests/${q.id}`, { detail: 'd' });
+  r = await call('POST', `/api/quests/${q.id}/complete`);
+  await call('POST', `/api/quests/${r.next_round.id}/abandon`);
+  await call('POST', '/api/quests', { title: 'Q', difficulty: 'impossible' }, 400);
+  // vícios
+  const v = await call('POST', '/api/vices', { name: 'Teste vício', clean_days: 3 }, 201);
+  const v2 = await call('POST', `/api/vices/${v.id}/relapses`, { trigger: 'Tédio' }, 201);
+  await call('POST', `/api/vices/${v.id}/relapses/${v2.relapses[0].id}/review`, { lesson: 'ok' });
+  await call('PATCH', `/api/vices/${v.id}`, { focus: true });
+  await call('DELETE', `/api/vices/${v.id}`);
+  // rotina
+  const b = await call('POST', '/api/routine/blocks', { name: 'Bloco', start: '10:00', end: '11:00', category: 'study', weekdays: [1] }, 201);
+  await call('PATCH', `/api/routine/blocks/${b.id}`, { end: '09:00' }, 400);
+  await call('DELETE', `/api/routine/blocks/${b.id}`);
+  // desafios
+  await call('POST', '/api/challenges/monk-mode/start', null, 409);
+  await call('POST', '/api/challenges/active/rules/0/toggle');
+  await call('POST', '/api/challenges/active/quit');
+  await call('POST', '/api/challenges/monk-mode/start', null, 201);
+  // canalização / egos
+  await call('POST', '/api/channelings', { urge_before: 8, urge_after: 2, action: 'Banho gelado' }, 201);
+  await call('POST', '/api/channelings', { urge_before: 11, urge_after: 2, action: 'x' }, 400);
+  await call('PUT', '/api/egos/reflection', { winner: 'good' });
+  await call('PATCH', '/api/egos', { good_name: 'Leão' });
+  await call('GET', `/api/calendar/${st.today}`);
+  // treinos
+  const p = await call('POST', '/api/workouts/plans', { name: 'P', exercises: [{ name: 'Agachamento', sets: 3, reps: 10, weight_kg: 80 }] }, 201);
+  await call('POST', '/api/workouts/sessions', { plan_id: p.id, duration_minutes: 40, sets: [{ exercise: 'Agachamento', weight_kg: 80, reps: 10 }] }, 201);
+  await call('PATCH', `/api/workouts/plans/${p.id}`, { rest_seconds: 60 });
+  await call('DELETE', `/api/workouts/plans/${p.id}`);
+  // finanças
+  const e = await call('POST', '/api/finance/entries', { type: 'expense', amount: 10, category: 'Lazer' }, 201);
+  await call('DELETE', `/api/finance/entries/${e.id}`);
+  const rec = await call('POST', '/api/finance/entries', { type: 'expense', amount: 50, category: 'Contas', repeat: 'month', day: '2026-10-01' }, 201);
+  await call('DELETE', `/api/finance/recurring/${rec.recurring.id}`);
+  const sg = await call('POST', '/api/finance/savings-goals', { name: 'S', target: 100 }, 201);
+  await call('POST', `/api/finance/savings-goals/${sg.id}/deposit`, { amount: 150 });
+  await call('POST', `/api/finance/savings-goals/${sg.id}/withdraw`, { amount: 20 });
+  await call('DELETE', `/api/finance/savings-goals/${sg.id}`);
+  // metas
+  await call('PUT', '/api/identity', { who_i_am: 'Eu', i_sustain: ['a'] });
+  const g = await call('POST', '/api/goals', { title: 'Meta', area: 'health', metric_start: 0, metric_target: 10, metric_current: 2, if_then_plan: 'se X, Y' }, 201);
+  const a = await call('POST', `/api/goals/${g.id}/actions`, { title: 'Ação 1', due_day: st.today }, 201);
+  await call('PATCH', `/api/goals/${g.id}/actions/${a.id}`, { status: 'done' });
+  await call('POST', `/api/goals/${g.id}/actions/${a.id}/schedule`, { weekdays: [2], start: '19:00', end: '20:00', category: 'study' }, 201);
+  await call('POST', `/api/goals/${g.id}/habits`, { label: 'Hábito da meta', frequency: 'daily' }, 201);
+  await call('PATCH', `/api/goals/${g.id}`, { metric_current: 5 });
+  const gg = await call('GET', `/api/goals/${g.id}`);
+  if (gg.habits.length !== 1 || gg.routine_blocks.length !== 1 || gg.metric.percent !== 50) { fails++; console.log('FAIL goal links', JSON.stringify(gg).slice(0, 300)); }
+  await call('PUT', `/api/weeks/${st.today}`, { priorities: [g.id], focus: 'f' });
+  await call('PUT', `/api/weeks/${st.today}`, { priorities: [g.id, g.id, g.id, g.id] }, 400);
+  await call('POST', `/api/weeks/${st.today}/review`, { went_well: 'w' });
+  await call('POST', `/api/goals/${g.id}/achieve`);
+  await call('POST', `/api/goals/${g.id}/reopen`);
+  await call('POST', `/api/goals/${g.id}/drop`);
+  // vision board
+  const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+  const vi = await call('POST', '/api/vision-board', { kind: 'image', text: 'legenda', image_data_url: png, goal_id: g.id }, 201);
+  await call('POST', '/api/vision-board', { kind: 'image' }, 400);
+  const m = await fetch(B + vi.image); if (m.status !== 200) { fails++; console.log('FAIL media', m.status); }
+  await call('PATCH', `/api/vision-board/${vi.id}`, { text: 'nova' });
+  await call('PUT', '/api/vision-board/order', { ids: [vi.id] });
+  await call('DELETE', `/api/vision-board/${vi.id}`);
+  await call('DELETE', `/api/goals/${g.id}`);
+  // perfil
+  await call('PATCH', '/api/profile', { accent_color: '#38bdf8', background_preset: 'aurora', timezone: 'America/Sao_Paulo' });
+  await call('PATCH', '/api/profile', { timezone: 'Mars/Base' }, 400);
+  await call('PUT', '/api/profile/avatar', { data_url: png });
+  await call('PUT', '/api/profile/background', { data_url: png });
+  await call('DELETE', '/api/profile/background');
+  await call('POST', '/api/profile/tips-seen', { screen: 'inicio' });
+  await call('POST', '/api/progress/prestige', null, 409);
+  // vídeos (sem rede aqui: só a parte local)
+  const cats = await call('GET', '/api/videos/categories');
+  const feed = await call('GET', `/api/videos/feed?category_id=${cats[0].id}`);
+  await call('PUT', `/api/videos/${feed[0].youtube_id}/watched`);
+  await call('PUT', `/api/videos/${feed[1].youtube_id}/favorite`);
+  await call('DELETE', `/api/videos/${feed[0].youtube_id}/watched`);
+  const nc = await call('POST', '/api/videos/categories', { name: 'Nova' }, 201);
+  await call('POST', '/api/videos/channels', { category_id: nc.id, youtube_channel: '@handle' }, 400);
+  await call('DELETE', `/api/videos/categories/${nc.id}`);
+  // notas
+  const n1 = await call('POST', '/api/notes', { title: 'Nota A', body: 'oi [[Nota B]]', folder: 'Teste', tags: 'x, #y', links: [{ type: 'goal', id: st.goals[0].id }] }, 201);
+  const n2 = await call('POST', '/api/notes', { title: 'Nota B', body: '# B' }, 201);
+  const nb = await call('GET', `/api/notes/${n2.id}`);
+  if (!nb.backlinks.some(b => b.id === n1.id) || n1.tags.join() !== 'x,y' || n1.linked_items.length !== 1) { fails++; console.log('FAIL notes links', JSON.stringify(nb).slice(0, 200), n1.tags); }
+  await call('PATCH', `/api/notes/${n1.id}`, { body: '', pinned: true });
+  await call('PUT', `/api/notes/${n1.id}/links`, { links: [{ type: 'note', id: n2.id }, { type: 'routine_block', id: st.routine_blocks[0].id }] });
+  await call('PUT', `/api/notes/${n1.id}/links`, { links: [{ type: 'planet', id: 'x' }] }, 400);
+  await call('GET', '/api/notes?q=nota');
+  await call('GET', '/api/notes/folders');
+  await call('GET', '/api/notes/link-targets');
+  const gr = await call('GET', '/api/notes/graph'); if (!gr.edges.length) { fails++; console.log('FAIL graph'); }
+  const bundles = await call('GET', '/api/notes/bundles');
+  const imp = await call('POST', '/api/notes/bundles/vida-pessoal/import');
+  if (imp.created !== bundles[0].files) { fails++; console.log('FAIL bundle import', JSON.stringify(imp)); }
+  const imp2 = await call('POST', '/api/notes/bundles/vida-pessoal/import'); if (imp2.created !== 0 || !imp2.updated) { fails++; console.log('FAIL reimport'); }
+  const metas = (await call('GET', '/api/notes?q=identidade'))[0];
+  await call('POST', '/api/notes/import', { files: [{ path: 'Pasta/Arquivo.md', content: '---\napple-note-id: zz\n---\nCorpo' }] });
+  await call('POST', '/api/notes/bundles/..%2Fetc/import', null, [400, 404]);
+  await call('DELETE', `/api/notes/${n2.id}`);
+  // shorts e música
+  let ss = await call('GET', '/api/shorts/session');
+  if (!ss.deck || !ss.deck.length || ss.remaining_seconds !== 300) { fails++; console.log('FAIL shorts session', JSON.stringify(ss).slice(0, 200)); }
+  await call('PUT', `/api/shorts/${ss.deck[0].youtube_id}/seen`);
+  ss = await call('POST', '/api/shorts/session/consume', { seconds: 30 });
+  if (ss.remaining_seconds !== 270) { fails++; console.log('FAIL consume', ss.remaining_seconds); }
+  await call('PATCH', '/api/shorts/settings', { minutes: 1 });
+  for (let i = 0; i < 3; i++) ss = await call('POST', '/api/shorts/session/consume', { seconds: 30 });
+  if (!ss.locked) { fails++; console.log('FAIL lock', JSON.stringify(ss)); }
+  ss = await call('GET', '/api/shorts/session'); if (ss.deck) { fails++; console.log('FAIL deck while locked'); }
+  await call('PATCH', '/api/shorts/settings', { minutes: 0 }, 400);
+  await call('GET', '/api/shorts?limit=5');
+  const feedAll = await call('GET', '/api/videos/feed?per_channel=100&include_watched=true');
+  if (feedAll.some(v => v.is_short)) { fails++; console.log('FAIL shorts in feed'); }
+  await call('GET', '/api/music');
+  const mu = await call('PATCH', '/api/music', { video: 'https://youtu.be/dQw4w9WgXcQ', volume: 150 });
+  if (mu.video_id !== 'dQw4w9WgXcQ' || mu.volume !== 100) { fails++; console.log('FAIL music', JSON.stringify(mu)); }
+  await call('PATCH', '/api/music', { video: 'nope' }, 400);
+  // módulos
+  const mods = await call('GET', '/api/modules');
+  if (!mods.modules.find(m => m.id === 'checklist' && m.core) || !mods.presets.length) { fails++; console.log('FAIL modules list'); }
+  await call('PUT', '/api/modules/quests', { enabled: false });
+  let st0 = await call('GET', '/api/state'); if (st0.settings.modules.quests !== false) { fails++; console.log('FAIL module off'); }
+  await call('PUT', '/api/modules/checklist', { enabled: false }, 400);
+  await call('PUT', '/api/modules/nope', { enabled: false }, 404);
+  await call('PATCH', '/api/modules', { preset: 'essential' });
+  st0 = await call('GET', '/api/state'); if (st0.settings.modules.financas || !st0.settings.modules.assistente) { fails++; console.log('FAIL preset essential'); }
+  await call('PATCH', '/api/modules', { modules: { notas: true, banana: true } }, 400);
+  await call('PATCH', '/api/modules', { preset: 'complete' });
+  // assistente e lembretes
+  const ask = async (content, voice) => (await call('POST', '/api/assistant/messages', { content, voice, conversation_id: conv || undefined }));
+  let conv = null;
+  let a1 = await ask('me lembra de ligar pro dentista amanhã às 10h'); conv = a1.conversation_id;
+  if (a1.reply.intent !== 'reminder' || !/amanhã às 10:00/.test(a1.reply.content)) { fails++; console.log('FAIL reminder intent', a1.reply.content); }
+  for (const q of ['como está meu dia?', 'o que falta no checklist', 'minhas metas', 'metas de saúde', 'próximas ações', 'minha rotina de amanhã', 'quanto gastei este mês', 'quantos dias estou limpo', 'meu nível', 'quem eu sou', 'meus lembretes', 'ajuda', 'anota uma ideia: testar o assistente', 'diário: escrito pelo assistente']) {
+    const r = await ask(q, true); if (!r.reply.content || r.reply.intent === 'fallback') { fails++; console.log('FAIL intent', q, r.reply.intent, r.reply.content.slice(0, 80)); }
+  }
+  const cv = await call('GET', `/api/assistant/conversations/${conv}`); if (cv.messages.length < 30) { fails++; console.log('FAIL conv messages', cv.messages.length); }
+  await call('PATCH', `/api/assistant/conversations/${conv}`, { title: 'Teste' });
+  await call('GET', '/api/assistant/conversations');
+  await call('GET', '/api/assistant');
+  const tl = await call('GET', '/api/assistant/tools'); if (tl.length < 15) { fails++; console.log('FAIL tools', tl.length); }
+  const tr = await call('POST', '/api/assistant/tools/search_notes', { query: 'leitura' });
+  if (!Array.isArray(tr.result)) { fails++; console.log('FAIL tool run'); }
+  await call('POST', '/api/assistant/tools/nope', {}, 404);
+  await call('POST', '/api/assistant/tools/get_goal', {}, 400);
+  const r1 = await call('POST', '/api/reminders', { text: 'Pagar a luz', when: 'dia 15 às 9h' });
+  if (!r1.due_at || r1.text !== 'Pagar a luz') { fails++; console.log('FAIL reminder create', JSON.stringify(r1)); }
+  await call('POST', '/api/reminders', { text: 'x', when: 'blablabla' }, 400);
+  await call('PATCH', `/api/reminders/${r1.id}`, { when: 'sexta às 18h' });
+  await call('POST', `/api/reminders/${r1.id}/snooze`, { minutes: 5 });
+  await call('POST', `/api/reminders/${r1.id}/notified`);
+  await call('POST', `/api/reminders/${r1.id}/done`);
+  await call('POST', `/api/reminders/${r1.id}/undone`);
+  const rl = await call('GET', '/api/reminders'); if (rl.length < 2) { fails++; console.log('FAIL reminders list'); }
+  await call('GET', '/api/reminders?status=all&due=1');
+  await call('DELETE', `/api/reminders/${r1.id}`);
+  await call('PUT', '/api/modules/assistente', { enabled: false });
+  await call('POST', '/api/assistant/messages', { content: 'oi' }, 409);
+  await call('PUT', '/api/modules/assistente', { enabled: true });
+  await call('DELETE', `/api/assistant/conversations/${conv}`);
+  // troca de senha
+  await call('POST', '/api/auth/password', { current_password: 'errada', new_password: 'qualquer1' }, 401);
+  // erros e export/import
+  T = ''; await call('GET', '/api/dashboard', null, 401); T = sess;
+  await call('GET', '/api/nope', null, 404);
+  const dump = await call('GET', '/api/export');
+  await call('POST', '/api/import', dump);
+  await call('GET', '/api/state');
+  await call('POST', '/api/auth/logout');
+  await call('GET', '/api/dashboard', null, 401);
+  console.log(`${n} chamadas, ${fails} falhas`);
+  process.exit(fails ? 1 : 0);
+})();

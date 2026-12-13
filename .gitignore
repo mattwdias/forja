@@ -1,0 +1,8 @@
+node_modules/
+backend/data/
+*.db
+*.db-*
+shots/
+backend/import/vida-pessoal/
+backend/import/vida-pessoal-vision/
+.DS_Store
