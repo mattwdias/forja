@@ -13,6 +13,7 @@ const local = require('./brain-local');
 const OPENROUTER = 'https://openrouter.ai/api/v1';
 const MAX_ROUNDS = 6;          // rodadas de ferramentas por mensagem (consultar e depois criar conta duas)
 const TURN = 5000;             // tokens guardados para as ferramentas desta mensagem (consultas e respostas)
+const OUT = 2000, OUT_VOICE = 400, OUT_FILES = 6000; // tamanho máximo da resposta; com anexo cabe um extrato inteiro numa chamada
 const TEXT_FILE = 40000;       // caracteres de um anexo de texto (~12 mil tokens)
 
 // lido na hora (não no require), para o .env valer mesmo carregado depois
@@ -44,6 +45,7 @@ function system(u, voice, summary) {
     '- Datas em YYYY-MM-DD, no fuso da pessoa; horários HH:MM.',
     '- Depois de criar ou marcar, confirme em uma frase o que foi feito e, se ajudar, diga o próximo passo.',
     '- Se vier foto, PDF ou documento, leia e responda sobre ele. Se a pessoa pedir para guardar, crie uma nota com o texto.',
+    ...(E.moduleOn(u, 'financas') ? ['- Extrato do banco (print ou PDF) para lançar: todas as linhas numa chamada só, com criar tipo extrato (nunca um lancamento por linha). Confira valor, sinal e data de cada linha. Depois diga quantos entraram, quantos já estavam, o que ficou de fora e os totais, para a pessoa conferir com o banco.'] : []),
     '- Notas com a tag "privada" não aparecem nas buscas. Não tente contornar.',
     '- Se algo é de uma tela desligada, diga que dá para ligar em Perfil → Módulos.',
     voice ? '- Esta conversa é por voz: responda em 1 a 3 frases curtas, sem Markdown, listas, emojis ou links. Escreva como se fala.' : '- Pode usar Markdown simples (negrito, listas curtas). Seja breve.',
@@ -54,7 +56,8 @@ function system(u, voice, summary) {
   ].join('\n');
 }
 
-const J = s => { try { return JSON.parse(s); } catch { return {}; } };
+// argumentos de uma chamada de ferramenta: objeto, ou null se o JSON veio quebrado
+const toolArgs = s => { if (!s || !String(s).trim()) return {}; try { const v = JSON.parse(s); return v && typeof v === 'object' ? v : null; } catch { return null; } };
 // a mensagem da pessoa, com os anexos: imagem vai como imagem, PDF como arquivo, texto como texto
 function userContent(u, text, atts, cfg) {
   if (!atts.length) return text;
@@ -71,12 +74,12 @@ function userContent(u, text, atts, cfg) {
   return parts;
 }
 
-async function chat(cfg, body, voice) {
+async function chat(cfg, body, voice, timeout) {
   const res = await fetch(cfg.url + '/chat/completions', {
-    method: 'POST', signal: AbortSignal.timeout(voice ? 30000 : 90000),
+    method: 'POST', signal: AbortSignal.timeout(timeout || (voice ? 30000 : 90000)),
     headers: { 'content-type': 'application/json', ...(cfg.key ? { authorization: `Bearer ${cfg.key}` } : {}), ...(cfg.openrouter ? { 'x-title': 'Forja' } : {}) },
     body: JSON.stringify({
-      model: cfg.model, temperature: 0.4, max_tokens: voice ? 400 : 2000, ...body,
+      model: cfg.model, temperature: 0.4, max_tokens: voice ? OUT_VOICE : OUT, ...body,
       // OpenRouter: sem "pensar" antes (mais rápido), só provedores que não guardam os dados, e PDF lido como texto (grátis)
       ...(cfg.openrouter ? { reasoning: { enabled: false }, provider: { data_collection: 'deny' }, plugins: [{ id: 'file-parser', pdf: { engine: process.env.FORJA_LLM_PDF || 'pdf-text' } }] } : {}),
     }),
@@ -85,6 +88,7 @@ async function chat(cfg, body, voice) {
   if (!res.ok || j.error) throw new Error(`IA ${res.status}: ${j.error?.message || res.statusText}`);
   const m = j.choices?.[0]?.message; if (!m) throw new Error('IA respondeu sem mensagem');
   if (j.usage?.prompt_tokens) m.prompt_tokens = j.usage.prompt_tokens; // quanto a conversa ocupou de verdade
+  m.cut = j.choices[0].finish_reason === 'length'; // passou de max_tokens: a última chamada de ferramenta pode ter vindo pela metade
   return m;
 }
 const clean = s => String(s || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
@@ -111,7 +115,7 @@ async function respond(args) {
   const cfg = config(); if (!cfg.on) return local.respond(args);
   const { u, ctx, voice, source, attachments = [] } = args, text = String(args.text || '');
   const defs = ess.definitions(u).map(asFunction), defsT = contexto.tokens(JSON.stringify(defs));
-  const out = voice ? 400 : 2000, LIMIT = contexto.limit();
+  const out = attachments.length ? OUT_FILES : voice ? OUT_VOICE : OUT, LIMIT = contexto.limit();
   const cur = { role: 'user', content: userContent(u, text, attachments, cfg) };
   const used = [], created = [], t0 = Date.now(); let nudged = false, peak = 0, compacted = false;
   // o histórico fica com o que sobra do limite depois das instruções, das ferramentas, da mensagem e da resposta
@@ -122,7 +126,7 @@ async function respond(args) {
     const h = await contexto.history({ cid: args.conversation_id, skipId: args.message_id, budget: Math.max(0, LIMIT - fixed), summarize });
     compacted = h.compacted;
     const messages = [{ role: 'system', content: system(u, voice, h.summary) }, ...h.messages, cur], turnStart = messages.length;
-    const ask = async body => { fit(messages, defsT, LIMIT - out, turnStart); const m = await chat(cfg, { messages, ...body }, voice); peak = Math.max(peak, m.prompt_tokens || 0); return m; };
+    const ask = async body => { fit(messages, defsT, LIMIT - out, turnStart); const m = await chat(cfg, { messages, max_tokens: out, ...body }, voice); peak = Math.max(peak, m.prompt_tokens || 0); return m; };
     for (let round = 0; round < MAX_ROUNDS; round++) {
       const m = await ask({ tools: defs });
       if (!m.tool_calls?.length) {
@@ -140,10 +144,16 @@ async function respond(args) {
         }
         return done(m);
       }
-      messages.push({ role: 'assistant', content: m.content || '', tool_calls: m.tool_calls });
-      for (const call of m.tool_calls) {
-        const name = call.function?.name, a = J(call.function?.arguments || '{}');
+      // argumentos que não são JSON (em geral, cortados no fim da resposta) não rodam: viram '{}' no histórico, que alguns provedores recusam JSON quebrado
+      const calls = m.tool_calls.map(call => ({ call, a: toolArgs(call.function?.arguments) }));
+      messages.push({ role: 'assistant', content: m.content || '', tool_calls: calls.map(({ call, a }) => a ? call : { ...call, function: { ...call.function, arguments: '{}' } }) });
+      for (const { call, a } of calls) {
+        const name = call.function?.name;
         let result;
+        if (!a) {
+          result = { error: m.cut ? 'Esta chamada veio cortada (a resposta passou do tamanho máximo) e NÃO foi feita. Mande de novo em partes menores (no extrato, até 30 lançamentos por chamada).' : 'Os argumentos não vieram em JSON válido e a chamada NÃO foi feita. Tente de novo.' };
+          messages.push({ role: 'tool', tool_call_id: call.id, content: ess.trim(result) }); continue;
+        }
         try {
           result = await ess.run({ u, ctx, source, api: args.api }, name, a);
           used.push({ name, args: a, result });
@@ -152,7 +162,9 @@ async function respond(args) {
         messages.push({ role: 'tool', tool_call_id: call.id, content: ess.trim(result) });
       }
     }
-    return done(await ask({ tools: defs, tool_choice: 'none' })); // chega de ferramentas: só responder
+    // chega de ferramentas: só responder, sem prometer o que não foi feito
+    messages.push({ role: 'user', content: '[sistema] Acabaram as chamadas de ferramenta desta mensagem. Responda só com o que as respostas das ferramentas confirmaram. Se ficou algo por fazer, diga o quê e que a pessoa pode pedir para continuar.' });
+    return done(await ask({ tools: defs, tool_choice: 'none' }));
   } catch (e) {
     console.warn('  IA falhou, respondeu o cérebro local:', e.message);
     // se a IA já mudou algo, não repetir pelo cérebro local (criaria o lembrete duas vezes)
@@ -162,4 +174,9 @@ async function respond(args) {
 }
 
 const toolCount = u => ess.definitions(u).length;
-module.exports = { respond, status, toolCount, get name() { return config().on ? 'ai' : local.name; } };
+// um pedido avulso, sem ferramentas nem conversa (ex.: Gerar quest); devolve o texto ou lança erro se a IA estiver desligada ou falhar
+async function complete(messages, { max_tokens = 800, temperature = 0.7, timeout = 30000 } = {}) {
+  const cfg = config(); if (!cfg.on) throw new Error('IA desligada');
+  return clean((await chat(cfg, { messages, max_tokens, temperature }, false, timeout)).content);
+}
+module.exports = { respond, status, toolCount, complete, get name() { return config().on ? 'ai' : local.name; } };

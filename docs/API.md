@@ -64,7 +64,7 @@ curl -s -X POST $BASE/api/goals/$GOAL/habits -H "Authorization: Bearer $TOKEN" -
 | Método | Rota | O que faz |
 |---|---|---|
 | `GET` | `/api/rules` | Quanto XP cada ação dá ou tira, teto diário, escudos e prestígio. *(sem token)* |
-| `GET` | `/api/catalog` | Listas fixas: desafios, ações de canalização, categorias de finanças e rotina, áreas da vida, medalhas. *(sem token)* |
+| `GET` | `/api/catalog` | Listas fixas: desafios, ações de canalização, categorias de finanças, quests e rotina, áreas da vida, medalhas. *(sem token)* |
 | `GET` | `/api` | Catálogo de todas as rotas da API, com corpo de exemplo. Comece por aqui. *(sem token)* |
 | `GET` | `/api/health` | Verifica se o servidor está no ar. *(sem token)* |
 
@@ -74,7 +74,7 @@ curl -s -X POST $BASE/api/goals/$GOAL/habits -H "Authorization: Bearer $TOKEN" -
 curl -s "$BASE/api/rules"
 ```
 
-**GET /api/catalog** — Listas fixas: desafios, ações de canalização, categorias de finanças e rotina, áreas da vida, medalhas.
+**GET /api/catalog** — Listas fixas: desafios, ações de canalização, categorias de finanças, quests e rotina, áreas da vida, medalhas.
 
 ```bash
 curl -s "$BASE/api/catalog"
@@ -172,7 +172,7 @@ curl -s -X DELETE "$BASE/api/auth/tokens/ID" \
 | Método | Rota | O que faz |
 |---|---|---|
 | `GET` | `/api/profile` | Nome, email e todas as configurações (fuso, cor, fundo, sons, egos). |
-| `PATCH` | `/api/profile` | Altera nome e configurações. Mande só os campos que mudam. |
+| `PATCH` | `/api/profile` | Altera nome e configurações. Mande só os campos que mudam. city é a cidade da pessoa (usada em Gerar quest, para eventos). |
 | `PUT` | `/api/profile/avatar` | Envia a foto de perfil (imagem em base64). |
 | `DELETE` | `/api/profile/avatar` | Remove a foto de perfil. |
 | `PUT` | `/api/profile/background` | Envia a foto de fundo do app (imagem em base64). |
@@ -186,13 +186,13 @@ curl -s "$BASE/api/profile" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
-**PATCH /api/profile** — Altera nome e configurações. Mande só os campos que mudam.
+**PATCH /api/profile** — Altera nome e configurações. Mande só os campos que mudam. city é a cidade da pessoa (usada em Gerar quest, para eventos).
 
 ```bash
 curl -s -X PATCH "$BASE/api/profile" \
   -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"name":"Matheus","timezone":"America/Sao_Paulo","accent_color":"#38bdf8","background_preset":"aurora","background_dim":0.6,"sounds_enabled":true,"paper_diary":false,"notifications":true}'
+  -d '{"name":"Matheus","timezone":"America/Sao_Paulo","city":"São Paulo","accent_color":"#38bdf8","background_preset":"aurora","background_dim":0.6,"sounds_enabled":true,"paper_diary":false,"notifications":true}'
 ```
 
 **PUT /api/profile/avatar** — Envia a foto de perfil (imagem em base64).
@@ -481,9 +481,10 @@ curl -s -X PUT "$BASE/api/diary-emotions" \
 | Método | Rota | O que faz |
 |---|---|---|
 | `GET` | `/api/quests` | Lista quests. status: active (padrão), completed, abandoned ou all. |
-| `POST` | `/api/quests` | Cria uma quest (desafio fora da zona de conforto). XP por dificuldade: easy 10, normal 20, hard 40, legendary 100. |
+| `POST` | `/api/quests` | Cria uma quest (desafio fora da zona de conforto). XP por dificuldade: easy 10, normal 20, hard 40, legendary 100. category (opcional): social, coragem, corpo, mente, aventura, gentileza, responsa, evento. |
+| `POST` | `/api/quests/generate` | Sugere uma quest nova, como rascunho (não salva). Com a IA ligada, ela escreve a partir da identidade, das metas, da cidade do Perfil e das últimas quests; sem IA, ou se ela falhar, sorteia uma das quests prontas (aí vem "ai_error"). A dificuldade sobe quando você vem concluindo e desce quando abandona; mande "difficulty" para escolher. category: social, coragem, corpo, mente, aventura, gentileza, responsa, evento (sem ela, sorteia uma diferente das últimas quests e de avoid_categories). exclude: títulos já sugeridos, para não repetir. Para aceitar, mande o rascunho para POST /api/quests. "source" diz de onde veio: ai ou local. |
 | `GET` | `/api/quests/:id` | Uma quest. |
-| `PATCH` | `/api/quests/:id` | Edita título, detalhe, dificuldade, repetição, passos ou prazo. |
+| `PATCH` | `/api/quests/:id` | Edita título, detalhe, dificuldade, categoria, repetição, passos ou prazo. |
 | `POST` | `/api/quests/:id/steps/:index/toggle` | Marca ou desmarca um passo da quest (índice começa em 0). |
 | `POST` | `/api/quests/:id/complete` | Conclui a quest e ganha o XP da dificuldade. Quests que repetem criam a próxima rodada. |
 | `POST` | `/api/quests/:id/abandon` | Abandona a quest (−10 XP). |
@@ -498,13 +499,22 @@ curl -s "$BASE/api/quests" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
-**POST /api/quests** — Cria uma quest (desafio fora da zona de conforto). XP por dificuldade: easy 10, normal 20, hard 40, legendary 100.
+**POST /api/quests** — Cria uma quest (desafio fora da zona de conforto). XP por dificuldade: easy 10, normal 20, hard 40, legendary 100. category (opcional): social, coragem, corpo, mente, aventura, gentileza, responsa, evento.
 
 ```bash
 curl -s -X POST "$BASE/api/quests" \
   -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"title":"Puxar assunto com um estranho","detail":"Na academia","difficulty":"normal","repeat":"once","steps":["Escolher o lugar","Ir sozinho"],"due_day":"2026-12-31"}'
+  -d '{"title":"Puxar assunto com um estranho","detail":"Na academia","difficulty":"normal","category":"social","repeat":"once","steps":["Escolher o lugar","Ir sozinho"],"due_day":"2026-12-31"}'
+```
+
+**POST /api/quests/generate** — Sugere uma quest nova, como rascunho (não salva). Com a IA ligada, ela escreve a partir da identidade, das metas, da cidade do Perfil e das últimas quests; sem IA, ou se ela falhar, sorteia uma das quests prontas (aí vem "ai_error"). A dificuldade sobe quando você vem concluindo e desce quando abandona; mande "difficulty" para escolher. category: social, coragem, corpo, mente, aventura, gentileza, responsa, evento (sem ela, sorteia uma diferente das últimas quests e de avoid_categories). exclude: títulos já sugeridos, para não repetir. Para aceitar, mande o rascunho para POST /api/quests. "source" diz de onde veio: ai ou local.
+
+```bash
+curl -s -X POST "$BASE/api/quests/generate" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"category":"social","exclude":["Puxar conversa com um desconhecido"],"avoid_categories":["coragem"]}'
 ```
 
 **GET /api/quests/:id** — Uma quest.
@@ -514,7 +524,7 @@ curl -s "$BASE/api/quests/ID" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
-**PATCH /api/quests/:id** — Edita título, detalhe, dificuldade, repetição, passos ou prazo.
+**PATCH /api/quests/:id** — Edita título, detalhe, dificuldade, categoria, repetição, passos ou prazo.
 
 ```bash
 curl -s -X PATCH "$BASE/api/quests/ID" \
@@ -1429,6 +1439,7 @@ curl -s "$BASE/api/workouts/progress" \
 | `GET` | `/api/finance/summary` | Resumo do mês: receitas, despesas, saldo e gastos por categoria. |
 | `GET` | `/api/finance/entries` | Lançamentos do mês, mais recentes primeiro. |
 | `POST` | `/api/finance/entries` | Lança uma receita ou despesa. Com "repeat" (week, month, year) vira recorrente e entra sozinha nos próximos períodos. |
+| `POST` | `/api/finance/import` | Lança um extrato inteiro de uma vez (ex.: lido de um print ou PDF do app do banco): todas as linhas em "items", numa chamada só. Não mande transferência entre contas da própria pessoa. Sem ano no extrato, use o ano mais recente que não deixa a data no futuro. type: income (entrada) ou expense (saída); amount positivo; category: Alimentação, Transporte, Moradia, Saúde, Educação, Lazer, Roupas, Assinaturas, Contas, Salário, Freela, Outros (outra vira Outros). O que já está lançado não entra de novo (mesmo dia, tipo e valor; o que veio de conta recorrente vale com até 3 dias de diferença) e volta em "already_there". Ficam de fora, em "left_out" com o motivo: data no futuro, valor zero, pagamento de fatura do cartão, aplicação ou resgate de investimento e linha de saldo (para lançar mesmo assim, use POST /api/finance/entries). "statement_totals" soma as entradas e saídas do extrato (novas e já lançadas), para conferir com o banco. |
 | `DELETE` | `/api/finance/entries/:id` | Apaga um lançamento. |
 | `GET` | `/api/finance/recurring` | Contas e receitas recorrentes. |
 | `DELETE` | `/api/finance/recurring/:id` | Para uma recorrência (os lançamentos já feitos ficam). |
@@ -1463,6 +1474,15 @@ curl -s -X POST "$BASE/api/finance/entries" \
   -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"type":"expense","amount":45.9,"category":"Alimentação","description":"Mercado","day":"2026-12-12","repeat":"none"}'
+```
+
+**POST /api/finance/import** — Lança um extrato inteiro de uma vez (ex.: lido de um print ou PDF do app do banco): todas as linhas em "items", numa chamada só. Não mande transferência entre contas da própria pessoa. Sem ano no extrato, use o ano mais recente que não deixa a data no futuro. type: income (entrada) ou expense (saída); amount positivo; category: Alimentação, Transporte, Moradia, Saúde, Educação, Lazer, Roupas, Assinaturas, Contas, Salário, Freela, Outros (outra vira Outros). O que já está lançado não entra de novo (mesmo dia, tipo e valor; o que veio de conta recorrente vale com até 3 dias de diferença) e volta em "already_there". Ficam de fora, em "left_out" com o motivo: data no futuro, valor zero, pagamento de fatura do cartão, aplicação ou resgate de investimento e linha de saldo (para lançar mesmo assim, use POST /api/finance/entries). "statement_totals" soma as entradas e saídas do extrato (novas e já lançadas), para conferir com o banco.
+
+```bash
+curl -s -X POST "$BASE/api/finance/import" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"items":[{"day":"2026-12-10","type":"expense","amount":32.5,"description":"Padaria Pão Quente","category":"Alimentação"},{"day":"2026-12-11","type":"income","amount":150,"description":"Pix recebido","category":"Freela"}]}'
 ```
 
 **DELETE /api/finance/entries/:id** — Apaga um lançamento.

@@ -49,6 +49,7 @@ const CONSULTAS = [
   ['vicios', 'vicios', 'dias limpo de cada vício', c => local(c, 'vices_status', {})],
   ['treinos', 'treinos', 'fichas de treino e últimos treinos', c => ({ fichas: db.prepare('SELECT name FROM workout_plans WHERE user_id=?').all(c.u.id).map(p => p.name), ultimos: local(c, 'recent_workouts', {}) })],
   ['financas', 'financas', 'entradas, saídas e saldo do mês (mes YYYY-MM opcional)', (c, a) => local(c, 'finance_summary', a.mes ? { month: a.mes } : {})],
+  ['lancamentos', 'financas', 'lançamentos um a um de um dia (dia) ou de um mês (mes), para ver o que já foi lançado', (c, a) => local(c, 'finance_entries', { day: a.dia, month: a.mes })],
   ['desafios', 'desafios', 'desafio ativo e os que dá para começar', c => http(c, 'GET', '/api/challenges').then(r => r.error ? r : { active: r.active, catalog: (r.catalog || []).map(x => ({ slug: x.slug, name: x.name, days: x.days })) })],
   ['egos', 'egos', 'placar de hoje entre o lado forte e o fraco', c => http(c, 'GET', '/api/egos/today')],
   ['modulos', 'inicio', 'telas ligadas e desligadas', c => E.moduleList(c.u).map(m => ({ id: m.id, name: m.name, enabled: m.enabled }))],
@@ -76,6 +77,14 @@ const CRIAR = [
   ['quest', 'quests', 'POST /api/quests', (c, d) => http(c, 'POST', '/api/quests', d)],
   ['vicio', 'vicios', 'POST /api/vices', (c, d) => http(c, 'POST', '/api/vices', d)],
   ['lancamento', 'financas', 'POST /api/finance/entries', (c, d) => http(c, 'POST', '/api/finance/entries', d)],
+  ['extrato', 'financas', 'POST /api/finance/import', (c, d) => {
+    const items = Array.isArray(d) ? d : d.items || d.itens || d.lancamentos;
+    return http(c, 'POST', '/api/finance/import', { items }).then(r => r.error ? r : {
+      added: r.added, already_there: r.already_there, left_out: r.left_out,
+      statement_totals: { income: tools.fmtBRL(r.statement_totals.income), expense: tools.fmtBRL(r.statement_totals.expense) },
+      tell: 'Conte à pessoa: quantos lançamentos entraram, quantos já estavam lançados, o que ficou de fora e por quê, e os totais de entradas e saídas do extrato, para ela conferir com o banco. O que ficou de fora só entra se ela pedir (criar lancamento, um por um).',
+    });
+  }],
   ['caixinha', 'financas', 'POST /api/finance/savings-goals', (c, d) => http(c, 'POST', '/api/finance/savings-goals', d)],
   ['treino', 'treinos', { plan: 'nome da ficha, opcional', name: 'Treino A', duration_minutes: 50, sets: [{ exercise: 'Supino reto', weight_kg: 60, reps: 10 }] }, (c, d) => {
     const { plan, ...b } = d; const p = plan && tools.best(String(plan), db.prepare('SELECT id, name FROM workout_plans WHERE user_id=?').all(c.u.id), x => x.name)[0];

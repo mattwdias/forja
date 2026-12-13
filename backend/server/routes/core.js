@@ -48,10 +48,11 @@ route('DELETE', '/api/auth/tokens/:id', { tag: 'Auth', summary: 'Revoga um token
 
 /* ================= PERFIL ================= */
 route('GET', '/api/profile', { tag: 'Profile', summary: 'Nome, email e todas as configurações (fuso, cor, fundo, sons, egos).' }, ({ u }) => ({ user: X.userPublic(u), settings: X.settings(u) }));
-route('PATCH', '/api/profile', { tag: 'Profile', summary: 'Altera nome e configurações. Mande só os campos que mudam.', body: { name: 'Matheus', timezone: 'America/Sao_Paulo', accent_color: '#38bdf8', background_preset: 'aurora', background_dim: 0.6, sounds_enabled: true, paper_diary: false, notifications: true } }, ({ u, body }) => {
-  const b = pick(body, { name: 'string', timezone: 'string', accent_color: 'string', background_preset: 'string', background_dim: 'number', sounds_enabled: 'bool', paper_diary: 'bool', notifications: 'bool', good_ego_name: 'string', bad_ego_name: 'string', good_ego_profile: 'string', bad_ego_profile: 'string' });
+route('PATCH', '/api/profile', { tag: 'Profile', summary: 'Altera nome e configurações. Mande só os campos que mudam. city é a cidade da pessoa (usada em Gerar quest, para eventos).', body: { name: 'Matheus', timezone: 'America/Sao_Paulo', city: 'São Paulo', accent_color: '#38bdf8', background_preset: 'aurora', background_dim: 0.6, sounds_enabled: true, paper_diary: false, notifications: true } }, ({ u, body }) => {
+  const b = pick(body, { name: 'string', timezone: 'string', city: 'string', accent_color: 'string', background_preset: 'string', background_dim: 'number', sounds_enabled: 'bool', paper_diary: 'bool', notifications: 'bool', good_ego_name: 'string', bad_ego_name: 'string', good_ego_profile: 'string', bad_ego_profile: 'string' });
   if (b.timezone) { try { new Intl.DateTimeFormat('en', { timeZone: b.timezone }); } catch { throw bad('Unknown timezone (use an IANA name like America/Sao_Paulo)'); } }
   if (b.accent_color && !/^#[0-9a-fA-F]{6}$/.test(b.accent_color)) throw bad('accent_color must be #RRGGBB');
+  if (b.city != null) b.city = b.city.slice(0, 80);
   if (b.background_dim != null) b.background_dim = Math.max(0.2, Math.min(0.95, b.background_dim));
   if (b.name) u.name = b.name;
   for (const k of Object.keys(b)) if (k !== 'name') u.settings[k] = b[k];
@@ -98,7 +99,7 @@ route('GET', '/api/xp/events', { tag: 'Progress', summary: 'Histórico de XP, do
 route('GET', '/api/badges', { tag: 'Progress', summary: 'Todas as medalhas, com as conquistadas marcadas.' }, ({ u }) => E.badgeList(u));
 route('GET', '/api/stats', { tag: 'Progress', summary: 'Estatísticas gerais usadas pelas medalhas.' }, ({ u }) => E.stats(u));
 route('GET', '/api/rules', { auth: false, tag: 'Meta', summary: 'Quanto XP cada ação dá ou tira, teto diário, escudos e prestígio.' }, () => ({ rules: E.RULES, life_areas: E.LIFE_AREAS, tiers: E.TIERS, xp_to_next_level: 'XP do nível L para o L+1 = 50 + (L-1) × 25' }));
-route('GET', '/api/catalog', { auth: false, tag: 'Meta', summary: 'Listas fixas: desafios, ações de canalização, categorias de finanças e rotina, áreas da vida, medalhas.' }, () => ({ modules: E.MODULES, module_presets: E.MODULE_PRESETS, challenges: E.CHALLENGES, channeling_actions: E.CHANNELING_ACTIONS, finance_categories: E.FINANCE_CATEGORIES, routine_categories: E.ROUTINE_CATEGORIES, life_areas: E.LIFE_AREAS, badges: E.BADGES.map(({ test, ...b }) => b) }));
+route('GET', '/api/catalog', { auth: false, tag: 'Meta', summary: 'Listas fixas: desafios, ações de canalização, categorias de finanças, quests e rotina, áreas da vida, medalhas.' }, () => ({ modules: E.MODULES, module_presets: E.MODULE_PRESETS, challenges: E.CHALLENGES, channeling_actions: E.CHANNELING_ACTIONS, finance_categories: E.FINANCE_CATEGORIES, quest_categories: E.QUEST_CATEGORIES, routine_categories: E.ROUTINE_CATEGORIES, life_areas: E.LIFE_AREAS, badges: E.BADGES.map(({ test, ...b }) => b) }));
 
 /* ================= PAINEL DO DIA (bom para agentes) ================= */
 route('GET', '/api/dashboard', { tag: 'Dashboard', summary: 'Resumo de hoje: XP, checklist, sequência, vício em foco, egos, diário, quests, metas e rotina. A melhor primeira chamada para um agente.' }, ({ u }) => {
@@ -123,7 +124,7 @@ route('GET', '/api/state', { tag: 'Dashboard', summary: 'Tudo de uma vez (menos 
   const all = (sql, map) => db.prepare(sql).all(u.id).map(map || (x => x));
   return {
     user: X.userPublic(u), settings: X.settings(u), progress: X.progress(u), today: E.today(u), now: nowHM(u.settings.timezone),
-    rules: E.RULES, catalog: { modules: E.MODULES, module_presets: E.MODULE_PRESETS, challenges: E.CHALLENGES, channeling_actions: E.CHANNELING_ACTIONS, finance_categories: E.FINANCE_CATEGORIES, life_areas: E.LIFE_AREAS },
+    rules: E.RULES, catalog: { modules: E.MODULES, module_presets: E.MODULE_PRESETS, challenges: E.CHALLENGES, channeling_actions: E.CHANNELING_ACTIONS, finance_categories: E.FINANCE_CATEGORIES, quest_categories: E.QUEST_CATEGORIES, life_areas: E.LIFE_AREAS },
     xp_events: all('SELECT * FROM xp_events WHERE user_id=? ORDER BY ts', X.xpEvent),
     habits: all('SELECT * FROM habits WHERE user_id=? ORDER BY created_at', X.habit),
     habit_logs: all('SELECT habit_id, day, value FROM habit_logs WHERE user_id=?'),

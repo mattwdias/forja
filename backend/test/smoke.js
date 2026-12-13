@@ -43,6 +43,16 @@ async function call(method, path, body, expect = [200, 201]) {
   r = await call('POST', `/api/quests/${q.id}/complete`);
   await call('POST', `/api/quests/${r.next_round.id}/abandon`);
   await call('POST', '/api/quests', { title: 'Q', difficulty: 'impossible' }, 400);
+  // gerar quest: rascunho (sem IA, vem da lista pronta), que só vira quest ao aceitar
+  await call('PATCH', '/api/profile', { city: 'Recife' });
+  const gq = await call('POST', '/api/quests/generate', { category: 'evento' });
+  if (!gq.title || !gq.steps?.length || gq.category !== 'evento' || !gq.due_day || /[{}]/.test(gq.detail + gq.steps.join(''))) { fails++; console.log('FAIL generate', JSON.stringify(gq)); }
+  const gq2 = await call('POST', '/api/quests/generate', { category: 'evento', exclude: [gq.title] });
+  if (gq2.title === gq.title) { fails++; console.log('FAIL generate exclude', gq.title); }
+  await call('POST', '/api/quests/generate', { category: 'xyz' }, 400);
+  const acc = await call('POST', '/api/quests', { title: gq.title, detail: gq.detail, difficulty: gq.difficulty, category: gq.category, steps: gq.steps, due_day: gq.due_day }, 201);
+  if (acc.category !== 'evento') { fails++; console.log('FAIL quest category', JSON.stringify(acc)); }
+  await call('DELETE', `/api/quests/${acc.id}`);
   // vícios
   const v = await call('POST', '/api/vices', { name: 'Teste vício', clean_days: 3 }, 201);
   const v2 = await call('POST', `/api/vices/${v.id}/relapses`, { trigger: 'Tédio' }, 201);
@@ -78,6 +88,23 @@ async function call(method, path, body, expect = [200, 201]) {
   await call('POST', `/api/finance/savings-goals/${sg.id}/deposit`, { amount: 150 });
   await call('POST', `/api/finance/savings-goals/${sg.id}/withdraw`, { amount: 20 });
   await call('DELETE', `/api/finance/savings-goals/${sg.id}`);
+  // extrato: vários de uma vez, sem repetir o que já está lançado
+  const ext = await call('POST', '/api/finance/import', { items: [
+    { day: st.today, type: 'expense', amount: '12,37', description: 'Padaria', category: 'alimentacao' },
+    { day: st.today, type: 'expense', amount: 12.37, description: 'Padaria', category: 'Alimentação' },
+    { day: st.today, type: 'expense', amount: 'R$ 1.234,56', description: 'Pagamento de fatura', category: 'Contas' },
+    { day: '2999-01-01', type: 'income', amount: 10, description: 'Futuro' },
+    { day: st.today, amount: -29.91, description: 'Sem tipo, valor negativo', category: 'Lazer' }] });
+  if (ext.added !== 3 || ext.left_out.length !== 2 || ext.entries[0].category !== 'Alimentação' || ext.statement_totals.expense !== 54.65) { fails++; console.log('FAIL import', JSON.stringify(ext).slice(0, 300)); }
+  const again = await call('POST', '/api/finance/import', { items: [{ day: st.today, type: 'expense', amount: 12.37, description: 'Padaria de novo' }, { day: st.today, type: 'expense', amount: 12.37, description: 'Padaria' }, { day: st.today, type: 'expense', amount: 12.37, description: 'Terceira' }] });
+  if (again.added !== 1 || again.already_there.length !== 2) { fails++; console.log('FAIL import repetido', JSON.stringify(again).slice(0, 300)); }
+  const sal = await call('POST', '/api/finance/entries', { type: 'income', amount: 4321.09, category: 'Salário', repeat: 'month', day: st.today }, 201);
+  const dayBefore = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') - n * 864e5).toISOString().slice(0, 10);
+  const near = await call('POST', '/api/finance/import', { items: [{ day: dayBefore(st.today, 2), type: 'income', amount: 4321.09, description: 'Salário empresa' }] });
+  if (near.added !== 0 || near.already_there.length !== 1) { fails++; console.log('FAIL import recorrente', JSON.stringify(near).slice(0, 300)); }
+  await call('POST', '/api/finance/import', { items: [] }, 400);
+  await call('DELETE', `/api/finance/recurring/${sal.recurring.id}`);
+  for (const e of [...ext.entries, ...again.entries, ...(await call('GET', '/api/finance/entries')).filter(e => e.recurring_id === sal.recurring.id)]) await call('DELETE', `/api/finance/entries/${e.id}`);
   // metas
   await call('PUT', '/api/identity', { who_i_am: 'Eu', i_sustain: ['a'] });
   const g = await call('POST', '/api/goals', { title: 'Meta', area: 'health', metric_start: 0, metric_target: 10, metric_current: 2, if_then_plan: 'se X, Y' }, 201);

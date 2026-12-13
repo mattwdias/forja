@@ -96,6 +96,7 @@ CREATE TABLE IF NOT EXISTS quests (
   title      TEXT NOT NULL,
   detail     TEXT NOT NULL DEFAULT '',
   difficulty TEXT NOT NULL DEFAULT 'normal',   -- easy | normal | hard | legendary
+  category   TEXT,                             -- social | coragem | corpo | mente | aventura | gentileza | responsa | evento (engine.QUEST_CATEGORIES)
   repeat     TEXT NOT NULL DEFAULT 'once',     -- once | weekly | monthly | yearly
   steps      TEXT NOT NULL DEFAULT '[]',       -- JSON [{title, done}]
   due_day    TEXT,
@@ -360,6 +361,7 @@ try { db.exec('ALTER TABLE videos ADD COLUMN is_short INTEGER NOT NULL DEFAULT 0
 try { db.exec('ALTER TABLE media ADD COLUMN name TEXT'); } catch { } // nome original (anexos do assistente)
 try { db.exec('ALTER TABLE chat_conversations ADD COLUMN summary TEXT'); } catch { } // resumo das mensagens antigas (agent/contexto.js)
 try { db.exec('ALTER TABLE chat_conversations ADD COLUMN summary_until INTEGER'); } catch { } // created_at da última mensagem resumida
+try { db.exec('ALTER TABLE quests ADD COLUMN category TEXT'); } catch { } // categoria (Gerar quest)
 
 // tabelas com dados do usuário (para exportar, importar e apagar)
 const USER_TABLES = ['chat_messages', 'chat_conversations', 'reminders', 'xp_events', 'habit_logs', 'habits', 'combos', 'diary_entries', 'quests', 'relapses', 'vices', 'routine_blocks', 'challenges', 'channelings', 'workout_sessions', 'workout_plans', 'finance_entries', 'finance_recurring', 'savings_goals', 'ego_reflections', 'badges', 'note_links', 'notes', 'goal_actions', 'goals', 'weekly_plans', 'vision_items', 'videos', 'video_channels', 'video_categories', 'media'];

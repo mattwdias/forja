@@ -126,6 +126,12 @@ tool('finance_summary', 'financas', 'Entradas, saídas e saldo de um mês (o atu
   const cat = {}; rows.filter(r => r.type === 'expense').forEach(r => { cat[r.category] = (cat[r.category] || 0) + r.amount; });
   return { month: m, income: fmtBRL(inc), expenses: fmtBRL(out), balance: fmtBRL(inc - out), top_categories: Object.entries(cat).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${k}: ${fmtBRL(v)}`), entries: rows.length };
 });
+const FIN_LIST = 60;
+tool('finance_entries', 'financas', 'Lançamentos um a um de um dia ou de um mês (o mês atual se não disser), mais recentes primeiro.', { day: str('YYYY-MM-DD, opcional'), month: str('YYYY-MM, opcional') }, ({ u }, a) => {
+  const p = /^\d{4}-\d{2}-\d{2}$/.test(a.day || '') ? a.day : /^\d{4}-\d{2}$/.test(a.month || '') ? a.month : E.today(u).slice(0, 7);
+  const rows = db.prepare('SELECT day, type, amount, category, description, recurring_id FROM finance_entries WHERE user_id=? AND day LIKE ? ORDER BY day DESC').all(u.id, p + '%');
+  return { period: p, count: rows.length, entries: rows.slice(0, FIN_LIST).map(r => ({ day: r.day, type: r.type === 'income' ? 'entrada' : 'saída', amount: fmtBRL(r.amount), description: r.description, category: r.category, ...(r.recurring_id ? { recurring: true } : {}) })), ...(rows.length > FIN_LIST ? { not_shown: rows.length - FIN_LIST } : {}) };
+});
 
 /* ---------- busca geral ---------- */
 tool('search_everything', 'inicio', 'Busca um assunto em metas, notas, hábitos, rotina e lembretes de uma vez.', { query: str('assunto', true) }, ({ u }, a) => {

@@ -517,6 +517,7 @@ const RULES = {
   dailyLossCap: 40, shieldEvery: 7, shieldMax: 2,
 };
 const QUEST_DIFF = [['facil', 'Fácil'], ['normal', 'Normal'], ['dificil', 'Difícil'], ['lendario', 'Lendário']];
+const QUEST_CATS = [['social', 'Social'], ['coragem', 'Coragem'], ['corpo', 'Corpo'], ['mente', 'Mente'], ['aventura', 'Aventura'], ['gentileza', 'Gentileza'], ['responsa', 'Responsa'], ['evento', 'Evento']]; // engine.QUEST_CATEGORIES
 const TIERS = [[1, 'Bronze', '#c48a5a'], [10, 'Prata', '#c9ced6'], [20, 'Ouro', '#f2c14e'], [30, 'Platina', '#9be7ff']];
 const PRESTIGE_LEVEL = 30, PRESTIGE_MAX = 3;
 const xpNeed = L => 50 + (L - 1) * 25; // XP para ir do nível L ao L+1
@@ -1119,16 +1120,16 @@ ROUTES.quests = () => {
   const doneToday = done.filter(q => tsDay(q.doneAt) === today()).length;
   const list = UI.qTab === 'active' ? act : done;
   return `
-  ${head(`Quests · ${doneToday} feita${doneToday === 1 ? '' : 's'} hoje`, 'Saia da zona de conforto', `<button class="btn pri" data-a="questNew">${ic('plus', 16)} Nova quest</button>`, 'quests')}
+  ${head(`Quests · ${doneToday} feita${doneToday === 1 ? '' : 's'} hoje`, 'Saia da zona de conforto', `<button class="btn" data-a="questGen">${ic('sparkle', 16)} Gerar quest</button><button class="btn pri" data-a="questNew">${ic('plus', 16)} Nova quest</button>`, 'quests')}
   <div class="tabs" style="max-width:380px"><button class="${UI.qTab === 'active' ? 'on' : ''}" data-a="qTab" data-v="active">Ativas · ${act.length}</button><button class="${UI.qTab === 'done' ? 'on' : ''}" data-a="qTab" data-v="done">Concluídas · ${done.length}</button></div>
-  ${list.length ? `<div class="grid g2">${list.map(questCard).join('')}</div>` : `<div class="card">${UI.qTab === 'active' ? empty('sword', 'Nenhuma quest ativa', 'Crie um desafio que te tire da zona de conforto. O XP vem da dificuldade.', `<button class="btn pri" data-a="questNew">${ic('plus', 16)} Nova quest</button>`) : empty('trophy', 'Nada concluído ainda', 'Suas quests concluídas ficam guardadas aqui.')}</div>`}`;
+  ${list.length ? `<div class="grid g2">${list.map(questCard).join('')}</div>` : `<div class="card">${UI.qTab === 'active' ? empty('sword', 'Nenhuma quest ativa', 'Crie um desafio que te tire da zona de conforto, ou peça uma sugestão. O XP vem da dificuldade.', `<div class="row" style="justify-content:center"><button class="btn" data-a="questGen">${ic('sparkle', 16)} Gerar quest</button><button class="btn pri" data-a="questNew">${ic('plus', 16)} Nova quest</button></div>`) : empty('trophy', 'Nada concluído ainda', 'Suas quests concluídas ficam guardadas aqui.')}</div>`}`;
 };
 function questCard(q) {
   const n = q.steps.length, d = q.steps.filter(s => s.done).length;
   const dl = q.due ? diffDays(today(), q.due) : null;
   const rep = { once: '', weekly: 'Semanal', monthly: 'Mensal', yearly: 'Anual' }[q.repeat];
   return `<div class="card hl">
-    <div class="row between"><div class="row wrap" style="gap:6px"><span class="tag acc">${QUEST_DIFF.find(x => x[0] === q.diff)[1]} · ${RULES.quest[q.diff]} XP</span>${rep ? `<span class="tag">${rep}</span>` : ''}${q.status === 'active' && dl !== null ? `<span class="tag ${dl < 0 ? 'bad' : ''}">${dl < 0 ? `atrasada ${-dl}d` : dl === 0 ? 'vence hoje' : `faltam ${dl}d`}</span>` : ''}</div>
+    <div class="row between"><div class="row wrap" style="gap:6px"><span class="tag acc">${QUEST_DIFF.find(x => x[0] === q.diff)[1]} · ${RULES.quest[q.diff]} XP</span>${q.cat ? `<span class="tag">${(QUEST_CATS.find(c => c[0] === q.cat) || [, q.cat])[1]}</span>` : ''}${rep ? `<span class="tag">${rep}</span>` : ''}${q.status === 'active' && dl !== null ? `<span class="tag ${dl < 0 ? 'bad' : ''}">${dl < 0 ? `atrasada ${-dl}d` : dl === 0 ? 'vence hoje' : `faltam ${dl}d`}</span>` : ''}</div>
     <button class="iconbtn" data-a="questDel" data-id="${q.id}" aria-label="Excluir">${ic('trash', 15)}</button></div>
     <h3 style="font-size:17px;margin:10px 0 4px">${esc(q.title)}</h3>
     ${q.detail ? `<p class="small muted">${esc(q.detail)}</p>` : ''}
@@ -1141,6 +1142,39 @@ A.qStep = el => act('POST', `/api/quests/${el.dataset.id}/steps/${el.dataset.i}/
 A.qDone = el => act('POST', `/api/quests/${el.dataset.id}/complete`).then(d => { sound('complete'); if (d && d.next_round) toast('A próxima rodada da quest já está nas ativas.'); });
 A.qAbandon = el => confirmBox('Abandonar quest?', `Abandonar tira ${-RULES.questAbandon} XP. Se o plano só mudou de tamanho, talvez valha ajustar os passos em vez de desistir.`, 'Abandonar', () => act('POST', `/api/quests/${el.dataset.id}/abandon`));
 A.questDel = el => { const q = S.quests.find(x => x.id === el.dataset.id); confirmBox('Excluir quest?', q.status === 'active' ? 'Excluir uma quest ativa conta como abandonar e tira 10 XP.' : 'Ela sai da lista de concluídas. O XP ganho continua.', 'Excluir', () => act('DELETE', `/api/quests/${q.id}`)); };
+// Gerar quest: rascunho da IA (ou da lista pronta, sem IA); só vira quest ao aceitar
+A.questGen = () => {
+  const G = { cat: '', shown: [], cats: [], draft: null, busy: false };
+  const m = openModal(`${mhead('Gerar quest', 'Uma sugestão para sair da zona de conforto. Nada é salvo até você aceitar.')}
+    <div class="field"><label>Tema</label><div class="row wrap" style="gap:6px" id="qgCats">${[['', 'Surpresa'], ...QUEST_CATS].map(([v, l]) => `<button type="button" class="chip ${v ? '' : 'on'}" data-v="${v}">${l}</button>`).join('')}</div></div>
+    <div id="qgBody"></div>
+    <div class="row mt16" style="justify-content:flex-end"><button class="btn" data-a="close">Cancelar</button><button class="btn" id="qgAgain">${ic('refresh', 15)} Outra</button><button class="btn pri" id="qgOk" disabled>${ic('check', 15)} Aceitar</button></div>`);
+  const body = m.querySelector('#qgBody'), ok = m.querySelector('#qgOk'), again = m.querySelector('#qgAgain');
+  const show = q => {
+    const d = DIFF_UI[q.difficulty], cat = QUEST_CATS.find(c => c[0] === q.category);
+    const from = q.source === 'ai' ? 'Sugerida pela IA.' : q.ai_error ? 'A IA não respondeu agora; esta veio da lista de quests prontas.' : 'Da lista de quests prontas (a IA está desligada).';
+    body.innerHTML = `<div class="card hl">
+      <div class="row wrap" style="gap:6px">${cat ? `<span class="tag">${cat[1]}</span>` : ''}<span class="tag acc">${QUEST_DIFF.find(x => x[0] === d)[1]} · ${RULES.quest[d]} XP</span><span class="tag">até ${fmtShort(q.due_day)}</span></div>
+      <h3 style="font-size:17px;margin:10px 0 4px">${esc(q.title)}</h3>
+      ${q.detail ? `<p class="small muted">${esc(q.detail)}</p>` : ''}
+      <ol class="small mt12" style="padding-left:20px">${q.steps.map(s => `<li style="padding:2px 0">${esc(s)}</li>`).join('')}</ol>
+      <div class="tiny dim mt12">${from}</div></div>`;
+  };
+  const gen = async () => {
+    if (G.busy) return; G.busy = true; ok.disabled = again.disabled = true;
+    body.innerHTML = `<div class="card muted small" style="text-align:center;padding:28px">${ic('sparkle', 18)} Pensando numa quest…</div>`;
+    try { const r = await api('POST', '/api/quests/generate', { category: G.cat || undefined, exclude: G.shown, avoid_categories: G.cat ? undefined : G.cats.slice(-3) }); G.draft = r.data; G.shown.push(r.data.title); G.cats.push(r.data.category); show(r.data); ok.disabled = false; }
+    catch (e) { G.draft = null; body.innerHTML = `<div class="card small bad">${esc(e.message)}</div>`; }
+    G.busy = false; again.disabled = false;
+  };
+  m.querySelectorAll('#qgCats .chip').forEach(b => b.onclick = () => { m.querySelectorAll('#qgCats .chip').forEach(x => x.classList.toggle('on', x === b)); G.cat = b.dataset.v; gen(); });
+  again.onclick = gen;
+  ok.onclick = () => {
+    const q = G.draft; if (!q) return; UI.qTab = 'active';
+    act('POST', '/api/quests', { title: q.title, detail: q.detail, difficulty: q.difficulty, category: q.category, repeat: q.repeat, steps: q.steps, due_day: q.due_day }, `Quest aceita: <b>${esc(q.title)}</b>`).then(closeModal).catch(() => {});
+  };
+  gen();
+};
 A.questNew = () => {
   const m = openModal(`${mhead('Nova quest', 'O XP vem da dificuldade.')}
     <div class="field"><label>O desafio</label><input class="input" name="title" placeholder="Ex: puxar assunto com um estranho" autofocus></div>
@@ -1614,6 +1648,7 @@ ${modOn('diario') ? `<div class="card"><div class="row between"><div><div class=
     <div class="col" style="gap:14px">
       <div class="card"><div class="ctitle">Como se perde XP</div>${[['Recaída', 'por recaída registrada; revisar em até 24h devolve +' + RULES.relapseReview, RULES.relapse], ['Checklist incompleto', 'por dia que fecha incompleto', RULES.incomplete], ['Sequência zerada', 'dia incompleto sem escudo; o escudo segura a sequência e evita essa perda', RULES.streakLost], ['Diário não escrito', 'por dia sem escrever', RULES.noDiary], ['Quest abandonada', 'por quest abandonada', RULES.questAbandon]].map(([a, b, c]) => `<div class="item"><div style="flex:1"><div class="lbl small">${a}</div><div class="tiny muted">${b}</div></div><b class="bad">${c}</b></div>`).join('')}<div class="small muted mt12">No máximo ${RULES.dailyLossCap} XP a menos por dia. Desmarcar um item só devolve o que ele deu.</div></div>
       <div class="card"><div class="ctitle">Fuso horário</div><p class="small muted mb12">É o fuso que decide o que é "hoje": quando o checklist zera e quando o XP entra e sai. Agora são ${nowHM()}.</p><div class="row"><select class="input" data-c="tz">${TZS.map(([v, l]) => `<option value="${v}" ${S.user.tz === v ? 'selected' : ''}>${l}</option>`).join('')}${TZS.some(z => z[0] === S.user.tz) ? '' : `<option selected value="${S.user.tz}">${S.user.tz}</option>`}</select><button class="btn sm" data-a="tzDevice">Usar o do aparelho</button></div></div>
+      <div class="card"><div class="ctitle">Sua cidade</div><p class="small muted mb12">Usada em Gerar quest, para sugerir eventos e lugares perto de você.</p><input class="input" data-c="city" value="${esc(S.user.city)}" placeholder="Ex.: São Paulo" maxlength="80"></div>
       ${apiCard()}
       <div class="card"><div class="ctitle">Seus dados</div><p class="small muted mb12">Tudo fica no banco SQLite do servidor (arquivo data/forja.db). Exportar gera um backup em JSON.</p><div class="col"><button class="btn block" data-a="export">${ic('download', 15)} Exportar tudo (JSON)</button><label class="btn block">${ic('upload', 15)} Importar backup<input type="file" accept="application/json" data-c="import" hidden></label><button class="btn block" data-a="demo">${ic('sparkle', 15)} Recarregar dados de exemplo</button><button class="btn block" data-a="logout">${ic('logout', 15)} Sair da conta</button><button class="btn danger block" data-a="wipe">${ic('trash', 15)} Apagar tudo e começar do zero</button></div></div>
     </div>
@@ -1777,6 +1812,7 @@ document.addEventListener('click', e => { const a = e.target.closest('#more a');
 document.addEventListener('change', async e => {
   const el = e.target, c = el.dataset.c; if (!c) return;
   if (c === 'tz') act('PATCH', '/api/profile', { timezone: el.value });
+  if (c === 'city') act('PATCH', '/api/profile', { city: el.value.trim() }, 'Cidade salva');
   if (c === 'evoEx') { UI.evoEx = el.value; render(); }
   if (c === 'accentPick') act('PATCH', '/api/profile', { accent_color: el.value });
   if (c === 'avatarUp' && el.files[0]) act('PUT', '/api/profile/avatar', { data_url: await readImage(el.files[0], 320, .85) }, 'Foto de perfil atualizada');
@@ -2549,9 +2585,9 @@ async function refreshQuiet() { try { const st = await api('GET', '/api/state');
 
 /* ---------- tela ---------- */
 const asMd = s => typeof mdToHtml === 'function' ? mdToHtml(s) : esc(s).replace(/\n/g, '<br>');
-const TOOL_LABEL = { get_today: 'hoje', get_progress: 'progresso', get_identity: 'identidade', list_habits: 'hábitos', complete_habit: 'checklist', list_goals: 'metas', get_goal: 'meta', next_actions: 'planos de ação', get_routine: 'rotina', create_reminder: 'lembretes', list_reminders: 'lembretes', complete_reminder: 'lembretes', search_notes: 'notas', read_note: 'notas', create_note: 'notas', append_diary: 'diário', vices_status: 'vícios', recent_workouts: 'treinos', finance_summary: 'finanças', search_everything: 'busca' };
+const TOOL_LABEL = { get_today: 'hoje', get_progress: 'progresso', get_identity: 'identidade', list_habits: 'hábitos', complete_habit: 'checklist', list_goals: 'metas', get_goal: 'meta', next_actions: 'planos de ação', get_routine: 'rotina', create_reminder: 'lembretes', list_reminders: 'lembretes', complete_reminder: 'lembretes', search_notes: 'notas', read_note: 'notas', create_note: 'notas', append_diary: 'diário', vices_status: 'vícios', recent_workouts: 'treinos', finance_summary: 'finanças', finance_entries: 'lançamentos', search_everything: 'busca' };
 // ferramentas da IA: consultar (o quê), criar (o quê), marcar_feito (o quê)
-const PRETTY_TOOL = { acoes: 'ações', acao: 'ação', vicios: 'vícios', vicio: 'vício', financas: 'finanças', diario: 'diário', habitos: 'hábitos', habito: 'hábito', lancamento: 'lançamento', bloco_rotina: 'bloco da rotina', revisao_semana: 'revisão da semana', canalizacao: 'canalização', modulos: 'módulos' };
+const PRETTY_TOOL = { acoes: 'ações', acao: 'ação', vicios: 'vícios', vicio: 'vício', financas: 'finanças', diario: 'diário', habitos: 'hábitos', habito: 'hábito', lancamento: 'lançamento', lancamentos: 'lançamentos', bloco_rotina: 'bloco da rotina', revisao_semana: 'revisão da semana', canalizacao: 'canalização', modulos: 'módulos' };
 const pt = k => PRETTY_TOOL[k] || String(k || '').replace(/_/g, ' ');
 const toolLabel = t => t.name === 'consultar' ? `consultou ${pt(t.args?.o_que || 'dados')}` : t.name === 'criar' ? `criou ${pt(t.args?.tipo)}` : t.name === 'marcar_feito' ? `marcou ${pt(t.args?.tipo)}` : `consultou ${TOOL_LABEL[t.name] || t.name}`;
 const fsize = b => b > 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
@@ -2747,12 +2783,12 @@ const TOUR_FLOW = [
   ['diario', 'Diário', 'No fim do dia, escreva o que viveu, a gratidão e as emoções. Dia sem diário tira XP.'],
   ['assistente', 'Assistente', 'Pergunte sobre seus dados, marque hábitos e crie lembretes. O Modo voz é para usar andando, só falando.', '[data-a=asVoice]'],
   ['notas', 'Notas', 'Notas livres em Markdown, ligadas a metas e hábitos. [[Título]] conecta uma nota a outra, e o mapa mostra tudo.'],
-  ['quests', 'Quests', 'Missões maiores, com etapas e dificuldade. Concluir dá bastante XP.'],
+  ['quests', 'Quests', 'Missões maiores, com etapas e dificuldade. Concluir dá bastante XP. Sem ideia? Gerar quest sugere uma.'],
   ['vicios', 'Vícios', 'Conte os dias limpo. Se recair, registre e revise em até 24h para recuperar parte do XP.'],
   ['canalizacao', 'Canalização', 'Bateu o impulso? Respire, dê nota à vontade e troque por uma ação boa, em 4 passos. O botão fica sempre à mão.'],
   ['egos', 'Egos', 'Seu lado forte contra o fraco: cada ação do dia vira um voto. No fim do dia, veja quem ganhou.'],
   ['desafios', 'Desafios', 'Desafios de 30 dias com regras fixas, para dar um empurrão.'],
-  ['financas', 'Finanças', 'Entradas, saídas, contas recorrentes e caixinhas para juntar dinheiro.'],
+  ['financas', 'Finanças', 'Entradas, saídas, contas recorrentes e caixinhas para juntar dinheiro. Mande o print do extrato no Assistente e ele lança tudo.'],
   ['calendario', 'Calendário', 'O mês inteiro num lugar só: hábitos, diário, treinos e o que mais estiver ligado.'],
   ['videos', 'Vídeos', 'Só os canais que você escolheu, sem algoritmo. Os Shorts têm tempo limite por sessão.'],
   ['perfil', 'Perfil', 'Aparência, sons, fuso, acesso por API e os módulos: ligue só o que fizer sentido e o app se ajusta.', '#modulesCard'],
@@ -3366,12 +3402,12 @@ function toS(st) {
   const active = st.challenges.find(c => c.status === 'active');
   return {
     onboarded: s.onboarded, apiUser: st.user, today: st.today,
-    user: { name: st.user.name, email: st.user.email, tz: s.timezone, accent: s.accent_color, bg: s.background_url || '', avatar: s.avatar_url || '', bgMode: s.background_preset, bgDim: s.background_dim, sounds: s.sounds_enabled, paperDiary: s.paper_diary, notif: s.notifications, prestige: st.progress.prestige, xpOffset: st.progress.xp_offset, egos: { good: s.good_ego_name, bad: s.bad_ego_name }, start: s.start_day, identity: s.identity, emotions: s.emotions },
+    user: { name: st.user.name, email: st.user.email, tz: s.timezone, city: s.city || '', accent: s.accent_color, bg: s.background_url || '', avatar: s.avatar_url || '', bgMode: s.background_preset, bgDim: s.background_dim, sounds: s.sounds_enabled, paperDiary: s.paper_diary, notif: s.notifications, prestige: st.progress.prestige, xpOffset: st.progress.xp_offset, egos: { good: s.good_ego_name, bad: s.bad_ego_name }, start: s.start_day, identity: s.identity, emotions: s.emotions },
     xp: st.xp_events.map(e => ({ id: e.id, ts: e.ts, day: e.day, amount: e.amount, reason: e.reason, pilar: PILLAR[e.pillar] || e.pillar, ref: e.ref })),
     habits: st.habits.map(h => ({ id: h.id, label: h.label, desc: h.description, freq: FREQ_UI[h.frequency], times: h.times_per_week, days: h.weekdays, every: h.every_n_days, date: h.on_date, start: h.start_day, type: h.type === 'minutes' ? 'timer' : h.type, goal: h.goal, unit: h.unit, until: h.due_time || '', archived: h.archived, created: h.created_at, goalId: h.goal_id })),
     done, combos: Object.fromEntries(st.combos.map(d => [d, true])),
     diary: Object.fromEntries(st.diary.map(d => [d.day, { text: d.text, grat: d.gratitude, lore: d.milestone, emotions: d.emotions, ts: ms(d.updated_at) }])),
-    quests: st.quests.map(q => ({ id: q.id, title: q.title, detail: q.detail, diff: DIFF_UI[q.difficulty], repeat: q.repeat, steps: q.steps.map(x => ({ t: x.title, done: x.done })), due: q.due_day || '', status: q.status === 'completed' ? 'done' : q.status, created: ms(q.created_at), doneAt: ms(q.completed_at) })),
+    quests: st.quests.map(q => ({ id: q.id, title: q.title, detail: q.detail, diff: DIFF_UI[q.difficulty], cat: q.category, repeat: q.repeat, steps: q.steps.map(x => ({ t: x.title, done: x.done })), due: q.due_day || '', status: q.status === 'completed' ? 'done' : q.status, created: ms(q.created_at), doneAt: ms(q.completed_at) })),
     vices: st.vices.map(v => ({ id: v.id, name: v.name, since: v.clean_since_ts, best: v.best_streak_days, focus: v.focus, created: ms(v.created_at), relapses: v.relapses.map(r => ({ id: r.id, ts: r.ts, trigger: r.trigger, note: r.note, lesson: r.lesson, reviewed: ms(r.reviewed_at) })) })),
     blocks: st.routine_blocks.map(b => ({ id: b.id, name: b.name, start: b.start, end: b.end, cat: CAT_UI[b.category] || 'outro', days: b.weekdays, goalId: b.goal_id, actionId: b.action_id })),
     challenge: active ? { slug: active.slug, start: active.start_day, checks: active.checks } : null,

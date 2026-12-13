@@ -22,6 +22,17 @@ const CHALLENGES = [
   { slug: 'money-reset', name: 'Faxina Financeira', days: 30, description: 'Saber para onde vai cada real.', rules: ['Anotar todos os gastos', 'Guardar algo na caixinha', 'Zero aposta', 'Nenhuma compra por impulso'] },
 ];
 const CHANNELING_ACTIONS = ['Treino rápido (flexões, agachamentos)', 'Banho gelado', 'Caminhada de 10 minutos', 'Ler algumas páginas', 'Escrever no diário', 'Ligar para alguém', 'Arrumar algo da casa', 'Estudar 15 minutos'];
+// categorias de quest: [nome, do que se trata] (a descrição vai para a IA em "Gerar quest")
+const QUEST_CATEGORIES = {
+  social: ['Social', 'conexão com pessoas: puxar conversa, convidar, fazer e manter amigos'],
+  coragem: ['Coragem', 'desconforto de propósito: pedir, ouvir não, falar em público, dizer o que pensa'],
+  corpo: ['Corpo', 'esforço físico e saúde: esporte novo, trilha, frio, resistência'],
+  mente: ['Mente', 'foco e aprendizado: ler, aprender algo, ficar sem tela, refletir'],
+  aventura: ['Aventura', 'novidade: lugar, comida, caminho ou programa que a pessoa nunca fez'],
+  gentileza: ['Gentileza', 'servir e agradecer: ajudar, voluntariado, elogiar, ensinar'],
+  responsa: ['Responsa', 'maturidade e autonomia: resolver pendência, cozinhar, consertar, cuidar do dinheiro e da saúde'],
+  evento: ['Evento', 'ir a um evento presencial: feira, meetup, show, corrida de rua, workshop, jogo'],
+};
 const FINANCE_CATEGORIES = ['Alimentação', 'Transporte', 'Moradia', 'Saúde', 'Educação', 'Lazer', 'Roupas', 'Assinaturas', 'Contas', 'Salário', 'Freela', 'Outros'];
 const ROUTINE_CATEGORIES = ['work', 'exercise', 'study', 'leisure', 'routine', 'other'];
 
@@ -110,7 +121,7 @@ function defaultSettings(tz) {
     timezone: tz || 'America/Sao_Paulo', modules: {}, accent_color: '#ff7a3d', background_preset: 'none', background_dim: 0.6,
     avatar_media_id: null, background_media_id: null, sounds_enabled: true, paper_diary: false, notifications: true,
     prestige: 0, xp_offset: 0, good_ego_name: 'Titã', bad_ego_name: 'Sombra', good_ego_profile: '', bad_ego_profile: '',
-    start_day: null, last_closed_day: null,
+    start_day: null, last_closed_day: null, city: '',
     shorts: { enabled: true, minutes: 5, cooldown_hours: 1, deck_size: 200 },
     shorts_state: { remaining_ms: null, locked_until: 0, deck: [], seen: [] },
     music: { enabled: false, video_id: 'iqr3khMncqM', title: 'Idea 25', artist: 'Gibran Alcocer & Andrea Vanzo', volume: 40 },
@@ -314,7 +325,7 @@ function badgeList(u) {
 }
 
 module.exports = {
-  RULES, LIFE_AREAS, TIERS, CHALLENGES, CHANNELING_ACTIONS, FINANCE_CATEGORIES, ROUTINE_CATEGORIES, BADGES,
+  RULES, LIFE_AREAS, TIERS, CHALLENGES, CHANNELING_ACTIONS, FINANCE_CATEGORIES, QUEST_CATEGORIES, ROUTINE_CATEGORIES, BADGES,
   MODULES, MODULE_PRESETS, isModule, moduleOn, moduleList, setModules, applyPreset,
   defaultSettings, loadUser, saveSettings, today, ctxFor, effects,
   rawXP, totalXP, levelInfo, tierOf, dayXP, addXP, removeXPRef, hasRef, xpNeeded,
