@@ -244,16 +244,29 @@ A.obFinish = () => {
 };
 
 /* ============ ESTRUTURA E NAVEGAÇÃO ============ */
+// barra lateral: telas principais ligadas + extensões ligadas enquanto couberem na altura da janela;
+// o que não couber vai para o menu "Mais telas"
+function sideCapacity() {
+  const fixed = 90 + (modOn('canalizacao') ? 52 : 0) + 52 + 110; // topo (logo e divisória), canalizar, botão Mais, perfil e avatar
+  return Math.max(0, Math.floor((innerHeight - fixed) / 52));
+}
+function sideNav() {
+  const main = NAV_MAIN.filter(navOn), ext = NAV_MORE.filter(navOn), room = Math.max(0, sideCapacity() - main.length);
+  const promoted = ext.slice(0, room);
+  return { side: [...main, ...promoted], rest: ext.filter(x => !promoted.includes(x)) };
+}
+let lastCap = null;
+addEventListener('resize', () => { clearTimeout(window._rsz); window._rsz = setTimeout(() => { const c = sideCapacity(); if (c !== lastCap && S && S.onboarded && innerWidth > 760) render(); }, 200); });
 function shell(content) {
   const r = route(), L = levelInfo();
   const nb = ([k, l, i]) => `<a class="navbtn ${r === k ? 'on' : ''}" href="#/${k}" aria-label="${l}">${ic(i)}<span class="tip">${l}</span></a>`;
-  const moreOn = NAV_MORE.some(x => x[0] === r), moreList = NAV_MORE.filter(navOn), ch = modOn('canalizacao');
+  const nav = sideNav(), moreOn = nav.rest.some(x => x[0] === r), moreList = nav.rest, ch = modOn('canalizacao'); lastCap = sideCapacity();
   return `<div class="layout">
     <aside class="side" aria-label="Navegação principal">
       <a class="logo" href="#/inicio" title="${APP}">${ic('flame', 22)}</a>
       ${ch ? `<button class="navbtn channel" data-a="channel" aria-label="Canalizar">${ic('rocket')}<span class="tip">Canalizar</span></button>` : ''}
       <div class="sep"></div>
-      ${NAV_MAIN.filter(navOn).map(nb).join('')}
+      ${nav.side.map(nb).join('')}
       <button class="navbtn ${moreOn ? 'on' : ''}" data-a="more" aria-label="Mais telas">${ic('dots')}<span class="tip">${moreList.length ? 'Mais telas' : 'Mais'}</span></button>
       <div class="grow"></div>
       <a class="navbtn ${r === 'perfil' ? 'on' : ''}" href="#/perfil" aria-label="Perfil">${ic('user')}<span class="tip">Perfil</span></a>
@@ -265,14 +278,14 @@ function shell(content) {
       <a href="#/checklist" class="${r === 'checklist' ? 'on' : ''}">${ic('checksq', 21)}Checklist</a>
       ${ch ? `<button class="center" data-a="channel" aria-label="Canalizar">${ic('rocket', 24)}</button>` : `<a href="#/metas" class="${r === 'metas' ? 'on' : ''}">${ic('target', 21)}Metas</a>`}
       ${modOn('diario') ? `<a href="#/diario" class="${r === 'diario' ? 'on' : ''}">${ic('book', 21)}Diário</a>` : `<a href="#/rotina" class="${r === 'rotina' ? 'on' : ''}">${ic('clock', 21)}Rotina</a>`}
-      <button data-a="more" class="${moreOn || ['metas', 'quests', 'vicios', 'rotina', 'notas', 'perfil'].includes(r) ? 'on' : ''}">${ic('grid', 21)}Mais</button>
+      <button data-a="more" class="${NAV_MORE.some(x => x[0] === r) || ['metas', 'quests', 'vicios', 'rotina', 'notas', 'perfil'].includes(r) ? 'on' : ''}">${ic('grid', 21)}Mais</button>
     </nav>
   </div>`;
 }
 A.more = el => {
   const old = $('#more'); if (old) { old.remove(); return; }
   const mobile = innerWidth <= 760;
-  const items = (mobile ? [...NAV_MAIN.slice(2).filter(x => x[0] !== 'diario'), ...NAV_MORE, ['perfil', 'Perfil', 'user']] : NAV_MORE).filter(navOn);
+  const items = (mobile ? [...NAV_MAIN.slice(2).filter(x => x[0] !== 'diario'), ...NAV_MORE, ['perfil', 'Perfil', 'user']] : sideNav().rest).filter(navOn);
   const d = document.createElement('div'); d.className = 'moremenu'; d.id = 'more';
   d.innerHTML = items.map(([k, l, i]) => `<a href="#/${k}">${ic(i, 17)} ${l}</a>`).join('') + `<hr><button data-a="tips" data-k="${route()}">${ic('help', 17)} Dicas desta tela</button><button data-a="about">${ic('compass', 17)} Sobre o app</button>${pwaInstalled() ? '' : `<button data-a="installApp">${ic('download', 17)} Instalar como app</button>`}<button data-a="logout">${ic('logout', 17)} Sair da conta</button>`;
   document.body.appendChild(d);
