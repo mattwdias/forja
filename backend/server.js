@@ -1,5 +1,6 @@
 // Forja — inicia o servidor. Uso: npm start  (ou: node server.js)
 // npm run start:rede abre para outros aparelhos do mesmo Wi-Fi (celular).
+require('./server/env'); // .env da raiz (chave da IA etc.), antes de carregar o resto
 const os = require('os');
 const { app, CATALOG } = require('./server/app');
 const { file } = require('./server/db');
@@ -14,5 +15,7 @@ app.listen(PORT, HOST, () => {
     ips.forEach(ip => console.log(`  Celular (mesmo Wi-Fi): http://${ip}:${PORT}`));
   }
   console.log(`  API:  http://localhost:${PORT}/api  (${CATALOG.length} rotas)`);
-  console.log(`  Banco: ${file}\n`);
+  console.log(`  Banco: ${file}`);
+  const ai = require('./server/agent/brain-ai').status();
+  console.log(`  IA:   ${ai.connected ? `${ai.model} (${ai.provider})` : 'desligada (cérebro local). Veja FORJA_LLM_KEY no README'}\n`);
 });

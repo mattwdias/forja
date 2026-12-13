@@ -1,0 +1,125 @@
+# Voz no aparelho: como funciona por dentro
+
+Como o modo voz ouve e fala sem chamar IA de fora, o que já foi medido e o que falta. Para o uso no dia a dia, veja "Voz no aparelho" no [GUIA](GUIA.md#voz-no-aparelho).
+
+## Quem faz o quê
+
+| Tarefa | Onde roda |
+|---|---|
+| Ouvir (fala → texto) | no aparelho: Silero VAD + Whisper |
+| Falar (texto → som) | no aparelho: Kokoro 82M. Os fonemas são feitos no servidor da Forja |
+| Entender o pedido, usar ferramentas, ler PDFs, documentos e imagens | a IA (`backend/server/agent/brain-ai.js`). Por enquanto, Qwen4 35B-A3B pelo OpenRouter, só para testar; depois, o servidor de IA próprio. Sem IA, ou se ela falhar, responde o cérebro local (`brain-local.js`). Veja "Ligar a IA" no [GUIA](GUIA.md#ligar-a-ia) |
+
+**Não há OCR no app.** Fotos de documentos, de notas de papel e PDFs vão direto para a IA, que lê sozinha. Um OCR no aparelho seria mais um download de centenas de MB (o GLM-OCR, por exemplo, tem 0,9 bilhão de parâmetros e uns 635 MB em q4) para fazer pior o que a IA já faz. O app fica só com o que precisa ser imediato: ouvir e falar.
+
+## O caminho de uma fala
+
+1. **Microfone.** `getUserMedia` com cancelamento de eco, redução de ruído e ganho automático. Uma AudioWorklet (`forja-mic`, em `voz.js`) reduz o som para 16 kHz e manda quadros de 512 amostras (32 ms) por um `MessageChannel` direto ao worker do ouvido, sem passar pela página.
+2. **Detectar fala.** O Silero VAD dá a chance de cada quadro ser voz. A fala começa com 3 quadros seguidos acima de 0,5 e termina com 20 quadros (640 ms) abaixo de 0,35. Entram também os 320 ms antes do início. Menos de 256 ms de voz é tratado como barulho, e uma fala é cortada em ~27 s (o Whisper lê até 30 s).
+3. **Transcrever.** O Whisper transcreve em português. Frases que ele inventa no silêncio ("legendas pela comunidade amara.org", "inscreva-se", "obrigado por assistir") são descartadas.
+4. **Decidir.** A página (`voz.js`) olha o estado: dormindo, só segue se a fala começar com "Forja"; acordada, manda o texto ao assistente (`POST /api/assistant/messages` com `voice: true`).
+5. **Responder.** O servidor devolve a resposta e, em `reply.speech`, as frases já prontas para falar, cada uma com o texto e os fonemas.
+6. **Falar.** O worker da fala gera cada frase com o Kokoro (24 kHz), e a página toca uma depois da outra. A primeira toca enquanto as outras são geradas.
+7. **Sem eco.** No Chrome, o cancelamento de eco do microfone só reconhece o som que sai por WebRTC. Por isso a voz da Forja passa por uma conexão WebRTC local (as duas pontas no mesmo aparelho) antes de tocar. Assim dá para interromper falando, mesmo sem fone. Safari e Firefox já cancelam o eco de tudo que a página toca.
+
+## Arquivos
+
+| Arquivo | O que faz |
+|---|---|
+| `frontend/src/voz.js` | o modo voz na página: estados, palavra de ativação, interrupção, ajustes, ditado e a reserva com a voz do navegador |
+| `frontend/public/voz-ouvido.js` | worker do ouvido: VAD + Whisper |
+| `frontend/public/voz-fala.js` | worker da fala: Kokoro e as vozes |
+| `backend/server/voz/fonemas.js` | texto → texto falável → frases → fonemas (eSpeak NG pt-br) |
+| `backend/server/voz/arquivos.js` | baixa, guarda e serve os modelos e o runtime em `/ai/...` |
+| `backend/server/routes/voice.js` | `GET /api/voice` (modelos, cache, fonemas) e `POST /api/voice/phonemize` |
+| `frontend/public/sw.js` | o service worker não guarda nada de `/ai/` e só apaga os próprios caches (`forja-shell-*`) |
+
+Mensagens entre a página e os workers:
+
+| Worker | Recebe | Manda |
+|---|---|---|
+| ouvido | `init {stt, device}`, `mic {port}`, `listen {on}`, `strict {on}` | `progress`, `ready {device, model}`, `warn`, `error {where}`, `start`, `end`, `misfire`, `text {text, ms, dur}`, `level {v, p}` |
+| fala | `init {device, voice}`, `voice`, `say {id, i, ps, voice, speed}`, `cancel {id}` | `progress`, `ready {device}`, `warn`, `error`, `audio {id, i, audio, sr, ms}`, `sayError` |
+
+## Modelos
+
+Todos rodam pelo Transformers.js 4.3.2, que traz o ONNX Runtime Web. As revisões ficam fixadas em `backend/server/voz/arquivos.js` (as que foram testadas). Para trocar um modelo, mude a revisão ali e teste de novo.
+
+| Modelo | Repositório | Placa de vídeo (WebGPU) | Processador (WebAssembly) |
+|---|---|---|---|
+| Silero VAD v5 | `onnx-community/silero-vad` | processador sempre, 2 MB | 2 MB |
+| Whisper tiny, base (padrão) ou small | `onnx-community/whisper-*` | encoder fp32 (small: fp16) + decoder q4 | encoder e decoder q8 |
+| Kokoro 82M v1.0 | `onnx-community/Kokoro-82M-v1.0-ONNX` | fp32, 326 MB | q8, 92 MB |
+
+- Vozes pt-BR: `pf_dora` (padrão), `pm_alex` e `pm_santa`. Cada voz é uma tabela de 510 × 256 números, e o estilo usado depende de quantos fonemas a frase tem.
+- No celular a fala sempre roda no processador. O ouvido tenta a placa de vídeo e cai para o processador se ela falhar.
+- O primeiro download fica em cerca de 170 MB no processador e cerca de 530 MB com a placa de vídeo. Depois cada aparelho guarda os modelos no cache do navegador (`transformers-cache`; as vozes em `forja-voz`).
+
+## Fonemas no servidor
+
+O Kokoro precisa receber fonemas no mesmo formato em que foi treinado: a saída do eSpeak NG convertida pelo mapa do misaki. O `kokoro-js` e o pacote `phonemizer` só trazem inglês. O eSpeak NG completo tem licença GPL-3, e rodando só no servidor ele não vai para o navegador.
+
+- Pacote: `@echogarden/espeak-ng-emscripten`. Leva ~1 ms por frase e dá a mesma saída do eSpeak NG oficial (conferido em 41 de 41 trechos).
+- `speakable()`: tira o Markdown e os emojis e escreve o que a voz deve dizer. Links viram "o link", "09:22" vira "9 horas e 22", "15/12" vira "15 de dezembro", "R$ 1.234,56" vira "1234 reais e 56 centavos", "%" vira "por cento", e abreviações como "vc", "pq" e "hj" são escritas por extenso.
+- `sentences()`: frases de até 220 caracteres. Uma frase longa é cortada numa vírgula, e frases muito curtas são juntadas.
+- `phonemize()`: roda o eSpeak, refaz as ligações entre os sons de cada fonema, aplica o mapa do misaki e mantém a pontuação (que o Kokoro usa para as pausas).
+- **Não "corrija" a saída:** o eSpeak pt-br dá `æ` no "a" final sem acento e `y`/`w` no "e"/"o" finais. O Kokoro foi treinado assim.
+
+## Downloads pelo servidor (`/ai`)
+
+- Rotas: `/ai/hf/<repo>/resolve/<revisão>/<arquivo>` e `/ai/npm/<pacote>`. Só passam os repositórios e pacotes da lista, com a revisão fixada.
+- Na primeira vez, o servidor baixa do Hugging Face ou do jsDelivr gravando no disco e entregando ao aparelho ao mesmo tempo (o progresso na tela é real). Depois serve do disco com cache imutável.
+- Pedidos parciais (`Range: bytes=0-0`, que o Transformers.js usa para saber o tamanho) passam direto, sem guardar. Um arquivo que deu 404 fica lembrado.
+- Pede sem compressão (`accept-encoding: identity`): o `fetch` do Node descompacta sozinho, e o tamanho compactado que vem no cabeçalho não bateria com o arquivo.
+- A pasta é `backend/data/ai` (fora do git). `FORJA_AI_DIR` muda o lugar.
+
+## Estados do modo voz
+
+`loading` → `sleeping` (esperando "Forja") → `hearing` → `thinking` → `speaking` → `listening` (12 s) → `sleeping`.
+
+- **Palavra de ativação:** comparação aproximada nas três primeiras palavras, com no máximo uma letra de diferença de "forja" ("forge" também vale), depois de "ei", "ok", "oi" e parecidos. Quem reconhece é o próprio Whisper, no aparelho.
+- **Interromper:** enquanto a Forja fala, o detector fica mais exigente (chance ≥ 0,85 por 8 quadros, 256 ms), para o eco que sobrar não contar como fala. Quando você fala por cima, a voz some em fade e o estado vira `hearing`.
+- **A fala mais nova vale:** se você fala de novo enquanto ela pensa, a resposta antiga fica só no chat, sem voz por cima.
+- **Comandos:** "encerrar", "tchau" ou "sair" fecham o modo voz; "pode dormir", "obrigado", "valeu" ou "só isso" voltam a esperar o nome.
+- **Muletas no começo** ("espera,", "então,", "olha,", "por favor,"…) são ignoradas pelo cérebro local, então "espera, me lembra de…" cria o lembrete.
+- **Reserva:** se o aparelho não consegue rodar os modelos, usa o reconhecimento e a voz do navegador (que mandam o áudio ao Google ou à Apple).
+
+## Velocidade medida (13/12/2026)
+
+Chromium sem tela num Mac, tudo no processador (WebAssembly em um núcleo):
+
+| Etapa | Tempo |
+|---|---|
+| Abrir o modo voz com os modelos já no servidor | ~3,5 s até começar a ouvir |
+| Fonemas no servidor | ~1 ms por frase |
+| Whisper base, frase de 2 a 3 s | ~2,2 s |
+| Whisper base, frase de 3,6 s | ~3,5 s |
+| Kokoro q8, 3,6 s de áudio | ~5,5 s (1,5 vez mais lento que o tempo real) |
+| Do fim da fala até a resposta chegar | ~3 s com o cérebro local (inclui os 640 ms de silêncio que marcam o fim) |
+| Resposta da IA no modo voz (Qwen4 35B-A3B pelo OpenRouter, uma ferramenta) | 1,5 a 1,8 s, que somam aos ~3 s acima |
+
+Depois que a resposta chega, a voz ainda espera o Kokoro gerar a primeira frase, o que no processador leva ~1,5 vez a duração dela. **Isso ainda não é "extremamente rápido".** Com a placa de vídeo, o Whisper e o Kokoro devem ficar bem abaixo disso, mas essa parte ainda não foi medida (veja abaixo).
+
+O processador usa um núcleo só porque a página não tem isolamento de origem (os cabeçalhos COOP/COEP), que é o que o ONNX Runtime precisa para usar vários núcleos. Esses cabeçalhos hoje quebrariam os vídeos do YouTube embutidos.
+
+## O que falta
+
+1. **A placa de vídeo não foi usada nos testes.** No Chromium sem tela, a página tinha WebGPU, mas os dois workers caíram para o processador, e a causa ainda não foi encontrada. Agora os workers avisam o motivo no console ("voz: WebGPU falhou…"), e o painel do modo voz mostra onde cada parte roda ("ouvido: placa de vídeo" ou "processador"). Próximo passo: abrir num Chrome de verdade e ler esse aviso.
+2. **Vários núcleos no processador.** Ligar `Cross-Origin-Embedder-Policy: credentialless` e abrir os vídeos do YouTube em iframes `credentialless` (sem cookies). O ganho esperado é de 2 a 4 vezes, mas não foi medido, e o suporte varia entre navegadores.
+3. **Processar no servidor** como opção para celulares fracos: o aparelho manda o áudio, e o servidor da Forja roda o Whisper e o Kokoro. Ainda não existe.
+4. O microfone só funciona em https ou localhost (veja "No celular" no GUIA).
+
+## Como testar sem falar
+
+- **Ciclo fala → ouvido:** o Kokoro gera uma frase, o áudio é reduzido para 16 kHz e entra no worker do ouvido pelo mesmo `MessageChannel` do microfone. O Whisper tem que devolver a frase. Resultado: "Forja, me lembra de pagar a fatura amanhã às 9 horas." voltou igual.
+- **Microfone falso:** Chromium com `--use-fake-ui-for-media-stream --use-fake-device-for-media-stream --use-file-for-fake-audio-capture=fala.wav%noloop`, e um WAV com três frases geradas pelo próprio Kokoro e pausas entre elas:
+
+| Fala | Esperado | Resultado |
+|---|---|---|
+| "Bom dia a todos, hoje vai chover." | ignorar (sem "Forja") | ignorou |
+| "Forja, como está meu dia?" | acordar e responder | respondeu; transcrição em 2,2 s |
+| "Espera, me lembra de beber água daqui a 10 minutos.", falada por cima da resposta | parar de falar, ouvir e criar o lembrete | parou e ouviu. O lembrete não saía por causa do "espera"; depois da correção das muletas foi criado (conferido pela API) |
+| 12 s de silêncio | voltar a dormir | voltou |
+
+- Dicas para esse teste: `VZ`, `VOICE` e `AS` são `const` do script, então não ficam em `window` (use `typeof VZ`). Recarregue a página depois de pôr o token no `localStorage`. Sem `%noloop`, o Chrome repete o WAV sem parar.
+- API: `npm test` passa (224 chamadas, 0 falhas).

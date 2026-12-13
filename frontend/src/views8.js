@@ -8,9 +8,9 @@ P.stop = 'M6 6h12v12H6z';
 P.volume = 'M11 5L6 9H2v6h4l5 4zM15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14';
 P.mute = 'M11 5L6 9H2v6h4l5 4zM23 9l-6 6M17 9l6 6';
 NAV_MAIN.splice(2, 0, ['assistente', 'Assistente', 'chat']);
-TIPS.assistente = ['O assistente consulta seus dados (metas, checklist, rotina, notas, finanças) e responde. Diga "ajuda" para ver exemplos.', 'Peça lembretes do jeito que você fala: "me lembra de pagar a fatura dia 15 às 9h". Eles avisam com som e notificação enquanto o app está aberto.', 'Toque em <b>Modo voz</b> para conversar andando: ele ouve, responde em voz alta e volta a ouvir sozinho.', 'Anexe fotos, PDFs ou áudios pelo clipe, arrastando para o chat ou colando uma imagem. Por enquanto eles ficam guardados na conversa; a leitura vem quando a IA for plugada.', 'Conversas e Lembretes ficam nos botões dos cantos, de lado, para o chat ter a tela toda.'];
+TIPS.assistente = ['O assistente consulta seus dados (metas, checklist, rotina, notas, finanças) e responde. Diga "ajuda" para ver exemplos.', 'Peça lembretes do jeito que você fala: "me lembra de pagar a fatura dia 15 às 9h". Eles avisam com som e notificação enquanto o app está aberto.', 'Toque em <b>Modo voz</b> para conversar sem as mãos: ele ouve o tempo todo, para de falar quando você fala e, com a palavra de ativação ligada, acorda quando você diz "Forja". Ouvir e falar rodam no seu aparelho.', 'Anexe fotos, PDFs ou arquivos de texto pelo clipe, arrastando para o chat ou colando uma imagem. Com a IA ligada, ela lê o anexo e pode transformar em nota; sem IA, eles ficam guardados na conversa.', 'Conversas e Lembretes ficam nos botões dos cantos, de lado, para o chat ter a tela toda.'];
 
-const AS = { convs: null, cid: null, msgs: [], busy: false, drawer: null, loadedFor: null, files: [] };
+const AS = { convs: null, cid: null, msgs: [], busy: false, drawer: null, loadedFor: null, files: [], ai: null };
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const canListen = () => !!SR && isSecureContext, canSpeak = () => 'speechSynthesis' in window;
 
@@ -62,7 +62,7 @@ function msgHtml(m) {
 function emptyChat() {
   const ex = ['Como está meu dia?', 'O que falta no checklist?', 'Me lembra de beber água daqui a 30 minutos', 'Próximas ações', 'Minhas metas', modOn('notas') ? 'O que eu escrevi sobre carreira?' : 'Minha rotina de amanhã', 'Ajuda'];
   return `<div class="as-empty"><div class="as-orb">${ic('sparkle', 26)}</div><h2 style="font-size:22px">Oi, ${esc(firstName())}. Em que posso ajudar?</h2>
-    <p class="small muted mt8" style="max-width:440px;margin-inline:auto">Eu consulto seus dados e respondo, crio lembretes e anoto ideias. Por enquanto sem IA: entendo frases comuns em português.</p>
+    <p class="small muted mt8" style="max-width:440px;margin-inline:auto">Eu consulto seus dados e respondo, crio lembretes e anoto ideias. ${AS.ai && AS.ai.ai_connected ? 'Pode falar do seu jeito, e mandar fotos e PDFs.' : 'Por enquanto sem IA: entendo frases comuns em português.'}</p>
     <div class="row wrap mt16" style="gap:8px;justify-content:center">${ex.map(s => `<button class="chip" data-a="asSuggest" data-t="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>`;
 }
 function drawMsgs() {
@@ -118,6 +118,7 @@ async function asAddFiles(list) {
 ROUTES.assistente = () => {
   if (AS.loadedFor !== S.apiUser.id) { AS.loadedFor = S.apiUser.id; AS.convs = null; AS.cid = null; AS.msgs = []; AS.files = []; }
   if (AS.convs === null) { AS.convs = []; asLoadConvs().then(() => { if (route() === 'assistente') drawSide(); }); }
+  if (!AS.ai) { AS.ai = {}; api('GET', '/api/assistant').then(r => { AS.ai = r; if (route() === 'assistente' && !AS.msgs.length) drawMsgs(); }).catch(() => { }); }
   if (/voz=1/.test(location.hash)) setTimeout(() => { history.replaceState(null, '', '#/assistente'); A.asVoice(); }, 300);
   const n = pendingRem().length, title = AS.cid ? ((AS.convs || []).find(c => c.id === AS.cid) || {}).title : '';
   return `<div class="as-wrap">
@@ -138,7 +139,7 @@ ROUTES.assistente = () => {
           <button class="iconbtn as-clip" data-a="asAttach" aria-label="Anexar arquivo" title="Anexar (ou arraste e solte, ou cole uma imagem)">${ic('clip', 18)}</button>
           <input type="file" id="asFile" multiple hidden>
           <textarea id="asInput" class="input" rows="1" placeholder="${innerWidth < 760 ? 'Mensagem…' : 'Pergunte, peça um lembrete ou anexe um arquivo…'}" aria-label="Mensagem"></textarea>
-          ${canListen() ? `<button class="iconbtn as-mic" data-a="asDictate" aria-label="Ditar">${ic('mic', 18)}</button>` : ''}
+          ${canDictate() ? `<button class="iconbtn as-mic" data-a="asDictate" aria-label="Ditar">${ic('mic', 18)}</button>` : ''}
           <button class="btn pri as-send" data-a="asSendBtn" aria-label="Enviar">${ic('send', 16)}</button>
         </div>
       </div>
@@ -205,77 +206,7 @@ async function notifyDue() {
 setInterval(notifyDue, 15000);
 setInterval(() => { if (S && modOn('assistente') && document.visibilityState === 'visible') api('GET', '/api/reminders?status=all').then(rs => { const keep = (S.reminders || []).filter(x => x.done_at && Date.now() - Date.parse(x.done_at) < 864e5); S.reminders = rs.filter(r => !r.done_at).concat(keep); notifyDue(); }).catch(() => {}); }, 60000);
 
-/* ---------- voz ---------- */
-const VOICE = { on: false, rec: null, state: 'idle', heard: '', reply: '', muted: false, misses: 0 };
-let PT_VOICE = null;
-function pickVoice() { if (!canSpeak()) return null; const vs = speechSynthesis.getVoices(); return vs.find(v => /pt[-_]BR/i.test(v.lang) && /google|luciana|felipe|natural/i.test(v.name)) || vs.find(v => /pt[-_]BR/i.test(v.lang)) || vs.find(v => /^pt/i.test(v.lang)) || null; }
-if (canSpeak()) { PT_VOICE = pickVoice(); speechSynthesis.onvoiceschanged = () => { PT_VOICE = pickVoice(); }; }
-const plain = s => String(s).replace(/\*\*|__|`|#+ /g, '').replace(/^\s*[-•]\s*/gm, '').replace(/⚠️|🔥/g, '').replace(/\n+/g, '. ').replace(/\s+/g, ' ').replace(/\.\s*\./g, '.').trim();
-function speak(text, done) {
-  if (!canSpeak() || VOICE.muted) { done && done(); return; }
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(plain(text)); u.lang = 'pt-BR'; if (PT_VOICE) u.voice = PT_VOICE; u.rate = 1.05;
-  u.onend = u.onerror = () => done && done();
-  speechSynthesis.speak(u);
-}
-function listen(onFinal, onInterim) {
-  if (!canListen()) { toast('Reconhecimento de voz indisponível aqui (precisa de https e Chrome/Safari).', 'bad'); return null; }
-  const rec = new SR(); rec.lang = 'pt-BR'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
-  let final = '';
-  rec.onresult = e => { let interim = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) final += t; else interim += t; } onInterim && onInterim(final + interim); };
-  rec.onerror = e => { rec._err = e.error; };
-  rec.onend = () => onFinal(final.trim(), rec._err);
-  try { rec.start(); } catch { return null; }
-  return rec;
-}
-// ditado: preenche o campo e envia
-A.asDictate = el => {
-  if (VOICE.dict) { VOICE.dict.stop(); return; }
-  el.classList.add('rec');
-  VOICE.dict = listen((t, err) => { VOICE.dict = null; el.classList.remove('rec'); if (t) asSend(t); else if (err && err !== 'no-speech' && err !== 'aborted') toast('Microfone: ' + err, 'bad'); }, t => { const i = $('#asInput'); if (i) i.value = t; });
-  if (!VOICE.dict) el.classList.remove('rec');
-};
-// modo voz: ouvir → responder em voz alta → ouvir de novo
-function voiceUI() {
-  let o = $('#asVoice');
-  if (!VOICE.on) { o && o.remove(); return; }
-  if (!o) { o = document.createElement('div'); o.id = 'asVoice'; document.body.appendChild(o); }
-  const label = { listening: 'Ouvindo…', thinking: 'Pensando…', speaking: 'Falando…', idle: 'Toque no círculo para falar' }[VOICE.state];
-  o.innerHTML = `<div class="av-top"><span class="tiny muted">Modo voz · ${esc(APP)}</span><button class="iconbtn" data-a="asVoiceMute" aria-label="${VOICE.muted ? 'Ligar som' : 'Silenciar'}">${ic(VOICE.muted ? 'mute' : 'volume', 18)}</button></div>
-    <button class="av-orb ${VOICE.state}" data-a="asVoiceTap" aria-label="${label}">${ic(VOICE.state === 'speaking' ? 'volume' : 'mic', 40)}</button>
-    <div class="av-state">${label}</div>
-    <div class="av-heard">${VOICE.heard ? `“${esc(VOICE.heard)}”` : ''}</div>
-    <div class="av-reply">${VOICE.reply ? esc(plain(VOICE.reply)).slice(0, 600) : '<span class="muted">Fale normalmente: "como está meu dia", "me lembra de…", "fiz o treino".</span>'}</div>
-    <button class="btn av-stop" data-a="asVoiceStop">${ic('stop', 14)} Encerrar</button>`;
-}
-function voiceLoop() {
-  if (!VOICE.on) return;
-  VOICE.state = 'listening'; VOICE.heard = ''; voiceUI();
-  VOICE.rec = listen(async (t, err) => {
-    VOICE.rec = null; if (!VOICE.on) return;
-    if (!t) {
-      if (err === 'not-allowed' || err === 'service-not-allowed') { toast('Permita o microfone para usar o modo voz.', 'bad'); VOICE.state = 'idle'; voiceUI(); return; }
-      if (++VOICE.misses >= 3) { VOICE.state = 'idle'; voiceUI(); return; } // fica esperando um toque
-      return voiceLoop();
-    }
-    VOICE.misses = 0; VOICE.heard = t; VOICE.state = 'thinking'; voiceUI();
-    if (/^(encerrar|parar|tchau|sair|ate mais|até mais|obrigad[oa],? (e )?tchau)\.?$/i.test(t.trim())) { speak('Até mais!'); return A.asVoiceStop(); }
-    const r = await asSend(t, true); if (!VOICE.on) return;
-    VOICE.reply = r ? r.content : 'Não consegui responder agora.'; VOICE.state = 'speaking'; voiceUI();
-    speak(VOICE.reply, () => { if (VOICE.on) setTimeout(voiceLoop, 250); });
-  }, t => { VOICE.heard = t; const h = $('#asVoice .av-heard'); if (h) h.textContent = `“${t}”`; });
-  if (!VOICE.rec) { VOICE.state = 'idle'; voiceUI(); }
-}
-A.asVoice = () => {
-  if (!canListen()) { toast(SR ? 'O modo voz precisa de https (ou localhost) para usar o microfone.' : 'Este navegador não reconhece voz. Use Chrome no Android ou Safari no iPhone.', 'bad'); return; }
-  VOICE.on = true; VOICE.reply = ''; VOICE.misses = 0;
-  if (route() !== 'assistente') go('assistente');
-  speak('Pode falar.', () => voiceLoop()); // o primeiro som precisa do toque (iPhone)
-  VOICE.state = 'speaking'; voiceUI();
-};
-A.asVoiceTap = () => { if (VOICE.state === 'listening') { VOICE.rec && VOICE.rec.stop(); return; } if (canSpeak()) speechSynthesis.cancel(); VOICE.misses = 0; voiceLoop(); };
-A.asVoiceMute = () => { VOICE.muted = !VOICE.muted; if (VOICE.muted && canSpeak()) speechSynthesis.cancel(); voiceUI(); };
-A.asVoiceStop = () => { VOICE.on = false; VOICE.state = 'idle'; try { VOICE.rec && VOICE.rec.abort(); } catch { } if (canSpeak()) speechSynthesis.cancel(); voiceUI(); if (route() === 'assistente') render(); };
+/* ---------- voz: ouvir e falar ficam em voz.js ---------- */
 
 /* ---------- Início: lembretes e atalho de voz ---------- */
 const _inicio8 = ROUTES.inicio;

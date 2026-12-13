@@ -30,20 +30,65 @@ O app tem um **núcleo sempre ligado** (Início, Checklist, Metas, Rotina e Perf
 
 ## Assistente (chat e voz)
 
-Tela **Assistente**: um chat que consulta seus dados e faz coisas por você. Funciona **sem IA** por enquanto: um cérebro local entende frases comuns em português.
+Tela **Assistente**: um chat que consulta seus dados e faz coisas por você. Com a **IA ligada** (por enquanto, para testar: Qwen4 35B-A3B pelo OpenRouter), você fala do seu jeito e manda fotos e PDFs. Sem IA, um cérebro local entende frases comuns em português, e é ele também que responde se a IA falhar. Como ligar: "Ligar a IA", no fim desta seção.
 
 - Perguntas: "como está meu dia?", "o que falta no checklist?", "minhas metas de carreira", "como está a meta da casa?", "próximas ações", "minha rotina de segunda", "o que eu escrevi sobre entrevistas?", "quanto gastei este mês?", "meu nível".
 - Ações: "fiz o rito da manhã" (marca o hábito e dá XP), "me lembra de pagar a fatura dia 15 às 9h", "anota uma ideia: …" (vira nota na pasta Ideias), "diário: …".
-- **Modo voz**: ele ouve, responde em voz alta e volta a ouvir sozinho. Diga "encerrar" para sair. No celular instalado, segure o ícone e escolha "Assistente por voz".
+- **Modo voz**: conversa sem as mãos, explicado logo abaixo. Diga "encerrar", "tchau" ou "sair" para fechar. No celular instalado, segure o ícone e escolha "Assistente por voz".
 - Notas com a tag `privada` não aparecem nas buscas do assistente nem são lidas no modo voz; só abrem pedindo o título exato. A migração marca assim as notas de Reflexões.
 
-**Anexos**: clipe no campo de mensagem, arrastar e soltar no chat ou colar uma imagem (até 10 arquivos de 20 MB). Ficam guardados na conversa; sem IA o assistente só confirma o recebimento, e uma IA multimodal plugada depois recebe os mesmos arquivos. Por curl: `POST /api/assistant/attachments` com o arquivo no corpo (`--data-binary @foto.jpg`, `Content-Type` e `X-Filename`) e depois `attachment_ids` em `/api/assistant/messages`.
+### Voz no aparelho
+
+Ouvir e falar rodam **no seu aparelho**, dentro do navegador, sem gastar chamada de IA. Todo o resto fica com a IA (por enquanto, Qwen4 35B-A3B pelo OpenRouter; depois, o servidor de IA próprio): entender o pedido, usar as ferramentas e ler PDFs, documentos e imagens. **Não há OCR no app**: fotos e arquivos vão direto para a IA. Detalhes técnicos, medições e o que falta: [VOZ.md](VOZ.md).
+
+| Parte | Modelo | Tamanho | Onde roda |
+|---|---|---|---|
+| Detectar fala | Silero VAD | 2 MB | processador |
+| Ouvir (transcrever) | Whisper tiny, base (padrão) ou small | 41 a 410 MB | placa de vídeo (WebGPU) ou processador (WebAssembly) |
+| Falar | Kokoro 82M, vozes pt-BR Dora, Alex e Santa | 92 MB no processador, 326 MB na placa de vídeo | no celular, processador; no computador, placa de vídeo se houver |
+| Texto → fonemas | eSpeak NG (pt-br) | fica no servidor | servidor da Forja (~1 ms por frase) |
+
+Como o modo voz se comporta:
+
+- **Escuta o tempo todo** enquanto está aberto. Quando você para de falar (~0,6 s de silêncio), ele transcreve e responde.
+- **Para de falar quando você fala.** Fale por cima e ele se cala na hora para ouvir. Sem fone também funciona, porque o eco da própria voz é cancelado (no Chrome a voz passa por uma conexão WebRTC local só para isso; Safari e Firefox cancelam sozinhos).
+- **Palavra de ativação "Forja"** (ligada por padrão): ele fica esperando até ouvir "Forja", "ei Forja" ou "ok Forja". Você pode já emendar o pedido ("Forja, como está meu dia?"). Depois de cada resposta fica acordado 12 segundos para você continuar sem repetir o nome. "Pode dormir" ou "obrigado" o fazem voltar a esperar. A palavra é reconhecida pelo próprio Whisper, no aparelho: nada sai dali até você chamar.
+- A resposta é falada **frase a frase**: a primeira já toca enquanto as outras são geradas.
+- Muletas no começo da fala não atrapalham: "espera, me lembra de beber água daqui a 10 minutos" cria o lembrete.
+- Em **Ajustes da voz** (ícone no topo do modo voz): voz, velocidade, palavra de ativação, tamanho do reconhecimento, onde processar e motor. "Do navegador" volta ao reconhecimento do Chrome/Safari, que manda o áudio para o Google ou a Apple. Ele também é usado sozinho se o aparelho não conseguir rodar os modelos.
+
+Na primeira vez, o modo voz baixa os modelos (cerca de 170 MB no celular). O **servidor da Forja** baixa cada arquivo uma vez do Hugging Face e do jsDelivr, guarda em `backend/data/ai` e entrega aos aparelhos. Os aparelhos não falam com serviços de fora, e o download pela rede de casa é rápido. Depois disso cada aparelho guarda os modelos no próprio cache do navegador e abre na hora. O ditado (microfone no campo do chat) usa o mesmo reconhecimento, depois que o modo voz foi aberto uma vez. O microfone precisa de https ou localhost (veja "No celular").
+
+**Velocidade:** no processador, ouvir uma frase de 2 a 3 s leva ~2,2 s, e a resposta chega ~3 s depois que você para de falar. A voz ainda demora mais um pouco, porque o Kokoro no processador gera o som 1,5 vez mais devagar que o tempo real. Com a placa de vídeo deve ser bem mais rápido, mas isso ainda não foi medido: nos testes, a placa de vídeo não chegou a ser usada (a causa está sendo investigada). O painel do modo voz mostra onde cada parte está rodando ("ouvido: placa de vídeo" ou "processador"); se a placa de vídeo falhar, o motivo aparece no console do navegador.
+
+**Anexos**: clipe no campo de mensagem, arrastar e soltar no chat ou colar uma imagem (até 10 arquivos de 20 MB). Com a IA ligada, ela lê fotos (PNG, JPG, WebP, GIF), PDFs com texto e arquivos de texto (.txt, .md, .csv, .json), e depois dá para pedir "cria uma nota com isso". PDF escaneado (só imagem) ainda não é lido: mande a foto da página. Sem IA, os arquivos ficam guardados na conversa e o assistente só confirma o recebimento. Por curl: `POST /api/assistant/attachments` com o arquivo no corpo (`--data-binary @foto.jpg`, `Content-Type` e `X-Filename`) e depois `attachment_ids` em `/api/assistant/messages`.
 
 Conversas e Lembretes ficam nos botões dos cantos do topo e abrem de lado, para o chat ocupar a tela.
 
 **Lembretes** entendem datas faladas: "amanhã às 10h", "sexta de manhã", "dia 15", "18/12 às 14h30", "daqui a 20 minutos". Aparecem no Início e na tela do assistente e avisam com som, aviso na tela e notificação **enquanto o app está aberto** (em segundo plano, o navegador não garante o aviso).
 
-**Para plugar uma IA depois:** as ferramentas do assistente estão em `backend/server/agent/tools.js`, cada uma com nome, descrição e parâmetros em JSON Schema, o formato de "tool use" dos modelos. Um cérebro novo recebe a mensagem, manda `tools.definitions(u)` para o modelo e executa o que ele pedir com `tools.run(...)`; basta trocar o `brain-local` em `routes/assistant.js`. As mesmas ferramentas já funcionam por curl: `GET /api/assistant/tools` e `POST /api/assistant/tools/:nome`.
+### Ligar a IA
+
+Crie um arquivo `.env` na raiz do projeto (ele fica fora do git) e reinicie o servidor:
+
+```bash
+FORJA_LLM_KEY=sk-or-...            # chave do OpenRouter
+FORJA_LLM_MODEL=qwen/qwen4-35b-a3b # opcional; este já é o padrão
+```
+
+Ao subir, o terminal mostra `IA: qwen/qwen4-35b-a3b (openrouter)`, e `GET /api/assistant` responde `ai_connected: true`. Sem a chave, aparece `IA: desligada (cérebro local)`. Para trocar pelo servidor de IA próprio, basta apontar `FORJA_LLM_URL` para ele (qualquer API no formato OpenAI, com `/chat/completions` e "tool use", como vLLM, llama.cpp ou LM Studio). Nesse caso a chave é opcional.
+
+Como funciona (`backend/server/agent/brain-ai.js`):
+
+- A IA recebe a mensagem, as últimas 16 mensagens da conversa, os anexos, a data e o fuso, e as ferramentas dos módulos ligados (as mesmas do cérebro local, em `agent/tools.js`). Ela chama as ferramentas que quiser, até 6 rodadas por mensagem, e cada chamada grava no banco na hora.
+- No modo voz, ela é instruída a responder em até 3 frases curtas, sem Markdown nem emoji.
+- Se a IA falhar (rede, chave errada, tempo esgotado), o cérebro local responde, e a resposta traz `brain: "local"` e `ai_error` com o motivo. Se a IA já tinha mudado algo antes de cair, o cérebro local não repete o pedido (para não criar o lembrete duas vezes).
+- Toda resposta diz quem respondeu (`brain: "ai"` ou `"local"`) e quais ferramentas foram usadas.
+- No OpenRouter, o pedido vai sem o modo "pensar", que deixaria a resposta mais lenta, e só para provedores que não guardam os dados (`data_collection: deny`). Os PDFs são lidos como texto pelo próprio OpenRouter, de graça. Para ler PDF escaneado, `FORJA_LLM_PDF=mistral-ocr` usa o OCR pago deles.
+- **Privacidade:** com a IA ligada, o que as ferramentas devolvem (checklist, metas, trechos de notas, finanças) vai para o OpenRouter e para o provedor do modelo. As notas `privada` seguem fora das buscas.
+- **Velocidade medida** (13/12/2026, Qwen4 35B-A3B pelo OpenRouter): de 0,9 a 1,8 s para respostas com uma ferramenta ou para ler uma foto ou um PDF curto, e ~3 s para um resumo do dia mais longo, em texto.
+
+As mesmas ferramentas funcionam por curl, para agentes de fora: `GET /api/assistant/tools` e `POST /api/assistant/tools/:nome`.
 
 ## No celular (instalar como app)
 
@@ -85,6 +130,7 @@ Notas são textos livres em Markdown, independentes do diário: o diário é um 
 - **Ligações com o sistema:** "Ligar a…" conecta a nota a metas, ações, hábitos, blocos da rotina, quests, vícios, vision board ou outras notas. A meta passa a mostrar as notas ligadas a ela.
 - **Mapa:** a aba Mapa desenha um grafo com as notas e tudo que está ligado a elas. Linha cheia é ligação; tracejada é citação `[[…]]` no texto.
 - **Importação:** "Importar arquivos .md" aceita vários arquivos. O pacote `backend/import/vida-pessoal` entra com um clique: pastas viram pastas, o cabeçalho `apple-note-id` é lido, e os links do Apple Notes entre as notas viram `[[Título]]`. Importar de novo atualiza as notas em vez de duplicar.
+- **Notas de papel:** mande a foto da página no assistente e peça "cria uma nota com isso". A IA lê a foto e cria a nota na pasta Ideias (precisa da IA ligada). O app não tem OCR próprio.
 - **Para agentes:** `GET /api/notes?q=…`, `POST /api/notes`, `PUT /api/notes/{id}/links`, `GET /api/notes/graph`, `POST /api/notes/import`.
 
 ## Vídeos, Shorts e música
