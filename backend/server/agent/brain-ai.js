@@ -1,16 +1,19 @@
 // Cérebro com IA: um modelo com "tool use" numa API no formato OpenAI (/chat/completions).
 // Hoje é o OpenRouter (qwen/qwen4-35b-a3b); depois, o servidor de IA próprio: só muda FORJA_LLM_URL.
-// Usa as mesmas ferramentas do cérebro local. Se a IA falhar, quem responde é o cérebro local.
+// Três ferramentas (consultar, criar, marcar_feito: agent/essenciais.js) e o guia do app no prompt (agent/guia.js).
+// Tudo o que vai para a IA cabe em FORJA_LLM_CONTEXT tokens (padrão 32 mil); a conversa longa vira resumo (agent/contexto.js).
+// Se a IA falhar, quem responde é o cérebro local.
 const { db } = require('../db');
 const E = require('../engine');
-const tools = require('./tools');
-const apiTool = require('./api-tool');
+const ess = require('./essenciais');
+const guia = require('./guia');
+const contexto = require('./contexto');
 const local = require('./brain-local');
 
 const OPENROUTER = 'https://openrouter.ai/api/v1';
-const MAX_ROUNDS = 8;          // rodadas de ferramentas por mensagem (achar o id e depois mudar conta duas)
-const HISTORY = 16;            // mensagens anteriores da conversa que vão junto
-const TEXT_FILE = 60000;       // caracteres de um anexo de texto
+const MAX_ROUNDS = 6;          // rodadas de ferramentas por mensagem (consultar e depois criar conta duas)
+const TURN = 5000;             // tokens guardados para as ferramentas desta mensagem (consultas e respostas)
+const TEXT_FILE = 40000;       // caracteres de um anexo de texto (~12 mil tokens)
 
 // lido na hora (não no require), para o .env valer mesmo carregado depois
 function config() {
@@ -22,54 +25,36 @@ const status = () => { const c = config(); return { connected: c.on, model: c.on
 // ferramentas → formato "function" da API (o "required" fica só na lista do objeto)
 const asFunction = t => ({ type: 'function', function: { name: t.name, description: t.description, parameters: { type: 'object', properties: Object.fromEntries(Object.entries(t.input_schema.properties).map(([k, { required, ...p }]) => [k, p])), required: t.input_schema.required } } });
 
-// a parte fixa vem primeiro (regras e rotas): servidores com cache de prefixo não reprocessam
-function system(u, voice) {
+// a parte fixa vem primeiro (regras e guia): servidores com cache de prefixo não reprocessam
+function system(u, voice, summary) {
   const tz = u.settings.timezone || 'America/Sao_Paulo';
   const now = new Date().toLocaleString('pt-BR', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   return [
-    'Você é o assistente do Forja, um app de vida gamificado (checklist de hábitos, metas e planos de ação, rotina, lembretes, notas, diário, quests, vícios, treinos, finanças, desafios, vídeos). A pessoa controla o app inteiro falando com você, inclusive por voz. Responda em português do Brasil, de um jeito direto e caloroso.',
+    'Você é o assistente e guia do Forja, um app de vida gamificado. A pessoa fala com você por texto ou por voz. Responda em português do Brasil, de um jeito direto e caloroso.',
+    'O que você faz:',
+    '- Consulta os dados da pessoa (consultar), cria coisas no app (criar) e marca como feito (marcar_feito).',
+    '- Guia a pessoa: explica como o app funciona, o que dá para fazer, o que fazer agora e por onde começar (veja "Como guiar" e a "Situação").',
+    '- Editar, mover e apagar a pessoa faz nas telas: diga em que tela e como.',
     'Regras:',
-    '- Você consegue fazer TUDO o que dá para fazer nas telas do app: criar, editar, marcar, apagar, ligar e desligar. As ferramentas específicas são atalhos rápidos; para o resto, use call_api com as rotas listadas abaixo. Nunca diga que não tem ferramenta para algo que está na lista: faça.',
-    '- Para mudar ou apagar algo, descubra o id antes com o GET da lista (ex.: GET /api/habits) e use esse id no caminho.',
-    '- Rotas marcadas [confirmar antes] (apagar, ações irreversíveis) respondem needs_confirmation na primeira chamada: aí nada foi feito. Diga em uma frase o que vai apagar e pergunte. Se a pessoa disser sim na próxima mensagem, chame de novo igual.',
-    '- Se uma rota responder module_disabled, diga qual módulo está desligado e ofereça ligar (PUT /api/modules/:id).',
-    '- Datas na API são YYYY-MM-DD, no fuso da pessoa; horários HH:MM.',
     '- Para qualquer coisa sobre os dados da pessoa, consulte antes. Nunca invente dados.',
-    '- Cada pedido de ação precisa de uma chamada de ferramenta NESTA mensagem. Nunca diga que criou, mudou ou apagou algo sem ter chamado a ferramenta agora e visto a resposta dela.',
-    '- Antes de criar algo que talvez já exista (hábito, meta, bloco da rotina), confira a lista; se já existir parecido, pergunte se é para criar outro.',
+    '- Cada pedido de criar ou marcar precisa de uma chamada de ferramenta NESTA mensagem. Nunca diga que criou ou marcou algo sem ter chamado a ferramenta agora e visto a resposta dela.',
+    '- Antes de criar algo que talvez já exista (hábito, meta, bloco da rotina), consulte; se já existir parecido, pergunte se é para criar outro.',
+    '- Se faltar um dado obrigatório para criar, pergunte só o que falta. Se der para supor com bom senso (ex.: hábito diário), suponha e diga.',
     '- Lembretes: passe "when" do jeito que a pessoa falou ("daqui a 10 minutos", "amanhã às 9h"), sem calcular datas. O "text" é só a ação, sem emoji.',
-    '- Depois de criar ou mudar algo, confirme em uma frase o que foi feito.',
-    '- Se vier foto, PDF ou documento, leia e responda sobre ele. Se a pessoa pedir para guardar, crie uma nota com o texto (create_note).',
+    '- Datas em YYYY-MM-DD, no fuso da pessoa; horários HH:MM.',
+    '- Depois de criar ou marcar, confirme em uma frase o que foi feito e, se ajudar, diga o próximo passo.',
+    '- Se vier foto, PDF ou documento, leia e responda sobre ele. Se a pessoa pedir para guardar, crie uma nota com o texto.',
     '- Notas com a tag "privada" não aparecem nas buscas. Não tente contornar.',
-    '- Se faltar a ferramenta para um pedido, talvez o módulo esteja desligado: diga que dá para ligar em Perfil → Módulos.',
+    '- Se algo é de uma tela desligada, diga que dá para ligar em Perfil → Módulos.',
     voice ? '- Esta conversa é por voz: responda em 1 a 3 frases curtas, sem Markdown, listas, emojis ou links. Escreva como se fala.' : '- Pode usar Markdown simples (negrito, listas curtas). Seja breve.',
-    '', '# Rotas da API do app (para call_api)', apiTool.catalogText(), '',
-    `Você fala com ${(u.name || '').split(' ')[0] || 'a pessoa'}. Agora: ${now} (fuso ${tz}). Hoje na API: ${E.today(u)}.`,
+    '', guia.text(u), '',
+    ...(summary ? ['# Resumo da conversa até aqui', 'As mensagens antigas viraram este resumo. É só a memória do que foi conversado, não os dados do app: para responder sobre dados, consulte de novo; para criar ou marcar, chame a ferramenta.', summary, ''] : []),
+    guia.situacao(u),
+    `Agora: ${now} (fuso ${tz}). Hoje na API: ${E.today(u)}.`,
   ].join('\n');
 }
 
 const J = s => { try { return JSON.parse(s); } catch { return {}; } };
-// o histórico leva também as ferramentas que cada resposta usou: sem elas, o modelo vê respostas como
-// "Meta criada" sem nenhuma chamada e passa a imitar, dizendo que fez sem fazer
-function history(cid, skipId) {
-  if (!cid) return [];
-  const out = [];
-  db.prepare('SELECT id, role, content, meta FROM chat_messages WHERE conversation_id=? ORDER BY created_at DESC LIMIT ?').all(cid, HISTORY + 1)
-    .filter(r => r.id !== skipId).slice(0, HISTORY).reverse()
-    .forEach((r, k) => {
-      const m = J(r.meta), names = (m.attachments || []).map(a => a.name);
-      if (r.role !== 'assistant') { const c = (r.content || '') + (names.length ? `\n[anexos: ${names.join(', ')}]` : ''); if (c.trim()) out.push({ role: 'user', content: c }); return; }
-      const used = (m.tools || []).filter(t => t && t.name);
-      if (used.length) {
-        out.push({ role: 'assistant', content: '', tool_calls: used.map((t, i) => ({ id: `h${k}_${i}`, type: 'function', function: { name: t.name, arguments: JSON.stringify(t.args || {}) } })) });
-        used.forEach((t, i) => out.push({ role: 'tool', tool_call_id: `h${k}_${i}`, content: typeof t.result === 'string' ? t.result : '{"ok":true}' }));
-      }
-      if ((r.content || '').trim()) out.push({ role: 'assistant', content: r.content });
-    });
-  while (out.length && out[0].role === 'tool') out.shift();
-  return out;
-}
-
 // a mensagem da pessoa, com os anexos: imagem vai como imagem, PDF como arquivo, texto como texto
 function userContent(u, text, atts, cfg) {
   if (!atts.length) return text;
@@ -99,32 +84,58 @@ async function chat(cfg, body, voice) {
   const j = await res.json().catch(() => ({}));
   if (!res.ok || j.error) throw new Error(`IA ${res.status}: ${j.error?.message || res.statusText}`);
   const m = j.choices?.[0]?.message; if (!m) throw new Error('IA respondeu sem mensagem');
+  if (j.usage?.prompt_tokens) m.prompt_tokens = j.usage.prompt_tokens; // quanto a conversa ocupou de verdade
   return m;
 }
 const clean = s => String(s || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
 // pedido de ação + resposta dizendo que fez, sem nenhuma ferramenta que muda dados nesta mensagem = resposta inventada
 const ASKED = /\b(cri[ae]r?|adicion[ae]r?|p[oõ]e|coloc[ae]r?|registr[ae]r?|anot[ae]r?|marc[ae]r?|desmarc[ae]r?|apag[ae]r?|remov[ae]r?|delet[ae]r?|tir[ae]r?|deslig[ae]r?|lig[ae]r?|mud[ae]r?|troc[ae]r?|alter[ae]r?|atualiz[ae]r?|edit[ae]r?|renomei[ae]|renomear|mov[ae]r?|agend[ae]r?|lembr[ae]r?|conclu[ií]r?|complet[ae]r?|arquiv[ae]r?|paus[ae]r?|come[cç][ae]r?|inici[ae]r?|termin[ae]r?|salv[ae]r?|faz|fa[cç]a|fazer|sim|pode|confirm[oa])\b/i;
-const CLAIMED = /\b(criei|criad[oa]s?|adicionei|adicionad[oa]s?|registrei|registrad[oa]s?|anotei|anotad[oa]s?|marquei|marcad[oa]s?|desmarquei|apaguei|apagad[oa]s?|removi|removid[oa]s?|deletei|deletad[oa]s?|desliguei|desligad[oa]s?|liguei|mudei|troquei|trocad[oa]s?|alterei|alterad[oa]s?|atualizei|atualizad[oa]s?|editei|renomeei|movi|agendei|agendad[oa]s?|conclu[ií]d[oa]s?|arquivei|arquivad[oa]s?|salvei|salv[oa]s?|coloquei|pronto|feito)\b/i;
+const CLAIMED = /\b(criei|criad[oa]s?|adicionei|adicionad[oa]s?|registrei|registrad[oa]s?|anotei|anotad[oa]s?|marquei|marcad[oa]s?|desmarquei|apaguei|apagad[oa]s?|removi|removid[oa]s?|deletei|deletad[oa]s?|desliguei|desligad[oa]s?|liguei|mudei|troquei|trocad[oa]s?|alterei|alterad[oa]s?|atualizei|atualizad[oa]s?|editei|renomeei|movi|agendei|agendad[oa]s?|conclu[ií]d[oa]s?|arquivei|arquivad[oa]s?|salvei|salv[oa]s?|coloquei|lancei|lan[cç]ad[oa]s?|inclu[ií]|inclu[ií]d[oa]s?|guardei|guardad[oa]s?|defini|definid[oa]s?|pronto|feito)\b/i;
 // frases que dizem que algo foi feito agora (ignora "não foi criado", "já estava marcado", "no passo anterior")
 const claims = s => s.split(/(?<=[.!?])\s+/).some(f => CLAIMED.test(f) && !/\bn[aã]o\b|\bj[aá]\b|anterior|antes\b|quer que|posso\b|\?$/i.test(f));
-const changed = used => used.some(t => t.name === 'call_api' ? String(t.args.method).toUpperCase() !== 'GET' : /^(create_|complete_|append_)/.test(t.name));
-const CREATED = { create_reminder: 'reminder', create_note: 'note' };
+const changed = used => used.some(t => ess.mutates(t.name));
+// pergunta sobre dados que não estão na Situação do prompt: a resposta precisa de uma consulta
+const DATA_Q = /\b(rotina|agenda|a[cç][aã]o|a[cç][oõ]es|lembretes?|notas?|escrevi|anotei|di[aá]rio|quests?|v[ií]cios?|limpo|reca[ií]das?|treinos?|treinei|fichas?|gast\w*|financ\w*|saldo|dinheiro|receitas?|despesas?|caixinhas?|desafios?|egos?|progresso|prazo)\b/i;
+const CREATED = { lembrete: 'reminder', nota: 'note' };
+// se as consultas desta mensagem encherem o espaço, as respostas mais longas das ferramentas encolhem
+function fit(messages, defsT, max, from) {
+  let total = contexto.tokens(messages) + defsT;
+  for (let i = from; i < messages.length && total > max; i++) {
+    const m = messages[i]; if (m.role !== 'tool' || m.content.length <= 1500) continue;
+    total -= contexto.tokens(m.content); m.content = m.content.slice(0, 1500) + '… (cortado para caber)'; total += contexto.tokens(m.content);
+  }
+  return total;
+}
 
 async function respond(args) {
   const cfg = config(); if (!cfg.on) return local.respond(args);
   const { u, ctx, voice, source, attachments = [] } = args, text = String(args.text || '');
-  const defs = [...tools.available(u), apiTool.definition].map(asFunction);
-  const messages = [{ role: 'system', content: system(u, voice) }, ...history(args.conversation_id, args.message_id), { role: 'user', content: userContent(u, text, attachments, cfg) }];
-  const used = [], created = [], t0 = Date.now(); let nudged = false;
-  const done = m => ({ intent: 'ai', text: clean(m.content) || 'Pronto.', tools: used, created, suggestions: [], links: [], brain: 'ai', model: cfg.model, ms: Date.now() - t0 });
+  const defs = ess.definitions(u).map(asFunction), defsT = contexto.tokens(JSON.stringify(defs));
+  const out = voice ? 400 : 2000, LIMIT = contexto.limit();
+  const cur = { role: 'user', content: userContent(u, text, attachments, cfg) };
+  const used = [], created = [], t0 = Date.now(); let nudged = false, peak = 0, compacted = false;
+  // o histórico fica com o que sobra do limite depois das instruções, das ferramentas, da mensagem e da resposta
+  const fixed = contexto.tokens(system(u, voice, '')) + defsT + contexto.tokens(cur) + out + TURN;
+  const summarize = async (prev, convo) => clean((await chat(cfg, { messages: [{ role: 'system', content: contexto.SUMMARY_PROMPT }, { role: 'user', content: `${prev ? `Resumo anterior:\n${prev}\n\n` : ''}Conversa para resumir:\n${convo}` }], max_tokens: 700, temperature: 0.2 }, false)).content);
+  const done = m => ({ intent: 'ai', text: clean(m.content) || 'Pronto.', tools: used, created, suggestions: [], links: [], brain: 'ai', model: cfg.model, ms: Date.now() - t0, context: { limit: LIMIT, prompt_tokens: peak || undefined, compacted } });
   try {
+    const h = await contexto.history({ cid: args.conversation_id, skipId: args.message_id, budget: Math.max(0, LIMIT - fixed), summarize });
+    compacted = h.compacted;
+    const messages = [{ role: 'system', content: system(u, voice, h.summary) }, ...h.messages, cur], turnStart = messages.length;
+    const ask = async body => { fit(messages, defsT, LIMIT - out, turnStart); const m = await chat(cfg, { messages, ...body }, voice); peak = Math.max(peak, m.prompt_tokens || 0); return m; };
     for (let round = 0; round < MAX_ROUNDS; round++) {
-      const m = await chat(cfg, { messages, tools: defs }, voice);
+      const m = await ask({ tools: defs });
       if (!m.tool_calls?.length) {
         if (!nudged && ASKED.test(text) && claims(clean(m.content)) && !changed(used)) {
-          // disse que fez sem fazer: devolve para o modelo e exige uma ferramenta
+          // disse que fez sem fazer: devolve para o modelo e pede a ferramenta
           console.warn('  IA disse que fez sem chamar ferramenta; pedindo de novo:', clean(m.content).slice(0, 80));
-          messages.push({ role: 'assistant', content: m.content || '' }, { role: 'user', content: '[sistema] Nesta mensagem nenhuma ferramenta foi chamada, então nada foi feito ainda. Se a pessoa pediu uma ação, execute agora com a ferramenta certa (call_api ou outra) e só depois confirme. Se não pediu ação nenhuma, consulte os dados com um GET e responda.' });
+          messages.push({ role: 'assistant', content: m.content || '' }, { role: 'user', content: '[sistema] Nesta mensagem nenhuma ferramenta foi chamada, então nada foi feito ainda. Se a pessoa pediu para criar ou marcar algo, faça agora com a ferramenta (criar ou marcar_feito) e só depois confirme. Se pediu para editar ou apagar, você não faz isso: diga em que tela ela faz. Se não pediu ação nenhuma, responda.' });
+          nudged = true; continue;
+        }
+        if (!nudged && !used.length && !attachments.length && DATA_Q.test(text)) {
+          // respondeu sobre dados sem consultar: pode ter tirado da memória (ou inventado)
+          console.warn('  IA respondeu sobre dados sem consultar; pedindo para conferir:', clean(m.content).slice(0, 80));
+          messages.push({ role: 'assistant', content: m.content || '' }, { role: 'user', content: '[sistema] Você respondeu sem consultar nada nesta mensagem. Se a resposta usa dados do app (rotina, ações, lembretes, notas, finanças, vícios, quests, treinos…), consulte agora com consultar e responda com os dados de verdade. Se a pessoa pediu para criar ou marcar, chame a ferramenta. Se a resposta só usa a conversa ou a Situação, repita a resposta igual.' });
           nudged = true; continue;
         }
         return done(m);
@@ -134,19 +145,21 @@ async function respond(args) {
         const name = call.function?.name, a = J(call.function?.arguments || '{}');
         let result;
         try {
-          result = name === 'call_api' ? await apiTool.call({ api: args.api, ctx, u, turn: args.message_id }, a) : db.transaction(() => tools.run({ u, ctx, source }, name, a))();
-          used.push({ name, args: a, result }); if (CREATED[name] && result?.created) created.push({ type: CREATED[name], id: result.id });
+          result = await ess.run({ u, ctx, source, api: args.api }, name, a);
+          used.push({ name, args: a, result });
+          if (name === 'criar' && result?.created && CREATED[a.tipo] && result.item?.id) created.push({ type: CREATED[a.tipo], id: result.item.id });
         } catch (e) { result = { error: e.message }; }
-        messages.push({ role: 'tool', tool_call_id: call.id, content: apiTool.trim(result) });
+        messages.push({ role: 'tool', tool_call_id: call.id, content: ess.trim(result) });
       }
     }
-    return done(await chat(cfg, { messages, tools: defs, tool_choice: 'none' }, voice)); // chega de ferramentas: só responder
+    return done(await ask({ tools: defs, tool_choice: 'none' })); // chega de ferramentas: só responder
   } catch (e) {
     console.warn('  IA falhou, respondeu o cérebro local:', e.message);
     // se a IA já mudou algo, não repetir pelo cérebro local (criaria o lembrete duas vezes)
-    if (used.some(t => t.name === 'call_api' ? String(t.args.method).toUpperCase() !== 'GET' : tools.available(u).find(x => x.name === t.name)?.mutates)) return { intent: 'ai', text: `Feito (${used.map(t => t.name).join(', ')}), mas a IA parou de responder antes de terminar.`, tools: used, created, suggestions: [], links: [], brain: 'ai', ai_error: e.message };
+    if (changed(used)) return { intent: 'ai', text: `Feito (${used.filter(t => ess.mutates(t.name)).map(t => t.args.tipo || t.name).join(', ')}), mas a IA parou de responder antes de terminar.`, tools: used, created, suggestions: [], links: [], brain: 'ai', ai_error: e.message };
     return { ...local.respond(args), brain: 'local', ai_error: e.message };
   }
 }
 
-module.exports = { respond, status, get name() { return config().on ? 'ai' : local.name; } };
+const toolCount = u => ess.definitions(u).length;
+module.exports = { respond, status, toolCount, get name() { return config().on ? 'ai' : local.name; } };

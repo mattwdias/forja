@@ -1,6 +1,7 @@
 // Assistente (chat e voz) e lembretes.
-// Com FORJA_LLM_KEY (ou FORJA_LLM_URL), quem responde é a IA (agent/brain-ai.js); sem ela, o cérebro local.
-// Os dois usam as mesmas ferramentas de /api/assistant/tools, que também servem para agentes externos via curl.
+// Com FORJA_LLM_KEY (ou FORJA_LLM_URL), quem responde é a IA (agent/brain-ai.js), com três ferramentas: consultar,
+// criar e marcar_feito (agent/essenciais.js). Sem ela, o cérebro local, com as ferramentas de /api/assistant/tools,
+// que também servem para agentes externos via curl.
 const { route } = require('../app');
 const { db } = require('../db');
 const E = require('../engine');
@@ -24,9 +25,9 @@ const ownRem = (u, id) => { const r = db.prepare('SELECT * FROM reminders WHERE 
 const needModule = u => { if (!E.moduleOn(u, 'assistente')) throw new HttpError(409, 'module_disabled', 'The "assistente" module is turned off. Turn it on with PUT /api/modules/assistente {"enabled":true}'); };
 
 /* ---------- conversa ---------- */
-route('GET', '/api/assistant', { tag: 'Assistant', summary: 'Como o assistente funciona agora: se a IA está ligada (e qual modelo) ou se responde o cérebro local, e quantas ferramentas ele tem.' }, ({ u }) => {
+route('GET', '/api/assistant', { tag: 'Assistant', summary: 'Como o assistente funciona agora: se a IA está ligada (e qual modelo) ou se responde o cérebro local, quantas ferramentas ele tem e o limite de tokens da conversa.' }, ({ u }) => {
   const ai = brain.status();
-  return { brain: brain.name, ai_connected: ai.connected, model: ai.model, provider: ai.provider, tools: tools.definitions(u).length, enabled: E.moduleOn(u, 'assistente'), note: ai.connected ? 'A IA entende o pedido, lê fotos e PDFs anexados e usa as ferramentas para consultar e mudar seus dados. Se ela falhar, responde o cérebro local.' : 'Sem IA plugada: o cérebro local entende frases comuns em português e usa as ferramentas para consultar e mudar seus dados.' };
+  return { brain: brain.name, ai_connected: ai.connected, model: ai.model, provider: ai.provider, tools: ai.connected ? brain.toolCount(u) : tools.definitions(u).length, context_limit: ai.connected ? require('../agent/contexto').limit() : null, enabled: E.moduleOn(u, 'assistente'), note: ai.connected ? 'A IA entende o pedido, lê fotos e PDFs anexados, consulta seus dados, cria e marca como feito, e explica como usar o app. Editar e apagar ficam nas telas. Conversas longas viram resumo para caber no limite. Se ela falhar, responde o cérebro local.' : 'Sem IA plugada: o cérebro local entende frases comuns em português e usa as ferramentas para consultar e mudar seus dados.' };
 });
 route('GET', '/api/assistant/conversations', { tag: 'Assistant', summary: 'Conversas, da mais recente para a mais antiga.' }, ({ u }) => db.prepare('SELECT * FROM chat_conversations WHERE user_id=? ORDER BY updated_at DESC').all(u.id).map(conv));
 route('POST', '/api/assistant/conversations', { tag: 'Assistant', summary: 'Abre uma conversa nova (vazia).', body: { title: 'Planejamento da semana' }, status: 201 }, ({ u, body }) => {
@@ -61,7 +62,7 @@ route('POST', '/api/assistant/messages', { tag: 'Assistant', async: true, summar
   // a IA chama a própria API com o token da pessoa (call_api), no endereço em que esta requisição chegou
   const host = String(req.socket.localAddress || '127.0.0.1').replace(/^::ffff:/, ''), api = { auth: req.headers.authorization, base: `http://${host.includes(':') ? `[${host}]` : host}:${req.socket.localPort}` };
   const out = await brain.respond({ u, ctx, text: b.content, voice: !!b.voice, source: b.voice ? 'voice' : 'chat', attachments: atts, conversation_id: cid, message_id: userMsg.id, api });
-  const meta = { intent: out.intent, brain: out.brain || 'local', ...(out.model ? { model: out.model } : {}), ...(out.ai_error ? { ai_error: out.ai_error } : {}), tools: (out.tools || []).map(t => ({ name: t.name, args: t.args, result: short(t.result) })), suggestions: out.suggestions || [], created: out.created || [], links: out.links || [] };
+  const meta = { intent: out.intent, brain: out.brain || 'local', ...(out.model ? { model: out.model } : {}), ...(out.ai_error ? { ai_error: out.ai_error } : {}), ...(out.context ? { context: out.context } : {}), tools: (out.tools || []).map(t => ({ name: t.name, args: t.args, result: short(t.result) })), suggestions: out.suggestions || [], created: out.created || [], links: out.links || [] };
   const aId = uid(), at = Math.max(Date.now(), now + 1);
   db.transaction(() => {
     db.prepare('INSERT INTO chat_messages (id,user_id,conversation_id,role,content,meta,created_at) VALUES (?,?,?,?,?,?,?)').run(aId, u.id, cid, 'assistant', out.text, JSON.stringify(meta), at);

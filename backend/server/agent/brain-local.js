@@ -3,6 +3,7 @@
 const tools = require('./tools');
 const { norm } = require('./when');
 const E = require('../engine');
+const guia = require('./guia');
 
 const list = (arr, max = 5) => { const a = arr.slice(0, max); const s = a.length <= 1 ? a.join('') : a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1]; return arr.length > max ? `${s} (e mais ${arr.length - max})` : s; };
 const bullets = arr => arr.map(x => `- ${x}`).join('\n');
@@ -13,6 +14,10 @@ const AREAS = { carreira: 'career', trabalho: 'career', financas: 'finance', din
 
 // cada intenção: teste na frase normalizada + resposta
 const INTENTS = [
+  { id: 'guide', re: /\b(por onde (eu )?comec\w*|como (eu )?comec\w*|o que (eu )?(faco|devo fazer|preciso fazer|tenho que fazer) (agora|hoje|primeiro)|como funciona (o app|o forja|isso aqui|esse app)|(to|estou|tô) perdid\w*|me guia|me orienta|proximo passo|qual o proximo passo)\b/, go: c => {
+    const p = guia.proximo(c.u);
+    return { text: c.voice ? `Meu conselho agora: ${p.split('; ').slice(0, 2).join(', depois ')}.` : `O Forja funciona em cadeia: **identidade → metas → plano de ação → ações na rotina e hábitos no checklist**. Para o seu momento, os próximos passos são:\n${bullets(p.split('; ').map(cap))}\n\nO **Tour pelo app** (menu Mais) mostra cada tela.`, suggestions: ['Como está meu dia?', 'Ajuda'] };
+  } },
   { id: 'help', re: /^(ajuda|help|o que (voce|vc) (sabe|consegue|pode) fazer|comandos|como (te )?uso|o que da pra (fazer|perguntar))\b/, go: (c) => helpText(c) },
 
   { id: 'reminder_list', re: /\b(meus lembretes|quais (sao )?(os )?(meus )?lembretes|lista(r)? (de )?lembretes|o que (eu )?tenho (pra|para) lembrar|lembretes pendentes)\b/, module: 'assistente', go: c => {
