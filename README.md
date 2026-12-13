@@ -1,6 +1,6 @@
 # Forja
 
-Sistema de vida gamificado: checklist de hábitos, **assistente por chat e voz com lembretes e anexos (a IA lê fotos e PDFs e usa as ferramentas do app; ouvir e falar rodam no aparelho: Whisper + Kokoro pt-BR, com palavra de ativação "Forja")**, vícios, diário com emoções, **notas em Markdown**, quests, **metas → planos de ação → rotina**, vision board, curadoria de vídeos com **Shorts de tempo limitado**, música de fundo, treinos, finanças, desafios, canalização e egos. Tudo com XP, níveis, escudos, prestígio e medalhas. O núcleo (Início, Checklist, Metas, Rotina, Perfil) fica sempre ligado; o resto são **módulos** que cada pessoa liga ou desliga em Perfil → Módulos. Instala no celular como app (PWA).
+Sistema de vida gamificado: checklist de hábitos, **assistente por chat e voz com lembretes e anexos (a IA lê fotos e PDFs e usa as ferramentas do app; ouvir e falar rodam no aparelho: Whisper + Kokoro pt-BR, com palavra de ativação "Forja")**, vícios, diário com emoções, **notas em Markdown**, quests (com **Gerar quest**: a IA sugere um desafio pela sua identidade e metas), **metas → planos de ação → rotina**, vision board, curadoria de vídeos com **Shorts de tempo limitado**, música de fundo, treinos, finanças (com **extrato do banco pelo print**: a IA lança tudo sem repetir), desafios, canalização e egos. Tudo com XP, níveis, escudos, prestígio e medalhas. O núcleo (Início, Checklist, Metas, Rotina, Perfil) fica sempre ligado; o resto são **módulos** que cada pessoa liga ou desliga em Perfil → Módulos. Instala no celular como app (PWA).
 
 O backend (Node.js + Express) guarda tudo num **SQLite** e expõe uma **API REST** com rotas autoexplicativas. O frontend é só uma interface em cima dessa API, então um agente de IA consegue fazer tudo que você faz pelo app, com curl.
 
@@ -74,9 +74,10 @@ forja/
 │   ├── server/serialize.js  linhas do banco → JSON da API
 │   ├── server/routes/       core (inclui módulos), life, more, notes, assistant (chat e lembretes), voice
 │   ├── server/env.js        lê o .env da raiz (chave da IA)
-│   ├── server/agent/        assistente: tools.js (ferramentas do cérebro local em JSON Schema), essenciais.js (as 3 da IA: consultar, criar, marcar_feito), guia.js (como o app funciona e a situação da pessoa), contexto.js (limite de tokens e resumo da conversa), brain-ai.js (IA via OpenRouter ou servidor próprio), brain-local.js (sem IA), when.js (datas faladas)
+│   ├── server/agent/        assistente: tools.js (ferramentas do cérebro local em JSON Schema), essenciais.js (as 3 da IA: consultar, criar, marcar_feito), guia.js (como o app funciona e a situação da pessoa), contexto.js (limite de tokens e resumo da conversa), brain-ai.js (IA via OpenRouter ou servidor próprio), brain-local.js (sem IA), gerar-quest.js (Gerar quest), when.js (datas faladas)
 │   ├── server/voz/          fonemas.js (texto → fonemas pt-BR com eSpeak NG) e arquivos.js (baixa e serve os modelos de voz em /ai)
 │   ├── server/seed.js       dados de exemplo
+│   ├── server/quests-prontas.js as quests que Gerar quest sorteia sem IA
 │   ├── import/vida-pessoal/ suas notas .md, prontas para importar pelo app
 │   ├── import/vida-pessoal-vision/ as 15 imagens do seu vision board
 │   ├── data/                o banco forja.db (criado na primeira execução) e ai/ (modelos de voz baixados)

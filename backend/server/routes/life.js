@@ -3,6 +3,7 @@ const { route } = require('../app');
 const { db } = require('../db');
 const E = require('../engine');
 const X = require('../serialize');
+const gerarQuest = require('../agent/gerar-quest');
 const { uid, pick, bad, notFound, HttpError, addDays, diffDays, dayKey, weekday, stepDate, isMonth, isDay, J } = require('../util');
 
 const own = (table, id, u, what) => { const r = db.prepare(`SELECT * FROM ${table} WHERE id=? AND user_id=?`).get(id, u.id); if (!r) throw notFound(what); return r; };
@@ -94,16 +95,21 @@ route('GET', '/api/quests', { tag: 'Quests', summary: 'Lista quests. status: act
   const st = query.status || 'active';
   return (st === 'all' ? db.prepare('SELECT * FROM quests WHERE user_id=? ORDER BY created_at DESC').all(u.id) : db.prepare('SELECT * FROM quests WHERE user_id=? AND status=? ORDER BY created_at DESC').all(u.id, st)).map(X.quest);
 });
-route('POST', '/api/quests', { status: 201, tag: 'Quests', summary: 'Cria uma quest (desafio fora da zona de conforto). XP por dificuldade: easy 10, normal 20, hard 40, legendary 100.', body: { title: 'Puxar assunto com um estranho', detail: 'Na academia', difficulty: 'normal', repeat: 'once', steps: ['Escolher o lugar', 'Ir sozinho'], due_day: '2026-12-31' } }, ({ u, body }) => {
-  const b = pick(body, { title: 'string!', detail: 'string', difficulty: DIFF, repeat: REP, steps: 'array', due_day: 'day' }), id = uid();
-  db.prepare('INSERT INTO quests (id,user_id,title,detail,difficulty,repeat,steps,due_day,created_at) VALUES (?,?,?,?,?,?,?,?,?)').run(id, u.id, b.title, b.detail || '', b.difficulty || 'normal', b.repeat || 'once', JSON.stringify(normSteps(b.steps)), b.due_day || null, Date.now());
+const QCAT = 'enum:' + Object.keys(E.QUEST_CATEGORIES).join('|');
+route('POST', '/api/quests', { status: 201, tag: 'Quests', summary: `Cria uma quest (desafio fora da zona de conforto). XP por dificuldade: easy 10, normal 20, hard 40, legendary 100. category (opcional): ${Object.keys(E.QUEST_CATEGORIES).join(', ')}.`, body: { title: 'Puxar assunto com um estranho', detail: 'Na academia', difficulty: 'normal', category: 'social', repeat: 'once', steps: ['Escolher o lugar', 'Ir sozinho'], due_day: '2026-12-31' } }, ({ u, body }) => {
+  const b = pick(body, { title: 'string!', detail: 'string', difficulty: DIFF, category: QCAT, repeat: REP, steps: 'array', due_day: 'day' }), id = uid();
+  db.prepare('INSERT INTO quests (id,user_id,title,detail,difficulty,category,repeat,steps,due_day,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)').run(id, u.id, b.title, b.detail || '', b.difficulty || 'normal', b.category || null, b.repeat || 'once', JSON.stringify(normSteps(b.steps)), b.due_day || null, Date.now());
   return X.quest(own('quests', id, u, 'Quest'));
 });
+route('POST', '/api/quests/generate', { async: true, tag: 'Quests', summary: `Sugere uma quest nova, como rascunho (não salva). Com a IA ligada, ela escreve a partir da identidade, das metas, da cidade do Perfil e das últimas quests; sem IA, ou se ela falhar, sorteia uma das quests prontas (aí vem "ai_error"). A dificuldade sobe quando você vem concluindo e desce quando abandona; mande "difficulty" para escolher. category: ${Object.keys(E.QUEST_CATEGORIES).join(', ')} (sem ela, sorteia uma diferente das últimas quests e de avoid_categories). exclude: títulos já sugeridos, para não repetir. Para aceitar, mande o rascunho para POST /api/quests. "source" diz de onde veio: ai ou local.`, body: { category: 'social', exclude: ['Puxar conversa com um desconhecido'], avoid_categories: ['coragem'] } }, async ({ u, body }) => {
+  const b = pick(body, { category: QCAT, difficulty: DIFF, exclude: 'array', avoid_categories: 'array' });
+  return gerarQuest.generate(u, b);
+});
 route('GET', '/api/quests/:id', { tag: 'Quests', summary: 'Uma quest.' }, ({ u, params }) => X.quest(own('quests', params.id, u, 'Quest')));
-route('PATCH', '/api/quests/:id', { tag: 'Quests', summary: 'Edita título, detalhe, dificuldade, repetição, passos ou prazo.', body: { title: 'Novo título', steps: [{ title: 'Passo 1', done: true }] } }, ({ u, params, body }) => {
-  const q = X.quest(own('quests', params.id, u, 'Quest')), b = pick(body, { title: 'string', detail: 'string', difficulty: DIFF, repeat: REP, steps: 'array', due_day: 'day' }), n = { ...q, ...b };
+route('PATCH', '/api/quests/:id', { tag: 'Quests', summary: 'Edita título, detalhe, dificuldade, categoria, repetição, passos ou prazo.', body: { title: 'Novo título', steps: [{ title: 'Passo 1', done: true }] } }, ({ u, params, body }) => {
+  const q = X.quest(own('quests', params.id, u, 'Quest')), b = pick(body, { title: 'string', detail: 'string', difficulty: DIFF, category: QCAT, repeat: REP, steps: 'array', due_day: 'day' }), n = { ...q, ...b };
   if (b.steps) n.steps = normSteps(b.steps);
-  db.prepare('UPDATE quests SET title=?,detail=?,difficulty=?,repeat=?,steps=?,due_day=? WHERE id=?').run(n.title, n.detail, n.difficulty, n.repeat, JSON.stringify(n.steps), n.due_day, q.id);
+  db.prepare('UPDATE quests SET title=?,detail=?,difficulty=?,category=?,repeat=?,steps=?,due_day=? WHERE id=?').run(n.title, n.detail, n.difficulty, n.category, n.repeat, JSON.stringify(n.steps), n.due_day, q.id);
   return X.quest(own('quests', q.id, u, 'Quest'));
 });
 route('POST', '/api/quests/:id/steps/:index/toggle', { tag: 'Quests', summary: 'Marca ou desmarca um passo da quest (índice começa em 0).' }, ({ u, params }) => {
@@ -120,7 +126,7 @@ route('POST', '/api/quests/:id/complete', { tag: 'Quests', summary: 'Conclui a q
   let next = null;
   if (q.repeat !== 'once') {
     next = uid(); const every = { weekly: 'week', monthly: 'month', yearly: 'year' }[q.repeat];
-    db.prepare('INSERT INTO quests (id,user_id,title,detail,difficulty,repeat,steps,due_day,created_at) VALUES (?,?,?,?,?,?,?,?,?)').run(next, u.id, q.title, q.detail, q.difficulty, q.repeat, JSON.stringify(q.steps.map(s => ({ title: s.title, done: false }))), stepDate(q.due_day || E.today(u), every), Date.now());
+    db.prepare('INSERT INTO quests (id,user_id,title,detail,difficulty,category,repeat,steps,due_day,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)').run(next, u.id, q.title, q.detail, q.difficulty, q.category, q.repeat, JSON.stringify(q.steps.map(s => ({ title: s.title, done: false }))), stepDate(q.due_day || E.today(u), every), Date.now());
   }
   return { quest: X.quest(own('quests', q.id, u, 'Quest')), next_round: next ? X.quest(own('quests', next, u, 'Quest')) : null };
 });

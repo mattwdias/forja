@@ -103,6 +103,7 @@ const RULES = {
   dailyLossCap: 40, shieldEvery: 7, shieldMax: 2,
 };
 const QUEST_DIFF = [['facil', 'Fácil'], ['normal', 'Normal'], ['dificil', 'Difícil'], ['lendario', 'Lendário']];
+const QUEST_CATS = [['social', 'Social'], ['coragem', 'Coragem'], ['corpo', 'Corpo'], ['mente', 'Mente'], ['aventura', 'Aventura'], ['gentileza', 'Gentileza'], ['responsa', 'Responsa'], ['evento', 'Evento']]; // engine.QUEST_CATEGORIES
 const TIERS = [[1, 'Bronze', '#c48a5a'], [10, 'Prata', '#c9ced6'], [20, 'Ouro', '#f2c14e'], [30, 'Platina', '#9be7ff']];
 const PRESTIGE_LEVEL = 30, PRESTIGE_MAX = 3;
 const xpNeed = L => 50 + (L - 1) * 25; // XP para ir do nível L ao L+1

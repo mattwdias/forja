@@ -8,7 +8,7 @@ const mediaUrl = id => id ? `/media/${id}` : null;
 
 const habit = E.habitFromRow;
 const diary = r => ({ day: r.day, text: r.text, gratitude: J(r.gratitude) || [], milestone: r.milestone, emotions: J(r.emotions) || [], updated_at: iso(r.updated_at) });
-const quest = r => ({ id: r.id, title: r.title, detail: r.detail, difficulty: r.difficulty, xp_reward: E.RULES.quest_completed[r.difficulty], repeat: r.repeat, steps: J(r.steps) || [], due_day: r.due_day, status: r.status, created_at: iso(r.created_at), completed_at: iso(r.completed_at) });
+const quest = r => ({ id: r.id, title: r.title, detail: r.detail, difficulty: r.difficulty, category: r.category || null, xp_reward: E.RULES.quest_completed[r.difficulty], repeat: r.repeat, steps: J(r.steps) || [], due_day: r.due_day, status: r.status, created_at: iso(r.created_at), completed_at: iso(r.completed_at) });
 const relapse = r => ({ id: r.id, vice_id: r.vice_id, at: iso(r.ts), ts: r.ts, trigger: r.trigger, note: r.note, lesson: r.lesson, reviewed_at: iso(r.reviewed_at) });
 function vice(r) {
   const clean = daysSince(r.clean_since);
@@ -52,7 +52,7 @@ function settings(u) {
   const s = u.settings;
   return { timezone: s.timezone, accent_color: s.accent_color, background_preset: s.background_preset, background_dim: s.background_dim, avatar_url: mediaUrl(s.avatar_media_id), background_url: mediaUrl(s.background_media_id),
     sounds_enabled: s.sounds_enabled, paper_diary: s.paper_diary, notifications: s.notifications, good_ego_name: s.good_ego_name, bad_ego_name: s.bad_ego_name, good_ego_profile: s.good_ego_profile, bad_ego_profile: s.bad_ego_profile,
-    identity: s.identity, emotions: s.emotions, modules: Object.fromEntries(E.moduleList(u).map(m => [m.id, m.enabled])), music: s.music, shorts: s.shorts, tips_seen: s.tips_seen, onboarded: !!s.onboarded, start_day: s.start_day, last_closed_day: s.last_closed_day };
+    city: s.city || '', identity: s.identity, emotions: s.emotions, modules: Object.fromEntries(E.moduleList(u).map(m => [m.id, m.enabled])), music: s.music, shorts: s.shorts, tips_seen: s.tips_seen, onboarded: !!s.onboarded, start_day: s.start_day, last_closed_day: s.last_closed_day };
 }
 function progress(u) {
   const L = E.levelInfo(E.totalXP(u));

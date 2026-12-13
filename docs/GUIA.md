@@ -83,7 +83,7 @@ Ao subir, o terminal mostra `IA: qwen/qwen4-35b-a3b (openrouter)`, e `GET /api/a
 Como funciona (`backend/server/agent/brain-ai.js`):
 
 - A IA recebe as instruções, o guia do app, a sua **situação agora** (identidade, metas, hábitos de hoje, rotina, diário, semana, nível e os próximos passos sugeridos), a conversa (com as ferramentas que cada resposta usou), os anexos, a data e o fuso. Ela chama as ferramentas que quiser, até 6 rodadas por mensagem, e cada chamada grava no banco na hora.
-- **Só três ferramentas** (`agent/essenciais.js`): `consultar` (hoje, metas, ações, rotina, lembretes, notas, diário, quests, vícios, treinos, finanças, desafios…), `criar` (lembrete, nota, diário, identidade, meta, ação, hábito, bloco da rotina, revisão da semana, quest, vício, lançamento, caixinha, treino, canalização, desafio) e `marcar_feito` (hábito, lembrete, ação, quest). Poucas e claras de propósito: um modelo pequeno erra menos assim, e as instruções ficam curtas. Criar passa pela própria API, com o seu token, então vale a mesma validação e o mesmo XP das telas. Os campos de cada tipo vêm do resumo e do exemplo da rota no catálogo (`GET /api`). Só aparecem os tipos dos módulos ligados.
+- **Só três ferramentas** (`agent/essenciais.js`): `consultar` (hoje, metas, ações, rotina, lembretes, notas, diário, quests, vícios, treinos, finanças, lançamentos, desafios…), `criar` (lembrete, nota, diário, identidade, meta, ação, hábito, bloco da rotina, revisão da semana, quest, vício, lançamento, extrato, caixinha, treino, canalização, desafio) e `marcar_feito` (hábito, lembrete, ação, quest). Poucas e claras de propósito: um modelo pequeno erra menos assim, e as instruções ficam curtas. Criar passa pela própria API, com o seu token, então vale a mesma validação e o mesmo XP das telas. Os campos de cada tipo vêm do resumo e do exemplo da rota no catálogo (`GET /api`). Só aparecem os tipos dos módulos ligados.
 - **O guia** (`agent/guia.js`): a cadeia, por onde começar, o dia a dia (manhã, durante o dia, noite, semana) e o que tem em cada tela ligada. A situação e os próximos passos são calculados a cada mensagem.
 - **Limite de 32 mil tokens:** tudo o que vai para a IA numa mensagem (instruções, ferramentas, conversa, a sua mensagem e a resposta) cabe em `FORJA_LLM_CONTEXT` tokens (padrão 32000). Quando a conversa passa disso, as mensagens mais antigas viram um **resumo** feito pela própria IA (`agent/contexto.js`), guardado na conversa: ficam o que você contou de si, o que pediu e decidiu, o que foi criado e o que ficou pendente. Dados do app não entram no resumo, porque mudam; a IA consulta de novo. A conversa inteira continua na tela, com um aviso na resposta em que o resumo foi feito. Hoje uma mensagem usa de 4 a 5 mil tokens com a conversa curta.
 - **Antes de criar**, ela confere se já existe algo parecido (hábito, meta) e pergunta se é para criar outro.
@@ -127,6 +127,28 @@ As regras ficam no servidor (`backend/server/engine.js`, também em `GET /api/ru
 - **Prestígio:** no nível 30 dá para voltar ao 1 com uma estrela (até 3).
 - **Escudos:** 1 a cada 7 dias seguidos de checklist completo, no máximo 2. Um escudo segura a sequência num dia incompleto.
 - **Virada do dia:** na primeira requisição depois da meia-noite (no fuso do usuário), o servidor fecha os dias que passaram, aplica as penalidades, conta a sequência e gasta ou ganha escudos. Não precisa de cron.
+
+## Quests
+
+Desafios fora da zona de conforto, com passos, dificuldade (o XP vem dela) e prazo. Quest que repete cria a próxima rodada ao concluir; abandonar tira 10 XP.
+
+- **Gerar quest:** o botão na tela de Quests sugere uma quest. Escolha um tema (Social, Coragem, Corpo, Mente, Aventura, Gentileza, Responsa, Evento) ou deixe em Surpresa. Nada é salvo até você tocar em **Aceitar**; **Outra** pede uma nova, sem repetir as que já apareceram.
+- **De onde vem:** com a IA ligada, ela escreve a quest a partir da sua identidade (Metas → Identidade), das metas ativas, da cidade do Perfil e das suas últimas quests. Escreva na identidade quem você quer ser ("um homem presente e corajoso", por exemplo) e as sugestões seguem essa direção. Sem IA, ou se ela falhar, vem uma das 51 quests prontas (`backend/server/quests-prontas.js`), e a janela avisa.
+- **Dificuldade em degraus:** sem histórico, começa fácil. Três concluídas seguidas sobem um degrau; se a última foi abandonada, desce um. Lendária só se você pedir pela API.
+- **Ideias por trás:** conversar com desconhecidos costuma ser melhor do que a gente imagina, e amizade nasce de tempo repetido com as mesmas pessoas (umas 50 horas até a amizade casual). Por isso, quests de fazer amigos pedem para voltar ao mesmo grupo várias vezes.
+- **Eventos:** a IA não busca na web. Ela sugere o tipo de evento e onde procurar (Sympla, Meetup, Instagram), sem inventar data, endereço ou link: achar o evento é o primeiro passo. Ponha sua cidade em Perfil → Sua cidade.
+- **Para agentes:** `POST /api/quests/generate` devolve o rascunho (`category`, `difficulty`, `exclude`, `avoid_categories` opcionais); para aceitar, `POST /api/quests` com ele.
+
+## Finanças
+
+Entradas e saídas do mês, contas recorrentes (entram sozinhas todo mês, semana ou ano) e caixinhas para juntar dinheiro.
+
+- **Extrato do banco pelo assistente:** mande o print (ou o PDF) do extrato no Assistente e peça para lançar. A IA lê todas as linhas e lança o extrato inteiro de uma vez (precisa da IA ligada). Pode mandar prints que se sobrepõem: o que já está lançado não entra de novo.
+- **O que conta como "já lançado":** mesmo dia, tipo e valor. Um lançamento que veio de uma conta recorrente vale com até 3 dias de diferença, porque o banco paga no dia útil e a recorrência lança no dia marcado. Duas compras iguais no mesmo dia continuam sendo duas.
+- **O que fica de fora:** pagamento de fatura do cartão (os gastos entram pelo extrato do cartão; senão contariam duas vezes), aplicação e resgate de investimento ou caixinha do banco, linha de saldo e data no futuro. A IA diz o que deixou de fora; se quiser lançar mesmo assim, peça e ela lança avulso. Transferência entre as suas próprias contas ela também não lança.
+- **Conferir:** no fim, a IA diz quantos entraram, quantos já estavam e os totais de entradas e saídas do extrato, calculados pelo servidor. Compare com o total do banco.
+- **Privacidade:** o print vai para o OpenRouter e para o provedor do modelo, como qualquer anexo.
+- **Para agentes:** `POST /api/finance/import` com `items` (dia, tipo, valor, descrição e categoria de cada linha). Avulso: `POST /api/finance/entries`.
 
 ## Notas
 

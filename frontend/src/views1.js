@@ -263,16 +263,16 @@ ROUTES.quests = () => {
   const doneToday = done.filter(q => tsDay(q.doneAt) === today()).length;
   const list = UI.qTab === 'active' ? act : done;
   return `
-  ${head(`Quests · ${doneToday} feita${doneToday === 1 ? '' : 's'} hoje`, 'Saia da zona de conforto', `<button class="btn pri" data-a="questNew">${ic('plus', 16)} Nova quest</button>`, 'quests')}
+  ${head(`Quests · ${doneToday} feita${doneToday === 1 ? '' : 's'} hoje`, 'Saia da zona de conforto', `<button class="btn" data-a="questGen">${ic('sparkle', 16)} Gerar quest</button><button class="btn pri" data-a="questNew">${ic('plus', 16)} Nova quest</button>`, 'quests')}
   <div class="tabs" style="max-width:380px"><button class="${UI.qTab === 'active' ? 'on' : ''}" data-a="qTab" data-v="active">Ativas · ${act.length}</button><button class="${UI.qTab === 'done' ? 'on' : ''}" data-a="qTab" data-v="done">Concluídas · ${done.length}</button></div>
-  ${list.length ? `<div class="grid g2">${list.map(questCard).join('')}</div>` : `<div class="card">${UI.qTab === 'active' ? empty('sword', 'Nenhuma quest ativa', 'Crie um desafio que te tire da zona de conforto. O XP vem da dificuldade.', `<button class="btn pri" data-a="questNew">${ic('plus', 16)} Nova quest</button>`) : empty('trophy', 'Nada concluído ainda', 'Suas quests concluídas ficam guardadas aqui.')}</div>`}`;
+  ${list.length ? `<div class="grid g2">${list.map(questCard).join('')}</div>` : `<div class="card">${UI.qTab === 'active' ? empty('sword', 'Nenhuma quest ativa', 'Crie um desafio que te tire da zona de conforto, ou peça uma sugestão. O XP vem da dificuldade.', `<div class="row" style="justify-content:center"><button class="btn" data-a="questGen">${ic('sparkle', 16)} Gerar quest</button><button class="btn pri" data-a="questNew">${ic('plus', 16)} Nova quest</button></div>`) : empty('trophy', 'Nada concluído ainda', 'Suas quests concluídas ficam guardadas aqui.')}</div>`}`;
 };
 function questCard(q) {
   const n = q.steps.length, d = q.steps.filter(s => s.done).length;
   const dl = q.due ? diffDays(today(), q.due) : null;
   const rep = { once: '', weekly: 'Semanal', monthly: 'Mensal', yearly: 'Anual' }[q.repeat];
   return `<div class="card hl">
-    <div class="row between"><div class="row wrap" style="gap:6px"><span class="tag acc">${QUEST_DIFF.find(x => x[0] === q.diff)[1]} · ${RULES.quest[q.diff]} XP</span>${rep ? `<span class="tag">${rep}</span>` : ''}${q.status === 'active' && dl !== null ? `<span class="tag ${dl < 0 ? 'bad' : ''}">${dl < 0 ? `atrasada ${-dl}d` : dl === 0 ? 'vence hoje' : `faltam ${dl}d`}</span>` : ''}</div>
+    <div class="row between"><div class="row wrap" style="gap:6px"><span class="tag acc">${QUEST_DIFF.find(x => x[0] === q.diff)[1]} · ${RULES.quest[q.diff]} XP</span>${q.cat ? `<span class="tag">${(QUEST_CATS.find(c => c[0] === q.cat) || [, q.cat])[1]}</span>` : ''}${rep ? `<span class="tag">${rep}</span>` : ''}${q.status === 'active' && dl !== null ? `<span class="tag ${dl < 0 ? 'bad' : ''}">${dl < 0 ? `atrasada ${-dl}d` : dl === 0 ? 'vence hoje' : `faltam ${dl}d`}</span>` : ''}</div>
     <button class="iconbtn" data-a="questDel" data-id="${q.id}" aria-label="Excluir">${ic('trash', 15)}</button></div>
     <h3 style="font-size:17px;margin:10px 0 4px">${esc(q.title)}</h3>
     ${q.detail ? `<p class="small muted">${esc(q.detail)}</p>` : ''}
@@ -285,6 +285,39 @@ A.qStep = el => act('POST', `/api/quests/${el.dataset.id}/steps/${el.dataset.i}/
 A.qDone = el => act('POST', `/api/quests/${el.dataset.id}/complete`).then(d => { sound('complete'); if (d && d.next_round) toast('A próxima rodada da quest já está nas ativas.'); });
 A.qAbandon = el => confirmBox('Abandonar quest?', `Abandonar tira ${-RULES.questAbandon} XP. Se o plano só mudou de tamanho, talvez valha ajustar os passos em vez de desistir.`, 'Abandonar', () => act('POST', `/api/quests/${el.dataset.id}/abandon`));
 A.questDel = el => { const q = S.quests.find(x => x.id === el.dataset.id); confirmBox('Excluir quest?', q.status === 'active' ? 'Excluir uma quest ativa conta como abandonar e tira 10 XP.' : 'Ela sai da lista de concluídas. O XP ganho continua.', 'Excluir', () => act('DELETE', `/api/quests/${q.id}`)); };
+// Gerar quest: rascunho da IA (ou da lista pronta, sem IA); só vira quest ao aceitar
+A.questGen = () => {
+  const G = { cat: '', shown: [], cats: [], draft: null, busy: false };
+  const m = openModal(`${mhead('Gerar quest', 'Uma sugestão para sair da zona de conforto. Nada é salvo até você aceitar.')}
+    <div class="field"><label>Tema</label><div class="row wrap" style="gap:6px" id="qgCats">${[['', 'Surpresa'], ...QUEST_CATS].map(([v, l]) => `<button type="button" class="chip ${v ? '' : 'on'}" data-v="${v}">${l}</button>`).join('')}</div></div>
+    <div id="qgBody"></div>
+    <div class="row mt16" style="justify-content:flex-end"><button class="btn" data-a="close">Cancelar</button><button class="btn" id="qgAgain">${ic('refresh', 15)} Outra</button><button class="btn pri" id="qgOk" disabled>${ic('check', 15)} Aceitar</button></div>`);
+  const body = m.querySelector('#qgBody'), ok = m.querySelector('#qgOk'), again = m.querySelector('#qgAgain');
+  const show = q => {
+    const d = DIFF_UI[q.difficulty], cat = QUEST_CATS.find(c => c[0] === q.category);
+    const from = q.source === 'ai' ? 'Sugerida pela IA.' : q.ai_error ? 'A IA não respondeu agora; esta veio da lista de quests prontas.' : 'Da lista de quests prontas (a IA está desligada).';
+    body.innerHTML = `<div class="card hl">
+      <div class="row wrap" style="gap:6px">${cat ? `<span class="tag">${cat[1]}</span>` : ''}<span class="tag acc">${QUEST_DIFF.find(x => x[0] === d)[1]} · ${RULES.quest[d]} XP</span><span class="tag">até ${fmtShort(q.due_day)}</span></div>
+      <h3 style="font-size:17px;margin:10px 0 4px">${esc(q.title)}</h3>
+      ${q.detail ? `<p class="small muted">${esc(q.detail)}</p>` : ''}
+      <ol class="small mt12" style="padding-left:20px">${q.steps.map(s => `<li style="padding:2px 0">${esc(s)}</li>`).join('')}</ol>
+      <div class="tiny dim mt12">${from}</div></div>`;
+  };
+  const gen = async () => {
+    if (G.busy) return; G.busy = true; ok.disabled = again.disabled = true;
+    body.innerHTML = `<div class="card muted small" style="text-align:center;padding:28px">${ic('sparkle', 18)} Pensando numa quest…</div>`;
+    try { const r = await api('POST', '/api/quests/generate', { category: G.cat || undefined, exclude: G.shown, avoid_categories: G.cat ? undefined : G.cats.slice(-3) }); G.draft = r.data; G.shown.push(r.data.title); G.cats.push(r.data.category); show(r.data); ok.disabled = false; }
+    catch (e) { G.draft = null; body.innerHTML = `<div class="card small bad">${esc(e.message)}</div>`; }
+    G.busy = false; again.disabled = false;
+  };
+  m.querySelectorAll('#qgCats .chip').forEach(b => b.onclick = () => { m.querySelectorAll('#qgCats .chip').forEach(x => x.classList.toggle('on', x === b)); G.cat = b.dataset.v; gen(); });
+  again.onclick = gen;
+  ok.onclick = () => {
+    const q = G.draft; if (!q) return; UI.qTab = 'active';
+    act('POST', '/api/quests', { title: q.title, detail: q.detail, difficulty: q.difficulty, category: q.category, repeat: q.repeat, steps: q.steps, due_day: q.due_day }, `Quest aceita: <b>${esc(q.title)}</b>`).then(closeModal).catch(() => {});
+  };
+  gen();
+};
 A.questNew = () => {
   const m = openModal(`${mhead('Nova quest', 'O XP vem da dificuldade.')}
     <div class="field"><label>O desafio</label><input class="input" name="title" placeholder="Ex: puxar assunto com um estranho" autofocus></div>
