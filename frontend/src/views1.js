@@ -18,7 +18,7 @@ const egoName = s => S.user.egos[s] || (s === 'good' ? 'Titã' : 'Sombra');
 
 /* ---------- peças ---------- */
 function head(eyebrow, title, right = '', tip) {
-  return `<div class="phead"><div><div class="eyebrow">${eyebrow}</div><h1 class="ptitle">${title}${tip ? ` <button class="helpbtn" data-a="tips" data-k="${tip}" aria-label="Dicas desta tela">?</button>` : ''}</h1></div><div class="row">${right}</div></div>`;
+  return `<div class="phead"><div><div class="eyebrow">${eyebrow}</div><h1 class="ptitle">${title}${tip && TIPS[tip] ? ` <button class="helpbtn" data-a="tips" data-k="${tip}" aria-label="Dicas desta tela">?</button>` : ''}</h1></div><div class="row">${right}</div></div>`;
 }
 function lvChip() { const L = levelInfo(); const tr = tierOf(L.level); return `<a class="lvchip" href="#/profile" title="${tr[1]}"><span style="color:${tr[2]}">${ic('bolt', 16)}</span>Nível ${L.level}${S.user.prestige ? ` <span class="acc">${'★'.repeat(S.user.prestige)}</span>` : ''}</a>`; }
 function ring(pct, inner, size = 118, w = 9) {
@@ -56,19 +56,19 @@ function confirmBox(title, text, okLabel, onOk, danger = true) {
 
 /* ---------- dicas ---------- */
 const TIPS = {
-  inicio: ['O anel mostra quanto do checklist de hoje já foi feito, e o número no meio é o XP líquido do dia.', 'Os cartões de Estado levam direto para cada pilar. Tudo que está pendente hoje aparece aqui.', 'Bateu a vontade de fazer besteira? O botão Canalizar está sempre à mão.'],
+  dashboard: ['O anel mostra quanto do checklist de hoje já foi feito, e o número no meio é o XP líquido do dia.', 'Os cartões de Estado levam direto para cada pilar. Tudo que está pendente hoje aparece aqui.', 'Bateu a vontade de fazer besteira? O botão Canalizar está sempre à mão.'],
   checklist: ['Cada item marcado vale +5 XP. Completar todos os itens do dia dá mais +10 de combo.', 'Dia que fecha incompleto tira 15 XP. Se você tiver escudo, ele protege a sequência; sem escudo, a sequência zera e saem mais 20.', 'Você ganha 1 escudo a cada 7 dias seguidos e guarda no máximo 2.', 'Hábitos "X por semana" não vencem num dia específico: aparecem em Na semana.'],
-  diario: ['Escrever no dia vale +10 XP. Dia sem diário tira 5 (dá para desligar no Perfil se você escreve no papel).', 'Dá para escrever até 3 dias para trás, mas aí não pontua.', 'O Marco do dia vira sua "história": conquistas que você quer lembrar.'],
+  diary: ['Escrever no dia vale +10 XP. Dia sem diário tira 5 (dá para desligar no Perfil se você escreve no papel).', 'Dá para escrever até 3 dias para trás, mas aí não pontua.', 'O Marco do dia vira sua "história": conquistas que você quer lembrar.'],
   quests: ['Quest é desafio que tira da zona de conforto. O XP depende da dificuldade: 10, 20, 40 ou 100.', 'Quebre em passos, um por linha. Abandonar uma quest tira 10 XP.', 'Quests que repetem voltam sozinhas depois de concluídas.'],
-  vicios: ['O contador sobe sozinho. Você só mexe nele quando registra uma recaída.', 'Recaída tira 20 XP, mas revisar o que aconteceu em até 24h devolve 10.', 'A melhor sequência fica guardada mesmo depois de uma recaída.'],
-  rotina: ['Monte a semana em blocos de tempo. Toque num bloco para editar.', 'A linha colorida marca a hora atual.'],
-  desafios: ['Um desafio por vez, com começo e fim. Cada dia com todas as regras cumpridas vale +10 XP.', 'Ao completar o número de dias, você ganha +60 XP e uma medalha.'],
-  canalizacao: ['Quando o impulso bater, respire primeiro: a vontade costuma baixar em poucos minutos.', 'Depois escolha para onde a energia vai e faça. A primeira canalização do dia vale +20 XP.'],
-  treinos: ['Monte fichas com séries, repetições, carga e RIR. Comece o treino pela ficha e marque cada série.', 'Cada treino finalizado vale +15 XP. A aba Evolução mostra a carga subindo ao longo do tempo.'],
-  financas: ['Lance receitas e despesas. Contas que se repetem entram sozinhas.', 'Caixinhas são metas de poupança: guarde aos poucos e acompanhe quanto falta.'],
-  calendario: ['Cada quadrado mostra a intensidade do dia pelo XP ganho. O pontinho mostra quem venceu: seu lado forte ou o fraco.', 'Toque num dia para ver tudo que aconteceu nele.'],
+  vices: ['O contador sobe sozinho. Você só mexe nele quando registra uma recaída.', 'Recaída tira 20 XP, mas revisar o que aconteceu em até 24h devolve 10.', 'A melhor sequência fica guardada mesmo depois de uma recaída.'],
+  routine: ['Monte a semana em blocos de tempo. Toque num bloco para editar.', 'A linha colorida marca a hora atual.'],
+  challenges: ['Um desafio por vez, com começo e fim. Cada dia com todas as regras cumpridas vale +10 XP.', 'Ao completar o número de dias, você ganha +60 XP e uma medalha.'],
+  channelings: ['Quando o impulso bater, respire primeiro: a vontade costuma baixar em poucos minutos.', 'Depois escolha para onde a energia vai e faça. A primeira canalização do dia vale +20 XP.'],
+  workouts: ['Monte fichas com séries, repetições, carga e RIR. Comece o treino pela ficha e marque cada série.', 'Cada treino finalizado vale +15 XP. A aba Evolução mostra a carga subindo ao longo do tempo.'],
+  finance: ['Lance receitas e despesas. Contas que se repetem entram sozinhas.', 'Caixinhas são metas de poupança: guarde aos poucos e acompanhe quanto falta.'],
+  calendar: ['Cada quadrado mostra a intensidade do dia pelo XP ganho. O pontinho mostra quem venceu: seu lado forte ou o fraco.', 'Toque num dia para ver tudo que aconteceu nele.'],
   egos: ['Cada coisa boa que você faz hoje é um voto para o seu lado forte. Recaídas e tarefas atrasadas votam no lado fraco.', 'No fim do dia, registre quem dominou: vale +10 XP.', 'Dê nomes e escreva a ficha de cada lado: conhecer o inimigo ajuda.'],
-  perfil: ['Aqui você muda cor, fotos, sons, fuso e exporta seus dados.', 'No nível 30 dá para fazer prestígio: volta ao nível 1 com uma estrela.'],
+  profile: ['Aqui você muda cor, fotos, sons, fuso e exporta seus dados.', 'No nível 30 dá para fazer prestígio: volta ao nível 1 com uma estrela.'],
 };
 A.tips = el => { const k = el.dataset.k; openModal(`${mhead('Dicas desta tela')}<ol class="col" style="padding-left:18px">${(TIPS[k] || []).map(t => `<li class="muted">${t}</li>`).join('')}</ol><div class="row mt24" style="justify-content:flex-end"><button class="btn white" data-a="close">Entendi</button></div>`); };
 

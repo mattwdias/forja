@@ -3,8 +3,8 @@ const AREA_COLORS = { health: '#f87171', career: '#60a5fa', finance: '#34d399', 
 const areaName = a => (S.lifeAreas || {})[a] || a;
 const areaTag = a => `<span class="tag" style="background:${AREA_COLORS[a]}22;color:${AREA_COLORS[a]}">${esc(areaName(a))}</span>`;
 Object.assign(TIPS, {
-  metas: ['O sistema funciona em cadeia: a identidade orienta as metas, cada meta ganha um plano de ação, e as ações viram blocos na rotina ou hábitos no checklist.', 'Escolha no máximo 3 metas prioritárias por semana. No fim da semana, revise: o que avançou, o que travou, o que ajustar (+20 XP).', 'Cada ação concluída vale +10 XP e alcançar a meta vale +50.'],
-  visao: ['O vision board ilustra metas que você já tem. Cada imagem pede uma legenda: o que ela representa para você?', 'Um quadro por ano. Ligue cada item a uma meta para lembrar o porquê.'],
+  goals: ['O sistema funciona em cadeia: a identidade orienta as metas, cada meta ganha um plano de ação, e as ações viram blocos na rotina ou hábitos no checklist.', 'Escolha no máximo 3 metas prioritárias por semana. No fim da semana, revise: o que avançou, o que travou, o que ajustar (+20 XP).', 'Cada ação concluída vale +10 XP e alcançar a meta vale +50.'],
+  'vision-board': ['O vision board ilustra metas que você já tem. Cada imagem pede uma legenda: o que ela representa para você?', 'Um quadro por ano. Ligue cada item a uma meta para lembrar o porquê.'],
   videos: ['Só os vídeos mais recentes dos canais que você escolheu, sem recomendação e sem rolagem infinita.', 'Vídeo aberto some do feed. Use a estrela para guardar nos favoritos.', 'Atualizar busca os feeds do YouTube a partir do seu computador, sem chave de API.'],
 });
 

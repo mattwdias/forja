@@ -435,8 +435,8 @@ function applyTheme() {
 const BG_DEFAULT = 'estacao'; // foto que vem com o app (frontend/public/fundo-estacao.jpg)
 const BG_PRESETS = [
   ['estacao', 'Estação', 'url(/fundo-estacao.jpg)'],
-  ['aurora', 'Aurora', 'radial-gradient(900px 500px at 15% 10%,rgba(56,189,248,.55),transparent 60%),radial-gradient(800px 500px at 85% 30%,rgba(167,139,250,.5),transparent 60%),radial-gradient(900px 600px at 50% 100%,rgba(52,211,153,.35),transparent 60%),#07080c'],
-  ['brasa', 'Brasa', 'radial-gradient(1000px 600px at 80% 0%,rgba(255,122,61,.65),transparent 60%),radial-gradient(800px 500px at 0% 100%,rgba(244,63,94,.4),transparent 60%),#0c0807'],
+  ['aurora', 'Aurora', 'radial-gradient(900px 500px at 15% 10%,rgba(56,189,248,.55),transparent 60%),radial-gradient(800px 500px at 85% 30%,rgba(167,139,250,.5),transparent 60%),radial-gradient(900px 600px at 50% 100%,rgba(52,211,153,.35),transparent 60%),linear-gradient(#07080c,#07080c)'],
+  ['brasa', 'Brasa', 'radial-gradient(1000px 600px at 80% 0%,rgba(255,122,61,.65),transparent 60%),radial-gradient(800px 500px at 0% 100%,rgba(244,63,94,.4),transparent 60%),linear-gradient(#0c0807,#0c0807)'],
   ['oceano', 'Oceano', 'linear-gradient(160deg,#0b1f3a 0%,#06101f 55%,#030712 100%),radial-gradient(800px 400px at 70% 20%,rgba(56,189,248,.35),transparent 60%)'],
   ['floresta', 'Floresta', 'radial-gradient(1000px 600px at 20% 0%,rgba(52,211,153,.45),transparent 60%),linear-gradient(180deg,#06120d,#030806)'],
   ['crepusculo', 'Crepúsculo', 'linear-gradient(180deg,#2a1745 0%,#5b2149 45%,#c2410c 100%)'],
