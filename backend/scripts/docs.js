@@ -2,9 +2,9 @@
 process.env.FORJA_DB = ':memory:';
 const fs = require('fs'), path = require('path');
 const { CATALOG } = require('../server/app');
-const TAGS = { Meta: 'Descoberta', Auth: 'Autenticação', Profile: 'Perfil e configurações', Dashboard: 'Painel e estado', Progress: 'XP, nível e medalhas', Habits: 'Hábitos', Checklist: 'Checklist do dia', Diary: 'Diário', Quests: 'Quests', Vices: 'Vícios', Routine: 'Rotina', Challenges: 'Desafios', Channeling: 'Canalização', Egos: 'Egos', Calendar: 'Calendário', Goals: 'Identidade, metas, planos de ação e semana', 'Vision board': 'Vision board', Videos: 'Vídeos (curadoria)', Notes: 'Notas (Markdown, ligações e mapa)', Shorts: 'Shorts (baralho com orçamento de tempo)', Music: 'Música de fundo', Workouts: 'Treinos', Finance: 'Finanças', Data: 'Dados (backup, demo, reset)' };
-const order = Object.keys(TAGS);
-const ex = p => p.replace(/:id\b/g, 'ID').replace(/:actionId/g, 'ACTION_ID').replace(/:relapseId/g, 'RELAPSE_ID').replace(/:index/g, '0').replace(/:slug/g, 'monk-mode').replace(/:day/g, '2026-12-12').replace(/:weekStart/g, '2026-12-07').replace(/:youtubeId/g, 'VIDEO_ID');
+const TAGS = { Meta: 'Descoberta', Auth: 'Autenticação', Profile: 'Perfil e configurações', Modules: 'Módulos', Dashboard: 'Painel e estado', Progress: 'XP, nível e medalhas', Habits: 'Hábitos', Checklist: 'Checklist do dia', Diary: 'Diário', Quests: 'Quests', Vices: 'Vícios', Routine: 'Rotina', Challenges: 'Desafios', Channeling: 'Canalização', Egos: 'Egos', Calendar: 'Calendário', Goals: 'Identidade, metas, planos de ação e semana', 'Vision board': 'Vision board', Videos: 'Vídeos (curadoria)', Notes: 'Notas (Markdown, ligações e mapa)', Shorts: 'Shorts (baralho com orçamento de tempo)', Music: 'Música de fundo', Workouts: 'Treinos', Finance: 'Finanças', Assistant: 'Assistente (chat, voz e anexos)', Reminders: 'Lembretes', Data: 'Dados (backup, demo, reset)' };
+const order = [...Object.keys(TAGS), ...new Set(CATALOG.map(r => r.tag).filter(t => !TAGS[t]))];
+const ex = p => p.replace(/:id\b/g, 'ID').replace(/:actionId/g, 'ACTION_ID').replace(/:relapseId/g, 'RELAPSE_ID').replace(/:index/g, '0').replace(/:slug/g, 'monk-mode').replace(/:day/g, '2026-12-12').replace(/:weekStart/g, '2026-12-07').replace(/:youtubeId/g, 'VIDEO_ID').replace(/:name\b/g, 'search_notes');
 let md = `# Forja API
 
 API REST do Forja. Tudo que o app faz passa por aqui, então um agente de IA consegue usar o sistema inteiro com curl.
@@ -69,12 +69,13 @@ curl -s -X POST $BASE/api/goals/$GOAL/habits -H "Authorization: Bearer $TOKEN" -
 `;
 for (const tag of order) {
   const rs = CATALOG.filter(r => r.tag === tag); if (!rs.length) continue;
-  md += `## ${TAGS[tag]}\n\n| Método | Rota | O que faz |\n|---|---|---|\n`;
+  md += `## ${TAGS[tag] || tag}\n\n| Método | Rota | O que faz |\n|---|---|---|\n`;
   rs.forEach(r => md += `| \`${r.method}\` | \`${r.path}\` | ${r.summary}${r.auth ? '' : ' *(sem token)*'} |\n`);
   md += '\n';
   rs.forEach(r => {
     let c = `curl -s${r.method !== 'GET' ? ' -X ' + r.method : ''} "$BASE${ex(r.path)}"`;
     if (r.auth) c += ` \\\n  -H "Authorization: Bearer $TOKEN"`;
+    if (r.raw) c += ` \\\n  -H 'Content-Type: image/jpeg' -H 'X-Filename: foto.jpg' \\\n  --data-binary @foto.jpg`;
     if (r.body) c += ` \\\n  -H 'Content-Type: application/json' \\\n  -d '${JSON.stringify(r.body).replace(/'/g, "'\\''")}'`;
     md += `**${r.method} ${r.path}** — ${r.summary}\n`;
     if (r.query) md += '\n' + Object.entries(r.query).map(([k, v]) => `- \`${k}\`: ${v}`).join('\n') + '\n';

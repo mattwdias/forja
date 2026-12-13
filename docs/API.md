@@ -236,6 +236,39 @@ curl -s -X POST "$BASE/api/profile/tips-seen" \
   -d '{"screen":"checklist"}'
 ```
 
+## Módulos
+
+| Método | Rota | O que faz |
+|---|---|---|
+| `GET` | `/api/modules` | Módulos do app: núcleo (core, sempre ligado) e extensões que podem ser desligadas. Desligar só esconde do app e pausa as regras do módulo; os dados ficam guardados e as rotas da API continuam respondendo. |
+| `PATCH` | `/api/modules` | Liga e desliga extensões. Mande "modules" com {id: true|false} ou "preset" (essential, balanced, complete). Módulos do núcleo são ignorados. |
+| `PUT` | `/api/modules/:id` | Liga ou desliga um módulo só. |
+
+**GET /api/modules** — Módulos do app: núcleo (core, sempre ligado) e extensões que podem ser desligadas. Desligar só esconde do app e pausa as regras do módulo; os dados ficam guardados e as rotas da API continuam respondendo.
+
+```bash
+curl -s "$BASE/api/modules" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+**PATCH /api/modules** — Liga e desliga extensões. Mande "modules" com {id: true|false} ou "preset" (essential, balanced, complete). Módulos do núcleo são ignorados.
+
+```bash
+curl -s -X PATCH "$BASE/api/modules" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"modules":{"quests":false,"financas":true}}'
+```
+
+**PUT /api/modules/:id** — Liga ou desliga um módulo só.
+
+```bash
+curl -s -X PUT "$BASE/api/modules/ID" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"enabled":false}'
+```
+
 ## Painel e estado
 
 | Método | Rota | O que faz |
@@ -1233,7 +1266,7 @@ curl -s "$BASE/api/notes/bundles" \
 **POST /api/notes/bundles/:name/import** — Importa um pacote da pasta backend/import (ex.: vida-pessoal). Pastas viram pastas; reimportar atualiza.
 
 ```bash
-curl -s -X POST "$BASE/api/notes/bundles/:name/import" \
+curl -s -X POST "$BASE/api/notes/bundles/search_notes/import" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -1491,6 +1524,176 @@ curl -s -X POST "$BASE/api/finance/savings-goals/ID/withdraw" \
 
 ```bash
 curl -s -X DELETE "$BASE/api/finance/savings-goals/ID" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+## Assistente (chat, voz e anexos)
+
+| Método | Rota | O que faz |
+|---|---|---|
+| `GET` | `/api/assistant` | Como o assistente funciona agora: qual cérebro está ligado e quantas ferramentas ele tem. |
+| `GET` | `/api/assistant/conversations` | Conversas, da mais recente para a mais antiga. |
+| `POST` | `/api/assistant/conversations` | Abre uma conversa nova (vazia). |
+| `GET` | `/api/assistant/conversations/:id` | Uma conversa com todas as mensagens. |
+| `PATCH` | `/api/assistant/conversations/:id` | Renomeia a conversa. |
+| `DELETE` | `/api/assistant/conversations/:id` | Apaga a conversa, as mensagens e os anexos dela. |
+| `POST` | `/api/assistant/messages` | Manda uma mensagem e recebe a resposta. Sem conversation_id, abre uma conversa nova. voice=true pede resposta curta, boa para ouvir. attachment_ids anexa arquivos enviados antes em /api/assistant/attachments (content pode ficar vazio). A resposta diz quais ferramentas foram usadas e o que foi criado (lembretes, notas). |
+| `POST` | `/api/assistant/attachments` | Envia um arquivo (até 20 MB) para anexar numa mensagem: corpo binário, com Content-Type do arquivo e o nome em X-Filename. Devolve o id para usar em attachment_ids. Ex.: curl --data-binary @foto.jpg -H "Content-Type: image/jpeg" -H "X-Filename: foto.jpg". |
+| `GET` | `/api/assistant/tools` | Ferramentas que o assistente usa, com parâmetros em JSON Schema (formato de "tool use"). Só aparecem as dos módulos ligados. |
+| `POST` | `/api/assistant/tools/:name` | Executa uma ferramenta direto. Ex.: /api/assistant/tools/search_notes com {"query":"entrevista"}. |
+
+**GET /api/assistant** — Como o assistente funciona agora: qual cérebro está ligado e quantas ferramentas ele tem.
+
+```bash
+curl -s "$BASE/api/assistant" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+**GET /api/assistant/conversations** — Conversas, da mais recente para a mais antiga.
+
+```bash
+curl -s "$BASE/api/assistant/conversations" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+**POST /api/assistant/conversations** — Abre uma conversa nova (vazia).
+
+```bash
+curl -s -X POST "$BASE/api/assistant/conversations" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"title":"Planejamento da semana"}'
+```
+
+**GET /api/assistant/conversations/:id** — Uma conversa com todas as mensagens.
+
+```bash
+curl -s "$BASE/api/assistant/conversations/ID" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+**PATCH /api/assistant/conversations/:id** — Renomeia a conversa.
+
+```bash
+curl -s -X PATCH "$BASE/api/assistant/conversations/ID" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"title":"Ideias de carreira"}'
+```
+
+**DELETE /api/assistant/conversations/:id** — Apaga a conversa, as mensagens e os anexos dela.
+
+```bash
+curl -s -X DELETE "$BASE/api/assistant/conversations/ID" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+**POST /api/assistant/messages** — Manda uma mensagem e recebe a resposta. Sem conversation_id, abre uma conversa nova. voice=true pede resposta curta, boa para ouvir. attachment_ids anexa arquivos enviados antes em /api/assistant/attachments (content pode ficar vazio). A resposta diz quais ferramentas foram usadas e o que foi criado (lembretes, notas).
+
+```bash
+curl -s -X POST "$BASE/api/assistant/messages" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"content":"Me lembra de ligar pro dentista amanhã às 10h","conversation_id":null,"voice":false,"attachment_ids":[]}'
+```
+
+**POST /api/assistant/attachments** — Envia um arquivo (até 20 MB) para anexar numa mensagem: corpo binário, com Content-Type do arquivo e o nome em X-Filename. Devolve o id para usar em attachment_ids. Ex.: curl --data-binary @foto.jpg -H "Content-Type: image/jpeg" -H "X-Filename: foto.jpg".
+
+```bash
+curl -s -X POST "$BASE/api/assistant/attachments" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: image/jpeg' -H 'X-Filename: foto.jpg' \
+  --data-binary @foto.jpg
+```
+
+**GET /api/assistant/tools** — Ferramentas que o assistente usa, com parâmetros em JSON Schema (formato de "tool use"). Só aparecem as dos módulos ligados.
+
+```bash
+curl -s "$BASE/api/assistant/tools" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+**POST /api/assistant/tools/:name** — Executa uma ferramenta direto. Ex.: /api/assistant/tools/search_notes com {"query":"entrevista"}.
+
+```bash
+curl -s -X POST "$BASE/api/assistant/tools/search_notes" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"query":"entrevista"}'
+```
+
+## Lembretes
+
+| Método | Rota | O que faz |
+|---|---|---|
+| `GET` | `/api/reminders` | Lembretes. status: pending (padrão), done ou all. due=1 traz só os que já venceram e ainda não foram avisados (o app usa para notificar). |
+| `POST` | `/api/reminders` | Cria um lembrete. Mande due_at (ISO) ou "when" em português ("amanhã às 10h", "daqui a 20 minutos"). A data também pode vir dentro do texto. |
+| `PATCH` | `/api/reminders/:id` | Edita texto ou horário (due_at ISO, when em português, ou due_at null para tirar a hora). |
+| `POST` | `/api/reminders/:id/done` | Marca como feito. |
+| `POST` | `/api/reminders/:id/undone` | Volta para pendente. |
+| `POST` | `/api/reminders/:id/notified` | Registra que o app já avisou (evita aviso repetido em outro aparelho). |
+| `POST` | `/api/reminders/:id/snooze` | Adia: minutes (padrão 10) a partir de agora. |
+| `DELETE` | `/api/reminders/:id` | Apaga o lembrete. |
+
+**GET /api/reminders** — Lembretes. status: pending (padrão), done ou all. due=1 traz só os que já venceram e ainda não foram avisados (o app usa para notificar).
+
+```bash
+curl -s "$BASE/api/reminders" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+**POST /api/reminders** — Cria um lembrete. Mande due_at (ISO) ou "when" em português ("amanhã às 10h", "daqui a 20 minutos"). A data também pode vir dentro do texto.
+
+```bash
+curl -s -X POST "$BASE/api/reminders" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"text":"Pagar a fatura","when":"dia 15 às 9h"}'
+```
+
+**PATCH /api/reminders/:id** — Edita texto ou horário (due_at ISO, when em português, ou due_at null para tirar a hora).
+
+```bash
+curl -s -X PATCH "$BASE/api/reminders/ID" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"when":"sexta às 18h"}'
+```
+
+**POST /api/reminders/:id/done** — Marca como feito.
+
+```bash
+curl -s -X POST "$BASE/api/reminders/ID/done" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+**POST /api/reminders/:id/undone** — Volta para pendente.
+
+```bash
+curl -s -X POST "$BASE/api/reminders/ID/undone" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+**POST /api/reminders/:id/notified** — Registra que o app já avisou (evita aviso repetido em outro aparelho).
+
+```bash
+curl -s -X POST "$BASE/api/reminders/ID/notified" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+**POST /api/reminders/:id/snooze** — Adia: minutes (padrão 10) a partir de agora.
+
+```bash
+curl -s -X POST "$BASE/api/reminders/ID/snooze" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"minutes":10}'
+```
+
+**DELETE /api/reminders/:id** — Apaga o lembrete.
+
+```bash
+curl -s -X DELETE "$BASE/api/reminders/ID" \
   -H "Authorization: Bearer $TOKEN"
 ```
 

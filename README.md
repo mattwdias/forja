@@ -1,6 +1,6 @@
 # Forja
 
-Sistema de vida gamificado: checklist de hábitos, **assistente por chat e voz com lembretes**, vícios, diário com emoções, **notas em Markdown**, quests, **metas → planos de ação → rotina**, vision board, curadoria de vídeos com **Shorts de tempo limitado**, música de fundo, treinos, finanças, desafios, canalização e egos. Tudo com XP, níveis, escudos, prestígio e medalhas. O núcleo (Início, Checklist, Metas, Rotina, Perfil) fica sempre ligado; o resto são **módulos** que cada pessoa liga ou desliga em Perfil → Módulos. Instala no celular como app (PWA).
+Sistema de vida gamificado: checklist de hábitos, **assistente por chat e voz com lembretes e anexos**, vícios, diário com emoções, **notas em Markdown**, quests, **metas → planos de ação → rotina**, vision board, curadoria de vídeos com **Shorts de tempo limitado**, música de fundo, treinos, finanças, desafios, canalização e egos. Tudo com XP, níveis, escudos, prestígio e medalhas. O núcleo (Início, Checklist, Metas, Rotina, Perfil) fica sempre ligado; o resto são **módulos** que cada pessoa liga ou desliga em Perfil → Módulos. Instala no celular como app (PWA).
 
 O backend (Node.js + Express) guarda tudo num **SQLite** e expõe uma **API REST** com rotas autoexplicativas. O frontend é só uma interface em cima dessa API, então um agente de IA consegue fazer tudo que você faz pelo app, com curl.
 
@@ -13,7 +13,9 @@ npm install
 npm start
 ```
 
-Abra http://localhost:3000 e crie a conta. Em "Explorar com dados de exemplo" o app já vem cheio.
+Abra http://localhost:3000 e crie a conta. Em "Explorar com dados de exemplo" o app já vem cheio. No Mac, dá para fazer tudo isso com dois cliques em `Iniciar Forja.command`: ele instala o que falta, sobe o servidor e abre o navegador.
+
+Para conhecer as telas, use **Mais → Tour pelo app**.
 
 Para criar a sua conta já preenchida com o vida-pessoal (identidade, metas, vision board, notas, hábitos e rotina):
 
@@ -53,6 +55,7 @@ Se o `npm install` reclamar ao compilar o `better-sqlite3` (acontece com versõe
 
 ```
 forja/
+├── Iniciar Forja.command    dois cliques para rodar no Mac
 ├── backend/                 servidor, banco e regras
 │   ├── server.js            inicia o servidor
 │   ├── server/app.js        Express, autenticação por token e catálogo de rotas (GET /api)
