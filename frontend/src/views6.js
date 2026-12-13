@@ -69,7 +69,7 @@ ROUTES.notes = () => {
   const pend = (N.bundles || []).filter(b => b.imported < b.files);
   const banner = pend.map(b => `<div class="card mb12" style="border-color:rgba(var(--accent-rgb),.45);display:flex;align-items:center;gap:14px;flex-wrap:wrap"><span class="acc">${ic('download', 20)}</span><div style="flex:1;min-width:200px"><b>Suas notas do ${esc(b.name)} estão prontas para entrar</b><div class="small muted">${b.files} arquivos .md, com pastas, e os links entre elas viram ligações.</div></div><button class="btn pri" data-a="noteBundle" data-n="${esc(b.name)}">Importar agora</button></div>`).join('');
   return `
-  ${head('Anotações livres, em Markdown', 'Notas', `<div class="tabs" style="margin:0"><button class="${N.view === 'list' ? 'on' : ''}" data-a="noteView" data-v="list">${ic('note', 14)} Notas</button><button class="${N.view === 'map' ? 'on' : ''}" data-a="noteView" data-v="map">${ic('map', 14)} Mapa</button></div><button class="btn pri" data-a="noteNew">${ic('plus', 16)} Nova nota</button>`, 'notes')}
+  ${head('Anotações livres, em Markdown', 'Notas', `<div class="tabs" style="margin:0"><button class="${N.view === 'list' ? 'on' : ''}" data-a="noteView" data-v="list">${ic('note', 14)} Notas</button><button class="${N.view === 'map' ? 'on' : ''}" data-a="noteView" data-v="map">${ic('map', 14)} Mapa</button></div>${scanBtn('noteScan')}<button class="btn pri" data-a="noteNew">${ic('plus', 16)} Nova nota</button>`, 'notes')}
   ${banner}
   ${N.view === 'map' ? notesMap() : `<div class="notes-wrap">
     <aside class="notes-side card">

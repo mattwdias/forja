@@ -197,6 +197,40 @@ document.addEventListener('change', async e => {
     else toast('Extrato lido. A conversa está no Assistente.');
   } catch (err) { if (m.isConnected) closeModal(); toast(esc(err.message), 'bad'); }
 });
+/* Escanear (Notas e Diário): sobe as fotos e a IA devolve só o texto; nada é gravado até a pessoa guardar */
+async function scanPages(fileList, kind) {
+  const files = [...fileList].slice(0, 10);
+  if (!files.length) return null;
+  if (!modOn('assistant')) { toast('Ligue o Assistente em Perfil → Módulos: é a IA dele que lê a página.', 'bad'); return null; }
+  if (files.some(tooBig)) { toast('Cada PDF pode ter até 4 MB (fotos são reduzidas sozinhas).', 'bad'); return null; }
+  const ai = await api('GET', '/api/assistant').catch(() => null);
+  if (!ai || !ai.ai_connected) { toast('Escanear precisa da IA ligada.', 'bad'); return null; }
+  const ids = []; for (const f of files) ids.push((await asUpload(f)).id);
+  return (await api('POST', '/api/assistant/transcribe', { attachment_ids: ids, kind })).data;
+}
+const scanBtn = (c, label = 'Escanear', cls = 'btn') => modOn('assistant') ? `<label class="${cls}" title="Foto ou PDF de uma página: a IA transcreve o texto">${ic('image', 16)} ${label}<input type="file" accept="image/*,application/pdf" multiple data-c="${c}" hidden></label>` : '';
+document.addEventListener('change', async e => {
+  if (e.target.dataset.c !== 'noteScan' || !e.target.files.length) return;
+  const files = [...e.target.files]; e.target.value = '';
+  const m = openModal(`${mhead('Escaneando', files.length > 1 ? `${files.length} páginas` : esc(files[0].name))}<div class="row mt8" style="gap:12px"><i class="spin"></i><span class="muted">A IA está lendo a página. Leva alguns segundos.</span></div>`);
+  try {
+    const r = await scanPages(files, 'note'); if (!r) { if (m.isConnected) closeModal(); return; }
+    const n = await api('POST', '/api/notes', { title: r.title || 'Página escaneada', body: r.text, folder: UI.n.folder || '' });
+    if (m.isConnected) closeModal();
+    Object.assign(UI.n, { sel: n.data.id, note: n.data, mode: 'edit', view: 'list', list: null }); await notesLoad(true); go('notes');
+    toast('Nota criada a partir da página. Confira o texto.');
+  } catch (err) { if (m.isConnected) closeModal(); toast(esc(err.message), 'bad'); }
+});
+// Diário → Escanear página: a transcrição entra no fim do texto do editor aberto, e a pessoa revisa antes de salvar
+document.addEventListener('change', async e => {
+  if (e.target.dataset.c !== 'diaryScan' || !e.target.files.length) return;
+  const files = [...e.target.files], m = e.target.closest('.modal'), box = e.target.closest('#dscan'); e.target.value = '';
+  const ta = m && m.querySelector('[name=text]'); if (!ta || !box) return;
+  box.style.display = 'none'; box.insertAdjacentHTML('afterend', '<span id="dscanBusy" class="row small muted" style="gap:8px"><i class="spin"></i> Lendo a página…</span>');
+  try { const r = await scanPages(files, 'diary'); if (r && ta.isConnected) { ta.value = (ta.value.trim() ? ta.value.trim() + '\n\n' : '') + r.text; ta.focus(); toast('Página transcrita. Confira o texto antes de salvar.'); } }
+  catch (err) { toast(esc(err.message), 'bad'); }
+  finally { box.style.display = ''; m.querySelector('#dscanBusy')?.remove(); }
+});
 A.finStmtChat = async el => { closeModal(); Object.assign(AS, { loadedFor: S.apiUser.id, convs: null, drawer: null, files: [] }); await asOpen(el.dataset.id); go('assistant'); setTimeout(asScroll, 80); };
 async function asAddFiles(list) {
   for (const file of [...list].slice(0, 10 - AS.files.length)) {

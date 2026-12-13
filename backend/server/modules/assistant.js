@@ -109,6 +109,18 @@ const loadAttachments = (u, ids) => (ids || []).slice(0, 10).map(id => {
   if (!r) throw bad(`Unknown attachment: ${id}`); return attachmentOf(r);
 });
 
+/* ---------- escanear (Notas e Diário) ---------- */
+route('POST', '/api/assistant/transcribe', { tag: 'Assistant', async: true, summary: 'Escanear: transcreve fotos ou PDFs de páginas (caderno, papel, print), enviados antes em /api/assistant/attachments, e devolve o texto sem gravar nada. kind: note (Markdown, com título sugerido) ou diary (texto simples, sem título). Precisa da IA ligada. Os anexos são apagados depois da leitura. Para guardar: POST /api/notes ou PUT /api/diary/:day.', body: { attachment_ids: ['ID_DO_ANEXO'], kind: 'note' } }, async ({ u, body }) => {
+  needModule(u);
+  const b = pick(body, { attachment_ids: 'array!', kind: 'string' }), kind = b.kind === 'diary' ? 'diary' : 'note';
+  if (!b.attachment_ids.length) throw bad('attachment_ids is empty');
+  const atts = loadAttachments(u, b.attachment_ids);
+  if (!brain.status().connected) throw new HttpError(409, 'ai_off', 'Escanear precisa da IA ligada.');
+  try { return { kind, ...await require('../agent/transcrever').transcribe(u, atts, kind) }; }
+  catch (e) { if (e.code === 'no_text') throw new HttpError(422, 'no_text', e.message); throw new HttpError(502, 'ai_failed', 'A IA não conseguiu ler agora: ' + e.message); }
+  finally { db.transaction(() => atts.forEach(a => db.prepare("DELETE FROM media WHERE id=? AND user_id=? AND kind='chat'").run(a.id, u.id)))(); }
+});
+
 /* ---------- ferramentas (as mesmas da IA, para agentes externos) ---------- */
 route('GET', '/api/assistant/tools', { tag: 'Assistant', summary: 'Ferramentas que o assistente usa, com parâmetros em JSON Schema (formato de "tool use"). Só aparecem as dos módulos ligados.' }, ({ u }) => tools.definitions(u));
 route('POST', '/api/assistant/tools/:name', { tag: 'Assistant', summary: 'Executa uma ferramenta direto. Ex.: /api/assistant/tools/search_notes com {"query":"entrevista"}.', body: { query: 'entrevista' } }, ({ u, ctx, params, body }) => {
