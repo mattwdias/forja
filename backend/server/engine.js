@@ -127,7 +127,7 @@ function defaultSettings(tz) {
     start_day: null, last_closed_day: null, city: '',
     shorts: { enabled: true, minutes: 5, cooldown_hours: 1, deck_size: 200 },
     shorts_state: { remaining_ms: null, locked_until: 0, deck: [], seen: [] },
-    music: { enabled: false, video_id: 'iqr3khMncqM', title: 'Idea 25', artist: 'Gibran Alcocer & Andrea Vanzo', volume: 40 },
+    music: { enabled: false, volume: 40, tracks: [{ video_id: 'iqr3khMncqM', title: 'Idea 25', artist: 'Gibran Alcocer & Andrea Vanzo' }] },
     identity: { who_i_am: '', i_sustain: [], i_reject: [] },
     emotions: { cultivate: ['Calma', 'Gratidão', 'Confiança', 'Alegria', 'Foco'], observe: ['Ansiedade', 'Tédio', 'Cansaço', 'Solidão'], reduce: ['Raiva', 'Culpa', 'Vergonha', 'Inveja'] }, streak: { current: 0, best: 0, shields: 0 }, shield_log: [], tips_seen: {}, onboarded: false,
   };
@@ -140,7 +140,15 @@ function loadUser(id) {
   const en = o => o && Object.fromEntries(Object.entries(o).map(([k, v]) => [modId(k), v]));
   row.settings.modules = en(row.settings.modules) || {};
   row.settings.tips_seen = en(row.settings.tips_seen) || {};
+  row.settings.music = musicOf(row.settings.music);
   return row;
+}
+// música de fundo: lista de faixas (antes era uma só, em video_id/title/artist)
+function musicOf(m) {
+  m = { enabled: false, volume: 40, ...(m || {}) };
+  if (!Array.isArray(m.tracks)) m.tracks = m.video_id ? [{ video_id: m.video_id, title: m.title || '', artist: m.artist || '' }] : defaultSettings().music.tracks;
+  delete m.video_id; delete m.title; delete m.artist;
+  return m;
 }
 function saveSettings(u) { db.prepare('UPDATE users SET settings = ?, name = ? WHERE id = ?').run(JSON.stringify(u.settings), u.name, u.id); }
 const today = u => dayKey(u.settings.timezone);

@@ -481,6 +481,7 @@ function daysSinceTs(ts) { return Math.max(0, Math.floor((Date.now() - ts) / 864
 
 /* ---------- ícones (traço, 24x24) ---------- */
 const P = {
+  next: 'M6 5l9 7-9 7V5zM18 5v14', prev: 'M18 5l-9 7 9 7V5zM6 5v14',
   home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
   check: 'M20 6 9 17l-5-5',
   checksq: 'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11',
@@ -2203,37 +2204,54 @@ function ytReady(cb) {
 const ytVars = extra => Object.assign({ rel: 0, modestbranding: 1, playsinline: 1, iv_load_policy: 3 }, location.protocol.startsWith('http') ? { origin: location.origin } : {}, extra);
 
 /* ---------- MÚSICA ---------- */
-// Player discreto no canto. Começa pausado: navegadores só liberam som depois de um clique.
-const MU = { player: null, ready: false, playing: false, loadedId: null, mode: 'min' /* sempre abre minimizado */, want: false };
+// Player discreto no canto, com uma lista de faixas tocadas em sequência (volta ao começo no fim).
+// Começa pausado: navegadores só liberam som depois de um clique.
+const MU = { player: null, ready: false, playing: false, loadedId: null, mode: 'min' /* sempre abre minimizado */, want: false, i: +(localStorage.getItem('forja-mu-i') || 0), errs: 0 };
+const muTracks = () => (S && S.music && S.music.tracks) || [];
+const muCur = () => { const t = muTracks(); if (!t.length) return null; if (!(MU.i >= 0 && MU.i < t.length)) MU.i = 0; return t[MU.i]; };
 const muSetMode = m => { MU.mode = m; drawMusic(); };
+function muGo(i, play = MU.playing || MU.want) {
+  const t = muTracks(); if (!t.length) return;
+  MU.i = (i + t.length) % t.length; localStorage.setItem('forja-mu-i', MU.i);
+  const v = t[MU.i].video_id;
+  if (MU.ready) { play ? MU.player.loadVideoById({ videoId: v }) : MU.player.cueVideoById({ videoId: v }); MU.loadedId = v; }
+  if (play) { MU.want = true; ensureMusicPlayer(); }
+  drawMusic();
+}
 function drawMusic() {
   const root = $('#music'); if (!root) return;
-  const cfg = S && S.music;
-  if (!cfg || !cfg.enabled || !S.onboarded) { root.className = 'off'; if (MU.ready && MU.playing) MU.player.pauseVideo(); return; }
-  if (MU.player && MU.loadedId !== cfg.video_id && MU.ready) { MU.player.cueVideoById({ videoId: cfg.video_id }); MU.loadedId = cfg.video_id; }
+  const cfg = S && S.music, cur = muCur();
+  if (!cfg || !cfg.enabled || !S.onboarded || !cur) { root.className = 'off'; if (MU.ready && MU.playing) MU.player.pauseVideo(); return; }
+  if (MU.ready && MU.loadedId !== cur.video_id) { (MU.playing ? MU.player.loadVideoById : MU.player.cueVideoById).call(MU.player, { videoId: cur.video_id }); MU.loadedId = cur.video_id; }
   if (MU.ready) MU.player.setVolume(cfg.volume ?? 40);
-  const t = cfg.title || 'Música de fundo', a = cfg.artist || '';
+  const t = cur.title || 'Música de fundo', a = cur.artist || '', n = muTracks().length;
   root.className = MU.mode === 'min' ? 'min' : 'on';
   root.querySelector('.mu-ui').innerHTML = MU.mode === 'min'
     ? `<button class="mu-pill" data-mu="open" title="${esc(t)}">${MU.playing ? '<span class="eq"><i></i><i></i><i></i></span>' : ic('volume', 16)}<span>${esc(t)}</span></button>`
-    : `<div class="mu-card"><button class="mu-btn" data-mu="toggle" aria-label="${MU.playing ? 'Pausar' : 'Tocar'}">${ic(MU.playing ? 'pause' : 'play', 16)}</button>
-        <div class="mu-txt"><b>${esc(t)}</b><span>${esc(a)}</span></div>
+    : `<div class="mu-card">${n > 1 ? `<button class="iconbtn" data-mu="prev" title="Anterior">${ic('prev', 14)}</button>` : ''}<button class="mu-btn" data-mu="toggle" aria-label="${MU.playing ? 'Pausar' : 'Tocar'}">${ic(MU.playing ? 'pause' : 'play', 16)}</button>${n > 1 ? `<button class="iconbtn" data-mu="next" title="Próxima">${ic('next', 14)}</button>` : ''}
+        <div class="mu-txt"><b>${esc(t)}</b><span>${esc(a)}${n > 1 ? ` · ${MU.i + 1}/${n}` : ''}</span></div>
         <input type="range" min="0" max="100" value="${cfg.volume ?? 40}" class="mu-vol" aria-label="Volume">
-        <button class="iconbtn" data-mu="edit" title="Trocar música">${ic('edit', 14)}</button>
+        <button class="iconbtn" data-mu="edit" title="Músicas">${ic('list', 14)}</button>
         <button class="iconbtn" data-mu="min" title="Minimizar">${ic('chevd', 15)}</button></div>`;
   const vol = root.querySelector('.mu-vol');
   if (vol) { vol.oninput = () => { if (MU.ready) MU.player.setVolume(+vol.value); }; vol.onchange = () => api('PATCH', '/api/music', { volume: +vol.value }).then(r => { S.music = r.data; }).catch(() => {}); }
 }
 function ensureMusicPlayer() {
-  if (MU.player || !S || !S.music || !S.music.enabled) return;
+  const cur = muCur();
+  if (MU.player || !S || !S.music || !S.music.enabled || !cur) return;
   MU.player = 'loading';
   ytReady(() => {
     MU.player = new YT.Player('muPlayer', {
-      width: 200, height: 200, videoId: S.music.video_id, playerVars: ytVars({ controls: 0, disablekb: 1, fs: 0, loop: 1, playlist: S.music.video_id }),
+      width: 200, height: 200, videoId: cur.video_id, playerVars: ytVars({ controls: 0, disablekb: 1, fs: 0 }),
       events: {
-        onReady: () => { MU.ready = true; MU.loadedId = S.music.video_id; MU.player.setVolume(S.music.volume ?? 40); if (MU.want) MU.player.playVideo(); drawMusic(); },
-        onStateChange: e => { MU.playing = e.data === 1; if (e.data === 0) MU.player.playVideo(); drawMusic(); },
-        onError: () => { toast('Essa música não pode tocar fora do YouTube. Troque por outra no Perfil ou no lápis do player.', 'bad'); MU.playing = false; drawMusic(); },
+        onReady: () => { MU.ready = true; MU.loadedId = cur.video_id; MU.player.setVolume(S.music.volume ?? 40); if (MU.want) muGo(MU.i, true); else drawMusic(); },
+        onStateChange: e => { MU.playing = e.data === 1; if (e.data === 1) MU.errs = 0; if (e.data === 0) muGo(MU.i + 1, true); drawMusic(); },
+        onError: () => {
+          const n = muTracks().length, t = muCur();
+          toast(`"${esc((t && t.title) || 'Essa música')}" não pode tocar fora do YouTube. Tire da lista em Músicas.`, 'bad');
+          if (n > 1 && ++MU.errs < n) return muGo(MU.i + 1, true); // pula para a próxima
+          MU.playing = false; MU.want = false; drawMusic();
+        },
       },
     });
   });
@@ -2248,15 +2266,41 @@ document.addEventListener('click', e => {
   if (k === 'toggle') MU.playing ? muPause() : muPlay();
   if (k === 'open') { muSetMode('on'); muPlay(); }
   if (k === 'min') { muPause(); muSetMode('min'); }
+  if (k === 'next') muGo(MU.i + 1);
+  if (k === 'prev') muGo(MU.i - 1);
   if (k === 'edit') musicForm();
 });
+// lista de músicas: colar link para acrescentar, tocar uma, tirar
 function musicForm() {
-  const c = S.music;
-  const m = openModal(`${mhead('Música de fundo', 'Cole o link de qualquer vídeo do YouTube que permita tocar fora do site.')}
-    <div class="field"><label>Link ou ID do vídeo</label><input class="input" name="v" value="https://www.youtube.com/watch?v=${esc(c.video_id)}" autofocus></div>
-    <div class="grid g2"><div class="field"><label>Título</label><input class="input" name="t" value="${esc(c.title)}"></div><div class="field"><label>Artista</label><input class="input" name="a" value="${esc(c.artist)}"></div></div>
-    <div class="row between"><div class="row">${sw(c.enabled, 'musicEnabled')} <span class="small muted">Player ligado</span></div><div class="row"><button class="btn" data-a="close">Cancelar</button><button class="btn pri" id="sv">Salvar</button></div></div>`);
-  m.querySelector('#sv').onclick = () => act('PATCH', '/api/music', { video: fval(m, 'v'), title: fval(m, 't'), artist: fval(m, 'a') }, 'Música trocada').then(closeModal).catch(() => {});
+  const m = openModal(`${mhead('Músicas', 'Cole o link de um vídeo do YouTube (que permita tocar fora do site). O título vem sozinho. Elas tocam em sequência.')}
+    <div class="row" style="gap:8px;align-items:stretch"><input class="input" name="v" placeholder="https://www.youtube.com/watch?v=…" autofocus style="flex:1"><button class="btn pri" id="add">${ic('plus', 15)} Adicionar</button></div>
+    <div id="muList" class="mt12"></div>
+    <div class="row between mt16"><div class="row">${sw(S.music.enabled, 'musicEnabled')} <span class="small muted">Player ligado</span></div><button class="btn" data-a="close">Fechar</button></div>`);
+  const list = () => {
+    const ts = muTracks(), cur = muCur();
+    m.querySelector('#muList').innerHTML = ts.length ? ts.map((t, i) => `<div class="row between" style="padding:8px 0;border-top:1px solid var(--line);gap:8px">
+        <button class="iconbtn" data-mplay="${i}" title="Tocar">${ic(cur && cur.video_id === t.video_id && MU.playing ? 'pause' : 'play', 14)}</button>
+        <div style="flex:1;min-width:0"><div class="lbl" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis${cur && cur.video_id === t.video_id ? ';color:var(--accent)' : ''}">${esc(t.title || t.video_id)}</div><div class="small muted">${esc(t.artist || '')}</div></div>
+        <button class="iconbtn" data-mdel="${esc(t.video_id)}" title="Tirar da lista">${ic('trash', 14)}</button></div>`).join('')
+      : '<p class="small muted">Nenhuma música ainda. Cole um link acima.</p>';
+    m.querySelectorAll('[data-mplay]').forEach(b => b.onclick = () => { const i = +b.dataset.mplay; if (i === MU.i && MU.playing) muPause(); else { if (MU.mode === 'min') MU.mode = 'on'; muGo(i, true); } setTimeout(list, 300); });
+    m.querySelectorAll('[data-mdel]').forEach(b => b.onclick = async () => {
+      const curId = muCur() && muCur().video_id;
+      try { const r = await api('DELETE', `/api/music/tracks/${encodeURIComponent(b.dataset.mdel)}`); S.music = r.data; } catch (e) { return toast(esc(e.message), 'bad'); }
+      const i = muTracks().findIndex(t => t.video_id === curId); MU.i = i >= 0 ? i : Math.min(MU.i, Math.max(0, muTracks().length - 1)); localStorage.setItem('forja-mu-i', MU.i);
+      render(); list();
+    });
+  };
+  const add = async () => {
+    const v = fval(m, 'v'); if (!v) return;
+    const btn = m.querySelector('#add'); btn.disabled = true;
+    try { const r = await api('POST', '/api/music/tracks', { video: v }); S.music = r.data; m.querySelector('[name=v]').value = ''; toast('Música adicionada'); render(); list(); }
+    catch (e) { toast(esc(e.message), 'bad'); }
+    btn.disabled = false;
+  };
+  m.querySelector('#add').onclick = add;
+  m.querySelector('[name=v]').onkeydown = e => { if (e.key === 'Enter') add(); };
+  list();
 }
 A.musicEnabled = el => act('PATCH', '/api/music', { enabled: !S.music.enabled }).then(() => { closeModal(); if (!S.music.enabled) muPause(); });
 A.musicEdit = () => musicForm();
@@ -2350,7 +2394,7 @@ ROUTES.profile = () => {
   const card = `<div class="card"><div class="ctitle">Shorts e música</div>
     <div class="row between"><div><div class="lbl">Aba Shorts</div><div class="small muted">Baralho finito com orçamento de tempo.</div></div>${sw(c.enabled, 'shortsToggle')}</div>
     ${c.enabled ? `<div class="grid g3 mt12"><div class="field" style="margin:0"><label>Minutos</label><input class="input" type="number" min="1" max="120" value="${c.minutes}" data-c="shMin"></div><div class="field" style="margin:0"><label>Espera (h)</label><input class="input" type="number" min="0" max="48" step="0.5" value="${c.cooldown_hours}" data-c="shWait"></div><div class="field" style="margin:0"><label>Baralho</label><input class="input" type="number" min="1" max="500" value="${c.deck_size}" data-c="shDeck"></div></div>` : ''}
-    <div class="row between mt16"><div style="min-width:0"><div class="lbl">Música de fundo</div><div class="small muted">${esc(mu.title || 'Sem título')}${mu.artist ? ' · ' + esc(mu.artist) : ''}</div></div><div class="row"><button class="btn sm" data-a="musicEdit">Trocar</button>${sw(mu.enabled, 'musicToggle')}</div></div></div>`;
+    <div class="row between mt16"><div style="min-width:0"><div class="lbl">Música de fundo</div><div class="small muted">${(mu.tracks || []).length === 1 ? esc(mu.tracks[0].title || 'Sem título') : (mu.tracks || []).length + ' músicas, em sequência'}</div></div><div class="row"><button class="btn sm" data-a="musicEdit">Músicas</button>${sw(mu.enabled, 'musicToggle')}</div></div></div>`;
   return html.replace('<div class="card"><div class="ctitle">Prestígio</div>', card + accountCard() + '<div class="card"><div class="ctitle">Prestígio</div>');
 };
 A.shortsToggle = () => act('PATCH', '/api/shorts/settings', { enabled: !S.shortsCfg.enabled });
