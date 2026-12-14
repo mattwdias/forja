@@ -6,6 +6,8 @@ OUT=dist/index.html
 mkdir -p dist
 {
 echo '<!doctype html>'
+# endereço sem a barra final (.../prod): os caminhos relativos do app sairiam do /prod, então completa a barra antes de tudo
+echo '<script>if(!/\/$|\.\w+$/.test(location.pathname))location.replace(location.pathname+"/"+location.search+location.hash)</script>'
 echo '<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b0b0d"><title>Forja</title>'
 echo '<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="alternate icon" type="image/png" sizes="192x192" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Forja">'
 echo '<link rel="icon" type="image/svg+xml" href="favicon.svg">'
