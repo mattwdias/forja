@@ -187,9 +187,16 @@ async function call(method, path, body, expect = [200, 201]) {
   const feedAll = await call('GET', '/api/videos/feed?per_channel=100&include_watched=true');
   if (feedAll.some(v => v.is_short)) { fails++; console.log('FAIL shorts in feed'); }
   await call('GET', '/api/music');
-  const mu = await call('PATCH', '/api/music', { video: 'https://youtu.be/dQw4w9WgXcQ', volume: 150 });
-  if (mu.video_id !== 'dQw4w9WgXcQ' || mu.volume !== 100) { fails++; console.log('FAIL music', JSON.stringify(mu)); }
-  await call('PATCH', '/api/music', { video: 'nope' }, 400);
+  const mu = await call('PATCH', '/api/music', { volume: 150 });
+  if (mu.volume !== 100 || mu.tracks.length !== 1) { fails++; console.log('FAIL music', JSON.stringify(mu)); }
+  const mt = await call('POST', '/api/music/tracks', { video: 'https://youtu.be/dQw4w9WgXcQ', title: 'Teste', artist: 'Alguém' }, 201);
+  await call('POST', '/api/music/tracks', { video: 'dQw4w9WgXcQ' }, 201); // repetida: não duplica
+  const mt2 = await call('PATCH', '/api/music/tracks/dQw4w9WgXcQ', { title: 'Outro' });
+  if (mt.tracks.length !== 2 || mt2.tracks.length !== 2 || mt2.tracks[1].title !== 'Outro') { fails++; console.log('FAIL music tracks', JSON.stringify(mt2)); }
+  await call('POST', '/api/music/tracks', { video: 'nope' }, 400);
+  const mt3 = await call('DELETE', '/api/music/tracks/dQw4w9WgXcQ');
+  if (mt3.tracks.length !== 1) { fails++; console.log('FAIL music delete', JSON.stringify(mt3)); }
+  await call('DELETE', '/api/music/tracks/dQw4w9WgXcQ', undefined, 404);
   // módulos
   const mods = await call('GET', '/api/modules');
   if (!mods.modules.find(m => m.id === 'checklist' && m.core) || !mods.presets.length) { fails++; console.log('FAIL modules list'); }

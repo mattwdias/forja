@@ -147,11 +147,42 @@ route('PATCH', '/api/shorts/settings', { tag: 'Shorts', summary: 'Liga/desliga a
 });
 
 /* ================= MÚSICA DE FUNDO ================= */
-route('GET', '/api/music', { tag: 'Music', summary: 'Música de fundo do app: vídeo do YouTube, título, artista, volume e se está ligada.' }, ({ u }) => u.settings.music);
-route('PATCH', '/api/music', { tag: 'Music', summary: 'Troca a música (aceita o ID ou o link do YouTube), o volume (0 a 100) ou liga/desliga.', body: { video: 'https://www.youtube.com/watch?v=iqr3khMncqM', title: 'Idea 25', artist: 'Gibran Alcocer', volume: 40, enabled: true } }, ({ u, body }) => {
-  const b = pick(body, { video: 'string', title: 'string', artist: 'string', volume: 'int', enabled: 'bool' }), m = u.settings.music;
-  if (b.video) { const id = (b.video.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/) || [])[1] || (/^[\w-]{11}$/.test(b.video) ? b.video : null); if (!id) throw bad('video must be a YouTube link or an 11-character video id'); m.video_id = id; if (!b.title) m.title = ''; if (!b.artist) m.artist = ''; }
+const ytId = v => (String(v).match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/) || [])[1] || (/^[\w-]{11}$/.test(v) ? v : null);
+// título e artista pelo oEmbed público do YouTube (sem chave). "Artista - Música" vira os dois campos.
+async function ytInfo(id) {
+  try {
+    const r = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent('https://www.youtube.com/watch?v=' + id)}`, { signal: AbortSignal.timeout(5000) });
+    if (!r.ok) return {};
+    const j = await r.json(), t = String(j.title || ''), k = t.indexOf(' - ');
+    return k > 0 ? { artist: t.slice(0, k).trim(), title: t.slice(k + 3).trim() } : { title: t, artist: String(j.author_name || '').replace(/ - Topic$/, '') };
+  } catch { return {}; }
+}
+route('GET', '/api/music', { tag: 'Music', summary: 'Música de fundo do app: lista de faixas do YouTube (tracks, tocadas em sequência), volume e se está ligada.' }, ({ u }) => u.settings.music);
+route('PATCH', '/api/music', { tag: 'Music', summary: 'Muda o volume (0 a 100) ou liga/desliga o player. Para as faixas, use /api/music/tracks.', body: { volume: 40, enabled: true } }, ({ u, body }) => {
+  const b = pick(body, { volume: 'int', enabled: 'bool' }), m = u.settings.music;
   if (b.volume != null) m.volume = Math.max(0, Math.min(100, b.volume));
-  for (const k of ['title', 'artist', 'enabled']) if (b[k] !== undefined) m[k] = b[k];
+  if (b.enabled !== undefined) m.enabled = b.enabled;
+  E.saveSettings(u); return m;
+});
+route('POST', '/api/music/tracks', { tag: 'Music', async: true, status: 201, summary: 'Acrescenta uma faixa no fim da lista (link ou ID do YouTube; o vídeo precisa permitir tocar fora do site). Sem title/artist, vêm do YouTube. Faixa que já está na lista não se repete.', body: { video: 'https://www.youtube.com/watch?v=iqr3khMncqM', title: '', artist: '' } }, async ({ u, body }) => {
+  const b = pick(body, { video: 'string!', title: 'string', artist: 'string' }), id = ytId(b.video);
+  if (!id) throw bad('video must be a YouTube link or an 11-character video id');
+  const info = b.title ? {} : await ytInfo(id);
+  return db.transaction(() => {
+    const fresh = E.loadUser(u.id), m = fresh.settings.music; // relê: o YouTube pode ter demorado
+    if (!m.tracks.some(t => t.video_id === id)) m.tracks.push({ video_id: id, title: (b.title || info.title || '').slice(0, 120), artist: (b.artist || (b.title ? '' : info.artist) || '').slice(0, 120) });
+    E.saveSettings(fresh); return m;
+  })();
+});
+route('PATCH', '/api/music/tracks/:video_id', { tag: 'Music', summary: 'Corrige o título ou o artista de uma faixa.', body: { title: 'Idea 25', artist: 'Gibran Alcocer' } }, ({ u, body, params }) => {
+  const b = pick(body, { title: 'string', artist: 'string' }), m = u.settings.music, t = m.tracks.find(x => x.video_id === params.video_id);
+  if (!t) throw notFound('Track');
+  for (const k of ['title', 'artist']) if (b[k] !== undefined) t[k] = b[k].slice(0, 120);
+  E.saveSettings(u); return m;
+});
+route('DELETE', '/api/music/tracks/:video_id', { tag: 'Music', summary: 'Tira uma faixa da lista.' }, ({ u, params }) => {
+  const m = u.settings.music, n = m.tracks.length;
+  m.tracks = m.tracks.filter(x => x.video_id !== params.video_id);
+  if (m.tracks.length === n) throw notFound('Track');
   E.saveSettings(u); return m;
 });

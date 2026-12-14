@@ -1397,23 +1397,51 @@ curl -s -X PATCH "$BASE/api/shorts/settings" \
 
 | Método | Rota | O que faz |
 |---|---|---|
-| `GET` | `/api/music` | Música de fundo do app: vídeo do YouTube, título, artista, volume e se está ligada. |
-| `PATCH` | `/api/music` | Troca a música (aceita o ID ou o link do YouTube), o volume (0 a 100) ou liga/desliga. |
+| `GET` | `/api/music` | Música de fundo do app: lista de faixas do YouTube (tracks, tocadas em sequência), volume e se está ligada. |
+| `PATCH` | `/api/music` | Muda o volume (0 a 100) ou liga/desliga o player. Para as faixas, use /api/music/tracks. |
+| `POST` | `/api/music/tracks` | Acrescenta uma faixa no fim da lista (link ou ID do YouTube; o vídeo precisa permitir tocar fora do site). Sem title/artist, vêm do YouTube. Faixa que já está na lista não se repete. |
+| `PATCH` | `/api/music/tracks/:video_id` | Corrige o título ou o artista de uma faixa. |
+| `DELETE` | `/api/music/tracks/:video_id` | Tira uma faixa da lista. |
 
-**GET /api/music** — Música de fundo do app: vídeo do YouTube, título, artista, volume e se está ligada.
+**GET /api/music** — Música de fundo do app: lista de faixas do YouTube (tracks, tocadas em sequência), volume e se está ligada.
 
 ```bash
 curl -s "$BASE/api/music" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
-**PATCH /api/music** — Troca a música (aceita o ID ou o link do YouTube), o volume (0 a 100) ou liga/desliga.
+**PATCH /api/music** — Muda o volume (0 a 100) ou liga/desliga o player. Para as faixas, use /api/music/tracks.
 
 ```bash
 curl -s -X PATCH "$BASE/api/music" \
   -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"video":"https://www.youtube.com/watch?v=iqr3khMncqM","title":"Idea 25","artist":"Gibran Alcocer","volume":40,"enabled":true}'
+  -d '{"volume":40,"enabled":true}'
+```
+
+**POST /api/music/tracks** — Acrescenta uma faixa no fim da lista (link ou ID do YouTube; o vídeo precisa permitir tocar fora do site). Sem title/artist, vêm do YouTube. Faixa que já está na lista não se repete.
+
+```bash
+curl -s -X POST "$BASE/api/music/tracks" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"video":"https://www.youtube.com/watch?v=iqr3khMncqM","title":"","artist":""}'
+```
+
+**PATCH /api/music/tracks/:video_id** — Corrige o título ou o artista de uma faixa.
+
+```bash
+curl -s -X PATCH "$BASE/api/music/tracks/:video_id" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"title":"Idea 25","artist":"Gibran Alcocer"}'
+```
+
+**DELETE /api/music/tracks/:video_id** — Tira uma faixa da lista.
+
+```bash
+curl -s -X DELETE "$BASE/api/music/tracks/:video_id" \
+  -H "Authorization: Bearer $TOKEN"
 ```
 
 ## Treinos

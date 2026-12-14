@@ -43,6 +43,7 @@ function daysSinceTs(ts) { return Math.max(0, Math.floor((Date.now() - ts) / 864
 
 /* ---------- ícones (traço, 24x24) ---------- */
 const P = {
+  next: 'M6 5l9 7-9 7V5zM18 5v14', prev: 'M18 5l-9 7 9 7V5zM6 5v14',
   home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
   check: 'M20 6 9 17l-5-5',
   checksq: 'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11',
