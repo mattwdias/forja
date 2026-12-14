@@ -7,6 +7,11 @@
 //   E#<email>   / #                     e-mail      -> usuário  (login, cadastro, esqueci a senha)
 //   T#<hash>    / #                     token       -> usuário  (sessão, token de API, link de e-mail)
 //   M#<id>      / #                     imagem      -> usuário  (GET /media/:id)
+//   B#<usuário>#<id> / #<i>             bytes da imagem/anexo, em partes (base64)
+//
+// Os bytes das imagens (media.data) ficam fora da partição da pessoa: carregar tudo a cada Lambda nova
+// leria MB de fotos e estouraria a cota grátis de leitura (25/s) e os 30 s do API Gateway. Na carga,
+// media.data vem vazio, e fill() busca só as imagens que a requisição vai usar.
 //
 // A cada requisição: descobre de quem é (token, e-mail ou token do link), confere a versão (1 leitura) e
 // reaproveita o SQLite que ficou em memória, ou carrega tudo de novo se outra Lambda gravou antes.
@@ -57,8 +62,9 @@ function dirKeys(db) {
 }
 function blank() {
   const db = memoryDb(); watch(db);
-  return { db, uid: null, ver: 0, dir: new Set(), parts: new Map() };
+  return { db, uid: null, ver: 0, dir: new Set(), parts: new Map(), blobs: new Map() };
 }
+const blobPk = (uid, id) => `B#${uid}#${id}`;
 
 /* ---------- leitura ---------- */
 async function lookup(key) {
@@ -71,7 +77,7 @@ async function load(uid) {
     const r = await doc.send(new QueryCommand({ TableName: TABLE, KeyConditionExpression: 'pk = :p', ExpressionAttributeValues: { ':p': 'U#' + uid }, ConsistentRead: true, ExclusiveStartKey: start }));
     items.push(...r.Items); start = r.LastEvaluatedKey;
   } while (start);
-  const db = memoryDb(), c = { db, uid, ver: 0, dir: new Set(), parts: new Map() };
+  const db = memoryDb(), c = { db, uid, ver: 0, dir: new Set(), parts: new Map(), blobs: new Map() };
   const byKey = new Map(items.map(i => [i.sk, i])), cols = {};
   db.pragma('foreign_keys = OFF'); // a ordem de carga não respeita pai antes de filho
   db.transaction(() => {
@@ -84,7 +90,10 @@ async function load(uid) {
       const [t, rid] = it.sk.split('#');
       cols[t] = cols[t] || new Set(db.prepare(`PRAGMA table_info("${t}")`).all().map(x => x.name));
       if (!cols[t].size) continue; // tabela que não existe mais
-      const row = Object.entries(dec(d)).filter(([k]) => cols[t].has(k));
+      const obj = dec(d);
+      // bytes guardados à parte (B#): entra vazio, fill() traz quando precisar
+      if (t === 'media' && obj.data && obj.data.$blob !== undefined) { c.blobs.set(it.sk, { id: obj.id, n: obj.data.$blob }); obj.data = Buffer.alloc(0); }
+      const row = Object.entries(obj).filter(([k]) => cols[t].has(k));
       db.prepare(`INSERT INTO "${t}" (rowid${row.map(([k]) => `, "${k}"`).join('')}) VALUES (?${', ?'.repeat(row.length)})`).run(+rid, ...row.map(([, v]) => v));
     }
   })();
@@ -136,6 +145,26 @@ async function openUser(uid) {
   } catch (e) { release(); throw e; }
 }
 
+// traz do DynamoDB os bytes das imagens/anexos pedidos (só os que ainda não estão na memória)
+async function fill(c, ids) {
+  if (!c || !c.uid) return;
+  for (const id of new Set(ids.map(String))) {
+    const r = c.db.prepare('SELECT rowid, length(data) len FROM media WHERE id = ?').get(id);
+    const b = r && !r.len && c.blobs.get(`media#${r.rowid}`);
+    if (!b || !b.n) continue;
+    const items = []; let start;
+    do {
+      const q = await doc.send(new QueryCommand({ TableName: TABLE, KeyConditionExpression: 'pk = :p', ExpressionAttributeValues: { ':p': blobPk(c.uid, b.id) }, ConsistentRead: true, ExclusiveStartKey: start }));
+      items.push(...q.Items); start = q.LastEvaluatedKey;
+    } while (start);
+    items.sort((x, y) => x.sk.slice(1) - y.sk.slice(1));
+    // não conta como mudança: some do registro tudo o que este UPDATE anotou
+    const mark = c.db.prepare('SELECT coalesce(max(rowid), 0) FROM _ch').pluck().get();
+    c.db.prepare('UPDATE media SET data = ? WHERE rowid = ?').run(Buffer.from(items.map(i => i.d).join(''), 'base64'), r.rowid);
+    c.db.prepare('DELETE FROM _ch WHERE rowid > ?').run(mark);
+  }
+}
+
 /* ---------- gravação ---------- */
 function partsOf(sk, d) {
   const out = [];
@@ -146,10 +175,23 @@ async function commit(c) {
   const db = c.db, ch = db.prepare('SELECT DISTINCT t, r FROM _ch').all();
   if (!ch.length) return;
   if (!c.uid) { c.uid = db.prepare('SELECT id FROM users LIMIT 1').pluck().get(); if (!c.uid) { db.exec('DELETE FROM _ch'); return; } c.isNew = true; }
-  const pk = 'U#' + c.uid, puts = [], dels = [], parts = new Map(c.parts);
+  const pk = 'U#' + c.uid, puts = [], dels = [], parts = new Map(c.parts), blobs = new Map(c.blobs);
+  const dropBlob = b => { for (let i = 0; i < b.n; i++) dels.push({ pk: blobPk(c.uid, b.id), sk: '#' + i }); };
   for (const { t, r } of ch) {
     const sk = `${t}#${r}`, before = parts.get(sk) || 1;
-    const row = db.prepare(`SELECT * FROM "${t}" WHERE rowid = ?`).get(r);
+    let row = db.prepare(`SELECT * FROM "${t}" WHERE rowid = ?`).get(r);
+    if (t === 'media') {
+      const old = blobs.get(sk);
+      if (row && row.data.length) { // bytes novos: grava à parte
+        const ps = partsOf('#', row.data.toString('base64'));
+        if (old && old.id === row.id) { for (let i = ps.length; i < old.n; i++) dels.push({ pk: blobPk(c.uid, old.id), sk: '#' + i }); }
+        else if (old) dropBlob(old);
+        ps.forEach((p, i) => puts.push({ pk: blobPk(c.uid, row.id), sk: '#' + i, d: p.d }));
+        blobs.set(sk, { id: row.id, n: ps.length });
+      } else if (row && old && old.id !== row.id) { dropBlob(old); blobs.delete(sk); }
+      else if (!row && old) { dropBlob(old); blobs.delete(sk); }
+      if (row) row = { ...row, data: { $blob: (blobs.get(sk) || { n: 0 }).n } };
+    }
     if (row) {
       const ps = partsOf(sk, enc(row));
       for (const p of ps) puts.push({ pk, sk: p.sk, d: p.d, ...(ps.length > 1 && p.sk === sk ? { n: ps.length } : {}) });
@@ -184,7 +226,7 @@ async function commit(c) {
     if (e.name === 'ConditionalCheckFailedException') throw new Conflict();
     throw e;
   }
-  c.ver = ver; c.dir = dir; c.parts = parts; c.isNew = false;
+  c.ver = ver; c.dir = dir; c.parts = parts; c.blobs = blobs; c.isNew = false;
   db.exec('DELETE FROM _ch');
   cache.set(c.uid, c);
 }
@@ -214,4 +256,4 @@ const end = c => {
   if (c.release) c.release();
 };
 
-module.exports = { begin, openUser, commit, abort, end, Conflict, TABLE };
+module.exports = { begin, openUser, commit, abort, end, fill, Conflict, TABLE };
