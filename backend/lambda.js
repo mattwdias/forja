@@ -10,6 +10,7 @@
 process.env.FORJA_STORE = process.env.FORJA_STORE || 'dynamo';
 const http = require('http');
 const { pipeline } = require('stream/promises');
+const { Transform } = require('stream');
 
 let server = null, ready = null;
 
@@ -38,6 +39,10 @@ function init() {
 }
 init().catch(e => console.error('init:', e)); // começa já na inicialização da Lambda
 
+// Resposta em streaming: o status e os cabeçalhos só saem junto com o primeiro byte. Sem corpo nenhum (204, 404 vazio,
+// HEAD, redirecionamento sem texto) o API Gateway não recebe nada e responde 502. Então sempre vai ao menos um byte.
+const nonEmpty = () => { let n = 0; return new Transform({ transform(c, e, cb) { n += c.length; cb(null, c); }, flush(cb) { cb(null, n ? undefined : Buffer.from(' ')); } }); };
+
 const DROP = new Set(['connection', 'keep-alive', 'transfer-encoding', 'content-length']);
 // sem keep-alive: conexão aberta seguraria a Lambda até o tempo limite (e cobraria por ele)
 const agent = new http.Agent({ keepAlive: false });
@@ -57,6 +62,8 @@ async function handle(event, responseStream, context) {
   for (const [k, vs] of Object.entries(event.multiValueHeaders || {})) headers[k.toLowerCase()] = (vs || []).join(', ');
   for (const [k, v] of Object.entries(event.headers || {})) if (headers[k.toLowerCase()] === undefined) headers[k.toLowerCase()] = v;
   delete headers['transfer-encoding']; delete headers['connection'];
+  // sem 304: resposta sem corpo vira 502 no API Gateway (veja nonEmpty); o cache do navegador revalida baixando de novo
+  delete headers['if-none-match']; delete headers['if-modified-since'];
   headers.connection = 'close';
   const body = event.body == null ? null : Buffer.from(event.body, event.isBase64Encoded ? 'base64' : 'utf8');
   headers['content-length'] = String(body ? body.length : 0);
@@ -69,7 +76,7 @@ async function handle(event, responseStream, context) {
   const out = {};
   for (const [k, v] of Object.entries(res.headers)) if (!DROP.has(k)) out[k] = Array.isArray(v) ? v.join(', ') : v;
   const stream = awslambda.HttpResponseStream.from(responseStream, { statusCode: res.statusCode, headers: out });
-  try { await pipeline(res, stream); } finally { if (!responseStream.writableEnded) responseStream.end(); }
+  try { await pipeline(res, nonEmpty(), stream); } finally { if (!responseStream.writableEnded) responseStream.end(); }
 }
 
 exports.handler = awslambda.streamifyResponse(handle);
