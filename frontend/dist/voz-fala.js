@@ -1,7 +1,9 @@
 // Fala da Forja (Web Worker): Kokoro 82M com vozes em pt-BR (Dora, Alex, Santa), no aparelho.
 // Recebe frases já em fonemas (o servidor converte com o eSpeak NG) e devolve o áudio a 24 kHz,
 // uma frase de cada vez: a página começa a tocar a primeira enquanto as próximas são geradas.
-const TF = '/ai/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js';
+// endereço do app (com o prefixo /prod quando o site vem direto do API Gateway)
+const ROOT = location.origin + location.pathname.replace(/\/[^/]*$/, '');
+const TF = ROOT + '/ai/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js';
 const REPO = 'onnx-community/Kokoro-82M-v1.0-ONNX';
 
 let T = null, model = null, tok = null, device = 'wasm', cancelBelow = 0;
@@ -13,9 +15,9 @@ async function lib() {
   T = await import(TF);
   const { env } = T;
   env.allowLocalModels = false;
-  env.remoteHost = location.origin + '/ai/hf/';
+  env.remoteHost = ROOT + '/ai/hf/';
   const w = env.backends?.onnx?.wasm;
-  if (w && w.wasmPaths && typeof w.wasmPaths === 'object') for (const k of Object.keys(w.wasmPaths)) w.wasmPaths[k] = String(w.wasmPaths[k]).replace('https://cdn.jsdelivr.net/npm/', location.origin + '/ai/npm/');
+  if (w && w.wasmPaths && typeof w.wasmPaths === 'object') for (const k of Object.keys(w.wasmPaths)) w.wasmPaths[k] = String(w.wasmPaths[k]).replace('https://cdn.jsdelivr.net/npm/', ROOT + '/ai/npm/');
   return T;
 }
 async function webgpu() { try { return !!(navigator.gpu && await navigator.gpu.requestAdapter()); } catch { return false; } }
@@ -23,7 +25,7 @@ async function webgpu() { try { return !!(navigator.gpu && await navigator.gpu.r
 // voz = vetor de estilo (510 × 256 floats), meio MB; guardado no cache do navegador
 async function voice(name) {
   if (voices.has(name)) return voices.get(name);
-  const url = `${location.origin}/ai/hf/${REPO}/resolve/main/voices/${name}.bin`;
+  const url = `${ROOT}/ai/hf/${REPO}/resolve/main/voices/${name}.bin`;
   let buf = null, cache = null;
   try { cache = await caches.open('forja-voz'); const hit = await cache.match(url); if (hit) buf = await hit.arrayBuffer(); } catch { }
   if (!buf) {

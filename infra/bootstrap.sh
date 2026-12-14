@@ -35,7 +35,7 @@ URL=$(out SiteUrl); BUCKET=$(out BucketName)
 
 # configuração das Lambdas (lida a cada partida): /forja/env/<VARIÁVEL>
 put() { aws ssm put-parameter --name "/forja/env/$1" --type "${3:-String}" --value "$2" --overwrite >/dev/null; }
-[ "${CDN:-true}" = true ] && put FORJA_PUBLIC_URL "$URL"
+put FORJA_PUBLIC_URL "$URL"  # com CDN, o CloudFront; sem, o próprio API Gateway (.../prod/)
 if [ -n "${MAIL_FROM:-}" ]; then
   put FORJA_MAIL_FROM "$MAIL_FROM"
   ADDR=$(echo "$MAIL_FROM" | sed -E 's/.*<([^>]+)>.*/\1/')

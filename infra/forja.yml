@@ -110,7 +110,7 @@ Resources:
       MemorySize: 512
       Timeout: 30
       Role: !GetAtt LambdaRole.Arn
-      Environment: { Variables: { FORJA_STORE: dynamo, FORJA_TABLE: !Ref DataTable, FORJA_TRUST_PROXY: '2' } }
+      Environment: { Variables: { FORJA_STORE: dynamo, FORJA_TABLE: !Ref DataTable, FORJA_TRUST_PROXY: !If [HasCdn, '2', '1'], FORJA_VIA_CDN: !If [HasCdn, '1', '0'] } }
       Code: { ZipFile: "exports.handler = awslambda.streamifyResponse(async (e, s) => s.end('deploy pendente'));" }
   AssistantFunction:
     Type: AWS::Lambda::Function
@@ -124,7 +124,7 @@ Resources:
       MemorySize: 512
       Timeout: 300
       Role: !GetAtt LambdaRole.Arn
-      Environment: { Variables: { FORJA_STORE: dynamo, FORJA_TABLE: !Ref DataTable, FORJA_TRUST_PROXY: '2' } }
+      Environment: { Variables: { FORJA_STORE: dynamo, FORJA_TABLE: !Ref DataTable, FORJA_TRUST_PROXY: !If [HasCdn, '2', '1'], FORJA_VIA_CDN: !If [HasCdn, '1', '0'] } }
       Code: { ZipFile: "exports.handler = awslambda.streamifyResponse(async (e, s) => s.end('deploy pendente'));" }
   VoiceFunction:
     Type: AWS::Lambda::Function
@@ -138,7 +138,7 @@ Resources:
       MemorySize: 1024
       Timeout: 60
       Role: !GetAtt LambdaRole.Arn
-      Environment: { Variables: { FORJA_STORE: dynamo, FORJA_TABLE: !Ref DataTable, FORJA_TRUST_PROXY: '2' } }
+      Environment: { Variables: { FORJA_STORE: dynamo, FORJA_TABLE: !Ref DataTable, FORJA_TRUST_PROXY: !If [HasCdn, '2', '1'], FORJA_VIA_CDN: !If [HasCdn, '1', '0'] } }
       Code: { ZipFile: "exports.handler = awslambda.streamifyResponse(async (e, s) => s.end('deploy pendente'));" }
 
   # ---------- API Gateway (REST): as rotas vêm do catálogo da API, geradas pelo infra/api.js no deploy ----------
@@ -255,7 +255,7 @@ Resources:
         - { Notification: { NotificationType: FORECASTED, ComparisonOperator: GREATER_THAN, Threshold: 100, ThresholdType: PERCENTAGE }, Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref AlertEmail }] }
 
 Outputs:
-  SiteUrl: { Value: !If [HasCdn, !Sub 'https://${Distribution.DomainName}', 'sem CloudFront ainda'] }
+  SiteUrl: { Value: !If [HasCdn, !Sub 'https://${Distribution.DomainName}', !Sub 'https://${Api}.execute-api.${AWS::Region}.amazonaws.com/prod/'] }  # sem CDN o site vem do próprio API Gateway
   BucketName: { Value: !Ref Bucket }
   DistributionId: { Value: !If [HasCdn, !Ref Distribution, ''] }
   ApiUrl: { Value: !Sub 'https://${Api}.execute-api.${AWS::Region}.amazonaws.com/prod' }

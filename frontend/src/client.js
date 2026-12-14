@@ -5,7 +5,7 @@ let TOKEN = (() => { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch
 const setToken = t => { TOKEN = t || ''; try { t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); } catch { } };
 
 async function api(method, path, body) {
-  const r = await fetch(path, { method, headers: { 'content-type': 'application/json', ...(TOKEN ? { authorization: 'Bearer ' + TOKEN } : {}) }, body: body == null ? undefined : JSON.stringify(body) });
+  const r = await fetch(BASE + path, { method, headers: { 'content-type': 'application/json', ...(TOKEN ? { authorization: 'Bearer ' + TOKEN } : {}) }, body: body == null ? undefined : JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
   if (r.status === 401 && TOKEN) { setToken(''); S = null; render(); throw new Error('Sessão expirada. Entre de novo.'); }
   if (!r.ok) { const e = new Error((j.error && j.error.message) || `Erro ${r.status}`); e.code = j.error && j.error.code; throw e; }
@@ -48,7 +48,7 @@ function toS(st) {
   const active = st.challenges.find(c => c.status === 'active');
   return {
     onboarded: s.onboarded, apiUser: st.user, today: st.today,
-    user: { name: st.user.name, email: st.user.email, tz: s.timezone, city: s.city || '', accent: s.accent_color, bg: s.background_url || '', avatar: s.avatar_url || '', bgMode: s.background_preset, bgDim: s.background_dim, sounds: s.sounds_enabled, paperDiary: s.paper_diary, notif: s.notifications, prestige: st.progress.prestige, xpOffset: st.progress.xp_offset, egos: { good: s.good_ego_name, bad: s.bad_ego_name }, start: s.start_day, identity: s.identity, emotions: s.emotions },
+    user: { name: st.user.name, email: st.user.email, tz: s.timezone, city: s.city || '', accent: s.accent_color, bg: mu(s.background_url) || '', avatar: mu(s.avatar_url) || '', bgMode: s.background_preset, bgDim: s.background_dim, sounds: s.sounds_enabled, paperDiary: s.paper_diary, notif: s.notifications, prestige: st.progress.prestige, xpOffset: st.progress.xp_offset, egos: { good: s.good_ego_name, bad: s.bad_ego_name }, start: s.start_day, identity: s.identity, emotions: s.emotions },
     xp: st.xp_events.map(e => ({ id: e.id, ts: e.ts, day: e.day, amount: e.amount, reason: e.reason, pilar: PILLAR[e.pillar] || e.pillar, ref: e.ref })),
     habits: st.habits.map(h => ({ id: h.id, label: h.label, desc: h.description, freq: FREQ_UI[h.frequency], times: h.times_per_week, days: h.weekdays, every: h.every_n_days, date: h.on_date, start: h.start_day, type: h.type === 'minutes' ? 'timer' : h.type, goal: h.goal, unit: h.unit, until: h.due_time || '', archived: h.archived, created: h.created_at, goalId: h.goal_id })),
     done, combos: Object.fromEntries(st.combos.map(d => [d, true])),

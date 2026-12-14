@@ -152,7 +152,7 @@ ROUTES['vision-board'] = () => {
 function visCard(v) {
   const g = v.goal_id && goalById(v.goal_id), c = AREA_COLORS[v.area] || '#94a3b8';
   const foot = `<div class="vfoot">${areaTag(v.area)}${g ? `<span class="tag">${ic('target', 11)} ${esc(g.title)}</span>` : ''}</div>`;
-  if (v.kind === 'image') return `<div class="vcard" data-a="visEdit" data-id="${v.id}"><img src="${esc(v.image)}" alt="${esc(v.title)}" loading="lazy"><div class="vcap">${v.title ? `<b>${esc(v.title)}</b>` : ''}${v.text ? `<p>${esc(v.text)}</p>` : ''}${foot}</div></div>`;
+  if (v.kind === 'image') return `<div class="vcard" data-a="visEdit" data-id="${v.id}"><img src="${esc(mu(v.image))}" alt="${esc(v.title)}" loading="lazy"><div class="vcap">${v.title ? `<b>${esc(v.title)}</b>` : ''}${v.text ? `<p>${esc(v.text)}</p>` : ''}${foot}</div></div>`;
   if (v.kind === 'quote') return `<div class="vcard vq" data-a="visEdit" data-id="${v.id}" style="background:linear-gradient(160deg,${c}33,rgba(22,22,26,.85))"><div class="vcap"><p class="q">“${esc(v.text)}”</p>${v.author ? `<div class="small muted">${esc(v.author)}</div>` : ''}${foot}</div></div>`;
   return `<div class="vcard vt" data-a="visEdit" data-id="${v.id}" style="border-top:3px solid ${c}"><div class="vcap">${v.title ? `<b style="font-size:17px">${esc(v.title)}</b>` : ''}<p>${esc(v.text)}</p>${foot}</div></div>`;
 }
@@ -164,7 +164,7 @@ function visForm(v) {
   let dataUrl = null;
   const m = openModal(`${mhead(v ? 'Editar item' : 'Novo item', 'O vision board ilustra metas que você já tem.')}
     <div class="field"><label>Tipo</label>${seg('kind', [['image', 'Imagem'], ['quote', 'Frase'], ['text', 'Texto']], e.kind)}</div>
-    <div class="fk" data-k="image"><div class="field"><label>Imagem</label><div class="row"><label class="btn sm">${ic('upload', 13)} Enviar do computador<input type="file" accept="image/*" id="vf" hidden></label><span class="small muted">ou cole um link:</span></div><input class="input mt8" name="url" placeholder="https://…" value="${e.image && !String(e.image).startsWith('/media/') ? esc(e.image) : ''}"><img id="vp" src="${esc(e.image || '')}" style="max-width:100%;max-height:200px;border-radius:12px;margin-top:10px;${e.image ? '' : 'display:none'}"></div></div>
+    <div class="fk" data-k="image"><div class="field"><label>Imagem</label><div class="row"><label class="btn sm">${ic('upload', 13)} Enviar do computador<input type="file" accept="image/*" id="vf" hidden></label><span class="small muted">ou cole um link:</span></div><input class="input mt8" name="url" placeholder="https://…" value="${e.image && !String(e.image).startsWith('/media/') ? esc(e.image) : ''}"><img id="vp" src="${esc(mu(e.image) || '')}" style="max-width:100%;max-height:200px;border-radius:12px;margin-top:10px;${e.image ? '' : 'display:none'}"></div></div>
     <div class="field"><label class="fl-title">Título <span class="dim">(opcional)</span></label><input class="input" name="title" value="${esc(e.title)}"></div>
     <div class="field"><label class="fl-text">O que esta imagem representa para mim?</label><textarea class="input" name="text" rows="3">${esc(e.text)}</textarea></div>
     <div class="field fk" data-k="quote"><label>Autor</label><input class="input" name="author" value="${esc(e.author)}"></div>
@@ -287,13 +287,13 @@ A.passChange = () => {
 
 /* ============ ACESSO POR API (perfil) ============ */
 function apiCard() {
-  return `<div class="card"><div class="ctitle"><span>Acesso por API</span>${ic('key', 16)}</div><p class="small muted mb12">Para um agente de IA ou script usar a Forja: crie um token sem validade e envie como <code>Authorization: Bearer …</code>. A lista de rotas está em <a class="acc" href="/api" target="_blank">/api</a>.</p><div class="row wrap"><button class="btn sm pri" data-a="tokenNew">${ic('plus', 13)} Criar token de API</button><button class="btn sm" data-a="tokenList">Ver tokens</button></div></div>`;
+  return `<div class="card"><div class="ctitle"><span>Acesso por API</span>${ic('key', 16)}</div><p class="small muted mb12">Para um agente de IA ou script usar a Forja: crie um token sem validade e envie como <code>Authorization: Bearer …</code>. A lista de rotas está em <a class="acc" href="api" target="_blank">/api</a>.</p><div class="row wrap"><button class="btn sm pri" data-a="tokenNew">${ic('plus', 13)} Criar token de API</button><button class="btn sm" data-a="tokenList">Ver tokens</button></div></div>`;
 }
 A.tokenNew = () => {
   const m = openModal(`${mhead('Novo token de API', 'Dê um nome para lembrar quem usa.')}<div class="field"><input class="input" name="n" placeholder="Ex: meu-agente" autofocus></div><div class="row" style="justify-content:flex-end"><button class="btn" data-a="close">Cancelar</button><button class="btn pri" id="sv">Criar</button></div>`);
   m.querySelector('#sv').onclick = async () => {
     try {
-      const r = await api('POST', '/api/auth/tokens', { name: fval(m, 'n') || 'agente' }), t = r.data.token, base = location.origin;
+      const r = await api('POST', '/api/auth/tokens', { name: fval(m, 'n') || 'agente' }), t = r.data.token, base = location.origin + BASE;
       openModal(`${mhead('Token criado', 'Copie agora: ele não aparece de novo.')}<textarea class="input" readonly style="min-height:60px;font-family:monospace">${esc(t)}</textarea><div class="flabel mt16 mb8">Teste no terminal</div><textarea class="input" readonly style="min-height:90px;font-family:monospace;font-size:12px">curl -s ${base}/api/dashboard \\\n  -H "Authorization: Bearer ${t}"</textarea><div class="row mt16" style="justify-content:flex-end"><button class="btn" id="cp">Copiar token</button><button class="btn white" data-a="close">Pronto</button></div>`);
       $('#cp').onclick = () => navigator.clipboard && navigator.clipboard.writeText(t).then(() => toast('Token copiado'));
     } catch (e) { toast(esc(e.message), 'bad'); }

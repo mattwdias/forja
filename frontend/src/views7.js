@@ -47,7 +47,7 @@ addEventListener('appinstalled', () => { PWA_PROMPT = null; toast('App instalado
 function pwaInstalled() { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isAndroid = () => /android/i.test(navigator.userAgent);
-if ('serviceWorker' in navigator && isSecureContext) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+if ('serviceWorker' in navigator && isSecureContext) addEventListener('load', () => navigator.serviceWorker.register(BASE + '/sw.js').catch(() => {}));
 A.installApp = async () => {
   $('#more')?.remove();
   if (pwaInstalled()) { toast('Você já está usando a versão instalada.'); return; }
