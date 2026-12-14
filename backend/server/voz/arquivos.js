@@ -85,6 +85,9 @@ async function download(url, file, res) {
 }
 
 async function serve(req, res, url, file) {
+  // na Lambda não há disco para guardar (e a resposta tem limite de tamanho): o aparelho baixa da origem,
+  // na mesma revisão fixada. Com o CDN, /ai nem chega aqui: vem do S3 (bootstrap com MODELS=1).
+  if (process.env.AWS_LAMBDA_FUNCTION_NAME) return res.set('Cache-Control', 'public, max-age=86400').redirect(302, url);
   try {
     if (fs.existsSync(file)) return sendCached(res, file);
     if (missing.has(url)) return res.status(404).end();

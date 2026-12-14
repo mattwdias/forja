@@ -1,4 +1,5 @@
 // Servidor HTTP: Express + catálogo de rotas autodescritivo (GET /api).
+const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const express = require('express');
@@ -8,10 +9,11 @@ const { HttpError } = require('./util');
 
 const app = express();
 app.disable('x-powered-by');
-// atrás do CloudFront o IP real vem em X-Forwarded-For; FORJA_TRUST_PROXY = quantos proxies confiar (1 na AWS)
+// na AWS o IP real vem em X-Forwarded-For; FORJA_TRUST_PROXY = quantos proxies confiar (2 com o CloudFront, 1 sem ele)
 if (process.env.FORJA_TRUST_PROXY) app.set('trust proxy', +process.env.FORJA_TRUST_PROXY || process.env.FORJA_TRUST_PROXY);
-// na AWS só o CloudFront pode falar com o servidor: ele manda este cabeçalho secreto (o /api/health fica livre para o monitor)
-if (process.env.FORJA_ORIGIN_SECRET) {
+// na AWS com CDN (FORJA_VIA_CDN=1) só o CloudFront pode falar com o servidor: ele manda este cabeçalho secreto (o /api/health fica livre para o monitor).
+// Sem CDN o próprio API Gateway é a porta de entrada e o site vem dele, então o cabeçalho não é exigido.
+if (process.env.FORJA_ORIGIN_SECRET && process.env.FORJA_VIA_CDN === '1') {
   const want = Buffer.from(process.env.FORJA_ORIGIN_SECRET);
   app.use((req, res, next) => {
     if (req.path === '/api/health') return next();
@@ -133,7 +135,9 @@ app.get('/media/:id', async (req, res, next) => {
   res.set('Content-Type', m.mime).set('Cache-Control', 'private, max-age=31536000, immutable').send(m.data);
 });
 
-app.use(express.static(path.join(__dirname, '..', '..', 'frontend', 'dist'), { index: 'index.html' }));
+// o site: frontend/dist no computador; na Lambda vai junto no pacote, em backend/site (infra/deploy.sh)
+const SITE = [path.join(__dirname, '..', 'site'), path.join(__dirname, '..', '..', 'frontend', 'dist')].find(d => fs.existsSync(d));
+if (SITE) app.use(express.static(SITE, { index: 'index.html', setHeaders: (res, f) => { if (/(index\.html|sw\.js)$/.test(f)) res.set('Cache-Control', 'no-cache'); } }));
 app.use('/api', (req, res) => res.status(404).json({ error: { code: 'not_found', message: `No route ${req.method} ${req.originalUrl}. See GET /api for the full list.` } }));
 
 app.use((err, req, res, next) => {

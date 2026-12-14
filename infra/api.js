@@ -31,6 +31,7 @@ for (const r of CATALOG) {
   if (!cur) prefixes.set(p, { mod, fn });
 }
 const paths = {
+  '/': route('app', 'core', false), // o site (sem CDN, o app entrega a página)
   '/api': route('app', 'core', false),
   '/media/{proxy+}': route('app', 'core', true),
   '/{proxy+}': route('app', 'core', true), // caminho desconhecido: o app responde 404 em JSON

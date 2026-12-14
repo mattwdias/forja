@@ -25,7 +25,7 @@ function canDictate() { return (vzLocal() && VZ.earState === 'ready') || canList
 /* ---------- workers ---------- */
 function vzEar() {
   if (VZ.ear) return VZ.ear;
-  const w = VZ.ear = new Worker('/voz-ouvido.js', { type: 'module' });
+  const w = VZ.ear = new Worker(BASE + '/voz-ouvido.js', { type: 'module' });
   VZ.earState = 'loading'; VZ.earErr = '';
   w.onmessage = e => vzEarMsg(e.data);
   w.onerror = e => { VZ.earState = 'error'; VZ.earErr = e.message || 'o worker não abriu'; vzEarFail(); };
@@ -34,7 +34,7 @@ function vzEar() {
 }
 function vzMouth() {
   if (VZ.mouth) return VZ.mouth;
-  const w = VZ.mouth = new Worker('/voz-fala.js', { type: 'module' });
+  const w = VZ.mouth = new Worker(BASE + '/voz-fala.js', { type: 'module' });
   VZ.mouthState = 'loading';
   w.onmessage = e => vzMouthMsg(e.data);
   w.onerror = () => { VZ.mouthState = 'error'; vzUI(); };

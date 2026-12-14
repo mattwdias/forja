@@ -3,19 +3,19 @@
   "short_name": "Forja",
   "description": "Sistema de vida gamificado: hábitos, metas, rotina e o que mais você ligar.",
   "lang": "pt-BR",
-  "start_url": "/#/inicio",
-  "scope": "/",
+  "start_url": "./#/inicio",
+  "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#0b0b0d",
   "theme_color": "#0b0b0d",
   "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Assistente por voz", "url": "/#/assistente?voz=1", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Checklist de hoje", "url": "/#/checklist", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
+    { "name": "Assistente por voz", "url": "./#/assistente?voz=1", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "Checklist de hoje", "url": "./#/checklist", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
   ]
 }

@@ -52,6 +52,12 @@ function query(event) {
 
 async function handle(event, responseStream, context) {
   if (context) context.callbackWaitsForEmptyEventLoop = false; // o servidor local fica ligado entre chamadas
+  const rc = event.requestContext || {};
+  if (event.path === '/' && rc.stage && rc.path === '/' + rc.stage) {
+    // sem a barra final os caminhos relativos do app sairiam de /prod e iriam para a raiz
+    const s = awslambda.HttpResponseStream.from(responseStream, { statusCode: 301, headers: { location: rc.path + '/' + query(event) } });
+    return s.end();
+  }
   await init();
   const headers = {};
   for (const [k, vs] of Object.entries(event.multiValueHeaders || {})) headers[k.toLowerCase()] = (vs || []).join(', ');

@@ -60,8 +60,9 @@ Se o `npm install` reclamar ao compilar o `better-sqlite3` (acontece com versõe
 | `FORJA_PUBLIC_URL` | `http://localhost:<PORT>` | Endereço do app usado nos links dos e-mails |
 | `FORJA_STORE` | `file` | `dynamo` guarda os dados no DynamoDB (na AWS; veja [docs/DEPLOY.md](docs/DEPLOY.md)) |
 | `FORJA_TABLE` | `forja-data` | Tabela do DynamoDB (modo `dynamo`) |
-| `FORJA_ORIGIN_SECRET` | (vazia) | Na AWS: só aceita chamadas que trazem este segredo no cabeçalho `X-Forja-Origin` (o CloudFront manda) |
-| `FORJA_TRUST_PROXY` | (vazia) | Quantos proxies na frente (para o IP real no limite de tentativas). `2` na AWS |
+| `FORJA_ORIGIN_SECRET` | (vazia) | Na AWS com CDN: só aceita chamadas que trazem este segredo no cabeçalho `X-Forja-Origin` (o CloudFront manda) |
+| `FORJA_VIA_CDN` | (vazia) | `1` liga a exigência do `FORJA_ORIGIN_SECRET`. A pilha põe `1` com o CloudFront e `0` sem ele (aí o site vem direto do API Gateway) |
+| `FORJA_TRUST_PROXY` | (vazia) | Quantos proxies na frente (para o IP real no limite de tentativas). Na AWS: `2` com o CloudFront, `1` sem ele |
 | `FORJA_LOG` | (vazia) | `1` imprime uma linha por chamada: `[finance] POST /api/finance/entries 201 84ms` (na AWS é sempre ligado) |
 | `FORJA_LLM_PDF` | `pdf-text` | Como o OpenRouter lê PDFs: `pdf-text` (grátis, só texto) ou `mistral-ocr` (pago, lê escaneados) |
 

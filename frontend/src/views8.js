@@ -43,7 +43,7 @@ async function asSend(text, voice) {
 }
 // POST com stream=true: lê a resposta linha a linha (NDJSON) e devolve o evento "done" ({ data, effects })
 async function apiStream(path, body, onEvent) {
-  const r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json', ...(TOKEN ? { authorization: 'Bearer ' + TOKEN } : {}) }, body: JSON.stringify({ ...body, stream: true }) });
+  const r = await fetch(BASE + path, { method: 'POST', headers: { 'content-type': 'application/json', ...(TOKEN ? { authorization: 'Bearer ' + TOKEN } : {}) }, body: JSON.stringify({ ...body, stream: true }) });
   if (!r.ok || !r.body) {
     const j = await r.json().catch(() => ({}));
     if (r.status === 401 && TOKEN) { setToken(''); S = null; render(); throw new Error('Sessão expirada. Entre de novo.'); }
@@ -103,6 +103,7 @@ const toolLabel = t => t.name === 'consultar' ? `consultou ${pt(t.args?.o_que ||
 const fsize = b => b > 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
 const fileIcon = mime => /^image\//.test(mime) ? 'image' : /^audio\//.test(mime) ? 'volume' : /^video\//.test(mime) ? 'film' : /pdf/.test(mime) ? 'book' : 'note';
 function attHtml(a) {
+  a = { ...a, url: mu(a.url) };
   if (/^image\//.test(a.mime) && !/svg/.test(a.mime)) return `<a class="as-att img" href="${a.url}" target="_blank" rel="noopener" title="${esc(a.name)}"><img src="${a.url}" alt="${esc(a.name)}" loading="lazy"></a>`;
   if (/^audio\//.test(a.mime)) return `<div class="as-att file"><audio controls preload="none" src="${a.url}"></audio></div>`;
   return `<a class="as-att file" href="${a.url}?download=1" title="Baixar ${esc(a.name)}">${ic(fileIcon(a.mime), 16)}<span><b>${esc(a.name)}</b><small>${fsize(a.size || 0)}</small></span></a>`;
@@ -176,7 +177,7 @@ const tooBig = f => !/^image\//.test(f.type) ? f.size > MAX_UP : f.size > 25 * 1
 async function asUpload(file, mime = file.type || 'application/octet-stream', name = file.name || 'arquivo') {
   if (/^image\//.test(mime)) { file = await shrinkImage(file); mime = file.type || mime; name = file.name || name; }
   if (file.size > MAX_UP) throw new Error('o arquivo passa de 4 MB');
-  const res = await fetch('/api/assistant/attachments', { method: 'POST', headers: { 'Content-Type': mime, 'X-Filename': encodeURIComponent(name), Authorization: 'Bearer ' + localStorage.getItem(TOKEN_KEY) }, body: file });
+  const res = await fetch(BASE + '/api/assistant/attachments', { method: 'POST', headers: { 'Content-Type': mime, 'X-Filename': encodeURIComponent(name), Authorization: 'Bearer ' + localStorage.getItem(TOKEN_KEY) }, body: file });
   const j = await res.json(); if (!res.ok) throw new Error(j.error?.message || 'falhou');
   return j.data;
 }

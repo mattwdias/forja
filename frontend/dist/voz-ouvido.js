@@ -2,7 +2,9 @@
 // O microfone chega aqui direto da AudioWorklet, em quadros de 512 amostras a 16 kHz (32 ms).
 // O detector separa cada fala (com um pedacinho antes, para não cortar o começo) e o Whisper transcreve.
 // Mensagens para a página: progress, ready, error, start (começou a falar), end, misfire, text, level.
-const TF = '/ai/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js';
+// endereço do app (com o prefixo /prod quando o site vem direto do API Gateway)
+const ROOT = location.origin + location.pathname.replace(/\/[^/]*$/, '');
+const TF = ROOT + '/ai/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js';
 const REPOS = { tiny: 'onnx-community/whisper-tiny', base: 'onnx-community/whisper-base', small: 'onnx-community/whisper-small' };
 
 let T = null, vad = null, asr = null, asrKey = '', device = 'wasm';
@@ -17,10 +19,10 @@ async function lib() {
   T = await import(TF);
   const { env } = T;
   env.allowLocalModels = false;
-  env.remoteHost = location.origin + '/ai/hf/';
+  env.remoteHost = ROOT + '/ai/hf/';
   // o runtime WebAssembly também vem do servidor da Forja (o padrão seria a CDN)
   const w = env.backends?.onnx?.wasm;
-  if (w && w.wasmPaths && typeof w.wasmPaths === 'object') for (const k of Object.keys(w.wasmPaths)) w.wasmPaths[k] = String(w.wasmPaths[k]).replace('https://cdn.jsdelivr.net/npm/', location.origin + '/ai/npm/');
+  if (w && w.wasmPaths && typeof w.wasmPaths === 'object') for (const k of Object.keys(w.wasmPaths)) w.wasmPaths[k] = String(w.wasmPaths[k]).replace('https://cdn.jsdelivr.net/npm/', ROOT + '/ai/npm/');
   return T;
 }
 async function webgpu() { try { return !!(navigator.gpu && await navigator.gpu.requestAdapter()); } catch { return false; } }

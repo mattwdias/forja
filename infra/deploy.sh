@@ -23,6 +23,7 @@ mkdir -p "$WORK/pkg/backend"
 cp package.json package-lock.json "$WORK/pkg/"
 cp backend/package.json backend/lambda.js "$WORK/pkg/backend/"
 cp -R backend/server "$WORK/pkg/backend/server"
+cp -R frontend/dist "$WORK/pkg/backend/site"  # sem CDN o site vem da Lambda (app.js)
 # --ignore-scripts: o better-sqlite3 já traz o binário pronto para Linux (prebuilds/), nada a compilar
 (cd "$WORK/pkg" && npm ci --omit=dev --workspace backend --include-workspace-root=false --ignore-scripts --no-audit --no-fund --loglevel=error)
 # só o binário do SQLite da Lambda (linux-arm64) vai junto
@@ -52,10 +53,12 @@ for f in index.html sw.js; do aws s3 cp "frontend/dist/$f" "s3://$BUCKET/site/$f
 [ -n "$DIST" ] && [ "$DIST" != None ] && aws cloudfront create-invalidation --distribution-id "$DIST" --paths '/*' --query Invalidation.Id --output text >/dev/null
 
 echo "== 5/5 Conferindo"
-CHECK="$URL"; case "$URL" in https://*) ;; *) CHECK="$APIURL";; esac  # sem CloudFront ainda: confere direto no API Gateway
+CHECK="${URL%/}"; case "$CHECK" in https://*) ;; *) CHECK="$APIURL";; esac  # pilha antiga sem SiteUrl
 for i in $(seq 1 12); do
   code=$(curl -s -o /dev/null -w '%{http_code}' "$CHECK/api/health" || true)
   [ "$code" = 200 ] && break; sleep 5
 done
 [ "$code" = 200 ] || { echo "A API não respondeu (HTTP $code) em $CHECK/api/health"; exit 1; }
-echo "== Pronto: $CHECK"
+code=$(curl -s -o /dev/null -w '%{http_code}' "$CHECK/" || true)
+[ "$code" = 200 ] || { echo "O site não abriu (HTTP $code) em $CHECK/"; exit 1; }
+echo "== Pronto: $CHECK/"

@@ -113,7 +113,8 @@ flowchart LR
 
 - `backend/lambda.js` sobe o Express numa porta local na primeira chamada e repassa cada evento do API Gateway como requisição HTTP. A resposta volta em streaming, e por isso o assistente consegue mandar o texto aos poucos.
 - Na partida, tudo o que está em `/forja/env/` no SSM vira variável de ambiente. Os segredos nunca ficam no código nem na configuração da Lambda.
-- O app só aceita chamadas que trazem o cabeçalho `X-Forja-Origin` com o segredo que o CloudFront põe (`backend/server/app.js`). Quem chama o API Gateway direto recebe 403 (só o `/api/health` fica livre, para a conferência do deploy).
+- Com o CDN, o app só aceita chamadas que trazem o cabeçalho `X-Forja-Origin` com o segredo que o CloudFront põe (`backend/server/app.js`, liga com `FORJA_VIA_CDN=1`). Quem chama o API Gateway direto recebe 403 (só o `/api/health` fica livre, para a conferência do deploy).
+- Sem o CDN (`EnableCdn=false`), o API Gateway é a porta de entrada: a Lambda do app entrega também o site (vai no pacote, em `backend/site`), em `.../prod/`. Por isso o app monta os caminhos a partir do endereço da página (`BASE` em `frontend/src/core.js`, caminhos relativos no manifest e no service worker), e `/ai` responde com redirecionamento para a origem dos modelos.
 
 ## Os dados: SQLite em memória, DynamoDB como disco
 
@@ -264,9 +265,9 @@ Funciona porque os dados de cada pessoa são pequenos e separados. Ele deixa de 
 
 Nesses casos o caminho é um Postgres gerenciado (RDS ou Aurora), que custa. É uma decisão do dono, não um ajuste.
 
-## Estado hoje (13/12/2026)
+## Estado hoje (14/12/2026)
 
 - No ar: pilha `forja` em `sa-east-1`, com as 3 Lambdas, a `forja-api`, a `forja-data` e o deploy automático pelo GitHub.
-- **Falta o CloudFront.** Conta nova precisa que o suporte libere. O chamado já está aberto, e a pilha subiu com `CDN=false`. Até lá o site é servido pelo `npm run nuvem` (http://localhost:3100), que manda `/api` e `/media` para o API Gateway.
-- Quando o suporte liberar: rodar o bootstrap de novo sem `CDN=false` e com `MODELS=1` ([DEPLOY.md](DEPLOY.md#publicar)).
+- **Sem CloudFront.** Em 14/12 o suporte negou liberar o CloudFront: conta nova, pouco uso, pedem histórico de cobrança paga antes de um novo pedido. A pilha roda com `CDN=false`, e o site vem do próprio API Gateway (`ApiUrl` + `/`, saída `SiteUrl` da pilha). Custa as chamadas do API Gateway REST (centavos por mês neste volume).
+- Se um dia liberarem: rodar o bootstrap de novo sem `CDN=false` e com `MODELS=1` ([DEPLOY.md](DEPLOY.md#publicar)).
 - O SES está em sandbox e só envia para endereços verificados.

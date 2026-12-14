@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b0b0d"><title>Forja</title>
-<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="alternate icon" type="image/png" sizes="192x192" href="/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Forja">
-<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="alternate icon" type="image/png" sizes="192x192" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Forja">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <style>
 :root{
   --accent:#ffffff; --accent-2:#ffffff; --accent-rgb:255,255,255;
@@ -439,6 +439,10 @@ body.r-assist .main{padding-bottom:20px}
 'use strict';
 const APP = 'Forja';
 const KEY = 'forja.v1';
+// prefixo do endereço do app: '' no computador e no CDN; '/prod' quando o site vem direto do API Gateway
+const BASE = location.pathname.replace(/\/[^/]*$/, '');
+// endereço que a API devolve (/media/…) com o prefixo do app; links de fora (https://…) ficam como estão
+const mu = u => typeof u === 'string' && /^\/(?!\/)/.test(u) ? BASE + u : u;
 
 /* ---------- utilidades ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -871,7 +875,7 @@ function applyTheme() {
 }
 const BG_DEFAULT = 'estacao'; // foto que vem com o app (frontend/public/fundo-estacao.jpg)
 const BG_PRESETS = [
-  ['estacao', 'Estação', 'url(/fundo-estacao.jpg)'],
+  ['estacao', 'Estação', 'url(fundo-estacao.jpg)'],
   ['aurora', 'Aurora', 'radial-gradient(900px 500px at 15% 10%,rgba(56,189,248,.55),transparent 60%),radial-gradient(800px 500px at 85% 30%,rgba(167,139,250,.5),transparent 60%),radial-gradient(900px 600px at 50% 100%,rgba(52,211,153,.35),transparent 60%),linear-gradient(#07080c,#07080c)'],
   ['brasa', 'Brasa', 'radial-gradient(1000px 600px at 80% 0%,rgba(255,122,61,.65),transparent 60%),radial-gradient(800px 500px at 0% 100%,rgba(244,63,94,.4),transparent 60%),linear-gradient(#0c0807,#0c0807)'],
   ['oceano', 'Oceano', 'linear-gradient(160deg,#0b1f3a 0%,#06101f 55%,#030712 100%),radial-gradient(800px 400px at 70% 20%,rgba(56,189,248,.35),transparent 60%)'],
@@ -2020,7 +2024,7 @@ ROUTES['vision-board'] = () => {
 function visCard(v) {
   const g = v.goal_id && goalById(v.goal_id), c = AREA_COLORS[v.area] || '#94a3b8';
   const foot = `<div class="vfoot">${areaTag(v.area)}${g ? `<span class="tag">${ic('target', 11)} ${esc(g.title)}</span>` : ''}</div>`;
-  if (v.kind === 'image') return `<div class="vcard" data-a="visEdit" data-id="${v.id}"><img src="${esc(v.image)}" alt="${esc(v.title)}" loading="lazy"><div class="vcap">${v.title ? `<b>${esc(v.title)}</b>` : ''}${v.text ? `<p>${esc(v.text)}</p>` : ''}${foot}</div></div>`;
+  if (v.kind === 'image') return `<div class="vcard" data-a="visEdit" data-id="${v.id}"><img src="${esc(mu(v.image))}" alt="${esc(v.title)}" loading="lazy"><div class="vcap">${v.title ? `<b>${esc(v.title)}</b>` : ''}${v.text ? `<p>${esc(v.text)}</p>` : ''}${foot}</div></div>`;
   if (v.kind === 'quote') return `<div class="vcard vq" data-a="visEdit" data-id="${v.id}" style="background:linear-gradient(160deg,${c}33,rgba(22,22,26,.85))"><div class="vcap"><p class="q">“${esc(v.text)}”</p>${v.author ? `<div class="small muted">${esc(v.author)}</div>` : ''}${foot}</div></div>`;
   return `<div class="vcard vt" data-a="visEdit" data-id="${v.id}" style="border-top:3px solid ${c}"><div class="vcap">${v.title ? `<b style="font-size:17px">${esc(v.title)}</b>` : ''}<p>${esc(v.text)}</p>${foot}</div></div>`;
 }
@@ -2032,7 +2036,7 @@ function visForm(v) {
   let dataUrl = null;
   const m = openModal(`${mhead(v ? 'Editar item' : 'Novo item', 'O vision board ilustra metas que você já tem.')}
     <div class="field"><label>Tipo</label>${seg('kind', [['image', 'Imagem'], ['quote', 'Frase'], ['text', 'Texto']], e.kind)}</div>
-    <div class="fk" data-k="image"><div class="field"><label>Imagem</label><div class="row"><label class="btn sm">${ic('upload', 13)} Enviar do computador<input type="file" accept="image/*" id="vf" hidden></label><span class="small muted">ou cole um link:</span></div><input class="input mt8" name="url" placeholder="https://…" value="${e.image && !String(e.image).startsWith('/media/') ? esc(e.image) : ''}"><img id="vp" src="${esc(e.image || '')}" style="max-width:100%;max-height:200px;border-radius:12px;margin-top:10px;${e.image ? '' : 'display:none'}"></div></div>
+    <div class="fk" data-k="image"><div class="field"><label>Imagem</label><div class="row"><label class="btn sm">${ic('upload', 13)} Enviar do computador<input type="file" accept="image/*" id="vf" hidden></label><span class="small muted">ou cole um link:</span></div><input class="input mt8" name="url" placeholder="https://…" value="${e.image && !String(e.image).startsWith('/media/') ? esc(e.image) : ''}"><img id="vp" src="${esc(mu(e.image) || '')}" style="max-width:100%;max-height:200px;border-radius:12px;margin-top:10px;${e.image ? '' : 'display:none'}"></div></div>
     <div class="field"><label class="fl-title">Título <span class="dim">(opcional)</span></label><input class="input" name="title" value="${esc(e.title)}"></div>
     <div class="field"><label class="fl-text">O que esta imagem representa para mim?</label><textarea class="input" name="text" rows="3">${esc(e.text)}</textarea></div>
     <div class="field fk" data-k="quote"><label>Autor</label><input class="input" name="author" value="${esc(e.author)}"></div>
@@ -2155,13 +2159,13 @@ A.passChange = () => {
 
 /* ============ ACESSO POR API (perfil) ============ */
 function apiCard() {
-  return `<div class="card"><div class="ctitle"><span>Acesso por API</span>${ic('key', 16)}</div><p class="small muted mb12">Para um agente de IA ou script usar a Forja: crie um token sem validade e envie como <code>Authorization: Bearer …</code>. A lista de rotas está em <a class="acc" href="/api" target="_blank">/api</a>.</p><div class="row wrap"><button class="btn sm pri" data-a="tokenNew">${ic('plus', 13)} Criar token de API</button><button class="btn sm" data-a="tokenList">Ver tokens</button></div></div>`;
+  return `<div class="card"><div class="ctitle"><span>Acesso por API</span>${ic('key', 16)}</div><p class="small muted mb12">Para um agente de IA ou script usar a Forja: crie um token sem validade e envie como <code>Authorization: Bearer …</code>. A lista de rotas está em <a class="acc" href="api" target="_blank">/api</a>.</p><div class="row wrap"><button class="btn sm pri" data-a="tokenNew">${ic('plus', 13)} Criar token de API</button><button class="btn sm" data-a="tokenList">Ver tokens</button></div></div>`;
 }
 A.tokenNew = () => {
   const m = openModal(`${mhead('Novo token de API', 'Dê um nome para lembrar quem usa.')}<div class="field"><input class="input" name="n" placeholder="Ex: meu-agente" autofocus></div><div class="row" style="justify-content:flex-end"><button class="btn" data-a="close">Cancelar</button><button class="btn pri" id="sv">Criar</button></div>`);
   m.querySelector('#sv').onclick = async () => {
     try {
-      const r = await api('POST', '/api/auth/tokens', { name: fval(m, 'n') || 'agente' }), t = r.data.token, base = location.origin;
+      const r = await api('POST', '/api/auth/tokens', { name: fval(m, 'n') || 'agente' }), t = r.data.token, base = location.origin + BASE;
       openModal(`${mhead('Token criado', 'Copie agora: ele não aparece de novo.')}<textarea class="input" readonly style="min-height:60px;font-family:monospace">${esc(t)}</textarea><div class="flabel mt16 mb8">Teste no terminal</div><textarea class="input" readonly style="min-height:90px;font-family:monospace;font-size:12px">curl -s ${base}/api/dashboard \\\n  -H "Authorization: Bearer ${t}"</textarea><div class="row mt16" style="justify-content:flex-end"><button class="btn" id="cp">Copiar token</button><button class="btn white" data-a="close">Pronto</button></div>`);
       $('#cp').onclick = () => navigator.clipboard && navigator.clipboard.writeText(t).then(() => toast('Token copiado'));
     } catch (e) { toast(esc(e.message), 'bad'); }
@@ -2620,7 +2624,7 @@ addEventListener('appinstalled', () => { PWA_PROMPT = null; toast('App instalado
 function pwaInstalled() { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isAndroid = () => /android/i.test(navigator.userAgent);
-if ('serviceWorker' in navigator && isSecureContext) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+if ('serviceWorker' in navigator && isSecureContext) addEventListener('load', () => navigator.serviceWorker.register(BASE + '/sw.js').catch(() => {}));
 A.installApp = async () => {
   $('#more')?.remove();
   if (pwaInstalled()) { toast('Você já está usando a versão instalada.'); return; }
@@ -2680,7 +2684,7 @@ async function asSend(text, voice) {
 }
 // POST com stream=true: lê a resposta linha a linha (NDJSON) e devolve o evento "done" ({ data, effects })
 async function apiStream(path, body, onEvent) {
-  const r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json', ...(TOKEN ? { authorization: 'Bearer ' + TOKEN } : {}) }, body: JSON.stringify({ ...body, stream: true }) });
+  const r = await fetch(BASE + path, { method: 'POST', headers: { 'content-type': 'application/json', ...(TOKEN ? { authorization: 'Bearer ' + TOKEN } : {}) }, body: JSON.stringify({ ...body, stream: true }) });
   if (!r.ok || !r.body) {
     const j = await r.json().catch(() => ({}));
     if (r.status === 401 && TOKEN) { setToken(''); S = null; render(); throw new Error('Sessão expirada. Entre de novo.'); }
@@ -2740,6 +2744,7 @@ const toolLabel = t => t.name === 'consultar' ? `consultou ${pt(t.args?.o_que ||
 const fsize = b => b > 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
 const fileIcon = mime => /^image\//.test(mime) ? 'image' : /^audio\//.test(mime) ? 'volume' : /^video\//.test(mime) ? 'film' : /pdf/.test(mime) ? 'book' : 'note';
 function attHtml(a) {
+  a = { ...a, url: mu(a.url) };
   if (/^image\//.test(a.mime) && !/svg/.test(a.mime)) return `<a class="as-att img" href="${a.url}" target="_blank" rel="noopener" title="${esc(a.name)}"><img src="${a.url}" alt="${esc(a.name)}" loading="lazy"></a>`;
   if (/^audio\//.test(a.mime)) return `<div class="as-att file"><audio controls preload="none" src="${a.url}"></audio></div>`;
   return `<a class="as-att file" href="${a.url}?download=1" title="Baixar ${esc(a.name)}">${ic(fileIcon(a.mime), 16)}<span><b>${esc(a.name)}</b><small>${fsize(a.size || 0)}</small></span></a>`;
@@ -2813,7 +2818,7 @@ const tooBig = f => !/^image\//.test(f.type) ? f.size > MAX_UP : f.size > 25 * 1
 async function asUpload(file, mime = file.type || 'application/octet-stream', name = file.name || 'arquivo') {
   if (/^image\//.test(mime)) { file = await shrinkImage(file); mime = file.type || mime; name = file.name || name; }
   if (file.size > MAX_UP) throw new Error('o arquivo passa de 4 MB');
-  const res = await fetch('/api/assistant/attachments', { method: 'POST', headers: { 'Content-Type': mime, 'X-Filename': encodeURIComponent(name), Authorization: 'Bearer ' + localStorage.getItem(TOKEN_KEY) }, body: file });
+  const res = await fetch(BASE + '/api/assistant/attachments', { method: 'POST', headers: { 'Content-Type': mime, 'X-Filename': encodeURIComponent(name), Authorization: 'Bearer ' + localStorage.getItem(TOKEN_KEY) }, body: file });
   const j = await res.json(); if (!res.ok) throw new Error(j.error?.message || 'falhou');
   return j.data;
 }
@@ -3121,7 +3126,7 @@ function canDictate() { return (vzLocal() && VZ.earState === 'ready') || canList
 /* ---------- workers ---------- */
 function vzEar() {
   if (VZ.ear) return VZ.ear;
-  const w = VZ.ear = new Worker('/voz-ouvido.js', { type: 'module' });
+  const w = VZ.ear = new Worker(BASE + '/voz-ouvido.js', { type: 'module' });
   VZ.earState = 'loading'; VZ.earErr = '';
   w.onmessage = e => vzEarMsg(e.data);
   w.onerror = e => { VZ.earState = 'error'; VZ.earErr = e.message || 'o worker não abriu'; vzEarFail(); };
@@ -3130,7 +3135,7 @@ function vzEar() {
 }
 function vzMouth() {
   if (VZ.mouth) return VZ.mouth;
-  const w = VZ.mouth = new Worker('/voz-fala.js', { type: 'module' });
+  const w = VZ.mouth = new Worker(BASE + '/voz-fala.js', { type: 'module' });
   VZ.mouthState = 'loading';
   w.onmessage = e => vzMouthMsg(e.data);
   w.onerror = () => { VZ.mouthState = 'error'; vzUI(); };
@@ -3578,7 +3583,7 @@ let TOKEN = (() => { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch
 const setToken = t => { TOKEN = t || ''; try { t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); } catch { } };
 
 async function api(method, path, body) {
-  const r = await fetch(path, { method, headers: { 'content-type': 'application/json', ...(TOKEN ? { authorization: 'Bearer ' + TOKEN } : {}) }, body: body == null ? undefined : JSON.stringify(body) });
+  const r = await fetch(BASE + path, { method, headers: { 'content-type': 'application/json', ...(TOKEN ? { authorization: 'Bearer ' + TOKEN } : {}) }, body: body == null ? undefined : JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
   if (r.status === 401 && TOKEN) { setToken(''); S = null; render(); throw new Error('Sessão expirada. Entre de novo.'); }
   if (!r.ok) { const e = new Error((j.error && j.error.message) || `Erro ${r.status}`); e.code = j.error && j.error.code; throw e; }
@@ -3621,7 +3626,7 @@ function toS(st) {
   const active = st.challenges.find(c => c.status === 'active');
   return {
     onboarded: s.onboarded, apiUser: st.user, today: st.today,
-    user: { name: st.user.name, email: st.user.email, tz: s.timezone, city: s.city || '', accent: s.accent_color, bg: s.background_url || '', avatar: s.avatar_url || '', bgMode: s.background_preset, bgDim: s.background_dim, sounds: s.sounds_enabled, paperDiary: s.paper_diary, notif: s.notifications, prestige: st.progress.prestige, xpOffset: st.progress.xp_offset, egos: { good: s.good_ego_name, bad: s.bad_ego_name }, start: s.start_day, identity: s.identity, emotions: s.emotions },
+    user: { name: st.user.name, email: st.user.email, tz: s.timezone, city: s.city || '', accent: s.accent_color, bg: mu(s.background_url) || '', avatar: mu(s.avatar_url) || '', bgMode: s.background_preset, bgDim: s.background_dim, sounds: s.sounds_enabled, paperDiary: s.paper_diary, notif: s.notifications, prestige: st.progress.prestige, xpOffset: st.progress.xp_offset, egos: { good: s.good_ego_name, bad: s.bad_ego_name }, start: s.start_day, identity: s.identity, emotions: s.emotions },
     xp: st.xp_events.map(e => ({ id: e.id, ts: e.ts, day: e.day, amount: e.amount, reason: e.reason, pilar: PILLAR[e.pillar] || e.pillar, ref: e.ref })),
     habits: st.habits.map(h => ({ id: h.id, label: h.label, desc: h.description, freq: FREQ_UI[h.frequency], times: h.times_per_week, days: h.weekdays, every: h.every_n_days, date: h.on_date, start: h.start_day, type: h.type === 'minutes' ? 'timer' : h.type, goal: h.goal, unit: h.unit, until: h.due_time || '', archived: h.archived, created: h.created_at, goalId: h.goal_id })),
     done, combos: Object.fromEntries(st.combos.map(d => [d, true])),
