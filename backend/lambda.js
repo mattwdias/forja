@@ -55,8 +55,9 @@ async function handle(event, responseStream, context) {
   const rc = event.requestContext || {};
   if (event.path === '/' && rc.stage && rc.path === '/' + rc.stage) {
     // sem a barra final os caminhos relativos do app sairiam de /prod e iriam para a raiz
-    const s = awslambda.HttpResponseStream.from(responseStream, { statusCode: 301, headers: { location: rc.path + '/' + query(event) } });
-    return s.end();
+    const to = rc.path + '/' + query(event);
+    const s = awslambda.HttpResponseStream.from(responseStream, { statusCode: 301, headers: { location: to, 'content-type': 'text/plain; charset=utf-8' } });
+    return s.end('Movido para ' + to); // sem corpo o status e os cabeçalhos não saem e o API Gateway responde 502
   }
   await init();
   const headers = {};
