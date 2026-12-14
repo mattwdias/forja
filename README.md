@@ -98,6 +98,7 @@ forja/
 │   ├── scripts/docs.js      gera docs/API.md
 │   ├── scripts/nuvem.js     o app daqui com o backend da AWS (npm run nuvem)
 │   ├── scripts/migrar-vida-pessoal.js  cria a sua conta já preenchida
+│   ├── scripts/dynamo-imagens.js  AWS, uma vez: tira os bytes das imagens da carga de cada pessoa
 │   └── test/                smoke.js (API) e ui.py (navegador)
 ├── infra/                   AWS: forja.yml (CloudFormation), bootstrap.sh (cria tudo), deploy.sh (publica), api.js (rotas do API Gateway)
 ├── .github/workflows/deploy.yml  a cada push na main: testa e publica na AWS

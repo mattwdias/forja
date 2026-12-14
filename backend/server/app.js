@@ -65,6 +65,8 @@ async function withStore(req, fn, retries = 0) {
 
 // grava agora o que a requisição já mudou (na AWS); no modo arquivo já está gravado
 async function saveNow() { const c = STORE && als.getStore(); if (c) await STORE.commit(c); }
+// na AWS, media.data chega vazio e os bytes vêm sob demanda: chame antes de ler media.data (no modo arquivo não faz nada)
+async function loadMedia(ids) { const c = STORE && als.getStore(); if (c && Array.isArray(ids) && ids.length) await STORE.fill(c, ids); }
 
 /* ---------------- catálogo de rotas ---------------- */
 // Cada rota se descreve: método, caminho, resumo, corpo de exemplo e parâmetros.
@@ -101,7 +103,7 @@ const MODULES = ['auth', 'core', 'profile', 'dashboard', 'checklist', 'diary', '
 // route() com o nome do módulo: aparece no catálogo (GET /api) e nos logs ([finance] POST /api/finance/entries 201 84ms)
 const moduleRoute = mod => (method, p, meta, handler) => route(method, p, { module: mod, ...meta }, handler);
 
-module.exports = { app, router, route, moduleRoute, CATALOG, issueToken, hashToken, MODULES, withStore, saveNow };
+module.exports = { app, router, route, moduleRoute, CATALOG, issueToken, hashToken, MODULES, withStore, saveNow, loadMedia };
 
 /* ---------------- rotas ---------------- */
 // um módulo por tela (backend/server/modules/<nome>.js). O nome é o mesmo da tela (#/<nome>), do prefixo da API e dos logs.
@@ -128,7 +130,7 @@ require('./voz/arquivos').mount(app);
 // imagens enviadas (avatar, fundo, vision board): id aleatório e impossível de adivinhar
 app.get('/media/:id', async (req, res, next) => {
   req.forjaMedia = req.params.id;
-  let m; try { m = await withStore(req, () => db.prepare('SELECT mime, data, name FROM media WHERE id = ?').get(req.params.id)); } catch (e) { return next(e); }
+  let m; try { m = await withStore(req, async () => { await loadMedia([req.params.id]); return db.prepare('SELECT mime, data, name FROM media WHERE id = ?').get(req.params.id); }); } catch (e) { return next(e); }
   if (!m) return res.status(404).end();
   if (m.name) res.set('Content-Disposition', `${req.query.download ? 'attachment' : 'inline'}; filename*=UTF-8''${encodeURIComponent(m.name)}`);
   if ((!/^(image|audio|video)\//.test(m.mime) && m.mime !== 'application/pdf') || /svg|xml|html/.test(m.mime)) res.set('X-Content-Type-Options', 'nosniff').set('Content-Security-Policy', "sandbox; default-src 'none'");

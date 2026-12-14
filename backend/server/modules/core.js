@@ -34,7 +34,8 @@ route('GET', '/api/state', { tag: 'Dashboard', summary: 'Tudo de uma vez (menos 
 });
 
 /* ================= DADOS ================= */
-route('GET', '/api/export', { tag: 'Data', summary: 'Exporta todos os seus dados em JSON (backup).' }, ({ u }) => {
+route('GET', '/api/export', { tag: 'Data', async: true, summary: 'Exporta todos os seus dados em JSON (backup).' }, async ({ u }) => {
+  await require('../app').loadMedia(db.prepare('SELECT id FROM media WHERE user_id=?').pluck().all(u.id));
   const out = { exported_at: new Date().toISOString(), user: X.userPublic(u), settings: u.settings, tables: {} };
   for (const t of USER_TABLES) out.tables[t] = db.prepare(`SELECT * FROM ${t} WHERE user_id=?`).all(u.id).map(r => t === 'media' ? { ...r, data: r.data.toString('base64') } : r);
   return out;

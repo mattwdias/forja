@@ -11,7 +11,7 @@ const { parseWhen, describeWhen } = require('../agent/when');
 const brain = require('../agent/brain-ai');
 const fonemas = require('../voz/fonemas');
 const crypto = require('crypto');
-const { saveNow } = require('../app');
+const { saveNow, loadMedia } = require('../app');
 const MAX_FILE = 4 * 1024 * 1024; // leve de propósito: na AWS cada chamada aceita até ~6 MB (o app reduz as fotos antes)
 const attachmentOf = r => ({ id: r.id, name: r.name || 'arquivo', mime: r.mime, size: r.size, url: `/media/${r.id}` });
 
@@ -49,6 +49,7 @@ route('DELETE', '/api/assistant/conversations/:id', { tag: 'Assistant', summary:
 
 route('POST', '/api/assistant/messages', { tag: 'Assistant', async: true, summary: 'Manda uma mensagem e recebe a resposta. Com stream=true a resposta vem em NDJSON, uma linha por evento: start, tool (cada ferramenta que a IA usa), ping (a cada 10 s), done (o mesmo { data, effects } do modo normal) ou error. Sem conversation_id, abre uma conversa nova. voice=true pede resposta curta, boa para ouvir, e a resposta traz reply.speech (frases com fonemas para a voz do aparelho). attachment_ids anexa arquivos enviados antes em /api/assistant/attachments (content pode ficar vazio); com a IA ligada, ela lê fotos, PDFs e arquivos de texto. A resposta diz quem respondeu (brain: ai ou local), quais ferramentas foram usadas e o que foi criado (lembretes, notas).', body: { content: 'Me lembra de ligar pro dentista amanhã às 10h', conversation_id: null, voice: false, attachment_ids: [] } }, async ({ u, ctx, body, req, res }) => {
   needModule(u);
+  await loadMedia(body.attachment_ids);
   if (!body.stream) return answer(u, ctx, body, req);
   // streaming: a resposta da IA pode passar de 60 s, e o CloudFront só espera 60 s sem receber nada
   res.status(200).set({ 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', 'X-Accel-Buffering': 'no' });
@@ -114,6 +115,7 @@ route('POST', '/api/assistant/transcribe', { tag: 'Assistant', async: true, summ
   needModule(u);
   const b = pick(body, { attachment_ids: 'array!', kind: 'string' }), kind = b.kind === 'diary' ? 'diary' : 'note';
   if (!b.attachment_ids.length) throw bad('attachment_ids is empty');
+  await loadMedia(b.attachment_ids);
   const atts = loadAttachments(u, b.attachment_ids);
   if (!brain.status().connected) throw new HttpError(409, 'ai_off', 'Escanear precisa da IA ligada.');
   try { return { kind, ...await require('../agent/transcrever').transcribe(u, atts, kind) }; }

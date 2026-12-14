@@ -24,6 +24,8 @@ navegador --HTTPS--> CloudFront --+--> S3 (site/)                    o app, íco
   3. roda o código de sempre;
   4. triggers anotaram as linhas que mudaram, e só elas são gravadas, numa transação que exige a versão lida. Se outra aba gravou no meio, a chamada recarrega e repete sozinha.
 
+  As imagens e anexos (avatar, fundo, vision board, fotos para a IA) ficam fora dessa carga: os bytes vão em itens próprios (`B#<pessoa>#<id>`) e só são lidos quando alguém abre aquela imagem (`fill()` / `loadMedia()`). Antes, com fotos dentro dos dados da pessoa, cada Lambda nova lia ~5 MB, gastava a cota grátis de leitura (25/s) e passava dos 30 s: o login ficava girando e caía em erro 500. Dados gravados antes dessa mudança passam para o formato novo com `AWS_REGION=sa-east-1 node backend/scripts/dynamo-imagens.js` (uma vez; rodar de novo não muda nada).
+
   Funciona bem porque os dados de uma pessoa nunca se misturam com os de outra e são pequenos. Se um dia houver recursos entre pessoas (meta compartilhada, ranking) ou dados de dezenas de MB por pessoa, o caminho é um Postgres (RDS ou Aurora), que custa.
 
 ## Custos
