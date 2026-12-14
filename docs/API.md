@@ -1614,6 +1614,7 @@ curl -s -X DELETE "$BASE/api/finance/savings-goals/ID" \
 | `DELETE` | `/api/assistant/conversations/:id` | Apaga a conversa, as mensagens e os anexos dela. |
 | `POST` | `/api/assistant/messages` | Manda uma mensagem e recebe a resposta. Com stream=true a resposta vem em NDJSON, uma linha por evento: start, tool (cada ferramenta que a IA usa), ping (a cada 10 s), done (o mesmo { data, effects } do modo normal) ou error. Sem conversation_id, abre uma conversa nova. voice=true pede resposta curta, boa para ouvir, e a resposta traz reply.speech (frases com fonemas para a voz do aparelho). attachment_ids anexa arquivos enviados antes em /api/assistant/attachments (content pode ficar vazio); com a IA ligada, ela lê fotos, PDFs e arquivos de texto. A resposta diz quem respondeu (brain: ai ou local), quais ferramentas foram usadas e o que foi criado (lembretes, notas). |
 | `POST` | `/api/assistant/attachments` | Envia um arquivo (até 4 MB; o app reduz fotos antes de enviar) para anexar numa mensagem: corpo binário, com Content-Type do arquivo e o nome em X-Filename. Devolve o id para usar em attachment_ids. Ex.: curl --data-binary @foto.jpg -H "Content-Type: image/jpeg" -H "X-Filename: foto.jpg". |
+| `POST` | `/api/assistant/transcribe` | Escanear: transcreve fotos ou PDFs de páginas (caderno, papel, print), enviados antes em /api/assistant/attachments, e devolve o texto sem gravar nada. kind: note (Markdown, com título sugerido) ou diary (texto simples, sem título). Precisa da IA ligada. Os anexos são apagados depois da leitura. Para guardar: POST /api/notes ou PUT /api/diary/:day. |
 | `GET` | `/api/assistant/tools` | Ferramentas que o assistente usa, com parâmetros em JSON Schema (formato de "tool use"). Só aparecem as dos módulos ligados. |
 | `POST` | `/api/assistant/tools/:name` | Executa uma ferramenta direto. Ex.: /api/assistant/tools/search_notes com {"query":"entrevista"}. |
 
@@ -1679,6 +1680,15 @@ curl -s -X POST "$BASE/api/assistant/attachments" \
   -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: image/jpeg' -H 'X-Filename: foto.jpg' \
   --data-binary @foto.jpg
+```
+
+**POST /api/assistant/transcribe** — Escanear: transcreve fotos ou PDFs de páginas (caderno, papel, print), enviados antes em /api/assistant/attachments, e devolve o texto sem gravar nada. kind: note (Markdown, com título sugerido) ou diary (texto simples, sem título). Precisa da IA ligada. Os anexos são apagados depois da leitura. Para guardar: POST /api/notes ou PUT /api/diary/:day.
+
+```bash
+curl -s -X POST "$BASE/api/assistant/transcribe" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"attachment_ids":["ID_DO_ANEXO"],"kind":"note"}'
 ```
 
 **GET /api/assistant/tools** — Ferramentas que o assistente usa, com parâmetros em JSON Schema (formato de "tool use"). Só aparecem as dos módulos ligados.

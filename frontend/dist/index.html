@@ -1105,7 +1105,7 @@ ROUTES.diary = () => {
   const maxY = Math.max(1, ...yearCounts);
   const recent = Object.keys(S.diary).sort().reverse().slice(0, 6);
   return `
-  ${head('Externalizar pensamento · registrar a vida', 'Seu diário', `<button class="btn pri" data-a="diaryWrite" data-d="${t}">${ic('edit', 16)} ${S.diary[t] ? 'Editar hoje' : 'Escrever hoje'}</button>`, 'diary')}
+  ${head('Externalizar pensamento · registrar a vida', 'Seu diário', `${modOn('assistant') ? `<button class="btn" data-a="diaryScan" title="Foto de uma página do seu diário de papel: a IA transcreve no diário de hoje">${ic('image', 16)} Escanear</button>` : ''}<button class="btn pri" data-a="diaryWrite" data-d="${t}">${ic('edit', 16)} ${S.diary[t] ? 'Editar hoje' : 'Escrever hoje'}</button>`, 'diary')}
   <div class="grid g2">
     <div class="card hl">
       <div class="row between mb12"><button class="iconbtn" data-a="diaryMonth" data-d="-1">${ic('chevl')}</button><b style="text-transform:capitalize">${MES[mo - 1]} ${y}</b><button class="iconbtn" data-a="diaryMonth" data-d="1">${ic('chev')}</button></div>
@@ -1124,6 +1124,7 @@ ROUTES.diary = () => {
 A.diaryMonth = el => { const mk = UI.diaryMonth || today().slice(0, 7); const [y, m] = mk.split('-').map(Number); const d = new Date(Date.UTC(y, m - 1 + Number(el.dataset.d), 1)); UI.diaryMonth = d.toISOString().slice(0, 7); render(); };
 A.diaryDay = el => { const d = el.dataset.d; if (S.diary[d]) diaryRead(d); else if (diffDays(d, today()) <= 3 && diffDays(d, today()) >= 0) diaryEditor(d); else toast('Só dá para escrever até 3 dias para trás.'); };
 A.diaryWrite = el => diaryEditor(el.dataset.d);
+A.diaryScan = () => { diaryEditor(today()); $('#dscan input')?.click(); };
 function diaryRead(d) {
   const e = S.diary[d];
   openModal(`${mhead(fmtDay(d), 'Entrada do diário')}<p style="white-space:pre-wrap;line-height:1.65">${esc(e.text)}</p>${(e.grat || []).some(Boolean) ? `<div class="flabel mt24 mb8">Gratidão</div><ul class="col" style="padding-left:18px;gap:4px">${e.grat.filter(Boolean).map(g => `<li>${esc(g)}</li>`).join('')}</ul>` : ''}${e.lore ? `<div class="flabel mt24 mb8">Marco do dia</div><div class="bar-accent">${esc(e.lore)}</div>` : ''}<div class="row mt24" style="justify-content:flex-end">${diffDays(d, today()) <= 3 ? `<button class="btn" data-a="diaryWrite" data-d="${d}">${ic('edit', 15)} Editar</button>` : ''}<button class="btn white" data-a="close">Fechar</button></div>`);
@@ -1132,7 +1133,7 @@ function diaryEditor(d) {
   const e = S.diary[d] || { text: '', grat: ['', '', ''], lore: '' };
   const isToday = d === today();
   const m = openModal(`${mhead(isToday ? 'Escrever hoje' : fmtDay(d), isToday ? (S.user.paperDiary ? 'Modo diário de papel: não dá nem tira XP.' : (S.diary[d] ? 'Editando a entrada de hoje.' : `Vale +${RULES.diary} XP.`)) : 'Escrevendo atrasado: não pontua.')}
-    <div class="field"><label>O que você viveu, o que sentiu</label><textarea class="input" name="text" rows="7" placeholder="Descarregue aqui…" autofocus>${esc(e.text)}</textarea></div>
+    <div class="field"><div class="row between" style="align-items:flex-end;gap:8px"><label>O que você viveu, o que sentiu</label><span id="dscan">${scanBtn('diaryScan', 'Escanear página', 'btn sm')}</span></div><textarea class="input" name="text" rows="7" placeholder="Descarregue aqui…" autofocus>${esc(e.text)}</textarea></div>
     <div class="field"><label>Três coisas pelas quais você é grato</label><div class="col" style="gap:6px">${[0, 1, 2].map(i => `<input class="input" name="g${i}" value="${esc((e.grat || [])[i] || '')}" placeholder="${i + 1}.">`).join('')}</div></div>
     <div class="field"><label>Marco do dia <span class="dim">(opcional)</span></label><input class="input" name="lore" value="${esc(e.lore || '')}" placeholder="Uma conquista ou momento que você quer lembrar"></div>
     <div class="field"><label>Emoções do dia <span class="dim">(toque para marcar)</span></label>${emotionPicker(e.emotions || [])}</div>
@@ -2429,7 +2430,7 @@ ROUTES.notes = () => {
   const pend = (N.bundles || []).filter(b => b.imported < b.files);
   const banner = pend.map(b => `<div class="card mb12" style="border-color:rgba(var(--accent-rgb),.45);display:flex;align-items:center;gap:14px;flex-wrap:wrap"><span class="acc">${ic('download', 20)}</span><div style="flex:1;min-width:200px"><b>Suas notas do ${esc(b.name)} estão prontas para entrar</b><div class="small muted">${b.files} arquivos .md, com pastas, e os links entre elas viram ligações.</div></div><button class="btn pri" data-a="noteBundle" data-n="${esc(b.name)}">Importar agora</button></div>`).join('');
   return `
-  ${head('Anotações livres, em Markdown', 'Notas', `<div class="tabs" style="margin:0"><button class="${N.view === 'list' ? 'on' : ''}" data-a="noteView" data-v="list">${ic('note', 14)} Notas</button><button class="${N.view === 'map' ? 'on' : ''}" data-a="noteView" data-v="map">${ic('map', 14)} Mapa</button></div><button class="btn pri" data-a="noteNew">${ic('plus', 16)} Nova nota</button>`, 'notes')}
+  ${head('Anotações livres, em Markdown', 'Notas', `<div class="tabs" style="margin:0"><button class="${N.view === 'list' ? 'on' : ''}" data-a="noteView" data-v="list">${ic('note', 14)} Notas</button><button class="${N.view === 'map' ? 'on' : ''}" data-a="noteView" data-v="map">${ic('map', 14)} Mapa</button></div>${scanBtn('noteScan')}<button class="btn pri" data-a="noteNew">${ic('plus', 16)} Nova nota</button>`, 'notes')}
   ${banner}
   ${N.view === 'map' ? notesMap() : `<div class="notes-wrap">
     <aside class="notes-side card">
@@ -2833,6 +2834,40 @@ document.addEventListener('change', async e => {
     else toast('Extrato lido. A conversa está no Assistente.');
   } catch (err) { if (m.isConnected) closeModal(); toast(esc(err.message), 'bad'); }
 });
+/* Escanear (Notas e Diário): sobe as fotos e a IA devolve só o texto; nada é gravado até a pessoa guardar */
+async function scanPages(fileList, kind) {
+  const files = [...fileList].slice(0, 10);
+  if (!files.length) return null;
+  if (!modOn('assistant')) { toast('Ligue o Assistente em Perfil → Módulos: é a IA dele que lê a página.', 'bad'); return null; }
+  if (files.some(tooBig)) { toast('Cada PDF pode ter até 4 MB (fotos são reduzidas sozinhas).', 'bad'); return null; }
+  const ai = await api('GET', '/api/assistant').catch(() => null);
+  if (!ai || !ai.ai_connected) { toast('Escanear precisa da IA ligada.', 'bad'); return null; }
+  const ids = []; for (const f of files) ids.push((await asUpload(f)).id);
+  return (await api('POST', '/api/assistant/transcribe', { attachment_ids: ids, kind })).data;
+}
+const scanBtn = (c, label = 'Escanear', cls = 'btn') => modOn('assistant') ? `<label class="${cls}" title="Foto ou PDF de uma página: a IA transcreve o texto">${ic('image', 16)} ${label}<input type="file" accept="image/*,application/pdf" multiple data-c="${c}" hidden></label>` : '';
+document.addEventListener('change', async e => {
+  if (e.target.dataset.c !== 'noteScan' || !e.target.files.length) return;
+  const files = [...e.target.files]; e.target.value = '';
+  const m = openModal(`${mhead('Escaneando', files.length > 1 ? `${files.length} páginas` : esc(files[0].name))}<div class="row mt8" style="gap:12px"><i class="spin"></i><span class="muted">A IA está lendo a página. Leva alguns segundos.</span></div>`);
+  try {
+    const r = await scanPages(files, 'note'); if (!r) { if (m.isConnected) closeModal(); return; }
+    const n = await api('POST', '/api/notes', { title: r.title || 'Página escaneada', body: r.text, folder: UI.n.folder || '' });
+    if (m.isConnected) closeModal();
+    Object.assign(UI.n, { sel: n.data.id, note: n.data, mode: 'edit', view: 'list', list: null }); await notesLoad(true); go('notes');
+    toast('Nota criada a partir da página. Confira o texto.');
+  } catch (err) { if (m.isConnected) closeModal(); toast(esc(err.message), 'bad'); }
+});
+// Diário → Escanear página: a transcrição entra no fim do texto do editor aberto, e a pessoa revisa antes de salvar
+document.addEventListener('change', async e => {
+  if (e.target.dataset.c !== 'diaryScan' || !e.target.files.length) return;
+  const files = [...e.target.files], m = e.target.closest('.modal'), box = e.target.closest('#dscan'); e.target.value = '';
+  const ta = m && m.querySelector('[name=text]'); if (!ta || !box) return;
+  box.style.display = 'none'; box.insertAdjacentHTML('afterend', '<span id="dscanBusy" class="row small muted" style="gap:8px"><i class="spin"></i> Lendo a página…</span>');
+  try { const r = await scanPages(files, 'diary'); if (r && ta.isConnected) { ta.value = (ta.value.trim() ? ta.value.trim() + '\n\n' : '') + r.text; ta.focus(); toast('Página transcrita. Confira o texto antes de salvar.'); } }
+  catch (err) { toast(esc(err.message), 'bad'); }
+  finally { box.style.display = ''; m.querySelector('#dscanBusy')?.remove(); }
+});
 A.finStmtChat = async el => { closeModal(); Object.assign(AS, { loadedFor: S.apiUser.id, convs: null, drawer: null, files: [] }); await asOpen(el.dataset.id); go('assistant'); setTimeout(asScroll, 80); };
 async function asAddFiles(list) {
   for (const file of [...list].slice(0, 10 - AS.files.length)) {
@@ -2964,9 +2999,9 @@ const TOUR_FLOW = [
   ['routine', 'Rotina', 'As ações das metas viram blocos do dia. É aqui que o plano vira agenda.'],
   ['checklist', 'Checklist', 'Os hábitos de cada dia. Cada um marcado dá XP; completar o dia dá combo e mantém a sequência.'],
   ['workouts', 'Treinos', 'Suas fichas de treino e as sessões feitas, com carga e volume.'],
-  ['diary', 'Diário', 'No fim do dia, escreva o que viveu, a gratidão e as emoções. Dia sem diário tira XP.'],
+  ['diary', 'Diário', 'No fim do dia, escreva o que viveu, a gratidão e as emoções. Escreve no papel? Escanear página transcreve a foto. Dia sem diário tira XP.'],
   ['assistant', 'Assistente', 'Pergunte sobre seus dados, marque hábitos e crie lembretes. O Modo voz é para usar andando, só falando.', '[data-a=asVoice]'],
-  ['notes', 'Notas', 'Notas livres em Markdown, ligadas a metas e hábitos. [[Título]] conecta uma nota a outra, e o mapa mostra tudo. O botão de tela cheia deixa ler e escrever sem distração.'],
+  ['notes', 'Notas', 'Notas livres em Markdown, ligadas a metas e hábitos. [[Título]] conecta uma nota a outra, e o mapa mostra tudo. O botão de tela cheia deixa ler e escrever sem distração, e Escanear transforma a foto de uma página de caderno numa nota.'],
   ['quests', 'Quests', 'Missões maiores, com etapas e dificuldade. Concluir dá bastante XP. Sem ideia? Gerar quest sugere uma.'],
   ['vices', 'Vícios', 'Conte os dias limpo. Se recair, registre e revise em até 24h para recuperar parte do XP.'],
   ['channelings', 'Canalização', 'Bateu o impulso? Respire, dê nota à vontade e troque por uma ação boa, em 4 passos. O botão fica sempre à mão.'],

@@ -164,6 +164,13 @@ Entradas e saídas do mês, contas recorrentes (entram sozinhas todo mês, seman
 - **Privacidade:** o print vai para o OpenRouter e para o provedor do modelo, como qualquer anexo.
 - **Para agentes:** `POST /api/finance/import` com `items` (dia, tipo, valor, descrição e categoria de cada linha). Avulso: `POST /api/finance/entries`.
 
+## Diário
+
+Uma entrada por dia: o que você viveu, três gratidões, o marco do dia e as emoções. Só a entrada escrita no próprio dia dá XP; dá para voltar até 3 dias, sem pontuar.
+
+- **Escanear página:** para quem escreve no papel. No editor do dia, **Escanear página** recebe a foto (ou o PDF) e a IA transcreve o texto no fim do que já está escrito, para você revisar antes de salvar. O botão **Escanear** do topo da tela abre o dia de hoje já com a câmera ou a galeria. Vale a mesma regra dos 3 dias, e precisa do Assistente e da IA ligados.
+- **Para agentes:** `POST /api/assistant/attachments` com a foto e `POST /api/assistant/transcribe` com `{"attachment_ids":[…],"kind":"diary"}` devolvem o texto sem gravar nada; depois, `PUT /api/diary/{dia}`. Com `"kind":"note"` vem em Markdown, com `title`.
+
 ## Notas
 
 Notas são textos livres em Markdown, independentes do diário: o diário é um registro por dia, e as notas são documentos que você reabre e edita.
@@ -174,7 +181,7 @@ Notas são textos livres em Markdown, independentes do diário: o diário é um 
 - **Ligações com o sistema:** "Ligar a…" conecta a nota a metas, ações, hábitos, blocos da rotina, quests, vícios, vision board ou outras notas. A meta passa a mostrar as notas ligadas a ela.
 - **Mapa:** a aba Mapa desenha um grafo com as notas e tudo que está ligado a elas. Linha cheia é ligação; tracejada é citação `[[…]]` no texto.
 - **Importação:** "Importar arquivos .md" aceita vários arquivos. O pacote `backend/import/vida-pessoal` entra com um clique: pastas viram pastas, o cabeçalho `apple-note-id` é lido, e os links do Apple Notes entre as notas viram `[[Título]]`. Importar de novo atualiza as notas em vez de duplicar.
-- **Notas de papel:** mande a foto da página no assistente e peça "cria uma nota com isso". A IA lê a foto e cria a nota na pasta Ideias (precisa da IA ligada). O app não tem OCR próprio.
+- **Escanear (notas de papel):** o botão **Escanear** recebe a foto (ou o PDF) de uma ou mais páginas. A IA transcreve o texto como está escrito, sem resumir, e a nota nasce com o título da página, na pasta que estiver aberta, já em Editar para você conferir. Palavra que ela não consegue ler vira `[ilegível]`. Precisa do Assistente e da IA ligados; a foto vai para o OpenRouter, como qualquer anexo, e é apagada depois da leitura. O app não tem OCR próprio. Também dá para mandar a foto no assistente e pedir "cria uma nota com isso".
 - **Para agentes:** `GET /api/notes?q=…`, `POST /api/notes`, `PUT /api/notes/{id}/links`, `GET /api/notes/graph`, `POST /api/notes/import`.
 
 ## Vídeos, Shorts e música

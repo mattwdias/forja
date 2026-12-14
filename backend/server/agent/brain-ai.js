@@ -59,7 +59,7 @@ function system(u, voice, summary) {
 // argumentos de uma chamada de ferramenta: objeto, ou null se o JSON veio quebrado
 const toolArgs = s => { if (!s || !String(s).trim()) return {}; try { const v = JSON.parse(s); return v && typeof v === 'object' ? v : null; } catch { return null; } };
 // a mensagem da pessoa, com os anexos: imagem vai como imagem, PDF como arquivo, texto como texto
-function userContent(u, text, atts, cfg) {
+function userContent(u, text, atts, cfg = config()) {
   if (!atts.length) return text;
   const parts = [];
   for (const a of atts) {
@@ -180,4 +180,4 @@ async function complete(messages, { max_tokens = 800, temperature = 0.7, timeout
   const cfg = config(); if (!cfg.on) throw new Error('IA desligada');
   return clean((await chat(cfg, { messages, max_tokens, temperature }, false, timeout)).content);
 }
-module.exports = { respond, status, toolCount, complete, get name() { return config().on ? 'ai' : local.name; } };
+module.exports = { respond, status, toolCount, complete, userContent, get name() { return config().on ? 'ai' : local.name; } };

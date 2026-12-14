@@ -87,7 +87,7 @@ forja/
 │   ├── server/serialize.js  linhas do banco → JSON da API
 │   ├── server/modules/      um arquivo por tela, com o nome dela em inglês: finance.js atende #/finance e /api/finance
 │   ├── server/env.js        lê o .env da raiz (chave da IA)
-│   ├── server/agent/        assistente: tools.js (ferramentas do cérebro local em JSON Schema), essenciais.js (as 3 da IA: consultar, criar, marcar_feito), guia.js (como o app funciona e a situação da pessoa), contexto.js (limite de tokens e resumo da conversa), brain-ai.js (IA via OpenRouter ou servidor próprio), brain-local.js (sem IA), gerar-quest.js (Gerar quest), when.js (datas faladas)
+│   ├── server/agent/        assistente: tools.js (ferramentas do cérebro local em JSON Schema), essenciais.js (as 3 da IA: consultar, criar, marcar_feito), guia.js (como o app funciona e a situação da pessoa), contexto.js (limite de tokens e resumo da conversa), brain-ai.js (IA via OpenRouter ou servidor próprio), brain-local.js (sem IA), gerar-quest.js (Gerar quest), transcrever.js (Escanear: foto de página vira texto), when.js (datas faladas)
 │   ├── server/voz/          fonemas.js (texto → fonemas pt-BR com eSpeak NG) e arquivos.js (baixa e serve os modelos de voz em /ai)
 │   ├── server/seed.js       dados de exemplo
 │   ├── server/quests-prontas.js as quests que Gerar quest sorteia sem IA

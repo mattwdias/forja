@@ -223,7 +223,7 @@ ROUTES.diary = () => {
   const maxY = Math.max(1, ...yearCounts);
   const recent = Object.keys(S.diary).sort().reverse().slice(0, 6);
   return `
-  ${head('Externalizar pensamento · registrar a vida', 'Seu diário', `<button class="btn pri" data-a="diaryWrite" data-d="${t}">${ic('edit', 16)} ${S.diary[t] ? 'Editar hoje' : 'Escrever hoje'}</button>`, 'diary')}
+  ${head('Externalizar pensamento · registrar a vida', 'Seu diário', `${modOn('assistant') ? `<button class="btn" data-a="diaryScan" title="Foto de uma página do seu diário de papel: a IA transcreve no diário de hoje">${ic('image', 16)} Escanear</button>` : ''}<button class="btn pri" data-a="diaryWrite" data-d="${t}">${ic('edit', 16)} ${S.diary[t] ? 'Editar hoje' : 'Escrever hoje'}</button>`, 'diary')}
   <div class="grid g2">
     <div class="card hl">
       <div class="row between mb12"><button class="iconbtn" data-a="diaryMonth" data-d="-1">${ic('chevl')}</button><b style="text-transform:capitalize">${MES[mo - 1]} ${y}</b><button class="iconbtn" data-a="diaryMonth" data-d="1">${ic('chev')}</button></div>
@@ -242,6 +242,7 @@ ROUTES.diary = () => {
 A.diaryMonth = el => { const mk = UI.diaryMonth || today().slice(0, 7); const [y, m] = mk.split('-').map(Number); const d = new Date(Date.UTC(y, m - 1 + Number(el.dataset.d), 1)); UI.diaryMonth = d.toISOString().slice(0, 7); render(); };
 A.diaryDay = el => { const d = el.dataset.d; if (S.diary[d]) diaryRead(d); else if (diffDays(d, today()) <= 3 && diffDays(d, today()) >= 0) diaryEditor(d); else toast('Só dá para escrever até 3 dias para trás.'); };
 A.diaryWrite = el => diaryEditor(el.dataset.d);
+A.diaryScan = () => { diaryEditor(today()); $('#dscan input')?.click(); };
 function diaryRead(d) {
   const e = S.diary[d];
   openModal(`${mhead(fmtDay(d), 'Entrada do diário')}<p style="white-space:pre-wrap;line-height:1.65">${esc(e.text)}</p>${(e.grat || []).some(Boolean) ? `<div class="flabel mt24 mb8">Gratidão</div><ul class="col" style="padding-left:18px;gap:4px">${e.grat.filter(Boolean).map(g => `<li>${esc(g)}</li>`).join('')}</ul>` : ''}${e.lore ? `<div class="flabel mt24 mb8">Marco do dia</div><div class="bar-accent">${esc(e.lore)}</div>` : ''}<div class="row mt24" style="justify-content:flex-end">${diffDays(d, today()) <= 3 ? `<button class="btn" data-a="diaryWrite" data-d="${d}">${ic('edit', 15)} Editar</button>` : ''}<button class="btn white" data-a="close">Fechar</button></div>`);
@@ -250,7 +251,7 @@ function diaryEditor(d) {
   const e = S.diary[d] || { text: '', grat: ['', '', ''], lore: '' };
   const isToday = d === today();
   const m = openModal(`${mhead(isToday ? 'Escrever hoje' : fmtDay(d), isToday ? (S.user.paperDiary ? 'Modo diário de papel: não dá nem tira XP.' : (S.diary[d] ? 'Editando a entrada de hoje.' : `Vale +${RULES.diary} XP.`)) : 'Escrevendo atrasado: não pontua.')}
-    <div class="field"><label>O que você viveu, o que sentiu</label><textarea class="input" name="text" rows="7" placeholder="Descarregue aqui…" autofocus>${esc(e.text)}</textarea></div>
+    <div class="field"><div class="row between" style="align-items:flex-end;gap:8px"><label>O que você viveu, o que sentiu</label><span id="dscan">${scanBtn('diaryScan', 'Escanear página', 'btn sm')}</span></div><textarea class="input" name="text" rows="7" placeholder="Descarregue aqui…" autofocus>${esc(e.text)}</textarea></div>
     <div class="field"><label>Três coisas pelas quais você é grato</label><div class="col" style="gap:6px">${[0, 1, 2].map(i => `<input class="input" name="g${i}" value="${esc((e.grat || [])[i] || '')}" placeholder="${i + 1}.">`).join('')}</div></div>
     <div class="field"><label>Marco do dia <span class="dim">(opcional)</span></label><input class="input" name="lore" value="${esc(e.lore || '')}" placeholder="Uma conquista ou momento que você quer lembrar"></div>
     <div class="field"><label>Emoções do dia <span class="dim">(toque para marcar)</span></label>${emotionPicker(e.emotions || [])}</div>
