@@ -56,7 +56,7 @@ function confirmBox(title, text, okLabel, onOk, danger = true) {
 
 /* ---------- dicas ---------- */
 const TIPS = {
-  dashboard: ['O anel mostra quanto do checklist de hoje já foi feito, e o número no meio é o XP líquido do dia.', 'Os cartões de Estado levam direto para cada pilar. Tudo que está pendente hoje aparece aqui.', 'Bateu a vontade de fazer besteira? O botão Canalizar está sempre à mão.'],
+  dashboard: ['O anel mostra o seu nível e quanto falta para o próximo. Ao lado, o XP do dia e a barra do checklist, um tracinho por item.', 'O chip "Próximo" marca o próximo item do checklist sem sair daqui. Sequência, vício, egos e diário ficam à direita e levam para cada tela.', 'Bateu a vontade de fazer besteira? O botão Canalizar está sempre à mão.'],
   checklist: ['Cada item marcado vale +5 XP. Completar todos os itens do dia dá mais +10 de combo.', 'Dia que fecha incompleto tira 15 XP. Se você tiver escudo, ele protege a sequência; sem escudo, a sequência zera e saem mais 20.', 'Você ganha 1 escudo a cada 7 dias seguidos e guarda no máximo 2.', 'Hábitos "X por semana" não vencem num dia específico: aparecem em Na semana.'],
   diary: ['Escrever no dia vale +10 XP. Dia sem diário tira 5 (dá para desligar no Perfil se você escreve no papel).', 'Dá para escrever até 3 dias para trás, mas aí não pontua.', 'O Marco do dia vira sua "história": conquistas que você quer lembrar.'],
   quests: ['Quest é desafio que tira da zona de conforto. O XP depende da dificuldade: 10, 20, 40 ou 100.', 'Quebre em passos, um por linha. Abandonar uma quest tira 10 XP.', 'Quests que repetem voltam sozinhas depois de concluídas.'],
@@ -72,66 +72,7 @@ const TIPS = {
 };
 A.tips = el => { const k = el.dataset.k; openModal(`${mhead('Dicas desta tela')}<ol class="col" style="padding-left:18px">${(TIPS[k] || []).map(t => `<li class="muted">${t}</li>`).join('')}</ol><div class="row mt24" style="justify-content:flex-end"><button class="btn white" data-a="close">Entendi</button></div>`); };
 
-/* ============ INÍCIO ============ */
-function goalsMini() {
-  const gs = (S.goals || []).filter(g => g.status === 'active').slice(0, 3);
-  return `<a class="card link" href="#/goals"><div class="ctitle"><span>Metas em andamento</span>${ic('target', 16)}</div>
-    ${gs.length ? gs.map(g => `<div style="padding:4px 0"><div class="row between small"><span class="lbl">${esc(g.title)}</span><span class="muted">${g.progress_percent || 0}%</span></div>${prog(g.progress_percent || 0)}</div>`).join('') : '<div class="muted small">Nenhuma meta ativa ainda.</div>'}
-  </a>`;
-}
-ROUTES.dashboard = () => {
-  const k = today(), st = dayStatus(k), dx = dayXP(k), L = levelInfo();
-  const vf = S.vices.find(v => v.focus) || S.vices[0];
-  const blocks = S.blocks.filter(b => b.days.includes(weekday(k))).sort((a, b) => a.start.localeCompare(b.start));
-  const qa = S.quests.filter(q => q.status === 'active');
-  const ev = egoVotes(k);
-  const weekH = S.habits.filter(h => h.freq === 'xweek');
-  const summary = st.rest ? 'Dia sem itens programados' : `${st.n} de ${st.total} itens do checklist`;
-  const recent = [...S.xp].sort((a, b) => b.ts - a.ts).slice(0, 7);
-  return `
-  ${head(fmtDay(k).toUpperCase(), `Bora, ${esc(firstName())}`, lvChip(), 'dashboard')}
-  <div class="grid g2">
-    <div class="card hl">
-      <div class="ctitle">Hoje</div>
-      <div class="row" style="gap:20px">
-        ${ring(st.rest ? 1 : st.n / st.total, `<div><div class="mid">${dx.net >= 0 ? '' : '−'}${Math.abs(dx.net)}</div><div class="tiny muted">XP HOJE</div></div>`)}
-        <div class="col" style="gap:6px;min-width:0">
-          <div class="lbl">${summary}</div>
-          ${weekH.map(h => `<div class="small muted">${esc(h.label)}: ${weekCount(h, k)} de ${h.times} na semana</div>`).join('')}
-          <div class="small"><span class="good">+${dx.gained}</span> · <span class="bad">−${dx.lost}</span></div>
-        </div>
-      </div>
-      <div class="mt16"><div class="row between small mb8"><b>Nível ${L.level}</b><span class="muted">${L.cur} / ${L.need} XP · faltam ${L.need - L.cur}</span></div>${prog(L.pct)}</div>
-    </div>
-    <div class="card hl">
-      <div class="ctitle"><span>Checklist de hoje</span><span class="tag acc">+${RULES.habit} XP por item</span></div>
-      ${st.due.length ? st.due.slice(0, 5).map(h => habitRow(h, k, true)).join('') : `<div class="bar-accent muted">Nada programado para hoje. Hábitos da semana continuam valendo.</div>`}
-      <a class="btn sm mt12" href="#/checklist">Abrir checklist ${ic('chev', 14)}</a>
-    </div>
-  </div>
-  <div class="grid g2 mt16">
-    <a class="card link" href="#/routine"><div class="ctitle"><span>Rotina de hoje</span>${ic('clock', 16)}</div>
-      ${blocks.length ? blocks.slice(0, 4).map(b => `<div class="row between small" style="padding:4px 0"><span><span class="dot" style="background:${CAT_COLORS[b.cat]}"></span> ${esc(b.name)}</span><span class="muted">${b.start}–${b.end}</span></div>`).join('') : '<div class="bar-accent muted">Nenhum bloco hoje. A agenda é onde o dia ganha forma.</div>'}
-    </a>
-    ${modOn('quests') ? `    <a class="card link" href="#/quests"><div class="ctitle"><span>Quests ativas</span>${ic('sword', 16)}</div>
-      ${qa.length ? qa.slice(0, 3).map(q => { const n = q.steps.length, d = q.steps.filter(s => s.done).length; return `<div style="padding:4px 0"><div class="row between small"><span class="lbl">${esc(q.title)}</span><span class="tag">${RULES.quest[q.diff]} XP</span></div>${n ? `<div class="mt8">${prog(d / n * 100)}</div>` : ''}</div>`; }).join('') : '<div class="bar-accent muted">Nenhuma quest em andamento. É o desafio que te faz crescer.</div>'}
-    </a>` : goalsMini()}
-  </div>
-  <div class="section-label">Estado</div>
-  <div class="grid g${1 + (modOn('vices') ? 1 : 0) + (modOn('egos') ? 1 : 0) + (modOn('diary') ? 1 : 0)}">
-    <a class="card link" href="#/checklist"><div class="ctitle">Sequência ${ic('flame', 16)}</div><div class="big">${S.streak.cur}</div><div class="small muted mt8">dias seguidos · recorde ${S.streak.best}</div><div class="small mt8">${shieldIcons()} <span class="muted">${S.streak.shields} escudo${S.streak.shields === 1 ? '' : 's'}</span></div></a>
-    ${!modOn('vices') ? '' : vf ? `<a class="card link" href="#/vices"><div class="ctitle">${esc(vf.name)} ${ic('noentry', 16)}</div><div class="big">${daysSinceTs(vf.since)}</div><div class="small muted mt8">dias limpo · recorde ${Math.max(vf.best, daysSinceTs(vf.since))}</div></a>` : `<a class="card link" href="#/vices"><div class="ctitle">Vícios</div><div class="muted">Rastreie um vício para ver o contador aqui.</div></a>`}
-    ${modOn('egos') ? `<a class="card link" href="#/egos"><div class="ctitle">Egos ${ic('mask', 16)}</div><div class="mid">${ev.good} × ${ev.bad}</div><div class="small muted mt8">${esc(egoName('good'))} × ${esc(egoName('bad'))}</div><div class="small mt8 ${S.egos.refl[k] ? 'good' : 'acc'}">${S.egos.refl[k] ? 'Reflexão feita' : 'Registrar a reflexão'}</div></a>` : ''}
-    ${modOn('diary') ? `<a class="card link" href="#/diary"><div class="ctitle">Diário ${ic('book', 16)}</div>${S.diary[k] ? `<div class="small muted" style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${esc(S.diary[k].text)}</div><div class="small good mt8">Escrito hoje</div>` : `<div class="muted small">Descarregue aqui o que viveu e o que sentiu.</div><div class="small acc mt8">Escrever agora</div>`}</a>` : ''}
-  </div>
-  <div class="grid g${modOn('channelings') ? 2 : 1} mt16">
-    <div class="card"><div class="ctitle">Recente</div><div class="feed">${recent.length ? recent.map(e => `<div class="fi"><div><div class="small lbl">${esc(e.reason)}</div><div class="tiny muted">${fmtShort(e.day)} · ${tsHM(e.ts)}</div></div><b class="${e.amount > 0 ? 'good' : 'bad'}">${e.amount > 0 ? '+' : ''}${e.amount}</b></div>`).join('') : '<div class="muted small">Seu histórico de XP aparece aqui.</div>'}</div></div>
-    ${modOn('channelings') ? `<button class="card link" data-a="channel" style="align-self:start;text-align:left;background:linear-gradient(135deg,rgba(var(--accent-rgb),.22),rgba(22,22,26,.8))"><div class="row" style="gap:16px"><div style="width:56px;height:56px;border-radius:18px;display:grid;place-items:center;background:var(--accent);color:#1b0c03">${ic('rocket', 26)}</div><div><div class="mid">Canalizar</div><div class="muted small">Transforme o impulso em ação agora. +${RULES.channelFirst} XP na primeira do dia.</div></div></div></button>` : ''}
-  </div>`;
-};
-function shieldIcons() { return Array.from({ length: RULES.shieldMax }, (_, i) => `<span style="color:${i < S.streak.shields ? 'var(--info)' : 'var(--dim)'}">${ic('shield', 15)}</span>`).join(''); }
-
-/* ============ CHECKLIST ============ */
+/* ============ CHECKLIST (a tela fica em views11.js) ============ */
 function freqText(h) {
   switch (h.freq) {
     case 'daily': return 'Todo dia'; case 'xweek': return `${h.times}x por semana`;
@@ -140,42 +81,7 @@ function freqText(h) {
   }
   return '';
 }
-function habitRow(h, k, compact) {
-  const done = isDone(h, k), v = doneVal(h, k), ro = k !== today();
-  const late = !ro && overdue(h, k);
-  let ctl;
-  if (h.type === 'number' || h.type === 'timer') {
-    const cur = typeof v === 'number' ? v : 0, step = h.type === 'timer' ? 5 : Math.max(1, Math.round((h.goal || 10) / 10));
-    ctl = ro ? `<span class="small muted">${cur}/${h.goal}</span>` : `<div class="row" style="gap:4px"><button class="iconbtn" data-a="hstep" data-id="${h.id}" data-d="-${step}">−</button><span class="small" style="min-width:58px;text-align:center"><b>${cur}</b>/${h.goal} ${esc(h.type === 'timer' ? 'min' : h.unit || '')}</span><button class="iconbtn" data-a="hstep" data-id="${h.id}" data-d="${step}">+</button></div>`;
-  } else ctl = '';
-  return `<div class="item ${done ? 'done' : ''}">
-    <button class="check ${done ? 'on' : ''}" ${ro ? 'disabled' : `data-a="htoggle" data-id="${h.id}"`} aria-label="Marcar ${esc(h.label)}">${ic('check', 16, 3)}</button>
-    <div style="flex:1;min-width:0"><div class="lbl">${esc(h.label)}</div>${compact ? '' : `<div class="tiny muted">${freqText(h)}${h.until ? ` · até ${h.until}` : ''}${h.desc ? ' · ' + esc(h.desc) : ''}</div>`}${late ? `<div class="tiny bad">Passou do horário (${h.until})</div>` : ''}</div>
-    ${ctl}${compact ? '' : `<span class="tag ${done ? 'good' : ''}">+${RULES.habit}</span>`}
-  </div>`;
-}
-ROUTES.checklist = () => {
-  const k = UI.ckDay === 'today' ? today() : addDays(today(), -1);
-  const st = dayStatus(k), dx = dayXP(k);
-  const weekH = S.habits.filter(h => h.freq === 'xweek' && !h.archived);
-  return `
-  ${head('Checklist', 'O inegociável', `<button class="btn pri" data-a="habitNew">${ic('plus', 16)} Novo hábito</button>`, 'checklist')}
-  <div class="grid g3">
-    <div class="card hl"><div class="ctitle">Sequência ${ic('flame', 16)}</div><div class="row" style="align-items:flex-end;gap:8px"><div class="big">${S.streak.cur}</div><div class="muted small" style="padding-bottom:4px">dias seguidos</div></div><div class="small muted mt8">Recorde ${S.streak.best}</div><div class="mt8">${shieldIcons()} <span class="small muted">ganha 1 a cada ${RULES.shieldEvery} dias, guarda até ${RULES.shieldMax}</span></div></div>
-    <div class="card hl"><div class="ctitle">Combo do dia</div><div class="mid">${st.rest ? 'Dia de descanso' : `${st.n} / ${st.total}`}</div><div class="mt12">${prog(st.rest ? 100 : st.n / st.total * 100)}</div><div class="small muted mt8">${st.rest ? `Nada vence hoje. O que você marcar ainda vale +${RULES.habit} XP.` : S.combos[k] ? `<span class="good">Combo garantido: +${RULES.combo} XP</span>` : `Complete tudo para ganhar +${RULES.combo} XP`}</div></div>
-    <div class="card hl"><div class="ctitle">XP ganho ${UI.ckDay === 'today' ? 'hoje' : 'ontem'}</div><div class="big acc">${dx.gained}</div><div class="small muted mt8">${S.xp.filter(e => e.day === k && e.pilar === 'basico' && e.amount > 0).length} itens que pontuaram · perdeu ${dx.lost}</div></div>
-  </div>
-  <div class="tabs mt16" style="max-width:320px"><button class="${UI.ckDay === 'today' ? 'on' : ''}" data-a="ckDay" data-v="today">Hoje</button><button class="${UI.ckDay === 'yest' ? 'on' : ''}" data-a="ckDay" data-v="yest">Ontem</button></div>
-  ${UI.ckDay === 'yest' ? `<div class="small muted mb12">Ontem já fechou: aqui é só para conferir.</div>` : ''}
-  <div class="section-label" style="margin-top:6px">${UI.ckDay === 'today' ? 'Hoje' : fmtDay(k)}</div>
-  <div class="card">${st.due.length ? st.due.map(h => habitRow(h, k)).join('') : empty('checksq', 'Nada que vença ' + (UI.ckDay === 'today' ? 'hoje' : 'ontem'), 'Os hábitos da semana estão logo abaixo, e marcar qualquer um conta.')}</div>
-  ${weekH.length ? `<div class="section-label">Na semana</div><div class="card">${weekH.map(h => { const c = weekCount(h, k); return `<div class="item ${isDone(h, k) ? 'done' : ''}"><button class="check ${isDone(h, k) ? 'on' : ''}" ${UI.ckDay === 'today' ? `data-a="htoggle" data-id="${h.id}"` : 'disabled'}>${ic('check', 16, 3)}</button><div style="flex:1"><div class="lbl">${esc(h.label)}</div><div class="tiny muted">${c} de ${h.times} na semana${c >= h.times ? ' · meta batida' : ''}</div></div><span class="tag">${h.times}x/sem</span><span class="tag">+${RULES.habit}</span></div>`; }).join('')}</div>` : ''}
-  <div class="section-label">Seus hábitos</div>
-  <div class="card">${S.habits.filter(h => !h.archived).length ? S.habits.filter(h => !h.archived).map(h => `<div class="item"><div style="flex:1"><div class="lbl">${esc(h.label)}</div><div class="tiny muted">${freqText(h)} · ${h.type === 'check' ? 'marcar' : h.type === 'number' ? `meta ${h.goal} ${esc(h.unit || '')}` : `${h.goal} min`}${h.until ? ` · até ${h.until}` : ''}</div></div><button class="iconbtn" data-a="habitEdit" data-id="${h.id}" aria-label="Editar">${ic('edit', 16)}</button><button class="iconbtn" data-a="habitDel" data-id="${h.id}" aria-label="Excluir">${ic('trash', 16)}</button></div>`).join('') : empty('checksq', 'Nenhum hábito ainda', 'Crie o primeiro: pequeno e que dê para fazer todo dia.', `<button class="btn pri" data-a="habitNew">${ic('plus', 16)} Novo hábito</button>`)}</div>`;
-};
 A.ckDay = el => { UI.ckDay = el.dataset.v; render(); };
-A.htoggle = el => { const h = S.habits.find(x => x.id === el.dataset.id); if (!h) return; act('POST', `/api/habits/${h.id}/${isDone(h, today()) ? 'uncheck' : 'check'}`); };
-A.hstep = el => act('POST', `/api/habits/${el.dataset.id}/increment`, { amount: Number(el.dataset.d) });
 A.habitNew = () => habitForm();
 A.habitEdit = el => habitForm(S.habits.find(h => h.id === el.dataset.id));
 A.habitDel = el => { const h = S.habits.find(x => x.id === el.dataset.id); confirmBox('Excluir hábito?', `"${esc(h.label)}" sai do checklist. O XP que ele já deu continua com você.`, 'Excluir', () => act('DELETE', `/api/habits/${h.id}`)); };
