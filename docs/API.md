@@ -622,9 +622,10 @@ curl -s -X DELETE "$BASE/api/quests/ID" \
 |---|---|---|
 | `GET` | `/api/vices` | Vícios rastreados com dias limpos, recorde e recaídas. |
 | `POST` | `/api/vices` | Começa a rastrear um vício. clean_days: há quantos dias já está limpo (padrão 0). O novo entra em foco. |
-| `PATCH` | `/api/vices/:id` | Renomeia ou coloca em foco (focus: true tira o foco dos outros). |
+| `PATCH` | `/api/vices/:id` | Renomeia, coloca em foco (focus: true tira o foco dos outros) ou define o plano para a hora difícil (plan; "" apaga). |
 | `DELETE` | `/api/vices/:id` | Para de rastrear e apaga o histórico de recaídas. |
-| `POST` | `/api/vices/:id/relapses` | Registra uma recaída: zera o contador (o recorde fica guardado) e tira 20 XP. Revisar em até 24h devolve 10. |
+| `POST` | `/api/vices/:id/relapses` | Registra uma recaída: zera o contador (o recorde fica guardado) e tira 20 XP. Revisar em até 24h devolve 10. Devolve relapse_id para desfazer. |
+| `DELETE` | `/api/vices/:id/relapses/:relapseId` | Desfaz uma recaída registrada por engano: o contador e o recorde voltam e o XP perdido é devolvido. Só vale para a recaída mais recente do vício. |
 | `POST` | `/api/vices/:id/relapses/:relapseId/review` | Revisa uma recaída com o que aprendeu (+10 XP se for em até 24h). |
 
 **GET /api/vices** — Vícios rastreados com dias limpos, recorde e recaídas.
@@ -643,13 +644,13 @@ curl -s -X POST "$BASE/api/vices" \
   -d '{"name":"Scroll infinito","clean_days":0}'
 ```
 
-**PATCH /api/vices/:id** — Renomeia ou coloca em foco (focus: true tira o foco dos outros).
+**PATCH /api/vices/:id** — Renomeia, coloca em foco (focus: true tira o foco dos outros) ou define o plano para a hora difícil (plan; "" apaga).
 
 ```bash
 curl -s -X PATCH "$BASE/api/vices/ID" \
   -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"name":"Redes sociais","focus":true}'
+  -d '{"name":"Redes sociais","focus":true,"plan":"Quando a vontade vier, deixo o celular na sala."}'
 ```
 
 **DELETE /api/vices/:id** — Para de rastrear e apaga o histórico de recaídas.
@@ -659,13 +660,20 @@ curl -s -X DELETE "$BASE/api/vices/ID" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
-**POST /api/vices/:id/relapses** — Registra uma recaída: zera o contador (o recorde fica guardado) e tira 20 XP. Revisar em até 24h devolve 10.
+**POST /api/vices/:id/relapses** — Registra uma recaída: zera o contador (o recorde fica guardado) e tira 20 XP. Revisar em até 24h devolve 10. Devolve relapse_id para desfazer.
 
 ```bash
 curl -s -X POST "$BASE/api/vices/ID/relapses" \
   -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"trigger":"Tédio","note":"À noite, cansado"}'
+```
+
+**DELETE /api/vices/:id/relapses/:relapseId** — Desfaz uma recaída registrada por engano: o contador e o recorde voltam e o XP perdido é devolvido. Só vale para a recaída mais recente do vício.
+
+```bash
+curl -s -X DELETE "$BASE/api/vices/ID/relapses/RELAPSE_ID" \
+  -H "Authorization: Bearer $TOKEN"
 ```
 
 **POST /api/vices/:id/relapses/:relapseId/review** — Revisa uma recaída com o que aprendeu (+10 XP se for em até 24h).
@@ -771,7 +779,7 @@ curl -s -X POST "$BASE/api/challenges/active/quit" \
 |---|---|---|
 | `GET` | `/api/channelings` | Histórico de canalizações (impulso transformado em ação), mais recentes primeiro. |
 | `GET` | `/api/channelings/actions` | Sugestões de ações para onde mandar a energia do impulso. *(sem token)* |
-| `POST` | `/api/channelings` | Registra uma canalização: vontade antes e depois (0 a 10) e a ação feita. A primeira do dia dá +20 XP. |
+| `POST` | `/api/channelings` | Registra uma canalização (uma vontade vencida): vontade antes e depois (0 a 10) e a ação feita. vice_id liga a vontade a um vício. A primeira do dia dá +20 XP. |
 
 **GET /api/channelings** — Histórico de canalizações (impulso transformado em ação), mais recentes primeiro.
 
@@ -788,13 +796,13 @@ curl -s "$BASE/api/channelings" \
 curl -s "$BASE/api/channelings/actions"
 ```
 
-**POST /api/channelings** — Registra uma canalização: vontade antes e depois (0 a 10) e a ação feita. A primeira do dia dá +20 XP.
+**POST /api/channelings** — Registra uma canalização (uma vontade vencida): vontade antes e depois (0 a 10) e a ação feita. vice_id liga a vontade a um vício. A primeira do dia dá +20 XP.
 
 ```bash
 curl -s -X POST "$BASE/api/channelings" \
   -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"urge_before":8,"urge_after":3,"action":"Banho gelado","breathing_minutes":5,"reason":"Quero chegar nos 90 dias","note":""}'
+  -d '{"urge_before":8,"urge_after":3,"action":"Banho gelado","breathing_minutes":5,"reason":"Quero chegar nos 90 dias","note":"","vice_id":null}'
 ```
 
 ## Egos

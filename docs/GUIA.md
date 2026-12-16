@@ -142,6 +142,17 @@ As regras ficam no servidor (`backend/server/engine.js`, também em `GET /api/ru
 - **Escudos:** 1 a cada 7 dias seguidos de checklist completo, no máximo 2. Um escudo segura a sequência num dia incompleto.
 - **Virada do dia:** na primeira requisição depois da meia-noite (no fuso do usuário), o servidor fecha os dias que passaram, aplica as penalidades, conta a sequência e gasta ou ganha escudos. Não precisa de cron.
 
+## Vícios
+
+A tela **Vícios** (`#/vices`) mostra o que você está vencendo, um vício por vez (as abas no topo trocam qual está em foco).
+
+- **Contador:** o anel mostra os dias limpos e sobe ao vivo, até os segundos. O arco anda até o **próximo marco** (7, 30, 60, 100, 180 dias e 1 ano), e a trilha de marcos fica acesa conforme o seu recorde. O placar `bom × ruim` do topo é o dos Egos hoje.
+- **Últimos 35 dias:** cada dia é sequência atual, limpo, recaída ou ainda por vir, com o total de dias limpos no período.
+- **Registrar recaída:** escolha o que puxou e **segure o botão até a barra encher** (soltar antes cancela). O contador volta a zero, o recorde fica guardado e sai 20 XP. Por 10 segundos aparece **Desfazer**, que devolve contador, recorde e XP (`DELETE /api/vices/:id/relapses/:relapseId`, só a recaída mais recente).
+- **O que te derruba:** os gatilhos das recaídas com a proporção de cada um, o histórico, e um relógio de 24 horas com o horário de cada recaída (com três ou mais, ele aponta a faixa de horário mais comum).
+- **Seu plano pra essa hora:** o que fazer quando a vontade vier (`plan` em `PATCH /api/vices/:id`). Dá para escrever direto ou na revisão de uma recaída.
+- **Vontades vencidas:** canalizações ligadas a este vício nos últimos 30 dias, contra as recaídas do mesmo período. **Estou com vontade agora** abre a Canalização já ligada ao vício (`vice_id` em `POST /api/channelings`).
+
 ## Quests
 
 Desafios fora da zona de conforto, com passos, dificuldade (o XP vem dela) e prazo. Quest que repete cria a próxima rodada ao concluir; abandonar tira 10 XP.

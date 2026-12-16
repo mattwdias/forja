@@ -433,6 +433,141 @@ body.r-assist .main{padding-bottom:20px}
 .w-in{display:inline;opacity:0;filter:blur(4px);animation:wIn .5s cubic-bezier(.2,.7,.2,1) forwards}
 @keyframes wIn{from{opacity:0;filter:blur(4px);transform:translateY(2px)}to{opacity:1;filter:none;transform:none}}
 @media (prefers-reduced-motion:reduce){.w-in{animation:none;opacity:1;filter:none}}
+/* ---------- realce ao clicar e entrada dos cartões ---------- */
+.btn,.chip,.iconbtn,.as-corner,.vc-tab,.vc-cta,.vc-plan,.helpbtn{position:relative;overflow:hidden;transition:transform .12s ease,filter .15s,box-shadow .15s,background .15s,border-color .15s,color .15s}
+.btn:hover,.chip:hover,.iconbtn:hover,.vc-tab:hover,.helpbtn:hover{filter:brightness(1.12)}
+.btn:active,.chip:active,.iconbtn:active,.as-corner:active,.vc-tab:active,.vc-cta:active,.vc-plan:active,.helpbtn:active,.navbtn:active,.card.link:active,button.item:active{transform:translateY(1px) scale(.975)}
+.btn.pri:active,.vc-cta:active{box-shadow:0 0 0 5px rgba(var(--accent-rgb),.22)}
+.ripple{position:absolute;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.35) 0%,rgba(255,255,255,.12) 40%,transparent 70%);transform:scale(0);animation:ripple .6s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes ripple{to{transform:scale(1);opacity:0}}
+.main.enter .card{animation:cardIn .55s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--i,0) * 55ms)}
+@keyframes cardIn{from{opacity:0;transform:translateY(14px) scale(.99)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.main.enter .card,.ripple,.vc-ring.anim .vc-arc,.vc-bar i,.vc-marco.next span::after,.vc-nextic i,.vc-tab.on{animation:none!important}}
+
+/* ---------- vícios ---------- */
+.vc-score{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px;border-radius:14px;border:1px solid var(--line-2);background:rgba(12,12,15,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-size:15px;color:var(--text)}
+.vc-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 18px}
+.vc-tab{display:inline-flex;align-items:center;gap:10px;height:42px;padding:0 16px;border-radius:999px;border:1px solid var(--line-2);background:rgba(12,12,15,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:rgba(255,255,255,.78);font-weight:650;font-size:14px;cursor:pointer;max-width:260px}
+.vc-tab span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vc-tab b{font-size:12px;opacity:.75;white-space:nowrap}
+.vc-tab.on{color:var(--text);border-color:rgba(var(--accent-rgb),.55);background:rgba(var(--accent-rgb),.12);animation:vcGlow 2.4s ease-in-out infinite alternate}
+@keyframes vcGlow{from{box-shadow:0 0 10px rgba(var(--accent-rgb),.18)}to{box-shadow:0 0 22px rgba(var(--accent-rgb),.38)}}
+.vc-tab.add{border-style:dashed;background:rgba(12,12,15,.35)}
+.vc-grid{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(0,1fr);gap:16px;align-items:start}
+.vc-main{grid-row:span 1}
+.vc-av{border-radius:50%;display:inline-grid;place-items:center;flex:0 0 auto;overflow:hidden;font-weight:800;border:2px solid rgba(255,255,255,.18)}
+.vc-av img{width:100%;height:100%;object-fit:cover}
+.vc-av.good{background:linear-gradient(145deg,var(--accent-2),var(--accent));color:#1a0d05}
+.vc-av.bad{background:linear-gradient(145deg,#7f1d1d,#ef4444);color:#fff}
+.vc-rec{font-size:13px;color:var(--text)}
+.vc-mainbody{display:flex;align-items:center;gap:26px;margin-top:6px}
+.vc-ring{position:relative;width:300px;max-width:100%;aspect-ratio:1;flex:0 0 auto}
+.vc-ring svg{width:100%;height:100%;overflow:visible}
+.vc-ring .vc-arc{filter:drop-shadow(0 0 10px rgba(var(--accent-rgb),.45))}
+.vc-ring.anim .vc-arc{animation:vcArc 1.2s cubic-bezier(.22,1,.36,1) both}
+@keyframes vcArc{from{stroke-dashoffset:var(--C)}to{stroke-dashoffset:var(--off)}}
+.vc-ring .vc-tip{filter:drop-shadow(0 0 8px #fff)}
+.vc-ring.anim .vc-tip{animation:vcFade .3s ease 1s both}
+@keyframes vcFade{from{opacity:0}to{opacity:1}}
+.vc-ringbadge{position:absolute;left:50%;top:15px;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#0c0c0f;border:2px dashed rgba(255,255,255,.35);color:var(--text)}
+.vc-ringin{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.vc-num{font-size:98px;font-weight:850;letter-spacing:-.05em;line-height:.9;font-variant-numeric:tabular-nums}
+.vc-dias{font-size:22px;font-weight:700;margin-top:2px}
+.vc-live{font-size:13px;color:var(--muted);margin-top:6px;font-variant-numeric:tabular-nums}
+.vc-side{flex:1;min-width:0}
+.vc-next{display:flex;gap:18px;align-items:center}
+.vc-nextic{position:relative;width:74px;height:74px;flex:0 0 74px;border-radius:50%;display:grid;place-items:center;border:2px dashed rgba(255,255,255,.3);color:var(--text)}
+.vc-nextic.on{border-style:solid;border-color:var(--accent);color:var(--accent)}
+.vc-nextic i{position:absolute;inset:-2px;border-radius:50%;border:2px solid rgba(var(--accent-rgb),.6);animation:vcPulse 1.8s cubic-bezier(.22,1,.36,1) infinite}
+@keyframes vcPulse{from{opacity:.6;transform:scale(1)}to{opacity:0;transform:scale(1.6)}}
+.vc-faltam{font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin-top:4px}
+.vc-hr{border:0;border-top:1px solid var(--line);margin:18px 0}
+.vc-marcos{display:flex;align-items:flex-start}
+.vc-mline{flex:1;height:2px;margin-top:22px;background:rgba(255,255,255,.12);min-width:6px}.vc-mline.on{background:rgba(255,255,255,.75)}
+.vc-marco{display:flex;flex-direction:column;align-items:center;gap:8px;flex:0 0 auto}
+.vc-marco span{position:relative;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;border:1.5px solid rgba(255,255,255,.18);color:var(--muted);background:rgba(255,255,255,.03)}
+.vc-marco b{font-size:13px;color:var(--muted)}
+.vc-marco.on span{background:linear-gradient(145deg,var(--accent-2),var(--accent));border-color:transparent;color:#1a0d05;box-shadow:0 0 16px rgba(var(--accent-rgb),.35)}
+.vc-marco.on b{color:var(--text)}
+.vc-marco.next span{border:2px dashed rgba(255,255,255,.55);color:var(--text)}
+.vc-marco.next span::after{content:'';position:absolute;inset:-3px;border-radius:50%;border:2px solid rgba(var(--accent-rgb),.55);animation:vcPulse 1.8s cubic-bezier(.22,1,.36,1) infinite}
+.vc-marco.next b{color:var(--text)}
+.vc-big{font-size:22px;font-weight:800}
+.vc-cal{display:grid;grid-template-columns:repeat(7,1fr);row-gap:10px;margin-top:16px}
+.vc-dow{text-align:center;font-size:12px;font-weight:700;color:var(--muted)}
+.vc-day{position:relative;display:grid;place-items:center;height:40px}
+.vc-day i{position:relative;z-index:1;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:13.5px;font-weight:750}
+.vc-day.cur i{background:linear-gradient(145deg,var(--accent-2),var(--accent));color:#1a0d05;box-shadow:0 0 12px rgba(var(--accent-rgb),.35)}
+.vc-day.ok i{background:rgba(var(--accent-rgb),.28);color:var(--text)}
+.vc-day.bad i{background:#ef4444;color:#fff;box-shadow:0 0 12px rgba(239,68,68,.45)}
+.vc-day.none i{color:var(--dim,rgba(255,255,255,.3))}
+.vc-day.fut i{border:1.5px dashed rgba(255,255,255,.2);color:rgba(255,255,255,.4)}
+.vc-day.join::before{content:'';position:absolute;right:50%;width:100%;top:50%;height:16px;transform:translateY(-50%);z-index:0}
+.vc-day.cur.join::before{background:rgba(var(--accent-rgb),.38)}.vc-day.ok.join::before{background:rgba(var(--accent-rgb),.16)}
+.vc-day.today i{outline:2.5px solid #fff;outline-offset:3px;animation:vcToday 1.8s ease-out infinite}
+@keyframes vcToday{0%{box-shadow:0 0 0 0 rgba(var(--accent-rgb),.55)}100%{box-shadow:0 0 0 12px rgba(var(--accent-rgb),0)}}
+.vc-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:14px;font-size:12.5px;color:var(--muted)}
+.vc-legend span{display:inline-flex;align-items:center;gap:6px}.vc-legend i{width:10px;height:10px;border-radius:50%}
+.vc-legend i.cur{background:var(--accent)}.vc-legend i.ok{background:rgba(var(--accent-rgb),.4)}.vc-legend i.bad{background:#ef4444}.vc-legend i.today{border:2px solid #fff;width:11px;height:11px}
+.vc-lastrow{display:flex;align-items:center;gap:14px}
+.vc-reddot{width:8px;height:8px;border-radius:50%;background:#ef4444;margin-top:6px;flex:0 0 8px;box-shadow:0 0 8px #ef4444}
+.vc-relapse{color:#fca5a5;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.08)}
+.vc-relapse:hover{background:rgba(239,68,68,.16)}
+.vc-review{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:12px;border:1px solid rgba(var(--accent-rgb),.4);background:rgba(var(--accent-rgb),.07)}
+.vc-histbtn{color:var(--text);text-decoration:none;display:inline-flex;align-items:center;gap:6px;font-weight:650;font-size:13px}
+.vc-hist{display:flex;flex-direction:column;gap:8px;margin-top:12px;max-height:220px;overflow:auto;animation:cardIn .3s both}
+.vc-histrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
+.vc-derruba{display:flex;gap:20px;align-items:center}
+.vc-trig{margin-top:12px}
+.vc-bar{height:6px;border-radius:4px;background:rgba(255,255,255,.07);margin-top:8px;overflow:hidden}
+.vc-bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#b91c1c,#f87171);animation:vcBar .9s cubic-bezier(.22,1,.36,1) both}
+@keyframes vcBar{from{transform:scaleX(0);transform-origin:left}to{transform:scaleX(1);transform-origin:left}}
+.vc-plan{display:flex;flex-direction:column;gap:6px;width:100%;text-align:left;padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.035);color:var(--text);font-size:14.5px;line-height:1.45;cursor:pointer}
+.vc-plan .eyebrow{display:inline-flex;align-items:center;gap:6px}
+.vc-dial{position:relative;width:230px;flex:0 0 230px}
+.vc-dial svg{width:100%;height:auto;display:block}
+.vc-dl{fill:var(--muted);font-size:11px;font-weight:700}
+.vc-dot-bad{fill:#f87171;filter:drop-shadow(0 0 5px #ef4444)}
+.vc-now{fill:#fff;stroke:var(--accent);stroke-width:3}
+.vc-now-pulse{fill:rgba(var(--accent-rgb),.35);transform-box:fill-box;transform-origin:center;animation:vcPulse 1.8s ease-out infinite}
+.vc-holds{white-space:nowrap}
+.vc-dialin{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:0 60px}
+.vc-wins{display:flex;align-items:baseline;gap:12px;margin-top:14px}
+.vc-winsn{font-size:56px;font-weight:850;letter-spacing:-.04em;line-height:1}
+.vc-cta{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:58px;border-radius:18px;border:0;cursor:pointer;font-size:17px;font-weight:750;color:#1a0d05;background:linear-gradient(180deg,#fff,#e9e9ee);box-shadow:0 0 28px rgba(255,255,255,.18)}
+.vc-cta:hover{box-shadow:0 0 36px rgba(255,255,255,.28)}
+.vc-rmodal .vc-trigs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.vc-rmodal .vc-trigs .chip{font-size:13px;padding:8px 14px;cursor:pointer;color:var(--text)}
+.vc-rmodal .vc-trigs .chip.on{background:rgba(239,68,68,.18);border-color:rgba(239,68,68,.6);color:#fecaca}
+.vc-hold{position:relative;overflow:hidden;width:100%;height:52px;margin-top:14px;border-radius:14px;border:1px solid rgba(239,68,68,.5);background:rgba(239,68,68,.12);color:#fff;font-weight:750;font-size:15px;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none}
+.vc-hold i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#b91c1c,#ef4444);transition:width .25s ease}
+.vc-hold.holding i{width:100%;transition:width 1.3s linear}
+.vc-hold.done i{width:100%}
+.vc-hold span{position:relative}
+#vcUndo{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:85;width:min(460px,calc(100vw - 24px));padding:12px 14px 10px;border-radius:16px;background:var(--card-solid);border:1px solid var(--line-2);box-shadow:0 18px 50px rgba(0,0,0,.5);animation:cardIn .35s both}
+.vc-undobar{height:3px;border-radius:3px;background:rgba(255,255,255,.08);margin-top:10px;overflow:hidden}
+.vc-undobar i{display:block;height:100%;background:var(--accent);animation:vcEmpty 10s linear forwards}
+@keyframes vcEmpty{from{width:100%}to{width:0}}
+@media (max-width:1100px){.vc-mainbody{flex-direction:column}.vc-side{width:100%}}
+@media (max-width:900px){.vc-grid{grid-template-columns:1fr}}
+@media (max-width:760px){
+  .vc-ring{width:250px}.vc-num{font-size:80px}
+  .vc-rec{font-size:11.5px;padding:5px 9px}.vc-holds{font-size:10.5px;letter-spacing:.1em!important}
+  .vc-faltam{font-size:26px}.vc-nextic{width:58px;height:58px;flex-basis:58px}
+  .vc-marco span{width:38px;height:38px}.vc-mline{margin-top:18px}
+  .vc-derruba{flex-direction:column;align-items:stretch}.vc-dial{margin:0 auto}
+  .vc-lastrow{flex-direction:column;align-items:stretch}
+  #vcUndo{bottom:calc(92px + env(safe-area-inset-bottom))}
+  .vc-day i{width:34px;height:34px;font-size:12.5px}
+}
+/* ---------- botões de destaque com brilho e o Canalizar "vivo" ---------- */
+.btn.pri,.vc-cta{background:radial-gradient(circle at 40% 30%,rgba(255,255,255,.95),var(--accent-2) 45%,var(--accent));border-color:transparent;box-shadow:0 0 20px -4px rgba(var(--accent-rgb),.6),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 6px rgba(0,0,0,.22)}
+.btn.pri:hover,.vc-cta:hover{filter:brightness(1.08);box-shadow:0 0 28px -4px rgba(var(--accent-rgb),.75),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 6px rgba(0,0,0,.22)}
+.navbtn.channel,.bottombar .center{background:radial-gradient(circle at 42% 32%,#fff,var(--accent-2) 42%,var(--accent));color:#141418;box-shadow:0 0 10px rgba(var(--accent-rgb),.42),inset 0 -3px 8px rgba(0,0,0,.28);animation:chBreath 2.8s ease-in-out infinite alternate}
+.navbtn.channel:hover,.bottombar .center:hover{filter:brightness(1.06);box-shadow:0 0 18px rgba(var(--accent-rgb),.6),inset 0 -3px 8px rgba(0,0,0,.28)}
+.navbtn.channel svg,.bottombar .center svg{animation:chFlick 1.5s ease-in-out infinite alternate;transform-origin:50% 80%}
+@keyframes chBreath{from{box-shadow:0 0 8px rgba(var(--accent-rgb),.35),inset 0 -3px 8px rgba(0,0,0,.28)}to{box-shadow:0 0 18px rgba(var(--accent-rgb),.6),inset 0 -3px 8px rgba(0,0,0,.28)}}
+@keyframes chFlick{from{transform:translateY(0) scaleY(1)}to{transform:translateY(-2px) scaleY(1.04)}}
+@media (prefers-reduced-motion:reduce){.navbtn.channel,.bottombar .center,.navbtn.channel svg,.bottombar .center svg{animation:none}}
 </style></head><body>
 <div id="bgimg"></div><div id="bgshade"></div><div id="app"></div><div id="toasts" aria-live="polite"></div><div id="shorts"></div><div id="music" class="off"><div class="mu-ui"></div><div class="mu-hidden"><div id="muPlayer"></div></div></div>
 <script>
@@ -948,7 +1083,7 @@ const TIPS = {
   checklist: ['Cada item marcado vale +5 XP. Completar todos os itens do dia dá mais +10 de combo.', 'Dia que fecha incompleto tira 15 XP. Se você tiver escudo, ele protege a sequência; sem escudo, a sequência zera e saem mais 20.', 'Você ganha 1 escudo a cada 7 dias seguidos e guarda no máximo 2.', 'Hábitos "X por semana" não vencem num dia específico: aparecem em Na semana.'],
   diary: ['Escrever no dia vale +10 XP. Dia sem diário tira 5 (dá para desligar no Perfil se você escreve no papel).', 'Dá para escrever até 3 dias para trás, mas aí não pontua.', 'O Marco do dia vira sua "história": conquistas que você quer lembrar.'],
   quests: ['Quest é desafio que tira da zona de conforto. O XP depende da dificuldade: 10, 20, 40 ou 100.', 'Quebre em passos, um por linha. Abandonar uma quest tira 10 XP.', 'Quests que repetem voltam sozinhas depois de concluídas.'],
-  vices: ['O contador sobe sozinho. Você só mexe nele quando registra uma recaída.', 'Recaída tira 20 XP, mas revisar o que aconteceu em até 24h devolve 10.', 'A melhor sequência fica guardada mesmo depois de uma recaída.'],
+  vices: ['O contador sobe sozinho, até os segundos. Você só mexe nele quando registra uma recaída, e o recorde fica guardado.', 'Registrar recaída pede o que puxou e que você segure o botão até a barra encher. Errou? Dá para desfazer por 10 segundos.', '"O que te derruba" junta os gatilhos e o relógio mostra a que horas você cai. Escreva o seu plano pra essa hora.', '"Estou com vontade agora" abre a canalização ligada a este vício: cada vontade vencida conta aqui.'],
   routine: ['Monte a semana em blocos de tempo. Toque num bloco para editar.', 'A linha colorida marca a hora atual.'],
   challenges: ['Um desafio por vez, com começo e fim. Cada dia com todas as regras cumpridas vale +10 XP.', 'Ao completar o número de dias, você ganha +60 XP e uma medalha.'],
   channelings: ['Quando o impulso bater, respire primeiro: a vontade costuma baixar em poucos minutos.', 'Depois escolha para onde a energia vai e faça. A primeira canalização do dia vale +20 XP.'],
@@ -1364,7 +1499,7 @@ ROUTES.channelings = () => {
   <div class="card">${rec.length ? rec.map(c => `<div class="item"><div style="width:42px;text-align:center"><div class="lbl">${c.before}→${c.after}</div><div class="tiny dim">vontade</div></div><div style="flex:1"><div class="lbl small">${esc(c.action)}</div><div class="tiny muted">${fmtShort(tsDay(c.ts))} · ${tsHM(c.ts)} · ${c.minutes} min respirando${c.note ? ' · ' + esc(c.note) : ''}</div></div></div>`).join('') : empty('rocket', 'Nenhuma ainda', 'Toda vez que o impulso bater, você escolhe para onde ele vai, e o registro fica aqui.')}</div>`;
 };
 A.channel = () => channelFlow();
-function channelFlow() {
+function channelFlow(viceId) {
   const F = { step: 1, minutes: 5, left: 300, running: false, phase: 0, before: 7, reason: localStorage.getItem('forja.reason') || '', action: '', custom: '', actStart: 0, after: 3, note: '' };
   const PH = [['Inspira', 4, 1], ['Segura', 2, 1], ['Solta', 6, .6]];
   const m = openModal('', { sticky: true });
@@ -1422,7 +1557,7 @@ function channelFlow() {
       q('#nt').oninput = e => { F.note = e.target.value; };
       q('#bk').onclick = () => { F.step = 3; F.actStart = Date.now(); draw(); };
       q('#fin').onclick = () => {
-        act('POST', '/api/channelings', { urge_before: F.before, urge_after: F.after, action: F.action, breathing_minutes: F.minutes, reason: F.reason, note: F.note.trim() }, `Canalização registrada. Vontade de ${F.before} para ${F.after}.`).then(() => { closeModal(); sound('channel'); }).catch(() => {});
+        act('POST', '/api/channelings', { vice_id: viceId || undefined, urge_before: F.before, urge_after: F.after, action: F.action, breathing_minutes: F.minutes, reason: F.reason, note: F.note.trim() }, `Canalização registrada. Vontade de ${F.before} para ${F.after}.`).then(() => { closeModal(); sound('channel'); }).catch(() => {});
       };
     }
   };
@@ -3621,6 +3756,243 @@ function vzBrowserLoop() {
   if (!VOICE.rec) { VOICE.state = 'idle'; vzUI(); }
 }
 function vzBrowserTap() { if (VOICE.state === 'listening') { VOICE.rec && VOICE.rec.stop(); return; } if (canSpeak()) speechSynthesis.cancel(); VOICE.misses = 0; vzBrowserLoop(); }
+/* ===================== VÍCIOS: "O que você está vencendo" ===================== */
+P.link = 'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71';
+P.medal = 'M7.2 2h9.6l-3 6h-3.6zM12 22a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM12 12l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.8 2.6-.4z';
+P.crown = 'M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5zM5 19h14';
+P.gem = 'M6 3h12l4 6-10 12L2 9zM2 9h20M12 21 8 9l4-6 4 6z';
+P.alert = 'M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01';
+P.undo = 'M3 7v6h6M3 13a9 9 0 1 0 3-7.7L3 8';
+
+const MARCOS = [[7, 'link', '7'], [30, 'flame', '30'], [60, 'medal', '60'], [100, 'crown', '100'], [180, 'gem', '180'], [365, 'trophy', '1 ano']];
+const GATILHOS = ['Ansiedade', 'Tédio', 'Frustração', 'Solidão', 'Estresse', 'Cansaço', 'Ambiente', 'Outro'];
+const VC = { hist: false, animFor: null };
+const goodName = () => (S.user.egos && S.user.egos.good) || 'Seu lado forte';
+const badName = () => (S.user.egos && S.user.egos.bad) || 'Seu lado fraco';
+const egoAv = (side, size = 34) => `<span class="vc-av ${side}" style="width:${size}px;height:${size}px;font-size:${Math.round(size * .42)}px">${side === 'good' && S.user.avatar ? `<img src="${esc(S.user.avatar)}" alt="">` : esc((side === 'good' ? goodName() : badName()).trim()[0] || '?').toUpperCase()}</span>`;
+const vcDate = k => parseDay(k).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(' de ', ' de ');
+const hmBR = ts => tsHM(ts).replace(':', 'h');
+function viceStats(v) {
+  const d = daysSinceTs(v.since), best = Math.max(v.best, d);
+  const next = MARCOS.find(m => m[0] > d), prev = [...MARCOS].reverse().find(m => m[0] <= d);
+  return { d, best, next, prev, atRecord: d >= v.best };
+}
+function liveText(v) {
+  const ms = Math.max(0, Date.now() - v.since) % 864e5, h = Math.floor(ms / 36e5), m = Math.floor(ms % 36e5 / 6e4), s = Math.floor(ms % 6e4 / 1e3);
+  return `mais ${h} h ${pad(m)} min ${pad(s)} s`;
+}
+
+/* ---------- anel com os dias ---------- */
+function viceRing(v, st, anim) {
+  const size = 300, c = size / 2, r = 118, C = 2 * Math.PI * r, p = st.next ? Math.min(1, st.d / st.next[0]) : 1;
+  const ang = p * 2 * Math.PI - Math.PI / 2, tx = c + r * Math.cos(ang), ty = c + r * Math.sin(ang);
+  const ticks = Array.from({ length: 60 }, (_, i) => { const a = i / 60 * 2 * Math.PI - Math.PI / 2, big = i % 5 === 0, r1 = 140, r2 = big ? 150 : 145; return `<line x1="${c + r1 * Math.cos(a)}" y1="${c + r1 * Math.sin(a)}" x2="${c + r2 * Math.cos(a)}" y2="${c + r2 * Math.sin(a)}" stroke="rgba(255,255,255,${big ? .28 : .12})" stroke-width="${big ? 2 : 1.2}" stroke-linecap="round"/>`; }).join('');
+  return `<div class="vc-ring ${anim ? 'anim' : ''}" style="--C:${C};--off:${C * (1 - p)}">
+    <svg viewBox="0 0 ${size} ${size}" aria-hidden="true">${ticks}
+      <circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="14"/>
+      <circle class="vc-arc" cx="${c}" cy="${c}" r="${r}" fill="none" stroke="url(#vcGrad)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - p)}" transform="rotate(-90 ${c} ${c})"/>
+      <circle class="vc-tip" cx="${tx}" cy="${ty}" r="8" fill="#fff"/>
+      <defs><linearGradient id="vcGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--accent-2)"/><stop offset="1" stop-color="var(--accent)"/></linearGradient></defs>
+    </svg>
+    ${st.next ? `<span class="vc-ringbadge" title="Próximo marco: ${st.next[2]}">${ic(st.next[1], 17)}</span>` : ''}
+    <div class="vc-ringin"><div class="vc-num" data-to="${st.d}">${anim ? 0 : st.d}</div><div class="vc-dias">${st.d === 1 ? 'dia' : 'dias'}</div><div class="vc-live" id="vcLive">${liveText(v)}</div></div>
+  </div>`;
+}
+function marcosTrack(st) {
+  return `<div class="vc-marcos">${MARCOS.map(([n, icon, label], i) => {
+    const on = st.best >= n, nxt = st.next && st.next[0] === n;
+    return `${i ? `<i class="vc-mline ${on ? 'on' : ''}"></i>` : ''}<div class="vc-marco ${on ? 'on' : ''} ${nxt ? 'next' : ''}" title="${label === '1 ano' ? '1 ano' : label + ' dias'}${on ? ' · conquistado' : ''}"><span>${ic(icon, 17)}</span><b>${label}</b></div>`;
+  }).join('')}</div>`;
+}
+
+/* ---------- últimos 35 dias ---------- */
+function viceCalendar(v) {
+  const t = today(), wd = parseDay(t).getUTCDay(), mon = addDays(t, -((wd + 6) % 7)), start = addDays(mon, -28);
+  const startTrack = tsDay(Math.min(v.created || v.since, v.since)), streakStart = tsDay(v.since);
+  const bad = new Set(v.relapses.map(r => tsDay(r.ts)));
+  let tracked = 0, clean = 0;
+  const cells = Array.from({ length: 35 }, (_, i) => {
+    const k = addDays(start, i), dd = parseDay(k).getUTCDate();
+    let cls = 'none';
+    if (k > t) cls = 'fut';
+    else if (k < startTrack) cls = 'none';
+    else if (bad.has(k)) cls = 'bad';
+    else if (k >= streakStart) cls = 'cur';
+    else cls = 'ok';
+    if (k <= t && k >= startTrack) { tracked++; if (cls !== 'bad') clean++; }
+    return { k, dd, cls, today: k === t, col: i % 7 };
+  });
+  cells.forEach((c, i) => { const p = cells[i - 1]; c.join = c.col > 0 && p && ['cur', 'ok'].includes(c.cls) && p.cls === c.cls; });
+  return { tracked, clean, html: `<div class="vc-cal">${['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map(x => `<span class="vc-dow">${x}</span>`).join('')}${cells.map(c => `<span class="vc-day ${c.cls} ${c.join ? 'join' : ''} ${c.today ? 'today' : ''}" title="${fmtDay(c.k)}${c.cls === 'bad' ? ' · recaída' : c.cls === 'cur' || c.cls === 'ok' ? ' · limpo' : ''}"><i>${c.dd}</i></span>`).join('')}</div>` };
+}
+
+/* ---------- relógio de 24h das recaídas ---------- */
+function viceDial(v) {
+  const S2 = 230, c = S2 / 2, r = 86, hrs = v.relapses.map(x => { const [h, m] = tsHM(x.ts).split(':').map(Number); return h + m / 60; });
+  const pos = (h, rr) => { const a = h / 24 * 2 * Math.PI - Math.PI / 2; return [c + rr * Math.cos(a), c + rr * Math.sin(a)]; };
+  const ticks = Array.from({ length: 48 }, (_, i) => { const big = i % 12 === 0, mid = i % 2 === 0, [x1, y1] = pos(i / 2, r - (big ? 10 : mid ? 6 : 3)), [x2, y2] = pos(i / 2, r); return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(255,255,255,${big ? .4 : .16})" stroke-width="${big ? 2 : 1}"/>`; }).join('');
+  const [nh, nm] = nowHM().split(':').map(Number), [nx, ny] = pos(nh + nm / 60, r);
+  let pattern = 'Sem padrão ainda';
+  if (hrs.length >= 3) {
+    let bestW = 0, bestC = 0; for (let w = 0; w < 24; w++) { const n = hrs.filter(h => ((h - w + 24) % 24) < 3).length; if (n > bestC) { bestC = n; bestW = w; } }
+    if (bestC >= 2) pattern = `Mais recaídas entre ${bestW}h e ${(bestW + 3) % 24}h`;
+  }
+  return `<div class="vc-dial"><svg viewBox="-16 0 ${S2 + 32} ${S2}" aria-label="Horários das recaídas">
+      <circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="rgba(255,255,255,.14)"/>
+      <circle cx="${c}" cy="${c}" r="${r - 26}" fill="rgba(255,255,255,.02)" stroke="rgba(255,255,255,.05)"/>
+      ${ticks}
+      <text x="${c}" y="14" class="vc-dl" text-anchor="middle">0h</text><text x="${S2 + 12}" y="${c + 4}" class="vc-dl" text-anchor="end">6h</text><text x="${c}" y="${S2 - 2}" class="vc-dl" text-anchor="middle">12h</text><text x="-12" y="${c + 4}" class="vc-dl" text-anchor="start">18h</text>
+      ${hrs.map(h => { const [x, y] = pos(h, r); return `<circle cx="${x}" cy="${y}" r="5" class="vc-dot-bad"/>`; }).join('')}
+      <circle cx="${nx}" cy="${ny}" r="11" class="vc-now-pulse"/><circle cx="${nx}" cy="${ny}" r="6" class="vc-now"/>
+    </svg><div class="vc-dialin"><span class="small muted">${pattern}</span><b class="small">agora ${nh}h</b></div></div>`;
+}
+
+/* ---------- tela ---------- */
+ROUTES.vices = () => {
+  const egosOn = modOn('egos'), ev = egosOn ? egoVotes() : null;
+  const header = `<div class="phead"><div><div class="eyebrow">${esc(fmtDay(today(), { weekday: 'long', day: 'numeric', month: 'short' }).replace('.', ''))}</div><h1 class="ptitle"><span>O que você está <span class="acc">vencendo</span></span></h1></div>
+    <div class="row">${ev ? `<a class="vc-score" href="#/egos" title="${esc(goodName())} × ${esc(badName())} hoje">${ic('shield', 15)} <b>${ev.good}</b> × <b>${ev.bad}</b></a>` : ''}<button class="helpbtn" data-a="tips" data-k="vices" aria-label="Dicas desta tela">?</button></div></div>`;
+  if (!S.vices.length) return `${header}<div class="card vc-in">${empty('shield', 'Nada sendo vencido ainda', 'Dê um nome ao que você quer largar. O contador começa agora e sobe sozinho, até em segundos.', `<button class="btn pri" data-a="viceNew">${ic('plus', 16)} Novo vício</button>`)}</div>`;
+  const v = S.vices.find(x => x.focus) || S.vices[0], st = viceStats(v), anim = VC.animFor !== v.id;
+  VC.animFor = v.id;
+  const cal = viceCalendar(v), last = v.relapses[v.relapses.length - 1];
+  const trig = {}; v.relapses.forEach(r => { const k = r.trigger || 'Sem gatilho'; trig[k] = (trig[k] || 0) + 1; });
+  const trigs = Object.entries(trig).sort((a, b) => b[1] - a[1]), nR = v.relapses.length;
+  const since30 = Date.now() - 30 * 864e5, single = S.vices.length === 1;
+  const wins = S.channel.filter(c => c.ts >= since30 && (c.viceId === v.id || (single && !c.viceId)));
+  const losses = v.relapses.filter(r => r.ts >= since30).length;
+  const pending = v.relapses.filter(r => !r.reviewed && Date.now() - r.ts < 864e5);
+  return `${header}
+  <div class="vc-tabs">${S.vices.map(x => `<button class="vc-tab ${x === v ? 'on' : ''}" data-a="viceFocus" data-id="${x.id}"><span>${esc(x.name)}</span><b>${daysSinceTs(x.since)} d</b></button>`).join('')}<button class="vc-tab add" data-a="viceNew">${ic('plus', 15)} Novo vício</button></div>
+  <div class="vc-grid">
+    <div class="card vc-main vc-in">
+      <div class="row between"><div class="row" style="gap:10px">${egosOn ? egoAv('good') : `<span class="vc-av good" style="width:34px;height:34px">${ic('shield', 16)}</span>`}<span class="eyebrow vc-holds" style="letter-spacing:.16em">${egosOn ? `${esc(goodName())} segura há` : 'Limpo há'}</span></div>
+        <div class="row" style="gap:8px"><span class="chip vc-rec">${ic('trophy', 14)} ${st.atRecord ? 'No seu recorde' : `Recorde: ${st.best} dias`}</span><button class="iconbtn" data-a="viceDel" data-id="${v.id}" aria-label="Excluir vício ${esc(v.name)}">${ic('trash', 16)}</button></div></div>
+      <div class="vc-mainbody">
+        ${viceRing(v, st, anim)}
+        <div class="vc-side">
+          ${st.next ? `<div class="vc-next"><span class="vc-nextic">${ic(st.next[1], 26)}<i></i></span><div><div class="eyebrow">Próximo marco · ${st.next[2] === '1 ano' ? '1 ano' : st.next[0] + ' dias'}</div>
+            <div class="vc-faltam">Faltam <span class="acc">${st.next[0] - st.d} ${st.next[0] - st.d === 1 ? 'dia' : 'dias'}</span></div>
+            <span class="chip mt8">${ic('calendar', 14)} Você chega lá em ${esc(vcDate(addDays(today(), st.next[0] - st.d)))}</span></div></div>`
+            : `<div class="vc-next"><span class="vc-nextic on">${ic('trophy', 26)}</span><div><div class="eyebrow">Todos os marcos</div><div class="vc-faltam">Mais de <span class="acc">1 ano</span></div><span class="chip mt8">Você venceu este.</span></div></div>`}
+          <hr class="vc-hr">${marcosTrack(st)}
+        </div>
+      </div>
+    </div>
+    <div class="card vc-in">
+      <div class="row between"><span class="eyebrow">Últimos 35 dias</span><span class="small"><b class="vc-big">${cal.clean}</b> de ${cal.tracked} limpos</span></div>
+      ${cal.html}
+      <div class="vc-legend"><span><i class="cur"></i>Sequência atual</span><span><i class="ok"></i>Limpo</span><span><i class="bad"></i>Recaída</span><span><i class="today"></i>Hoje</span></div>
+      <hr class="vc-hr">
+      <div class="vc-lastrow"><div class="small" style="flex:1;min-width:0">${last ? `<div class="row" style="gap:8px;align-items:flex-start"><i class="vc-reddot"></i><div><div>Última recaída: ${esc(vcDate(tsDay(last.ts)))}, ${hmBR(last.ts)}</div>${last.trigger ? `<div class="muted">O que puxou: ${esc(last.trigger)}</div>` : ''}</div></div>` : `<div class="muted">Nenhuma recaída desde que você começou. Segue assim.</div>`}</div>
+        <button class="btn vc-relapse" data-a="relapse" data-id="${v.id}">${ic('alert', 16)} Registrar recaída</button></div>
+      ${pending.length ? `<div class="vc-review mt12"><div class="small"><b>Revise a recaída</b> de hoje: entender o que puxou devolve +${RULES.relapseReview} XP e vira o seu plano.</div><button class="btn sm pri" data-a="review" data-id="${v.id}" data-r="${pending[0].id}">Revisar</button></div>` : ''}
+    </div>
+    <div class="card vc-in">
+      <div class="row between"><span class="eyebrow">O que te derruba</span>${nR ? `<button class="linkbtn vc-histbtn" data-a="vcHist">${ic(VC.hist ? 'chevd' : 'chev', 14)} ${VC.hist ? 'Fechar histórico' : 'Ver histórico'}</button>` : ''}</div>
+      ${VC.hist ? `<div class="vc-hist">${[...v.relapses].reverse().map(r => `<div class="vc-histrow"><span class="chip">${esc(r.trigger || 'Sem gatilho')}</span><span class="tiny muted">${esc(vcDate(tsDay(r.ts)))} de ${parseDay(tsDay(r.ts)).getUTCFullYear()}, ${hmBR(r.ts)}</span>${r.note ? `<div class="small muted" style="flex-basis:100%">${esc(r.note)}</div>` : ''}${r.lesson ? `<div class="small" style="flex-basis:100%">${ic('book', 12)} ${esc(r.lesson)}</div>` : ''}</div>`).join('')}</div>` : ''}
+      <div class="vc-derruba">
+        <div style="flex:1;min-width:0">
+          ${nR ? `<div class="small muted mt12">Das ${nR} recaída${nR === 1 ? '' : 's'} de ${esc(v.name)}</div>${trigs.map(([k, n], i) => `<div class="vc-trig"><div class="row between"><b>${esc(k)}</b><span class="bad small">${n} de ${nR}</span></div><div class="vc-bar"><i style="width:${n / nR * 100}%;animation-delay:${i * .08}s"></i></div></div>`).join('')}`
+            : `<div class="small muted mt12">Nenhuma recaída registrada. Se acontecer, o que puxou aparece aqui, para você ver o padrão.</div>`}
+          <button class="vc-plan mt16" data-a="vcPlan" data-id="${v.id}"><span class="eyebrow">Seu plano pra essa hora ${ic('edit', 12)}</span><span>${v.plan ? esc(v.plan) : '<span class="muted">Ainda sem plano. Toque para escrever o que você vai fazer quando a vontade vier, ou escreva na revisão de uma recaída.</span>'}</span></button>
+        </div>
+        ${viceDial(v)}
+      </div>
+    </div>
+    <div class="card vc-in">
+      <span class="eyebrow">Vontades vencidas</span>
+      ${wins.length || losses ? `<div class="vc-wins"><b class="vc-winsn">${wins.length}</b><span>de ${wins.length + losses} vontade${wins.length + losses === 1 ? '' : 's'} vencida${wins.length === 1 ? '' : 's'} nos últimos 30 dias</span></div>
+        ${wins.slice(-3).reverse().map(c => `<div class="tiny muted" style="padding:2px 0">${esc(vcDate(tsDay(c.ts)))}, ${hmBR(c.ts)} · vontade ${c.before} → ${c.after} · ${esc(c.action)}</div>`).join('')}`
+        : `<p class="muted small mt12">Nenhuma vontade registrada nos últimos 30 dias. Quando ela vier, toque no botão.</p>`}
+      <p class="small mt12">${egosOn ? `Vencer e canalizar vale um voto do ${esc(goodName())}.` : 'Vencer e canalizar conta no seu dia.'}</p>
+      <button class="vc-cta mt12" data-a="viceUrge" data-id="${v.id}">${ic('bolt', 18)} Estou com vontade agora</button>
+    </div>
+  </div>`;
+};
+A.vcHist = () => { VC.hist = !VC.hist; render(); };
+A.viceUrge = el => channelFlow(el.dataset.id);
+A.vcPlan = el => {
+  const v = S.vices.find(x => x.id === el.dataset.id);
+  const m = openModal(`${mhead('Seu plano pra essa hora', 'Quando a vontade vier, o que você vai fazer? Curto e concreto funciona melhor.')}
+    <div class="field"><textarea class="input" name="plan" rows="3" autofocus placeholder="Ex.: Quando a vontade vier, não vou levar o celular pro banheiro.">${esc(v.plan || '')}</textarea></div>
+    <div class="row" style="justify-content:flex-end"><button class="btn" data-a="close">Cancelar</button><button class="btn pri" id="sv">Salvar plano</button></div>`);
+  m.querySelector('#sv').onclick = () => act('PATCH', `/api/vices/${v.id}`, { plan: fval(m, 'plan') }, 'Plano salvo').then(closeModal).catch(() => {});
+};
+
+/* ---------- recaída: escolher o gatilho e segurar para confirmar ---------- */
+A.relapse = el => {
+  const v = S.vices.find(x => x.id === el.dataset.id), st = viceStats(v), egosOn = modOn('egos');
+  let trig = '';
+  const m = openModal(`<div class="vc-rmodal">
+    <div class="row" style="gap:12px;align-items:center">${egosOn ? egoAv('bad', 42) : `<span class="vc-av bad" style="width:42px;height:42px">${ic('alert', 18)}</span>`}<div><h2 style="font-size:19px;margin:0">Registrar recaída</h2><div class="small muted">${esc(v.name)} · agora, ${hmBR(Date.now())}</div></div></div>
+    <div class="lbl mt16">O que puxou dessa vez?</div>
+    <div class="vc-trigs">${GATILHOS.map(g => `<button class="chip" data-g="${g}">${g}</button>`).join('')}</div>
+    <button class="linkbtn tiny mt8" id="vcNoteBtn">+ adicionar uma nota</button>
+    <textarea class="input mt8" name="note" rows="2" style="display:none;min-height:64px" placeholder="Onde estava, o que sentiu (opcional)"></textarea>
+    <p class="small muted mt12">O contador volta pra zero. Seu recorde de ${st.best} dia${st.best === 1 ? '' : 's'} fica guardado${egosOn ? `, e a recaída conta como voto do ${esc(badName())} hoje` : ''}.</p>
+    <button class="vc-hold" id="vcHold"><i></i><span>Segure para registrar · ${RULES.relapse} XP</span></button>
+    <div class="tiny muted" style="text-align:center;margin-top:6px">Segure até a barra encher. Soltar antes cancela.</div>
+    <button class="btn block mt12" data-a="close">Cancelar</button></div>`);
+  m.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { trig = trig === b.dataset.g ? '' : b.dataset.g; m.querySelectorAll('[data-g]').forEach(x => x.classList.toggle('on', x.dataset.g === trig)); });
+  m.querySelector('#vcNoteBtn').onclick = e => { e.target.remove(); const t = m.querySelector('[name=note]'); t.style.display = ''; t.focus(); };
+  const hold = m.querySelector('#vcHold'); let timer = null, done = false;
+  const start = e => { if (done) return; e.preventDefault(); hold.classList.add('holding'); timer = setTimeout(fire, 1300); if (navigator.vibrate) navigator.vibrate(10); };
+  const stop = () => { if (done) return; hold.classList.remove('holding'); clearTimeout(timer); };
+  const fire = async () => {
+    done = true; hold.classList.add('done'); if (navigator.vibrate) navigator.vibrate([20, 40, 20]);
+    try {
+      const r = await act('POST', `/api/vices/${v.id}/relapses`, { trigger: trig, note: fval(m, 'note') });
+      closeModal(); sound('relapse'); undoBar(v, r && r.relapse_id);
+    } catch { done = false; hold.classList.remove('holding', 'done'); }
+  };
+  hold.addEventListener('pointerdown', start); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => hold.addEventListener(ev, stop));
+  hold.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) start(e); });
+  hold.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') stop(); });
+  hold.addEventListener('contextmenu', e => e.preventDefault());
+};
+function undoBar(v, rid) {
+  $('#vcUndo')?.remove(); if (!rid) return;
+  const el = document.createElement('div'); el.id = 'vcUndo';
+  el.innerHTML = `<div class="row between" style="gap:14px"><span class="small">Recaída registrada. O recorde ficou guardado.</span><button class="btn sm" id="vcUndoBtn">${ic('undo', 14)} Desfazer</button></div><div class="vc-undobar"><i></i></div>`;
+  document.body.appendChild(el);
+  const kill = setTimeout(() => el.remove(), 10000);
+  el.querySelector('#vcUndoBtn').onclick = async () => { clearTimeout(kill); el.remove(); await act('DELETE', `/api/vices/${v.id}/relapses/${rid}`, null, 'Recaída desfeita. O contador voltou.'); };
+}
+// revisão: além do aprendizado, pode virar o plano da hora difícil
+A.review = el => {
+  const v = S.vices.find(x => x.id === el.dataset.id), r = v.relapses.find(x => x.id === el.dataset.r);
+  const m = openModal(`${mhead('Revisar a recaída', 'Sem julgamento. Entender o que puxou é o que muda a próxima vez.')}
+    <div class="field"><label>O que aconteceu e o que aprendi</label><textarea class="input" name="lesson" rows="3" autofocus placeholder="Ex.: Domingo à noite, sozinho, com o celular na cama."></textarea></div>
+    <div class="field"><label>Meu plano pra essa hora <span class="dim">(aparece na tela de vícios)</span></label><textarea class="input" name="plan" rows="2" placeholder="Quando a vontade vier, eu vou…">${esc(v.plan || '')}</textarea></div>
+    <div class="row" style="justify-content:flex-end"><button class="btn" data-a="close">Cancelar</button><button class="btn pri" id="sv">Salvar revisão</button></div>`);
+  m.querySelector('#sv').onclick = async () => {
+    const l = fval(m, 'lesson'); if (!l) return; const plan = fval(m, 'plan');
+    try { if (plan !== (v.plan || '')) await api('PATCH', `/api/vices/${v.id}`, { plan }); await act('POST', `/api/vices/${v.id}/relapses/${r.id}/review`, { lesson: l }); closeModal(); } catch { }
+  };
+};
+
+/* ---------- vida da tela: contador ao vivo e número subindo ---------- */
+setInterval(() => { const el = $('#vcLive'); if (!el || route() !== 'vices' || !S) return; const v = S.vices.find(x => x.focus) || S.vices[0]; if (v) el.textContent = liveText(v); }, 1000);
+const _render10 = render;
+render = function () {
+  const prev = VC.lastRoute; VC.lastRoute = S && S.onboarded ? route() : null;
+  if (VC.lastRoute === 'vices' && prev !== 'vices') VC.animFor = null; // entrou na tela: anima de novo
+  _render10();
+  // entrada suave dos cartões quando muda de tela
+  const main = $('.main');
+  if (main && VC.lastRoute && prev !== VC.lastRoute) { main.querySelectorAll('.card').forEach((c, i) => { if (i < 14) c.style.setProperty('--i', i); }); main.classList.remove('enter'); void main.offsetWidth; main.classList.add('enter'); setTimeout(() => main.classList.remove('enter'), 1200); }
+  const num = $('.vc-ring.anim .vc-num');
+  if (num) { const to = +num.dataset.to, t0 = performance.now(), dur = 900; const step = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3); num.textContent = Math.round(to * e); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
+};
+
+/* ---------- realce ao clicar (botões, chips e abas) ---------- */
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest('.btn, .chip, .iconbtn, .as-corner, .vc-tab, .vc-cta, .vc-plan, .helpbtn'); if (!b || b.disabled) return;
+  const r = b.getBoundingClientRect(), s = Math.max(r.width, r.height) * 2.2, w = document.createElement('span');
+  w.className = 'ripple'; w.style.cssText = `width:${s}px;height:${s}px;left:${e.clientX - r.left - s / 2}px;top:${e.clientY - r.top - s / 2}px`;
+  b.appendChild(w); setTimeout(() => w.remove(), 600);
+}, { passive: true });
 /* ===================== cliente da API ===================== */
 // O app não guarda mais nada no navegador além do token: tudo vem de /api/state e cada ação é uma chamada REST.
 const TOKEN_KEY = 'forja.token';
@@ -3677,11 +4049,11 @@ function toS(st) {
     done, combos: Object.fromEntries(st.combos.map(d => [d, true])),
     diary: Object.fromEntries(st.diary.map(d => [d.day, { text: d.text, grat: d.gratitude, lore: d.milestone, emotions: d.emotions, ts: ms(d.updated_at) }])),
     quests: st.quests.map(q => ({ id: q.id, title: q.title, detail: q.detail, diff: DIFF_UI[q.difficulty], cat: q.category, repeat: q.repeat, steps: q.steps.map(x => ({ t: x.title, done: x.done })), due: q.due_day || '', status: q.status === 'completed' ? 'done' : q.status, created: ms(q.created_at), doneAt: ms(q.completed_at) })),
-    vices: st.vices.map(v => ({ id: v.id, name: v.name, since: v.clean_since_ts, best: v.best_streak_days, focus: v.focus, created: ms(v.created_at), relapses: v.relapses.map(r => ({ id: r.id, ts: r.ts, trigger: r.trigger, note: r.note, lesson: r.lesson, reviewed: ms(r.reviewed_at) })) })),
+    vices: st.vices.map(v => ({ id: v.id, name: v.name, since: v.clean_since_ts, best: v.best_streak_days, focus: v.focus, plan: v.plan || '', created: ms(v.created_at), relapses: v.relapses.map(r => ({ id: r.id, ts: r.ts, trigger: r.trigger, note: r.note, lesson: r.lesson, reviewed: ms(r.reviewed_at) })) })),
     blocks: st.routine_blocks.map(b => ({ id: b.id, name: b.name, start: b.start, end: b.end, cat: CAT_UI[b.category] || 'outro', days: b.weekdays, goalId: b.goal_id, actionId: b.action_id })),
     challenge: active ? { slug: active.slug, start: active.start_day, checks: active.checks } : null,
     challengesDone: st.challenges.filter(c => c.status === 'completed').map(c => c.slug),
-    channel: st.channelings.map(c => ({ id: c.id, ts: c.ts, minutes: c.breathing_minutes, before: c.urge_before, after: c.urge_after, reason: c.reason, action: c.action, note: c.note })),
+    channel: st.channelings.map(c => ({ id: c.id, viceId: c.vice_id || null, ts: c.ts, minutes: c.breathing_minutes, before: c.urge_before, after: c.urge_after, reason: c.reason, action: c.action, note: c.note })),
     workouts: {
       sheets: st.workout_plans.map(p => ({ id: p.id, name: p.name, goal: p.goal, dur: p.duration_minutes || '', rest: p.rest_seconds, ex: p.exercises.map(e => ({ name: e.name, kind: e.kind === 'cardio' ? 'cardio' : 'peso', sets: e.sets, reps: e.reps, kg: e.weight_kg, rir: e.rir })) })),
       sessions: st.workout_sessions.map(x => ({ id: x.id, sheetId: x.plan_id, name: x.name, ts: x.ts, day: x.day, dur: x.duration_minutes, sets: x.sets.map(z => ({ ex: z.exercise, kg: z.weight_kg, reps: z.reps, done: z.done })), volume: x.volume_kg })),

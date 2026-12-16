@@ -59,7 +59,15 @@ async function call(method, path, body, expect = [200, 201]) {
   const v = await call('POST', '/api/vices', { name: 'Teste vício', clean_days: 3 }, 201);
   const v2 = await call('POST', `/api/vices/${v.id}/relapses`, { trigger: 'Tédio' }, 201);
   await call('POST', `/api/vices/${v.id}/relapses/${v2.relapses[0].id}/review`, { lesson: 'ok' });
-  await call('PATCH', `/api/vices/${v.id}`, { focus: true });
+  await call('PATCH', `/api/vices/${v.id}`, { focus: true, plan: 'Celular fora do quarto' });
+  const vp = await call('GET', '/api/vices'); if (vp[0].plan !== 'Celular fora do quarto') { fails++; console.log('FAIL vice plan'); }
+  const v3 = await call('POST', `/api/vices/${v.id}/relapses`, { trigger: 'Solidão' }, 201);
+  await call('DELETE', `/api/vices/${v.id}/relapses/${v2.relapses[0].id}`, null, 409);
+  const v4 = await call('DELETE', `/api/vices/${v.id}/relapses/${v3.relapse_id}`);
+  if (v4.relapses.length !== 1 || v4.clean_since_ts !== v2.clean_since_ts) { fails++; console.log('FAIL relapse undo', v4.relapses.length); }
+  const chv = await call('POST', '/api/channelings', { urge_before: 8, urge_after: 3, action: 'Banho gelado', vice_id: v.id }, 201);
+  if (chv.vice_id !== v.id) { fails++; console.log('FAIL channeling vice'); }
+  await call('POST', '/api/channelings', { urge_before: 8, urge_after: 3, action: 'x', vice_id: 'nope' }, 404);
   await call('DELETE', `/api/vices/${v.id}`);
   // rotina
   const b = await call('POST', '/api/routine/blocks', { name: 'Bloco', start: '10:00', end: '11:00', category: 'study', weekdays: [1] }, 201);

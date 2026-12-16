@@ -13,7 +13,7 @@ echo '<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-ic
 echo '<link rel="icon" type="image/svg+xml" href="favicon.svg">'
 echo '<style>'; cat src/style.css; echo '</style></head><body>'
 echo '<div id="bgimg"></div><div id="bgshade"></div><div id="app"></div><div id="toasts" aria-live="polite"></div><div id="shorts"></div><div id="music" class="off"><div class="mu-ui"></div><div class="mu-hidden"><div id="muPlayer"></div></div></div>'
-echo '<script>'; cat src/core.js src/views1.js src/views2.js src/views3.js src/views4.js src/views5.js src/views6.js src/views7.js src/views8.js src/views9.js src/voz.js src/client.js; echo '</script></body></html>'
+echo '<script>'; cat src/core.js src/views1.js src/views2.js src/views3.js src/views4.js src/views5.js src/views6.js src/views7.js src/views8.js src/views9.js src/voz.js src/views10.js src/client.js; echo '</script></body></html>'
 } > $OUT
 cp public/* dist/
 echo "ok: $OUT ($(wc -c < $OUT) bytes)"
