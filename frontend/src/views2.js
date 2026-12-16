@@ -59,16 +59,40 @@ ROUTES.routine = () => {
   const t = today(), ws = weekStart(t), H0 = 5, H1 = 24, PX = 44;
   const order = [1, 2, 3, 4, 5, 6, 0];
   const toMin = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
-  const nowM = toMin(nowHM());
+  const nowM = toMin(nowHM()), wdT = weekday(t);
+  const dayB = S.blocks.filter(b => b.days.includes(wdT)).sort((a, b) => a.start.localeCompare(b.start));
+  const len = b => Math.max(0, toMin(b.end) - toMin(b.start));
+  const cur = dayB.find(b => toMin(b.start) <= nowM && nowM < toMin(b.end)), nxt = dayB.find(b => toMin(b.start) > nowM);
+  const planned = sum(dayB.map(len)), passed = sum(dayB.map(b => clamp(nowM - toMin(b.start), 0, len(b))));
+  const weekCat = {}; S.blocks.forEach(b => { weekCat[b.cat] = (weekCat[b.cat] || 0) + len(b) * b.days.length; });
+  const cats = CATS.filter(([k]) => weekCat[k]).sort((a, b) => weekCat[b[0]] - weekCat[a[0]]), mxW = Math.max(1, ...Object.values(weekCat));
+  const focus = cur || nxt, fc = focus ? CAT_COLORS[focus.cat] : 'var(--accent)';
+  const pctDay = m => clamp((m - H0 * 60) / ((H1 - H0) * 60) * 100, 0, 100);
   return `
   ${head('Rotina semanal', 'Organize seus blocos de tempo', `<button class="btn pri" data-a="blockNew">${ic('plus', 16)} Novo bloco</button>`, 'routine')}
-  <div class="row wrap mb12">${CATS.map(([k, l]) => `<span class="chip"><span class="dot" style="background:${CAT_COLORS[k]}"></span>${l}</span>`).join('')}</div>
-  <div class="week">
+  <div class="card hero">
+    <div class="hx">
+      ${heroRing('routine', planned ? passed / planned : 0, planned ? `<div class="hx-num" style="font-size:${fmtH(planned).length > 3 ? 38 : 46}px">${fmtH(planned)}</div><div class="hx-cap">planejadas hoje</div><div class="tiny muted" style="margin-top:4px">${Math.round(passed / planned * 100)}% já passou</div>` : `<div class="hx-num" style="font-size:40px">${ic('moon', 40, 1.6)}</div><div class="hx-cap">dia livre</div>`, 200)}
+      <div class="hx-body">
+        <div class="eyebrow">${cur ? 'Agora' : nxt ? 'A seguir' : dayB.length ? 'Dia encerrado' : 'Hoje'}</div>
+        <div class="hx-title rt-now" style="--c:${fc}">${focus ? `<i></i>${esc(focus.name)}` : dayB.length ? 'Tudo feito por hoje' : 'Nenhum bloco hoje'}</div>
+        <div class="small muted mt8">${cur ? `${cur.start}–${cur.end} · faltam ${fmtH(toMin(cur.end) - nowM)}${nxt ? ` · depois: ${esc(nxt.name)} às ${nxt.start}` : ''}` : nxt ? `${nxt.start}–${nxt.end} · começa em ${fmtH(toMin(nxt.start) - nowM)}` : dayB.length ? 'Descanse: amanhã tem mais.' : 'Crie blocos para trabalho, treino, estudo e descanso.'}</div>
+        ${cur ? `<div class="hb-bar" style="max-width:none;height:6px;margin-top:12px"><i style="width:${Math.round((nowM - toMin(cur.start)) / len(cur) * 100)}%;background:${fc}"></i></div>` : ''}
+        <div class="rt-day mt16">${dayB.map(b => `<span class="${toMin(b.end) <= nowM ? 'past' : ''}" style="left:${pctDay(toMin(b.start))}%;width:${pctDay(toMin(b.end)) - pctDay(toMin(b.start))}%;--c:${CAT_COLORS[b.cat]}" title="${esc(b.name)} · ${b.start}–${b.end}"></span>`).join('')}${nowM >= H0 * 60 ? `<b style="left:${pctDay(nowM)}%"></b>` : ''}</div>
+        <div class="rt-hours">${[6, 9, 12, 15, 18, 21].map(h => `<span style="left:${pctDay(h * 60)}%">${h}h</span>`).join('')}</div>
+      </div>
+      <div class="gl-week">
+        <div class="eyebrow mb8">Horas na semana</div>
+        ${cats.length ? cats.map(([k, l]) => `<div class="rt-cat" style="--c:${CAT_COLORS[k]}"><i></i><span>${l}</span><b>${fmtH(weekCat[k])}</b><div class="hb-bar"><i style="width:${weekCat[k] / mxW * 100}%;background:var(--c)"></i></div></div>`).join('') : '<p class="small muted">As horas por categoria aparecem aqui.</p>'}
+      </div>
+    </div>
+  </div>
+  <div class="week mt16">
     <div class="wh"></div>${order.map((d, i) => { const k = addDays(ws, i); return `<div class="wh ${k === t ? 'today' : ''}">${DOW[d]}<br><span style="font-size:15px">${parseDay(k).getUTCDate()}</span></div>`; }).join('')}
     <div class="hours">${Array.from({ length: H1 - H0 }, (_, i) => `<div class="hl">${pad(H0 + i)}:00</div>`).join('')}</div>
-    ${order.map((d, i) => { const k = addDays(ws, i); return `<div class="hcol">${Array.from({ length: H1 - H0 }, () => '<div class="hl"></div>').join('')}
-      ${S.blocks.filter(b => b.days.includes(d)).map(b => { const s = toMin(b.start), e = Math.max(s + 15, toMin(b.end)); const top = (s - H0 * 60) / 60 * PX, hgt = (e - s) / 60 * PX - 2; if (top < 0) return ''; const c = CAT_COLORS[b.cat]; return `<div class="blk" data-a="blockEdit" data-id="${b.id}" style="top:${top}px;height:${hgt}px;background:${c}33;border-color:${c}66;color:#fff">${esc(b.name)}${hgt > 30 ? `<small>${b.start}–${b.end}</small>` : ''}</div>`; }).join('')}
-      ${k === t && nowM >= H0 * 60 ? `<div class="now-line" style="top:${(nowM - H0 * 60) / 60 * PX}px"></div>` : ''}</div>`; }).join('')}
+    ${order.map((d, i) => { const k = addDays(ws, i), isT = k === t; return `<div class="hcol ${isT ? 'today' : k < t ? 'pastday' : ''}">${Array.from({ length: H1 - H0 }, () => '<div class="hl"></div>').join('')}
+      ${S.blocks.filter(b => b.days.includes(d)).map(b => { const s = toMin(b.start), e = Math.max(s + 15, toMin(b.end)); const top = (s - H0 * 60) / 60 * PX, hgt = (e - s) / 60 * PX - 2; if (top < 0) return ''; const c = CAT_COLORS[b.cat], on = isT && s <= nowM && nowM < e; return `<div class="blk ${on ? 'on' : ''} ${isT && e <= nowM ? 'done' : ''}" data-a="blockEdit" data-id="${b.id}" style="top:${top}px;height:${hgt}px;--c:${c}">${esc(b.name)}${hgt > 30 ? `<small>${b.start}–${b.end}</small>` : ''}</div>`; }).join('')}
+      ${isT && nowM >= H0 * 60 ? `<div class="now-line" style="top:${(nowM - H0 * 60) / 60 * PX}px"></div>` : ''}</div>`; }).join('')}
   </div>
   ${!S.blocks.length ? `<div class="card mt16">${empty('clock', 'Semana em branco', 'Crie blocos para trabalho, treino, estudo e descanso. A agenda é onde o dia ganha forma.')}</div>` : ''}`;
 };

@@ -154,6 +154,20 @@ O anel mostra quantos itens do dia já foram feitos e quanto falta para o **comb
 
 Marcar um item desenha o check, faz o "+5 XP" subir da linha e anda o anel. Itens de número ou minutos mostram a barra até a meta. Hábitos "X por semana" mostram uma bolinha por vez feita na semana.
 
+## Metas
+
+O cartão de cima junta a cadeia: um anel por meta (as prioridades da semana, ou as ativas), na cor da área da vida, com a média no meio; a identidade (quem eu sou, o que sustento e o que rejeito); e a semana, com as prioridades, o foco e a revisão.
+
+Cada meta mostra o progresso grande e uma linha com a marca **hoje**: onde ela deveria estar pelo tempo entre a criação e o prazo. Se o progresso está até 5 pontos abaixo disso ou acima, aparece **no ritmo**; abaixo, **atrás do ritmo**.
+
+## Rotina
+
+O anel mostra quantas horas estão planejadas hoje e quanto delas já passou. Ao lado, o bloco de agora (ou o próximo) com quanto falta, e uma faixa do dia das 5h à meia-noite com a hora atual. À direita, as horas da semana por categoria. Na grade, o bloco em andamento fica contornado, e os que já passaram ficam apagados.
+
+## Perfil
+
+O anel do nível fica em volta da foto (tocar nela troca a foto). Ao lado, a trilha dos níveis (Bronze, Prata, Ouro, Platina) e o XP da semana.
+
 ## Vícios
 
 A tela **Vícios** (`#/vices`) mostra o que você está vencendo, um vício por vez (as abas no topo trocam qual está em foco).
@@ -179,6 +193,8 @@ Desafios fora da zona de conforto, com passos, dificuldade (o XP vem dela) e pra
 ## Finanças
 
 Entradas e saídas do mês, contas recorrentes (entram sozinhas todo mês, semana ou ano) e caixinhas para juntar dinheiro.
+
+O cartão de cima mostra o mês: uma rosca com os gastos por categoria (cada categoria tem a sua cor, também no ícone dos lançamentos), o saldo, as barras de receitas contra despesas e quanto do que entrou já saiu. Cada caixinha tem um anel com quanto já foi guardado.
 
 - **Extrato do banco pelo print:** em Finanças, **Lançar extrato** recebe o print (ou o PDF) do app do banco, até 10 arquivos. A IA lê todas as linhas e lança o extrato inteiro de uma vez, e a resposta aparece na própria tela; "Continuar no Assistente" abre a conversa para pedir ajustes. Dá no mesmo mandar o print direto no Assistente e pedir para lançar. Precisa do módulo Assistente e da IA ligados. Pode mandar prints que se sobrepõem: o que já está lançado não entra de novo.
 - **O que conta como "já lançado":** mesmo dia, tipo e valor. Um lançamento que veio de uma conta recorrente vale com até 3 dias de diferença, porque o banco paga no dia útil e a recorrência lança no dia marcado. Duas compras iguais no mesmo dia continuam sendo duas.

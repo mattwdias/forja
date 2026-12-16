@@ -17,36 +17,50 @@ ROUTES.goals = () => {
   const last = (S.weeks || []).find(w => w.week_start === addDays(ws, -7));
   const goals = S.goals.filter(g => UI.gTab === 'all' || g.status === UI.gTab);
   const prio = wk.priorities.map(id => S.goals.find(g => g.id === id)).filter(Boolean);
+  const actv = S.goals.filter(g => g.status === 'active'), avg = actv.length ? Math.round(sum(actv.map(g => g.progress_percent)) / actv.length) : 0;
+  const ringsG = (prio.length ? prio : actv).slice(0, 3);
   return `
   ${head('Identidade → metas → planos → rotina', 'Suas metas', `<button class="btn pri" data-a="goalNew">${ic('plus', 16)} Nova meta</button>`, 'goals')}
-  <div class="grid g3">
-    <div class="card hl span2">
-      <div class="ctitle"><span>Identidade · o critério de tudo</span><button class="btn sm" data-a="identityEdit">${ic('edit', 13)} Editar</button></div>
-      <p style="font-size:17px;font-weight:650;line-height:1.4">${id.who_i_am ? esc(id.who_i_am) : '<span class="muted">Quem você é? Escreva em uma frase.</span>'}</p>
-      <div class="grid g2 mt12"><div><div class="flabel mb8 good">O que eu sustento</div><div class="row wrap" style="gap:6px">${id.i_sustain.map(x => `<span class="chip" style="border-color:rgba(74,222,128,.35)">${esc(x)}</span>`).join('') || '<span class="small dim">—</span>'}</div></div>
-      <div><div class="flabel mb8 bad">O que eu rejeito</div><div class="row wrap" style="gap:6px">${id.i_reject.map(x => `<span class="chip" style="border-color:rgba(248,113,113,.35)">${esc(x)}</span>`).join('') || '<span class="small dim">—</span>'}</div></div></div>
-    </div>
-    <div class="card hl">
-      <div class="ctitle"><span>Semana de ${fmtShort(ws)}</span><button class="btn sm" data-a="weekEdit">${ic('edit', 13)}</button></div>
-      ${prio.length ? prio.map((g, i) => `<div class="row small" style="padding:4px 0"><b class="acc">${i + 1}</b><span class="lbl" style="flex:1">${esc(g.title)}</span><span class="muted">${g.progress_percent}%</span></div>`).join('') : `<p class="small muted">Escolha até ${RULES.maxWeeklyPriorities || 3} metas para focar esta semana.</p>`}
-      ${wk.focus ? `<div class="bar-accent small mt8">${esc(wk.focus)}</div>` : ''}
-      ${wk.review && wk.review.reviewed_at ? `<div class="small good mt12">Semana revisada</div>` : `<button class="btn sm mt12" data-a="weekReview" data-w="${ws}">Revisar esta semana · +20 XP</button>`}
-      ${last && !last.review.reviewed_at ? `<button class="btn sm mt8" data-a="weekReview" data-w="${last.week_start}">Revisar semana passada</button>` : ''}
+  <div class="card hero">
+    <div class="hx gl-hx">
+      <div class="gl-rings">${multiRing('goals', ringsG.map(g => ({ pct: g.progress_percent / 100, color: AREA_COLORS[g.area] || '#94a3b8', label: g.title })), `<div class="hx-num" style="font-size:38px">${countUp(avg)}<small>%</small></div><div class="hx-cap">${actv.length ? 'média' : 'sem metas'}</div>`, 200)}
+        ${ringsG.length ? `<div class="gl-legend">${ringsG.map(g => `<span style="--c:${AREA_COLORS[g.area] || '#94a3b8'}"><i></i><em>${esc(g.title)}</em><b>${g.progress_percent}%</b></span>`).join('')}</div>` : ''}</div>
+      <div class="hx-body">
+        <div class="row between"><span class="eyebrow">Identidade · o critério de tudo</span><button class="btn sm" data-a="identityEdit">${ic('edit', 13)} Editar</button></div>
+        <p class="gl-who">${id.who_i_am ? esc(id.who_i_am) : '<span class="muted">Quem você é? Escreva em uma frase.</span>'}</p>
+        <div class="gl-id"><div><div class="flabel mb8 good">O que eu sustento</div><div class="row wrap" style="gap:6px">${id.i_sustain.map(x => `<span class="chip gl-sus">${ic('check', 12, 2.6)} ${esc(x)}</span>`).join('') || '<span class="small dim">—</span>'}</div></div>
+          <div><div class="flabel mb8 bad">O que eu rejeito</div><div class="row wrap" style="gap:6px">${id.i_reject.map(x => `<span class="chip gl-rej">${ic('x', 12, 2.6)} ${esc(x)}</span>`).join('') || '<span class="small dim">—</span>'}</div></div></div>
+      </div>
+      <div class="gl-week">
+        <div class="row between"><span class="eyebrow">Semana de ${fmtShort(ws)}</span><button class="iconbtn" data-a="weekEdit" aria-label="Editar prioridades da semana">${ic('edit', 14)}</button></div>
+        ${prio.length ? prio.map((g, i) => `<div class="gl-prio" style="--c:${AREA_COLORS[g.area] || '#94a3b8'}"><b>${i + 1}</b><div style="flex:1;min-width:0"><div class="small lbl gl-t">${esc(g.title)}</div><div class="hb-bar" style="max-width:none"><i style="width:${g.progress_percent}%;background:var(--c)"></i></div></div><span class="small muted">${g.progress_percent}%</span></div>`).join('') : `<p class="small muted mt8">Escolha até ${RULES.maxWeeklyPriorities || 3} metas para focar esta semana.</p>`}
+        ${wk.focus ? `<div class="bar-accent small mt12">${esc(wk.focus)}</div>` : ''}
+        ${wk.review && wk.review.reviewed_at ? `<div class="small good mt12">${ic('check', 13, 2.6)} Semana revisada</div>` : `<button class="btn sm pri mt12" data-a="weekReview" data-w="${ws}">Revisar esta semana · +20 XP</button>`}
+        ${last && !last.review.reviewed_at ? `<button class="btn sm mt8" data-a="weekReview" data-w="${last.week_start}">Revisar semana passada</button>` : ''}
+      </div>
     </div>
   </div>
   <div class="tabs mt16" style="max-width:420px">${[['active', 'Ativas'], ['achieved', 'Alcançadas'], ['all', 'Todas']].map(([k, l]) => `<button class="${UI.gTab === k ? 'on' : ''}" data-a="gTab" data-v="${k}">${l} · ${k === 'all' ? S.goals.length : S.goals.filter(g => g.status === k).length}</button>`).join('')}</div>
-  ${goals.length ? `<div class="col" style="gap:14px">${goals.map(goalCard).join('')}</div>` : `<div class="card">${empty('target', 'Nenhuma meta aqui', 'Comece por uma meta específica e observável, com prazo. Depois quebre em ações.', `<button class="btn pri" data-a="goalNew">${ic('plus', 16)} Nova meta</button>`)}</div>`}`;
+  ${goals.length ? `<div class="col" style="gap:16px">${goals.map(goalCard).join('')}</div>` : `<div class="card">${empty('target', 'Nenhuma meta aqui', 'Comece por uma meta específica e observável, com prazo. Depois quebre em ações.', `<button class="btn pri" data-a="goalNew">${ic('plus', 16)} Nova meta</button>`)}</div>`}`;
 };
+// onde a meta deveria estar hoje, pelo tempo entre a criação e o prazo
+function goalPace(g) {
+  if (g.status !== 'active' || !g.target_date || !g.created_at) return null;
+  const s0 = tsDay(Date.parse(g.created_at)), tot = diffDays(s0, g.target_date);
+  if (tot <= 0) return null;
+  const t = clamp(diffDays(s0, today()) / tot * 100, 0, 100);
+  return { t, ok: g.progress_percent >= t - 5 };
+}
 function goalCard(g) {
   const days = g.target_date ? diffDays(today(), g.target_date) : null, m = g.metric;
   const st = { todo: 'A fazer', doing: 'Fazendo', done: 'Feita' };
-  return `<div class="card hl">
+  const pace = goalPace(g);
+  return `<div class="card hl gl-card" style="--c:${AREA_COLORS[g.area] || '#94a3b8'}">
     <div class="row between wrap"><div class="row wrap" style="gap:6px">${areaTag(g.area)}${g.status === 'achieved' ? '<span class="tag good">alcançada</span>' : g.status === 'dropped' ? '<span class="tag">deixada de lado</span>' : ''}${days !== null && g.status === 'active' ? `<span class="tag ${days < 0 ? 'bad' : ''}">${days < 0 ? `prazo passou há ${-days}d` : `faltam ${days}d · ${fmtD(g.target_date)}`}</span>` : ''}</div>
       <div class="row"><button class="btn sm" data-a="goalPlan" data-id="${g.id}">${ic('list', 13)} Plano de ação</button><button class="iconbtn" data-a="goalEdit" data-id="${g.id}" aria-label="Editar">${ic('edit', 15)}</button><button class="iconbtn" data-a="goalDel" data-id="${g.id}" aria-label="Apagar">${ic('trash', 15)}</button></div></div>
-    <h3 style="font-size:20px;margin:10px 0 2px">${esc(g.title)}</h3>
-    ${g.why ? `<p class="small muted">Por quê: ${esc(g.why)}</p>` : ''}
-    <div class="row mt12" style="gap:12px"><div style="flex:1">${prog(g.progress_percent)}</div><b>${g.progress_percent}%</b></div>
-    ${m.target != null ? `<div class="row small mt8" style="gap:8px"><span class="muted">Métrica:</span><b>${m.current ?? m.start ?? 0}</b><span class="muted">de ${m.target} ${esc(m.unit)}</span>${g.status === 'active' ? `<button class="btn sm" data-a="goalMetric" data-id="${g.id}">Atualizar</button>` : ''}</div>` : `<div class="small muted mt8">${g.actions_done} de ${g.actions_total} ações feitas</div>`}
+    <div class="gl-head"><div style="min-width:0"><h3>${esc(g.title)}</h3>${g.why ? `<p class="small muted">Por quê: ${esc(g.why)}</p>` : ''}</div><div class="gl-pct">${countUp(g.progress_percent)}<small>%</small></div></div>
+    <div class="gl-track"><i style="width:${g.progress_percent}%"></i>${pace ? `<b style="left:${pace.t}%" title="Pelo prazo, o esperado hoje é ${Math.round(pace.t)}%"><span>hoje</span></b>` : ''}</div>
+    <div class="row wrap small mt12" style="gap:8px">${m.target != null ? `<span class="muted">Métrica:</span><b>${m.current ?? m.start ?? 0}</b><span class="muted">de ${m.target} ${esc(m.unit)}</span>${g.status === 'active' ? `<button class="btn sm" data-a="goalMetric" data-id="${g.id}">Atualizar</button>` : ''}` : `<span class="muted">${g.actions_done} de ${g.actions_total} ações feitas</span>`}${pace ? `<span class="tag ${pace.ok ? 'good' : 'bad'}" style="margin-left:auto">${pace.ok ? 'no ritmo' : 'atrás do ritmo'}</span>` : ''}</div>
     <div class="section-label" style="margin-top:16px">Ações do plano</div>
     ${g.actions.length ? g.actions.map(a => `<div class="item ${a.status === 'done' ? 'done' : ''}">
       <button class="check ${a.status === 'done' ? 'on' : ''}" data-a="actToggle" data-g="${g.id}" data-id="${a.id}" data-s="${a.status}">${ic('check', 16, 3)}</button>

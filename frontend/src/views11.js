@@ -16,12 +16,36 @@ function heroRing(key, pct, inner, size = 220) {
       <defs><linearGradient id="hxGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--accent-2)"/><stop offset="1" stop-color="var(--accent)"/></linearGradient></defs>
     </svg><div class="hx-ringin">${inner}</div></div>`;
 }
+// anéis concêntricos, um por item (ex.: uma meta por anel, na cor da área)
+function multiRing(key, rings, inner, size = 210) {
+  const c = size / 2, w = Math.round(size * .075), gap = Math.round(w * .5);
+  const arcs = rings.slice(0, 4).map((g, i) => {
+    const r = c - w / 2 - Math.round(size * .03) - i * (w + gap), C = 2 * Math.PI * r, p = clamp(g.pct || 0, 0, 1), k = key + i;
+    const from = HX.entering || !(k in HX.prev) ? 0 : HX.prev[k]; HX.prev[k] = p;
+    return `<circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${g.color}" stroke-opacity=".14" stroke-width="${w}"/>
+      <circle class="mr-arc ${from !== p ? 'anim' : ''}" cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${g.color}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - p)).toFixed(1)}" transform="rotate(-90 ${c} ${c})" style="--C:${C.toFixed(1)};--from:${(C * (1 - from)).toFixed(1)};--off:${(C * (1 - p)).toFixed(1)};filter:drop-shadow(0 0 6px ${g.color}88)"><title>${esc(g.label || '')}</title></circle>`;
+  }).join('');
+  return `<div class="hx-ring" style="width:${size}px"><svg viewBox="0 0 ${size} ${size}" aria-hidden="true">${arcs || `<circle cx="${c}" cy="${c}" r="${c - w}" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="${w}"/>`}</svg><div class="hx-ringin">${inner}</div></div>`;
+}
+// rosca com fatias coloridas (ex.: gastos por categoria)
+function donut(segs, inner, size = 210) {
+  const c = size / 2, w = Math.round(size * .11), r = c - w / 2 - 4, C = 2 * Math.PI * r, tot = sum(segs.map(x => x.v)) || 1, gap = segs.length > 1 ? 3 : 0;
+  let acc = 0;
+  const arcs = segs.map(x => { const len = x.v / tot * C, el = `<circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${x.color}" stroke-width="${w}" stroke-dasharray="${Math.max(0, len - gap).toFixed(1)} ${C.toFixed(1)}" stroke-dashoffset="${(-acc).toFixed(1)}" transform="rotate(-90 ${c} ${c})"><title>${esc(x.label)}</title></circle>`; acc += len; return el; }).join('');
+  return `<div class="hx-ring dn ${HX.entering ? 'anim' : ''}" style="width:${size}px"><svg viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="${w}"/>${arcs}</svg><div class="hx-ringin">${inner}</div></div>`;
+}
+// anel pequeno, sem animação entre renders
+function miniRing(pct, color = 'var(--accent)', size = 52, inner = '') {
+  const w = 5, r = (size - w) / 2, C = 2 * Math.PI * r, p = clamp(pct || 0, 0, 1);
+  return `<span class="mini-ring" style="width:${size}px;height:${size}px"><svg viewBox="0 0 ${size} ${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="${w}"/><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - p)).toFixed(1)}" transform="rotate(-90 ${size / 2} ${size / 2})" style="filter:drop-shadow(0 0 4px ${color})"/></svg><b>${inner}</b></span>`;
+}
+const fmtH = m => `${Math.floor(m / 60)}h${m % 60 ? pad(m % 60) : ''}`;
 // número que sobe ao entrar na tela
 const countUp = (n, cls = '') => `<span class="${cls}" ${HX.entering && n > 0 ? `data-count="${n}"` : ''}>${HX.entering && n > 0 ? 0 : n}</span>`;
 // linha de estatística com ícone colorido
 function statRow(href, icon, color, value, label, sub = '') {
-  const tag = href.startsWith('#') ? `a href="${href}"` : `button data-a="${href}"`;
-  return `<${tag} class="stat" style="--c:${color}"><span class="si">${ic(icon, 19)}</span><span class="sx"><b>${value}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ''}</span>${ic('chev', 15)}</${tag.split(' ')[0]}>`;
+  const tag = !href ? 'div' : href.startsWith('#') ? `a href="${href}"` : `button data-a="${href}"`;
+  return `<${tag} class="stat ${href ? '' : 'static'}" style="--c:${color}"><span class="si">${ic(icon, 19)}</span><span class="sx"><b>${value}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ''}</span>${href ? ic('chev', 15) : ''}</${tag.split(' ')[0]}>`;
 }
 // "+5 XP" subindo de onde a pessoa tocou
 function xpFloat(el, text, bad) {

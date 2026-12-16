@@ -720,6 +720,110 @@ body.r-assist .main{padding-bottom:20px}
   .hb-step span{min-width:56px}
 }
 @media (prefers-reduced-motion:reduce){.hx-ring.anim .hx-arc,.hx-ring.anim .hx-tip,.check.pop,.check.pop svg path,.item.just,.xp-float,.xw-bar i,.hx-flame.on svg,.tl2-i.on .tl2-dot{animation:none!important}}
+
+/* ---------- etapa 2: peças compartilhadas ---------- */
+.mr-arc.anim{animation:hxArc 1.1s cubic-bezier(.22,1,.36,1) both}
+.mr-arc:nth-of-type(4).anim{animation-delay:.08s}.mr-arc:nth-of-type(6).anim{animation-delay:.16s}
+.dn.anim svg{animation:dnIn .9s cubic-bezier(.22,1,.36,1) both}
+@keyframes dnIn{from{opacity:0;transform:rotate(-70deg) scale(.86)}to{opacity:1;transform:none}}
+.mini-ring{position:relative;display:inline-grid;place-items:center;flex:0 0 auto}
+.mini-ring svg{position:absolute;inset:0;width:100%;height:100%}
+.mini-ring b{position:relative;font-size:12px;font-weight:800}
+/* painel lateral do destaque (semana, categorias) */
+.gl-week{align-self:stretch;padding:16px;border-radius:18px;background:rgba(255,255,255,.03);border:1px solid var(--line);min-width:0}
+.rt-cat{display:grid;grid-template-columns:12px minmax(0,1fr) auto;align-items:center;gap:4px 10px;padding:6px 0}
+.rt-cat>i{width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}
+.rt-cat>span{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rt-cat>b{font-size:13px;font-variant-numeric:tabular-nums}
+.rt-cat .hb-bar{grid-column:2/-1;margin-top:0;max-width:none}
+
+/* ---------- metas ---------- */
+.gl-hx{grid-template-columns:auto minmax(0,1fr) minmax(240px,300px)}
+.gl-rings{display:flex;flex-direction:column;align-items:center;gap:14px}
+.gl-legend{display:flex;flex-direction:column;gap:5px;width:100%;max-width:220px}
+.gl-legend span{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:12px}
+.gl-legend i{width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 6px var(--c)}
+.gl-legend em{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+.gl-who{font-size:var(--t-xl);font-weight:750;line-height:1.3;letter-spacing:-.01em;margin:10px 0 16px}
+.gl-id{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.chip.gl-sus{border-color:rgba(74,222,128,.35);color:var(--txt)}.chip.gl-sus svg{color:var(--good)}
+.chip.gl-rej{border-color:rgba(248,113,113,.35);color:var(--txt)}.chip.gl-rej svg{color:var(--bad)}
+.gl-prio{display:flex;align-items:center;gap:10px;padding:8px 0}
+.gl-prio>b{width:24px;height:24px;flex:0 0 24px;border-radius:8px;display:grid;place-items:center;font-size:12px;background:color-mix(in srgb,var(--c) 20%,transparent);color:var(--c)}
+.gl-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gl-card{background:radial-gradient(520px 200px at 0% 0%,color-mix(in srgb,var(--c) 12%,transparent),transparent 65%),var(--card);border-left:3px solid var(--c)}
+.gl-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin:12px 0 12px}
+.gl-head h3{font-size:22px;letter-spacing:-.015em;line-height:1.2;margin-bottom:3px}
+.gl-pct{font-size:44px;font-weight:850;letter-spacing:-.04em;line-height:.9;color:var(--c);font-variant-numeric:tabular-nums;text-shadow:0 0 22px color-mix(in srgb,var(--c) 45%,transparent)}
+.gl-pct small{font-size:20px;color:var(--muted)}
+.gl-track{position:relative;height:10px;border-radius:99px;background:rgba(255,255,255,.07)}
+.gl-track>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 55%,#fff 0%),var(--c));box-shadow:0 0 12px color-mix(in srgb,var(--c) 50%,transparent);animation:vcBar 1s cubic-bezier(.22,1,.36,1) both}
+.gl-track>b{position:absolute;top:-5px;bottom:-5px;width:2px;margin-left:-1px;background:#fff;border-radius:2px;box-shadow:0 0 6px rgba(0,0,0,.6)}
+.gl-track>b span{position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-size:10px;font-weight:700;color:var(--muted);white-space:nowrap}
+.gl-card .gl-track{margin-top:22px}
+
+/* ---------- rotina ---------- */
+.rt-now{display:flex;align-items:center;gap:12px}
+.rt-now>i{width:14px;height:14px;flex:0 0 14px;border-radius:50%;background:var(--c);box-shadow:0 0 0 5px color-mix(in srgb,var(--c) 22%,transparent),0 0 16px var(--c)}
+.rt-day{position:relative;height:26px;border-radius:9px;background:rgba(255,255,255,.05);overflow:hidden}
+.rt-day span{position:absolute;top:3px;bottom:3px;border-radius:6px;background:var(--c);box-shadow:0 0 10px color-mix(in srgb,var(--c) 50%,transparent)}
+.rt-day span.past{opacity:.4}
+.rt-day b{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 8px #fff}
+.rt-hours{position:relative;height:16px;margin-top:4px}
+.rt-hours span{position:absolute;transform:translateX(-50%);font-size:10.5px;color:var(--dim);font-weight:650}
+.week{background:rgba(16,16,20,.82);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.week .wh.today{color:var(--txt);background:rgba(var(--accent-rgb),.1);box-shadow:inset 0 -2px 0 var(--accent)}
+.week .hcol.today{background:rgba(var(--accent-rgb),.045)}
+.week .hcol.pastday .blk{opacity:.6}
+.blk{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 62%,#111 38%),color-mix(in srgb,var(--c) 42%,#111 58%));border:1px solid color-mix(in srgb,var(--c) 70%,transparent);border-left:3px solid var(--c);color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.5);transition:transform .12s,filter .15s}
+.blk:hover{filter:brightness(1.15);z-index:3;transform:scale(1.02)}
+.blk.done{opacity:.55}
+.blk.on{box-shadow:0 0 0 2px #fff,0 0 18px var(--c);z-index:2}
+.now-line{box-shadow:0 0 8px var(--accent)}
+.now-line::before{content:'';position:absolute;left:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
+
+/* ---------- finanças ---------- */
+.fn-month{margin:-6px -6px 10px}
+.fn-month b{font-size:15px}
+.fn-total{font-size:24px;font-weight:850;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.fn-io{display:flex;flex-direction:column;gap:10px;max-width:520px}
+.fn-iorow{display:grid;grid-template-columns:100px minmax(0,1fr) auto;align-items:center;gap:12px}
+.fn-iorow span{display:inline-flex;align-items:center;gap:6px;color:var(--muted)}
+.fn-iorow b{font-variant-numeric:tabular-nums;font-size:14px;min-width:96px;text-align:right}
+.fn-bar{height:12px;border-radius:99px;background:rgba(255,255,255,.06);overflow:hidden}
+.fn-bar i{display:block;height:100%;border-radius:99px;animation:vcBar 1s cubic-bezier(.22,1,.36,1) both}
+.fn-ic{width:34px;height:34px;flex:0 0 34px;border-radius:11px;display:grid;place-items:center;color:var(--c);background:color-mix(in srgb,var(--c) 15%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 28%,transparent)}
+.fn-box{display:flex;gap:14px;align-items:flex-start;padding:12px 0}
+.fn-box+.fn-box{border-top:1px dashed var(--line)}
+
+/* ---------- perfil ---------- */
+.avatar.pf-av{width:128px;height:128px;font-size:46px;cursor:pointer;border:3px solid rgba(255,255,255,.14);box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.avatar.pf-av .lv{right:6px;bottom:6px}
+.pf-tiers .vc-marco.on span{background:radial-gradient(circle at 35% 30%,#fff,var(--tc) 70%);box-shadow:0 0 16px var(--tc)}
+.pf-tiers .vc-marco b{font-size:12.5px}
+.pf-tiers .vc-marco small{margin-top:-6px}
+.pf-tiers .vc-mline{margin-top:22px}
+.pf-stat .si{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 30%,transparent)}
+.pf-stat .mid{font-size:28px;font-weight:850}
+.stat.static{cursor:default}.stat.static:hover{background:rgba(255,255,255,.035);border-color:var(--line)}.stat.static:active{transform:none}
+.hx-stats>.eyebrow{margin:0 2px 2px}
+
+@media (max-width:1100px){
+  .gl-hx{grid-template-columns:auto minmax(0,1fr)}
+  .gl-week{grid-column:1/-1}
+  .hx-stats>.eyebrow{grid-column:1/-1}
+}
+@media (max-width:760px){
+  .gl-hx{grid-template-columns:1fr}
+  .gl-id{grid-template-columns:1fr}
+  .gl-head{align-items:flex-start}.gl-pct{font-size:36px}
+  .gl-who{font-size:18px}
+  .fn-iorow{grid-template-columns:86px minmax(0,1fr)}.fn-iorow b{grid-column:1/-1;text-align:left;min-width:0;margin-top:-6px}
+  .avatar.pf-av{width:110px;height:110px}
+  .pf-tiers .vc-marco span{width:38px;height:38px}
+}
+@media (prefers-reduced-motion:reduce){.mr-arc.anim,.dn.anim svg,.gl-track>i,.fn-bar i{animation:none!important}}
+@media (max-width:760px){.phead{flex-wrap:wrap}.phead>.row{flex-wrap:wrap}}
 </style></head><body>
 <div id="bgimg"></div><div id="bgshade"></div><div id="app"></div><div id="toasts" aria-live="polite"></div><div id="shorts"></div><div id="music" class="off"><div class="mu-ui"></div><div class="mu-hidden"><div id="muPlayer"></div></div></div>
 <script>
@@ -1482,16 +1586,40 @@ ROUTES.routine = () => {
   const t = today(), ws = weekStart(t), H0 = 5, H1 = 24, PX = 44;
   const order = [1, 2, 3, 4, 5, 6, 0];
   const toMin = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
-  const nowM = toMin(nowHM());
+  const nowM = toMin(nowHM()), wdT = weekday(t);
+  const dayB = S.blocks.filter(b => b.days.includes(wdT)).sort((a, b) => a.start.localeCompare(b.start));
+  const len = b => Math.max(0, toMin(b.end) - toMin(b.start));
+  const cur = dayB.find(b => toMin(b.start) <= nowM && nowM < toMin(b.end)), nxt = dayB.find(b => toMin(b.start) > nowM);
+  const planned = sum(dayB.map(len)), passed = sum(dayB.map(b => clamp(nowM - toMin(b.start), 0, len(b))));
+  const weekCat = {}; S.blocks.forEach(b => { weekCat[b.cat] = (weekCat[b.cat] || 0) + len(b) * b.days.length; });
+  const cats = CATS.filter(([k]) => weekCat[k]).sort((a, b) => weekCat[b[0]] - weekCat[a[0]]), mxW = Math.max(1, ...Object.values(weekCat));
+  const focus = cur || nxt, fc = focus ? CAT_COLORS[focus.cat] : 'var(--accent)';
+  const pctDay = m => clamp((m - H0 * 60) / ((H1 - H0) * 60) * 100, 0, 100);
   return `
   ${head('Rotina semanal', 'Organize seus blocos de tempo', `<button class="btn pri" data-a="blockNew">${ic('plus', 16)} Novo bloco</button>`, 'routine')}
-  <div class="row wrap mb12">${CATS.map(([k, l]) => `<span class="chip"><span class="dot" style="background:${CAT_COLORS[k]}"></span>${l}</span>`).join('')}</div>
-  <div class="week">
+  <div class="card hero">
+    <div class="hx">
+      ${heroRing('routine', planned ? passed / planned : 0, planned ? `<div class="hx-num" style="font-size:${fmtH(planned).length > 3 ? 38 : 46}px">${fmtH(planned)}</div><div class="hx-cap">planejadas hoje</div><div class="tiny muted" style="margin-top:4px">${Math.round(passed / planned * 100)}% já passou</div>` : `<div class="hx-num" style="font-size:40px">${ic('moon', 40, 1.6)}</div><div class="hx-cap">dia livre</div>`, 200)}
+      <div class="hx-body">
+        <div class="eyebrow">${cur ? 'Agora' : nxt ? 'A seguir' : dayB.length ? 'Dia encerrado' : 'Hoje'}</div>
+        <div class="hx-title rt-now" style="--c:${fc}">${focus ? `<i></i>${esc(focus.name)}` : dayB.length ? 'Tudo feito por hoje' : 'Nenhum bloco hoje'}</div>
+        <div class="small muted mt8">${cur ? `${cur.start}–${cur.end} · faltam ${fmtH(toMin(cur.end) - nowM)}${nxt ? ` · depois: ${esc(nxt.name)} às ${nxt.start}` : ''}` : nxt ? `${nxt.start}–${nxt.end} · começa em ${fmtH(toMin(nxt.start) - nowM)}` : dayB.length ? 'Descanse: amanhã tem mais.' : 'Crie blocos para trabalho, treino, estudo e descanso.'}</div>
+        ${cur ? `<div class="hb-bar" style="max-width:none;height:6px;margin-top:12px"><i style="width:${Math.round((nowM - toMin(cur.start)) / len(cur) * 100)}%;background:${fc}"></i></div>` : ''}
+        <div class="rt-day mt16">${dayB.map(b => `<span class="${toMin(b.end) <= nowM ? 'past' : ''}" style="left:${pctDay(toMin(b.start))}%;width:${pctDay(toMin(b.end)) - pctDay(toMin(b.start))}%;--c:${CAT_COLORS[b.cat]}" title="${esc(b.name)} · ${b.start}–${b.end}"></span>`).join('')}${nowM >= H0 * 60 ? `<b style="left:${pctDay(nowM)}%"></b>` : ''}</div>
+        <div class="rt-hours">${[6, 9, 12, 15, 18, 21].map(h => `<span style="left:${pctDay(h * 60)}%">${h}h</span>`).join('')}</div>
+      </div>
+      <div class="gl-week">
+        <div class="eyebrow mb8">Horas na semana</div>
+        ${cats.length ? cats.map(([k, l]) => `<div class="rt-cat" style="--c:${CAT_COLORS[k]}"><i></i><span>${l}</span><b>${fmtH(weekCat[k])}</b><div class="hb-bar"><i style="width:${weekCat[k] / mxW * 100}%;background:var(--c)"></i></div></div>`).join('') : '<p class="small muted">As horas por categoria aparecem aqui.</p>'}
+      </div>
+    </div>
+  </div>
+  <div class="week mt16">
     <div class="wh"></div>${order.map((d, i) => { const k = addDays(ws, i); return `<div class="wh ${k === t ? 'today' : ''}">${DOW[d]}<br><span style="font-size:15px">${parseDay(k).getUTCDate()}</span></div>`; }).join('')}
     <div class="hours">${Array.from({ length: H1 - H0 }, (_, i) => `<div class="hl">${pad(H0 + i)}:00</div>`).join('')}</div>
-    ${order.map((d, i) => { const k = addDays(ws, i); return `<div class="hcol">${Array.from({ length: H1 - H0 }, () => '<div class="hl"></div>').join('')}
-      ${S.blocks.filter(b => b.days.includes(d)).map(b => { const s = toMin(b.start), e = Math.max(s + 15, toMin(b.end)); const top = (s - H0 * 60) / 60 * PX, hgt = (e - s) / 60 * PX - 2; if (top < 0) return ''; const c = CAT_COLORS[b.cat]; return `<div class="blk" data-a="blockEdit" data-id="${b.id}" style="top:${top}px;height:${hgt}px;background:${c}33;border-color:${c}66;color:#fff">${esc(b.name)}${hgt > 30 ? `<small>${b.start}–${b.end}</small>` : ''}</div>`; }).join('')}
-      ${k === t && nowM >= H0 * 60 ? `<div class="now-line" style="top:${(nowM - H0 * 60) / 60 * PX}px"></div>` : ''}</div>`; }).join('')}
+    ${order.map((d, i) => { const k = addDays(ws, i), isT = k === t; return `<div class="hcol ${isT ? 'today' : k < t ? 'pastday' : ''}">${Array.from({ length: H1 - H0 }, () => '<div class="hl"></div>').join('')}
+      ${S.blocks.filter(b => b.days.includes(d)).map(b => { const s = toMin(b.start), e = Math.max(s + 15, toMin(b.end)); const top = (s - H0 * 60) / 60 * PX, hgt = (e - s) / 60 * PX - 2; if (top < 0) return ''; const c = CAT_COLORS[b.cat], on = isT && s <= nowM && nowM < e; return `<div class="blk ${on ? 'on' : ''} ${isT && e <= nowM ? 'done' : ''}" data-a="blockEdit" data-id="${b.id}" style="top:${top}px;height:${hgt}px;--c:${c}">${esc(b.name)}${hgt > 30 ? `<small>${b.start}–${b.end}</small>` : ''}</div>`; }).join('')}
+      ${isT && nowM >= H0 * 60 ? `<div class="now-line" style="top:${(nowM - H0 * 60) / 60 * PX}px"></div>` : ''}</div>`; }).join('')}
   </div>
   ${!S.blocks.length ? `<div class="card mt16">${empty('clock', 'Semana em branco', 'Crie blocos para trabalho, treino, estudo e descanso. A agenda é onde o dia ganha forma.')}</div>` : ''}`;
 };
@@ -1714,26 +1842,44 @@ A.sessionStart = el => {
 /* ===================== telas · parte 3 ===================== */
 
 /* ============ FINANÇAS ============ */
+const FIN_COLORS = { 'Alimentação': '#fb923c', Transporte: '#60a5fa', Moradia: '#a78bfa', 'Saúde': '#f87171', 'Educação': '#fbbf24', Lazer: '#34d399', Roupas: '#f472b6', Assinaturas: '#2dd4bf', Contas: '#94a3b8', 'Salário': '#4ade80', Freela: '#22d3ee', Outros: '#a8a29e' };
+const finColor = c => FIN_COLORS[c] || '#a8a29e';
 ROUTES.finance = () => {
   const mk = UI.finMonth || today().slice(0, 7); const [y, mo] = mk.split('-').map(Number);
   const es = S.fin.entries.filter(e => e.date.startsWith(mk)).sort((a, b) => b.date.localeCompare(a.date));
-  const inc = sum(es.filter(e => e.type === 'in').map(e => e.amount)), out = sum(es.filter(e => e.type === 'out').map(e => e.amount));
+  const inc = sum(es.filter(e => e.type === 'in').map(e => e.amount)), out = sum(es.filter(e => e.type === 'out').map(e => e.amount)), bal = inc - out;
   const byCat = {}; es.filter(e => e.type === 'out').forEach(e => byCat[e.cat] = (byCat[e.cat] || 0) + e.amount);
-  const cats = Object.entries(byCat).sort((a, b) => b[1] - a[1]); const mxC = cats.length ? cats[0][1] : 1;
+  const cats = Object.entries(byCat).sort((a, b) => b[1] - a[1]), mxIO = Math.max(inc, out, 1);
+  const top = cats.slice(0, 6), rest = sum(cats.slice(6).map(c => c[1]));
+  const segs = [...top.map(([c, v]) => ({ v, color: finColor(c), label: `${c}: ${brl(v)}` })), ...(rest ? [{ v: rest, color: '#57534e', label: `Outras: ${brl(rest)}` }] : [])];
+  const nIn = es.filter(e => e.type === 'in').length, nOut = es.filter(e => e.type === 'out').length;
   return `
   ${head('Controle simples de receitas e despesas', 'Suas finanças', `<label class="btn" title="Mande o print ou PDF do extrato do banco: a IA lança tudo">${ic('image', 16)} Lançar extrato<input type="file" accept="image/*,application/pdf" multiple data-c="finStatement" hidden></label><button class="btn pri" data-a="finNew">${ic('plus', 16)} Nova entrada</button>`, 'finance')}
-  <div class="row between mb12"><button class="iconbtn" data-a="finMonth" data-d="-1">${ic('chevl')}</button><b style="text-transform:capitalize">${MES[mo - 1]} de ${y}</b><button class="iconbtn" data-a="finMonth" data-d="1">${ic('chev')}</button></div>
-  <div class="grid g3">
-    <div class="card hl"><div class="ctitle">Receitas</div><div class="mid good">${brl(inc)}</div><div class="small muted mt8">${es.filter(e => e.type === 'in').length} lançamentos</div></div>
-    <div class="card hl"><div class="ctitle">Despesas</div><div class="mid bad">${brl(out)}</div><div class="small muted mt8">${es.filter(e => e.type === 'out').length} lançamentos</div></div>
-    <div class="card hl"><div class="ctitle">Saldo</div><div class="mid ${inc - out >= 0 ? '' : 'bad'}">${brl(inc - out)}</div><div class="small muted mt8">receitas − despesas</div></div>
+  <div class="card hero">
+    <div class="row between fn-month"><button class="iconbtn" data-a="finMonth" data-d="-1" aria-label="Mês anterior">${ic('chevl')}</button><b>${MES[mo - 1][0].toUpperCase() + MES[mo - 1].slice(1)} de ${y}</b><button class="iconbtn" data-a="finMonth" data-d="1" aria-label="Próximo mês">${ic('chev')}</button></div>
+    <div class="hx">
+      ${donut(segs, out ? `<div class="hx-cap" style="margin:0 0 4px">gastos no mês</div><div class="fn-total">${brl(out)}</div><div class="tiny muted" style="margin-top:4px">${nOut} lançamento${nOut === 1 ? '' : 's'}</div>` : `<div class="hx-cap">sem gastos<br>neste mês</div>`, 210)}
+      <div class="hx-body">
+        <div class="eyebrow">Saldo do mês</div>
+        <div class="hx-title ${bal < 0 ? 'bad' : 'good'}">${bal < 0 ? '−' : ''}${brl(Math.abs(bal))}</div>
+        <div class="small muted mt8">${inc ? out <= inc ? `Você gastou ${Math.round(out / inc * 100)}% do que entrou.` : `Saiu ${brl(out - inc)} a mais do que entrou.` : out ? 'Nenhuma receita lançada neste mês.' : 'Nenhum lançamento neste mês. Use "Nova entrada" ou mande o extrato.'}</div>
+        <div class="fn-io mt16">
+          <div class="fn-iorow"><span class="small">${ic('download', 14)} Receitas</span><div class="fn-bar"><i style="width:${inc / mxIO * 100}%;background:linear-gradient(90deg,#16a34a,#4ade80)"></i></div><b class="good">${brl(inc)}</b></div>
+          <div class="fn-iorow"><span class="small">${ic('upload', 14)} Despesas</span><div class="fn-bar"><i style="width:${out / mxIO * 100}%;background:linear-gradient(90deg,#b91c1c,#f87171)"></i></div><b class="bad">${brl(out)}</b></div>
+        </div>
+        <div class="tiny muted mt8">${nIn} receita${nIn === 1 ? '' : 's'} · ${nOut} despesa${nOut === 1 ? '' : 's'}</div>
+      </div>
+      <div class="gl-week">
+        <div class="eyebrow mb8">Para onde foi</div>
+        ${cats.length ? cats.slice(0, 7).map(([c, v]) => `<div class="rt-cat" style="--c:${finColor(c)}"><i></i><span>${esc(c)}</span><b>${Math.round(v / out * 100)}%</b><div class="tiny muted" style="grid-column:2/-1;margin-top:-2px">${brl(v)}</div></div>`).join('') : '<p class="small muted">Sem despesas no mês.</p>'}
+      </div>
+    </div>
   </div>
-  <div class="grid g2 mt16">
-    <div class="card"><div class="ctitle"><span>Lançamentos</span><span>${es.length} no mês</span></div>${es.length ? es.map(e => `<div class="item"><span style="color:${e.type === 'in' ? 'var(--good)' : 'var(--bad)'}">${ic(e.type === 'in' ? 'download' : 'upload', 16)}</span><div style="flex:1;min-width:0"><div class="lbl small">${esc(e.desc || e.cat)}</div><div class="tiny muted">${fmtShort(e.date)} · ${esc(e.cat)}${e.recurId ? ' · recorrente' : ''}</div></div><b class="small ${e.type === 'in' ? 'good' : ''}">${e.type === 'in' ? '+' : '−'}${brl(e.amount)}</b><button class="iconbtn" data-a="finDel" data-id="${e.id}" aria-label="Excluir">${ic('trash', 14)}</button></div>`).join('') : '<div class="muted small">Nenhuma entrada neste mês. Use "Nova entrada" para começar.</div>'}</div>
-    <div class="col" style="gap:14px">
-      <div class="card"><div class="ctitle">Para onde foi o dinheiro</div>${cats.length ? cats.map(([c, v]) => `<div class="mt8"><div class="row between small"><span>${esc(c)}</span><span class="muted">${brl(v)}</span></div><div class="prog mt8" style="height:6px"><i style="width:${v / mxC * 100}%"></i></div></div>`).join('') : '<div class="muted small">Sem despesas no mês.</div>'}</div>
-      <div class="card"><div class="ctitle">Recorrentes</div>${S.fin.recurring.length ? S.fin.recurring.map(r => `<div class="row between small" style="padding:6px 0"><span>${esc(r.desc)} <span class="muted">· ${{ week: 'toda semana', month: 'todo mês', year: 'todo ano' }[r.every]}</span></span><span class="row"><b class="${r.type === 'in' ? 'good' : ''}">${r.type === 'in' ? '+' : '−'}${brl(r.amount)}</b><button class="iconbtn" data-a="recDel" data-id="${r.id}" aria-label="Parar">${ic('x', 14)}</button></span></div>`).join('') : '<div class="muted small">Conta que se repete, tipo academia ou salário: cadastre uma vez em Nova entrada e ela entra sozinha.</div>'}</div>
-      <div class="card"><div class="ctitle"><span>Caixinhas</span><button class="btn sm" data-a="boxNew">${ic('plus', 13)} Nova</button></div>${S.fin.boxes.length ? S.fin.boxes.map(b => `<div class="mt12"><div class="row between small"><b>${esc(b.name)}</b><span class="muted">${brl(b.saved)} de ${brl(b.goal)}</span></div><div class="mt8">${prog(b.saved / b.goal * 100)}</div><div class="row mt8"><button class="btn sm" data-a="boxMove" data-id="${b.id}" data-d="1">Guardar</button><button class="btn sm" data-a="boxMove" data-id="${b.id}" data-d="-1">Retirar</button><span class="tiny muted" style="margin-left:auto">${b.saved >= b.goal ? '<span class="good">Meta batida!</span>' : `faltam ${brl(b.goal - b.saved)}`}</span><button class="iconbtn" data-a="boxDel" data-id="${b.id}">${ic('trash', 13)}</button></div></div>`).join('') : '<div class="muted small">Guarde para um objetivo, tipo viagem ou notebook, e acompanhe quanto falta.</div>'}</div>
+  <div class="grid g2 mt16" style="align-items:start">
+    <div class="card"><div class="ctitle"><span>Lançamentos</span><span>${es.length} no mês</span></div>${es.length ? es.map(e => `<div class="item fn-item"><span class="fn-ic" style="--c:${e.type === 'in' ? '#4ade80' : finColor(e.cat)}">${ic(e.type === 'in' ? 'download' : 'upload', 15)}</span><div style="flex:1;min-width:0"><div class="lbl small">${esc(e.desc || e.cat)}</div><div class="tiny muted">${fmtShort(e.date)} · ${esc(e.cat)}${e.recurId ? ' · recorrente' : ''}</div></div><b class="small ${e.type === 'in' ? 'good' : ''}">${e.type === 'in' ? '+' : '−'}${brl(e.amount)}</b><button class="iconbtn" data-a="finDel" data-id="${e.id}" aria-label="Excluir">${ic('trash', 14)}</button></div>`).join('') : '<div class="muted small">Nenhuma entrada neste mês. Use "Nova entrada" para começar.</div>'}</div>
+    <div class="col" style="gap:16px">
+      <div class="card"><div class="ctitle"><span>Caixinhas</span><button class="btn sm" data-a="boxNew">${ic('plus', 13)} Nova</button></div>${S.fin.boxes.length ? S.fin.boxes.map(b => { const p = b.goal ? b.saved / b.goal : 0; return `<div class="fn-box">${miniRing(p, p >= 1 ? 'var(--good)' : 'var(--accent)', 58, `${Math.min(999, Math.round(p * 100))}%`)}<div style="flex:1;min-width:0"><div class="row between small" style="gap:8px"><b>${esc(b.name)}</b><span class="muted">${brl(b.saved)} de ${brl(b.goal)}</span></div><div class="tiny mt8 ${p >= 1 ? 'good' : 'muted'}">${p >= 1 ? 'Meta batida!' : `faltam ${brl(b.goal - b.saved)}`}</div><div class="row mt8" style="gap:6px"><button class="btn sm" data-a="boxMove" data-id="${b.id}" data-d="1">Guardar</button><button class="btn sm" data-a="boxMove" data-id="${b.id}" data-d="-1">Retirar</button><button class="iconbtn" style="margin-left:auto" data-a="boxDel" data-id="${b.id}" aria-label="Apagar caixinha">${ic('trash', 13)}</button></div></div></div>`; }).join('') : '<div class="muted small">Guarde para um objetivo, tipo viagem ou notebook, e acompanhe quanto falta.</div>'}</div>
+      <div class="card"><div class="ctitle">Recorrentes</div>${S.fin.recurring.length ? S.fin.recurring.map(r => `<div class="row between small" style="padding:6px 0;gap:8px"><span class="row" style="gap:8px;min-width:0"><span class="dot" style="background:${r.type === 'in' ? '#4ade80' : finColor(r.cat)}"></span><span>${esc(r.desc)} <span class="muted">· ${{ week: 'toda semana', month: 'todo mês', year: 'todo ano' }[r.every]}</span></span></span><span class="row"><b class="${r.type === 'in' ? 'good' : ''}">${r.type === 'in' ? '+' : '−'}${brl(r.amount)}</b><button class="iconbtn" data-a="recDel" data-id="${r.id}" aria-label="Parar">${ic('x', 14)}</button></span></div>`).join('') : '<div class="muted small">Conta que se repete, tipo academia ou salário: cadastre uma vez em Nova entrada e ela entra sozinha.</div>'}</div>
     </div>
   </div>`;
 };
@@ -1852,20 +1998,28 @@ ROUTES.profile = () => {
   const list = BL.filter(b => cat === 'Todas' || b.category === cat);
   const canPrestige = L.level >= PRESTIGE_LEVEL && S.user.prestige < PRESTIGE_MAX;
   return `
-  ${head('Sua conta', 'Perfil e ajustes', lvChip(), 'profile')}
-  <div class="grid g3">
-    <div class="card hl span2"><div class="row" style="gap:18px;align-items:flex-start">
-      <label class="avatar" title="Trocar foto de perfil" style="cursor:pointer;width:84px;height:84px;font-size:30px;${S.user.avatar ? `background-image:url(${S.user.avatar})` : ''}">${S.user.avatar ? '' : esc((S.user.name || '?')[0].toUpperCase())}<input type="file" accept="image/*" data-c="avatarUp" hidden><span class="lv" style="padding:3px;line-height:0">${ic('edit', 11, 2.4)}</span></label>
-      <div style="flex:1;min-width:0"><div class="eyebrow">Identidade</div><div class="row"><h2 style="font-size:24px">${esc(S.user.name || 'Sem nome')}</h2><button class="iconbtn" data-a="nameEdit" aria-label="Editar nome">${ic('edit', 16)}</button></div>
-        <div class="row wrap mt8">${TIERS.map(x => `<span class="chip ${L.level >= x[0] ? '' : ''}" style="${tr[1] === x[1] ? `border-color:${x[2]};color:${x[2]}` : L.level >= x[0] ? '' : 'opacity:.5'}">${ic(L.level >= x[0] ? 'star' : 'lock', 12)} ${x[1]} · Nv ${x[0]}</span>`).join('')}</div>
-        <div class="mt16"><div class="row between small mb8"><b>${L.cur} / ${L.need} XP</b><span class="muted">faltam ${L.need - L.cur} para o nível ${L.level + 1}</span></div>${prog(L.pct)}</div>
-      </div></div>
-      <div class="row mt16"><button class="btn sm" data-a="share">${ic('share', 14)} Compartilhar progresso</button></div>
+  ${head('Sua conta', 'Perfil e ajustes', '', 'profile')}
+  <div class="card hero">
+    <div class="hx">
+      ${heroRing('profile', L.cur / L.need, `<label class="avatar pf-av" title="Trocar foto de perfil" style="${S.user.avatar ? `background-image:url(${S.user.avatar})` : ''}">${S.user.avatar ? '' : esc((S.user.name || '?')[0].toUpperCase())}<input type="file" accept="image/*" data-c="avatarUp" hidden><span class="lv" style="padding:3px;line-height:0">${ic('edit', 11, 2.4)}</span></label>`, 210)}
+      <div class="hx-body">
+        <div class="eyebrow" style="color:${tr[2]}">${ic('bolt', 12)} ${tr[1]}${S.user.prestige ? ` · ${'★'.repeat(S.user.prestige)}` : ''}</div>
+        <div class="row" style="gap:6px"><div class="hx-title">${esc(S.user.name || 'Sem nome')}</div><button class="iconbtn" data-a="nameEdit" aria-label="Editar nome">${ic('edit', 16)}</button></div>
+        <div class="row wrap mt8" style="gap:6px"><span class="chip"><b>Nível ${L.level}</b></span><span class="chip">${L.cur} / ${L.need} XP</span><span class="chip">faltam ${L.need - L.cur} para o ${L.level + 1}</span></div>
+        <hr class="vc-hr">
+        <div class="vc-marcos pf-tiers">${TIERS.map(([lv, name, color], i) => { const on = L.level >= lv, nx = !on && (i === 0 || L.level >= TIERS[i - 1][0]); return `${i ? `<i class="vc-mline ${on ? 'on' : ''}"></i>` : ''}<div class="vc-marco ${on ? 'on' : ''} ${nx ? 'next' : ''}" style="--tc:${color}" title="${name} · nível ${lv}"><span>${ic(on ? 'star' : 'lock', 17)}</span><b>${name}</b><small class="tiny muted">nv ${lv}</small></div>`; }).join('')}</div>
+        <div class="row mt16"><button class="btn sm" data-a="share">${ic('share', 14)} Compartilhar progresso</button></div>
+      </div>
+      <div class="hx-stats">
+        <div class="eyebrow">Esta semana</div>
+        ${statRow('', 'trend', '#4ade80', `+${countUp(wg)}`, 'XP ganho', '7 dias')}
+        ${statRow('', 'alert', '#f87171', `−${wl}`, 'XP perdido', `saldo ${wg - wl >= 0 ? '+' : ''}${wg - wl}`)}
+        ${statRow('', 'bolt', 'var(--accent)', countUp(L.total), 'XP total', `${earned} de ${BL.length} medalhas`)}
+      </div>
     </div>
-    <div class="card hl"><div class="ctitle">Esta semana</div><div class="row between"><span class="muted small">Ganhou</span><b class="good">+${wg}</b></div><div class="row between mt8"><span class="muted small">Perdeu</span><b class="bad">−${wl}</b></div><div class="row between mt8"><span class="muted small">Saldo</span><b>${wg - wl >= 0 ? '+' : ''}${wg - wl}</b></div><div class="row between mt8"><span class="muted small">XP total</span><b>${L.total}</b></div></div>
   </div>
   <div class="section-label">Estatísticas gerais</div>
-  <div class="grid g6">${[['Dias ativos', st.activeDays, 'calendar'], ['XP total', L.total, 'bolt'], ['Hábitos feitos', totalH, 'checksq'], ['Melhor sequência limpa', st.bestClean, 'noentry'], ['Canalizações', st.channels, 'rocket'], ['Reflexões', st.reflections, 'mask']].map(([l, v, i]) => `<div class="card"><span class="muted">${ic(i, 16)}</span><div class="mid mt8">${v}</div><div class="tiny muted">${l}</div></div>`).join('')}</div>
+  <div class="grid g6">${[['Dias ativos', st.activeDays, 'calendar', '#60a5fa'], ['XP total', L.total, 'bolt', '#fbbf24'], ['Hábitos feitos', totalH, 'checksq', '#4ade80'], ['Melhor sequência limpa', st.bestClean, 'noentry', '#34d399'], ['Canalizações', st.channels, 'rocket', '#fb923c'], ['Reflexões', st.reflections, 'mask', '#a78bfa']].map(([l, v, i, c]) => `<div class="card pf-stat" style="--c:${c}"><span class="si">${ic(i, 18)}</span><div class="mid mt12">${countUp(v)}</div><div class="tiny muted">${l}</div></div>`).join('')}</div>
   <div class="section-label">Personalização</div>
   ${personalizeCard()}
   <div class="section-label">Módulos</div>
@@ -2084,36 +2238,50 @@ ROUTES.goals = () => {
   const last = (S.weeks || []).find(w => w.week_start === addDays(ws, -7));
   const goals = S.goals.filter(g => UI.gTab === 'all' || g.status === UI.gTab);
   const prio = wk.priorities.map(id => S.goals.find(g => g.id === id)).filter(Boolean);
+  const actv = S.goals.filter(g => g.status === 'active'), avg = actv.length ? Math.round(sum(actv.map(g => g.progress_percent)) / actv.length) : 0;
+  const ringsG = (prio.length ? prio : actv).slice(0, 3);
   return `
   ${head('Identidade → metas → planos → rotina', 'Suas metas', `<button class="btn pri" data-a="goalNew">${ic('plus', 16)} Nova meta</button>`, 'goals')}
-  <div class="grid g3">
-    <div class="card hl span2">
-      <div class="ctitle"><span>Identidade · o critério de tudo</span><button class="btn sm" data-a="identityEdit">${ic('edit', 13)} Editar</button></div>
-      <p style="font-size:17px;font-weight:650;line-height:1.4">${id.who_i_am ? esc(id.who_i_am) : '<span class="muted">Quem você é? Escreva em uma frase.</span>'}</p>
-      <div class="grid g2 mt12"><div><div class="flabel mb8 good">O que eu sustento</div><div class="row wrap" style="gap:6px">${id.i_sustain.map(x => `<span class="chip" style="border-color:rgba(74,222,128,.35)">${esc(x)}</span>`).join('') || '<span class="small dim">—</span>'}</div></div>
-      <div><div class="flabel mb8 bad">O que eu rejeito</div><div class="row wrap" style="gap:6px">${id.i_reject.map(x => `<span class="chip" style="border-color:rgba(248,113,113,.35)">${esc(x)}</span>`).join('') || '<span class="small dim">—</span>'}</div></div></div>
-    </div>
-    <div class="card hl">
-      <div class="ctitle"><span>Semana de ${fmtShort(ws)}</span><button class="btn sm" data-a="weekEdit">${ic('edit', 13)}</button></div>
-      ${prio.length ? prio.map((g, i) => `<div class="row small" style="padding:4px 0"><b class="acc">${i + 1}</b><span class="lbl" style="flex:1">${esc(g.title)}</span><span class="muted">${g.progress_percent}%</span></div>`).join('') : `<p class="small muted">Escolha até ${RULES.maxWeeklyPriorities || 3} metas para focar esta semana.</p>`}
-      ${wk.focus ? `<div class="bar-accent small mt8">${esc(wk.focus)}</div>` : ''}
-      ${wk.review && wk.review.reviewed_at ? `<div class="small good mt12">Semana revisada</div>` : `<button class="btn sm mt12" data-a="weekReview" data-w="${ws}">Revisar esta semana · +20 XP</button>`}
-      ${last && !last.review.reviewed_at ? `<button class="btn sm mt8" data-a="weekReview" data-w="${last.week_start}">Revisar semana passada</button>` : ''}
+  <div class="card hero">
+    <div class="hx gl-hx">
+      <div class="gl-rings">${multiRing('goals', ringsG.map(g => ({ pct: g.progress_percent / 100, color: AREA_COLORS[g.area] || '#94a3b8', label: g.title })), `<div class="hx-num" style="font-size:38px">${countUp(avg)}<small>%</small></div><div class="hx-cap">${actv.length ? 'média' : 'sem metas'}</div>`, 200)}
+        ${ringsG.length ? `<div class="gl-legend">${ringsG.map(g => `<span style="--c:${AREA_COLORS[g.area] || '#94a3b8'}"><i></i><em>${esc(g.title)}</em><b>${g.progress_percent}%</b></span>`).join('')}</div>` : ''}</div>
+      <div class="hx-body">
+        <div class="row between"><span class="eyebrow">Identidade · o critério de tudo</span><button class="btn sm" data-a="identityEdit">${ic('edit', 13)} Editar</button></div>
+        <p class="gl-who">${id.who_i_am ? esc(id.who_i_am) : '<span class="muted">Quem você é? Escreva em uma frase.</span>'}</p>
+        <div class="gl-id"><div><div class="flabel mb8 good">O que eu sustento</div><div class="row wrap" style="gap:6px">${id.i_sustain.map(x => `<span class="chip gl-sus">${ic('check', 12, 2.6)} ${esc(x)}</span>`).join('') || '<span class="small dim">—</span>'}</div></div>
+          <div><div class="flabel mb8 bad">O que eu rejeito</div><div class="row wrap" style="gap:6px">${id.i_reject.map(x => `<span class="chip gl-rej">${ic('x', 12, 2.6)} ${esc(x)}</span>`).join('') || '<span class="small dim">—</span>'}</div></div></div>
+      </div>
+      <div class="gl-week">
+        <div class="row between"><span class="eyebrow">Semana de ${fmtShort(ws)}</span><button class="iconbtn" data-a="weekEdit" aria-label="Editar prioridades da semana">${ic('edit', 14)}</button></div>
+        ${prio.length ? prio.map((g, i) => `<div class="gl-prio" style="--c:${AREA_COLORS[g.area] || '#94a3b8'}"><b>${i + 1}</b><div style="flex:1;min-width:0"><div class="small lbl gl-t">${esc(g.title)}</div><div class="hb-bar" style="max-width:none"><i style="width:${g.progress_percent}%;background:var(--c)"></i></div></div><span class="small muted">${g.progress_percent}%</span></div>`).join('') : `<p class="small muted mt8">Escolha até ${RULES.maxWeeklyPriorities || 3} metas para focar esta semana.</p>`}
+        ${wk.focus ? `<div class="bar-accent small mt12">${esc(wk.focus)}</div>` : ''}
+        ${wk.review && wk.review.reviewed_at ? `<div class="small good mt12">${ic('check', 13, 2.6)} Semana revisada</div>` : `<button class="btn sm pri mt12" data-a="weekReview" data-w="${ws}">Revisar esta semana · +20 XP</button>`}
+        ${last && !last.review.reviewed_at ? `<button class="btn sm mt8" data-a="weekReview" data-w="${last.week_start}">Revisar semana passada</button>` : ''}
+      </div>
     </div>
   </div>
   <div class="tabs mt16" style="max-width:420px">${[['active', 'Ativas'], ['achieved', 'Alcançadas'], ['all', 'Todas']].map(([k, l]) => `<button class="${UI.gTab === k ? 'on' : ''}" data-a="gTab" data-v="${k}">${l} · ${k === 'all' ? S.goals.length : S.goals.filter(g => g.status === k).length}</button>`).join('')}</div>
-  ${goals.length ? `<div class="col" style="gap:14px">${goals.map(goalCard).join('')}</div>` : `<div class="card">${empty('target', 'Nenhuma meta aqui', 'Comece por uma meta específica e observável, com prazo. Depois quebre em ações.', `<button class="btn pri" data-a="goalNew">${ic('plus', 16)} Nova meta</button>`)}</div>`}`;
+  ${goals.length ? `<div class="col" style="gap:16px">${goals.map(goalCard).join('')}</div>` : `<div class="card">${empty('target', 'Nenhuma meta aqui', 'Comece por uma meta específica e observável, com prazo. Depois quebre em ações.', `<button class="btn pri" data-a="goalNew">${ic('plus', 16)} Nova meta</button>`)}</div>`}`;
 };
+// onde a meta deveria estar hoje, pelo tempo entre a criação e o prazo
+function goalPace(g) {
+  if (g.status !== 'active' || !g.target_date || !g.created_at) return null;
+  const s0 = tsDay(Date.parse(g.created_at)), tot = diffDays(s0, g.target_date);
+  if (tot <= 0) return null;
+  const t = clamp(diffDays(s0, today()) / tot * 100, 0, 100);
+  return { t, ok: g.progress_percent >= t - 5 };
+}
 function goalCard(g) {
   const days = g.target_date ? diffDays(today(), g.target_date) : null, m = g.metric;
   const st = { todo: 'A fazer', doing: 'Fazendo', done: 'Feita' };
-  return `<div class="card hl">
+  const pace = goalPace(g);
+  return `<div class="card hl gl-card" style="--c:${AREA_COLORS[g.area] || '#94a3b8'}">
     <div class="row between wrap"><div class="row wrap" style="gap:6px">${areaTag(g.area)}${g.status === 'achieved' ? '<span class="tag good">alcançada</span>' : g.status === 'dropped' ? '<span class="tag">deixada de lado</span>' : ''}${days !== null && g.status === 'active' ? `<span class="tag ${days < 0 ? 'bad' : ''}">${days < 0 ? `prazo passou há ${-days}d` : `faltam ${days}d · ${fmtD(g.target_date)}`}</span>` : ''}</div>
       <div class="row"><button class="btn sm" data-a="goalPlan" data-id="${g.id}">${ic('list', 13)} Plano de ação</button><button class="iconbtn" data-a="goalEdit" data-id="${g.id}" aria-label="Editar">${ic('edit', 15)}</button><button class="iconbtn" data-a="goalDel" data-id="${g.id}" aria-label="Apagar">${ic('trash', 15)}</button></div></div>
-    <h3 style="font-size:20px;margin:10px 0 2px">${esc(g.title)}</h3>
-    ${g.why ? `<p class="small muted">Por quê: ${esc(g.why)}</p>` : ''}
-    <div class="row mt12" style="gap:12px"><div style="flex:1">${prog(g.progress_percent)}</div><b>${g.progress_percent}%</b></div>
-    ${m.target != null ? `<div class="row small mt8" style="gap:8px"><span class="muted">Métrica:</span><b>${m.current ?? m.start ?? 0}</b><span class="muted">de ${m.target} ${esc(m.unit)}</span>${g.status === 'active' ? `<button class="btn sm" data-a="goalMetric" data-id="${g.id}">Atualizar</button>` : ''}</div>` : `<div class="small muted mt8">${g.actions_done} de ${g.actions_total} ações feitas</div>`}
+    <div class="gl-head"><div style="min-width:0"><h3>${esc(g.title)}</h3>${g.why ? `<p class="small muted">Por quê: ${esc(g.why)}</p>` : ''}</div><div class="gl-pct">${countUp(g.progress_percent)}<small>%</small></div></div>
+    <div class="gl-track"><i style="width:${g.progress_percent}%"></i>${pace ? `<b style="left:${pace.t}%" title="Pelo prazo, o esperado hoje é ${Math.round(pace.t)}%"><span>hoje</span></b>` : ''}</div>
+    <div class="row wrap small mt12" style="gap:8px">${m.target != null ? `<span class="muted">Métrica:</span><b>${m.current ?? m.start ?? 0}</b><span class="muted">de ${m.target} ${esc(m.unit)}</span>${g.status === 'active' ? `<button class="btn sm" data-a="goalMetric" data-id="${g.id}">Atualizar</button>` : ''}` : `<span class="muted">${g.actions_done} de ${g.actions_total} ações feitas</span>`}${pace ? `<span class="tag ${pace.ok ? 'good' : 'bad'}" style="margin-left:auto">${pace.ok ? 'no ritmo' : 'atrás do ritmo'}</span>` : ''}</div>
     <div class="section-label" style="margin-top:16px">Ações do plano</div>
     ${g.actions.length ? g.actions.map(a => `<div class="item ${a.status === 'done' ? 'done' : ''}">
       <button class="check ${a.status === 'done' ? 'on' : ''}" data-a="actToggle" data-g="${g.id}" data-id="${a.id}" data-s="${a.status}">${ic('check', 16, 3)}</button>
@@ -4046,12 +4214,36 @@ function heroRing(key, pct, inner, size = 220) {
       <defs><linearGradient id="hxGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--accent-2)"/><stop offset="1" stop-color="var(--accent)"/></linearGradient></defs>
     </svg><div class="hx-ringin">${inner}</div></div>`;
 }
+// anéis concêntricos, um por item (ex.: uma meta por anel, na cor da área)
+function multiRing(key, rings, inner, size = 210) {
+  const c = size / 2, w = Math.round(size * .075), gap = Math.round(w * .5);
+  const arcs = rings.slice(0, 4).map((g, i) => {
+    const r = c - w / 2 - Math.round(size * .03) - i * (w + gap), C = 2 * Math.PI * r, p = clamp(g.pct || 0, 0, 1), k = key + i;
+    const from = HX.entering || !(k in HX.prev) ? 0 : HX.prev[k]; HX.prev[k] = p;
+    return `<circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${g.color}" stroke-opacity=".14" stroke-width="${w}"/>
+      <circle class="mr-arc ${from !== p ? 'anim' : ''}" cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${g.color}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - p)).toFixed(1)}" transform="rotate(-90 ${c} ${c})" style="--C:${C.toFixed(1)};--from:${(C * (1 - from)).toFixed(1)};--off:${(C * (1 - p)).toFixed(1)};filter:drop-shadow(0 0 6px ${g.color}88)"><title>${esc(g.label || '')}</title></circle>`;
+  }).join('');
+  return `<div class="hx-ring" style="width:${size}px"><svg viewBox="0 0 ${size} ${size}" aria-hidden="true">${arcs || `<circle cx="${c}" cy="${c}" r="${c - w}" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="${w}"/>`}</svg><div class="hx-ringin">${inner}</div></div>`;
+}
+// rosca com fatias coloridas (ex.: gastos por categoria)
+function donut(segs, inner, size = 210) {
+  const c = size / 2, w = Math.round(size * .11), r = c - w / 2 - 4, C = 2 * Math.PI * r, tot = sum(segs.map(x => x.v)) || 1, gap = segs.length > 1 ? 3 : 0;
+  let acc = 0;
+  const arcs = segs.map(x => { const len = x.v / tot * C, el = `<circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${x.color}" stroke-width="${w}" stroke-dasharray="${Math.max(0, len - gap).toFixed(1)} ${C.toFixed(1)}" stroke-dashoffset="${(-acc).toFixed(1)}" transform="rotate(-90 ${c} ${c})"><title>${esc(x.label)}</title></circle>`; acc += len; return el; }).join('');
+  return `<div class="hx-ring dn ${HX.entering ? 'anim' : ''}" style="width:${size}px"><svg viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="${w}"/>${arcs}</svg><div class="hx-ringin">${inner}</div></div>`;
+}
+// anel pequeno, sem animação entre renders
+function miniRing(pct, color = 'var(--accent)', size = 52, inner = '') {
+  const w = 5, r = (size - w) / 2, C = 2 * Math.PI * r, p = clamp(pct || 0, 0, 1);
+  return `<span class="mini-ring" style="width:${size}px;height:${size}px"><svg viewBox="0 0 ${size} ${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="${w}"/><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - p)).toFixed(1)}" transform="rotate(-90 ${size / 2} ${size / 2})" style="filter:drop-shadow(0 0 4px ${color})"/></svg><b>${inner}</b></span>`;
+}
+const fmtH = m => `${Math.floor(m / 60)}h${m % 60 ? pad(m % 60) : ''}`;
 // número que sobe ao entrar na tela
 const countUp = (n, cls = '') => `<span class="${cls}" ${HX.entering && n > 0 ? `data-count="${n}"` : ''}>${HX.entering && n > 0 ? 0 : n}</span>`;
 // linha de estatística com ícone colorido
 function statRow(href, icon, color, value, label, sub = '') {
-  const tag = href.startsWith('#') ? `a href="${href}"` : `button data-a="${href}"`;
-  return `<${tag} class="stat" style="--c:${color}"><span class="si">${ic(icon, 19)}</span><span class="sx"><b>${value}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ''}</span>${ic('chev', 15)}</${tag.split(' ')[0]}>`;
+  const tag = !href ? 'div' : href.startsWith('#') ? `a href="${href}"` : `button data-a="${href}"`;
+  return `<${tag} class="stat ${href ? '' : 'static'}" style="--c:${color}"><span class="si">${ic(icon, 19)}</span><span class="sx"><b>${value}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ''}</span>${href ? ic('chev', 15) : ''}</${tag.split(' ')[0]}>`;
 }
 // "+5 XP" subindo de onde a pessoa tocou
 function xpFloat(el, text, bad) {
