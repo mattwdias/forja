@@ -88,7 +88,7 @@ with sync_playwright() as p:
     step('quest done', lambda: pg.locator('[data-a=qDone]').first.click())
     go('vices')
     def rel():
-        pg.locator('[data-a=relapse]').first.click(); pg.click('#sv'); pg.wait_for_timeout(600); pg.locator('[data-a=review]').first.click(); pg.fill('[name=lesson]', 'ok'); pg.click('#sv')
+        pg.locator('[data-a=relapse]').first.click(); pg.click('[data-g=Tédio]'); b = pg.locator('#vcHold').bounding_box(); pg.mouse.move(b['x'] + 40, b['y'] + 20); pg.mouse.down(); pg.wait_for_timeout(1600); pg.mouse.up(); pg.wait_for_timeout(900); pg.locator('[data-a=review]').first.click(); pg.fill('[name=lesson]', 'ok'); pg.click('#sv')
     step('recaída', rel)
     go('workouts')
     def wo():

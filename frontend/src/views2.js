@@ -134,7 +134,7 @@ ROUTES.channelings = () => {
   <div class="card">${rec.length ? rec.map(c => `<div class="item"><div style="width:42px;text-align:center"><div class="lbl">${c.before}→${c.after}</div><div class="tiny dim">vontade</div></div><div style="flex:1"><div class="lbl small">${esc(c.action)}</div><div class="tiny muted">${fmtShort(tsDay(c.ts))} · ${tsHM(c.ts)} · ${c.minutes} min respirando${c.note ? ' · ' + esc(c.note) : ''}</div></div></div>`).join('') : empty('rocket', 'Nenhuma ainda', 'Toda vez que o impulso bater, você escolhe para onde ele vai, e o registro fica aqui.')}</div>`;
 };
 A.channel = () => channelFlow();
-function channelFlow() {
+function channelFlow(viceId) {
   const F = { step: 1, minutes: 5, left: 300, running: false, phase: 0, before: 7, reason: localStorage.getItem('forja.reason') || '', action: '', custom: '', actStart: 0, after: 3, note: '' };
   const PH = [['Inspira', 4, 1], ['Segura', 2, 1], ['Solta', 6, .6]];
   const m = openModal('', { sticky: true });
@@ -192,7 +192,7 @@ function channelFlow() {
       q('#nt').oninput = e => { F.note = e.target.value; };
       q('#bk').onclick = () => { F.step = 3; F.actStart = Date.now(); draw(); };
       q('#fin').onclick = () => {
-        act('POST', '/api/channelings', { urge_before: F.before, urge_after: F.after, action: F.action, breathing_minutes: F.minutes, reason: F.reason, note: F.note.trim() }, `Canalização registrada. Vontade de ${F.before} para ${F.after}.`).then(() => { closeModal(); sound('channel'); }).catch(() => {});
+        act('POST', '/api/channelings', { vice_id: viceId || undefined, urge_before: F.before, urge_after: F.after, action: F.action, breathing_minutes: F.minutes, reason: F.reason, note: F.note.trim() }, `Canalização registrada. Vontade de ${F.before} para ${F.after}.`).then(() => { closeModal(); sound('channel'); }).catch(() => {});
       };
     }
   };

@@ -54,11 +54,11 @@ function toS(st) {
     done, combos: Object.fromEntries(st.combos.map(d => [d, true])),
     diary: Object.fromEntries(st.diary.map(d => [d.day, { text: d.text, grat: d.gratitude, lore: d.milestone, emotions: d.emotions, ts: ms(d.updated_at) }])),
     quests: st.quests.map(q => ({ id: q.id, title: q.title, detail: q.detail, diff: DIFF_UI[q.difficulty], cat: q.category, repeat: q.repeat, steps: q.steps.map(x => ({ t: x.title, done: x.done })), due: q.due_day || '', status: q.status === 'completed' ? 'done' : q.status, created: ms(q.created_at), doneAt: ms(q.completed_at) })),
-    vices: st.vices.map(v => ({ id: v.id, name: v.name, since: v.clean_since_ts, best: v.best_streak_days, focus: v.focus, created: ms(v.created_at), relapses: v.relapses.map(r => ({ id: r.id, ts: r.ts, trigger: r.trigger, note: r.note, lesson: r.lesson, reviewed: ms(r.reviewed_at) })) })),
+    vices: st.vices.map(v => ({ id: v.id, name: v.name, since: v.clean_since_ts, best: v.best_streak_days, focus: v.focus, plan: v.plan || '', created: ms(v.created_at), relapses: v.relapses.map(r => ({ id: r.id, ts: r.ts, trigger: r.trigger, note: r.note, lesson: r.lesson, reviewed: ms(r.reviewed_at) })) })),
     blocks: st.routine_blocks.map(b => ({ id: b.id, name: b.name, start: b.start, end: b.end, cat: CAT_UI[b.category] || 'outro', days: b.weekdays, goalId: b.goal_id, actionId: b.action_id })),
     challenge: active ? { slug: active.slug, start: active.start_day, checks: active.checks } : null,
     challengesDone: st.challenges.filter(c => c.status === 'completed').map(c => c.slug),
-    channel: st.channelings.map(c => ({ id: c.id, ts: c.ts, minutes: c.breathing_minutes, before: c.urge_before, after: c.urge_after, reason: c.reason, action: c.action, note: c.note })),
+    channel: st.channelings.map(c => ({ id: c.id, viceId: c.vice_id || null, ts: c.ts, minutes: c.breathing_minutes, before: c.urge_before, after: c.urge_after, reason: c.reason, action: c.action, note: c.note })),
     workouts: {
       sheets: st.workout_plans.map(p => ({ id: p.id, name: p.name, goal: p.goal, dur: p.duration_minutes || '', rest: p.rest_seconds, ex: p.exercises.map(e => ({ name: e.name, kind: e.kind === 'cardio' ? 'cardio' : 'peso', sets: e.sets, reps: e.reps, kg: e.weight_kg, rir: e.rir })) })),
       sessions: st.workout_sessions.map(x => ({ id: x.id, sheetId: x.plan_id, name: x.name, ts: x.ts, day: x.day, dur: x.duration_minutes, sets: x.sets.map(z => ({ ex: z.exercise, kg: z.weight_kg, reps: z.reps, done: z.done })), volume: x.volume_kg })),

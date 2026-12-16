@@ -12,7 +12,7 @@ const quest = r => ({ id: r.id, title: r.title, detail: r.detail, difficulty: r.
 const relapse = r => ({ id: r.id, vice_id: r.vice_id, at: iso(r.ts), ts: r.ts, trigger: r.trigger, note: r.note, lesson: r.lesson, reviewed_at: iso(r.reviewed_at) });
 function vice(r) {
   const clean = daysSince(r.clean_since);
-  return { id: r.id, name: r.name, clean_since: iso(r.clean_since), clean_since_ts: r.clean_since, clean_days: clean, best_streak_days: Math.max(r.best_streak, clean), focus: !!r.focus, created_at: iso(r.created_at),
+  return { id: r.id, name: r.name, clean_since: iso(r.clean_since), clean_since_ts: r.clean_since, clean_days: clean, best_streak_days: Math.max(r.best_streak, clean), focus: !!r.focus, plan: r.plan || '', created_at: iso(r.created_at),
     relapses: db.prepare('SELECT * FROM relapses WHERE vice_id=? ORDER BY ts').all(r.id).map(relapse) };
 }
 const block = r => ({ id: r.id, name: r.name, start: r.start, end: r.end, category: r.category, weekdays: J(r.weekdays) || [], goal_id: r.goal_id, action_id: r.action_id });
@@ -22,7 +22,7 @@ function challenge(r) {
   const done = Object.values(checks).filter(a => a.length && a.every(Boolean)).length;
   return { id: r.id, slug: r.slug, name: def.name, total_days: def.days, rules: def.rules, start_day: r.start_day, status: r.status, days_completed: done, checks, finished_at: iso(r.finished_at) };
 }
-const channeling = r => ({ id: r.id, at: iso(r.ts), ts: r.ts, breathing_minutes: r.breathing_minutes, urge_before: r.urge_before, urge_after: r.urge_after, reason: r.reason, action: r.action, note: r.note });
+const channeling = r => ({ id: r.id, vice_id: r.vice_id || null, at: iso(r.ts), ts: r.ts, breathing_minutes: r.breathing_minutes, urge_before: r.urge_before, urge_after: r.urge_after, reason: r.reason, action: r.action, note: r.note });
 const plan = r => ({ id: r.id, name: r.name, goal: r.goal, duration_minutes: r.duration_minutes, rest_seconds: r.rest_seconds, exercises: J(r.exercises) || [] });
 const session = r => ({ id: r.id, plan_id: r.plan_id, name: r.name, at: iso(r.ts), ts: r.ts, day: r.day, duration_minutes: r.duration_minutes, sets: J(r.sets) || [], volume_kg: r.volume_kg });
 const entry = r => ({ id: r.id, type: r.type, amount: r.amount, category: r.category, description: r.description, day: r.day, recurring_id: r.recurring_id });

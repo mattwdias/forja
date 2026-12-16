@@ -52,7 +52,10 @@ function seedDemo(u) {
 
   // vícios
   const V = (name, daysClean, best, focus) => { const id = uid(); db.prepare('INSERT INTO vices (id,user_id,name,clean_since,best_streak,focus,created_at) VALUES (?,?,?,?,?,?,?)').run(id, uidv, name, at(addDays(t, -daysClean), 21), best, focus ? 1 : 0, at(addDays(t, -60), 20)); return id; };
-  V('Apps de namoro', 29, 29, true); const vScroll = V('Scroll infinito', 9, 14, false); const vSugar = V('Doce depois do almoço', 4, 6, false);
+  const vApps = V('Apps de namoro', 29, 29, true); const vScroll = V('Scroll infinito', 9, 14, false); const vSugar = V('Doce depois do almoço', 4, 6, false);
+  db.prepare('UPDATE vices SET plan=? WHERE id=?').run('Quando a vontade vier à noite, deixo o celular carregando na sala e ligo para alguém.', vApps);
+  db.prepare('UPDATE vices SET plan=? WHERE id=?').run('Depois das 22h o celular fica fora do quarto.', vScroll);
+  db.prepare('INSERT INTO relapses (id,user_id,vice_id,ts,trigger,note,lesson,reviewed_at) VALUES (?,?,?,?,?,?,?,?)').run(uid(), uidv, vApps, at(addDays(t, -29), 21), 'Solidão', 'Domingo à noite, sozinho em casa.', 'Domingo à noite é o horário de risco: marcar algo com alguém.', at(addDays(t, -29), 23));
 
   // treino
   const P = (name, goal, dur, rest, ex) => { const id = uid(); db.prepare('INSERT INTO workout_plans (id,user_id,name,goal,duration_minutes,rest_seconds,exercises) VALUES (?,?,?,?,?,?,?)').run(id, uidv, name, goal, dur, rest, JSON.stringify(ex)); return { id, name, dur, ex }; };
@@ -86,7 +89,7 @@ function seedDemo(u) {
         xp(k, at(k, 22, 15), E.RULES.diary_written, 'Escreveu no diário', 'mind', 'diary:' + k);
       }
       if (R() < .75) { db.prepare('INSERT INTO ego_reflections (user_id,day,winner) VALUES (?,?,?)').run(uidv, k, R() < .78 ? 'good' : 'bad'); xp(k, at(k, 22, 30), E.RULES.ego_reflection, 'Reflexão do dia', 'egos', 'reflection:' + k); }
-      if (R() < .22) { const ts = at(k, 15 + Math.floor(R() * 7)); db.prepare('INSERT INTO channelings (id,user_id,ts,breathing_minutes,urge_before,urge_after,reason,action,note) VALUES (?,?,?,?,?,?,?,?,?)').run(uid(), uidv, ts, pick([3, 5, 10]), 6 + Math.floor(R() * 4), 2 + Math.floor(R() * 3), 'Quero chegar nos 90 dias', pick(E.CHANNELING_ACTIONS), ''); xp(k, ts, E.RULES.first_channeling_of_day, 'Canalização', 'channeling'); }
+      if (R() < .22) { const ts = at(k, 15 + Math.floor(R() * 7)); db.prepare('INSERT INTO channelings (id,user_id,ts,breathing_minutes,urge_before,urge_after,reason,action,note,vice_id) VALUES (?,?,?,?,?,?,?,?,?,?)').run(uid(), uidv, ts, pick([3, 5, 10]), 6 + Math.floor(R() * 4), 2 + Math.floor(R() * 3), 'Quero chegar nos 90 dias', pick(E.CHANNELING_ACTIONS), '', R() < .6 ? vApps : vScroll); xp(k, ts, E.RULES.first_channeling_of_day, 'Canalização', 'channeling'); }
       if ([1, 3, 5].includes(weekday(k)) && R() < .85) {
         const p = plans[sess % 3], prog = Math.floor(sess / 3) * 2.5, sets = [];
         p.ex.forEach(e => { for (let j = 0; j < e.sets; j++) sets.push({ exercise: e.name, weight_kg: e.kind === 'weight' ? e.weight_kg + prog : 0, reps: e.reps, done: true }); });

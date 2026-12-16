@@ -366,6 +366,10 @@ try { db.exec('ALTER TABLE media ADD COLUMN name TEXT'); } catch { } // nome ori
 try { db.exec('ALTER TABLE chat_conversations ADD COLUMN summary TEXT'); } catch { } // resumo das mensagens antigas (agent/contexto.js)
 try { db.exec('ALTER TABLE chat_conversations ADD COLUMN summary_until INTEGER'); } catch { } // created_at da última mensagem resumida
 try { db.exec('ALTER TABLE quests ADD COLUMN category TEXT'); } catch { } // categoria (Gerar quest)
+try { db.exec("ALTER TABLE vices ADD COLUMN plan TEXT NOT NULL DEFAULT ''"); } catch { } // plano pra hora difícil ("quando a vontade vier, eu vou…")
+try { db.exec('ALTER TABLE channelings ADD COLUMN vice_id TEXT'); } catch { } // vontade vencida de qual vício
+try { db.exec('ALTER TABLE relapses ADD COLUMN prev_clean_since INTEGER'); } catch { } // para desfazer a recaída
+try { db.exec('ALTER TABLE relapses ADD COLUMN prev_best INTEGER'); } catch { }
 // confirmação de e-mail: quem já tinha conta antes conta como confirmado
 try { db.exec('ALTER TABLE users ADD COLUMN email_verified_at INTEGER'); db.exec('UPDATE users SET email_verified_at = created_at'); } catch { }
 // links por e-mail (confirmar conta, redefinir senha, trocar e-mail): só o hash do token fica salvo, uso único
