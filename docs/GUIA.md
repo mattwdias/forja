@@ -142,6 +142,18 @@ As regras ficam no servidor (`backend/server/engine.js`, também em `GET /api/ru
 - **Escudos:** 1 a cada 7 dias seguidos de checklist completo, no máximo 2. Um escudo segura a sequência num dia incompleto.
 - **Virada do dia:** na primeira requisição depois da meia-noite (no fuso do usuário), o servidor fecha os dias que passaram, aplica as penalidades, conta a sequência e gasta ou ganha escudos. Não precisa de cron.
 
+## Início
+
+O painel do dia. O cartão de cima é o destaque: o **anel do nível** (quanto falta para o próximo), o XP de hoje e a barra do checklist, com um tracinho por item. O chip **Próximo** marca o próximo item do checklist ali mesmo, e **Agora** mostra o bloco da rotina em andamento. À direita ficam sequência, o vício em foco, o placar dos Egos e o diário de hoje, cada um levando à sua tela.
+
+Embaixo: o checklist do dia, a rotina como linha do tempo (o bloco atual aceso, com quanto falta), metas com a próxima ação de cada uma, quests, lembretes e voz (com o Assistente ligado), os últimos 7 dias de XP e o Canalizar.
+
+## Checklist
+
+O anel mostra quantos itens do dia já foram feitos e quanto falta para o **combo**. Ao lado, os **últimos 14 dias** (7 no celular): completo, em parte, zerado ou sem itens. À direita ficam a sequência, o recorde e os escudos.
+
+Marcar um item desenha o check, faz o "+5 XP" subir da linha e anda o anel. Itens de número ou minutos mostram a barra até a meta. Hábitos "X por semana" mostram uma bolinha por vez feita na semana.
+
 ## Vícios
 
 A tela **Vícios** (`#/vices`) mostra o que você está vencendo, um vício por vez (as abas no topo trocam qual está em foco).

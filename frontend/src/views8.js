@@ -339,16 +339,3 @@ setInterval(() => { if (S && modOn('assistant') && document.visibilityState === 
 
 /* ---------- voz: ouvir e falar ficam em voz.js ---------- */
 
-/* ---------- Início: lembretes e atalho de voz ---------- */
-const _inicio8 = ROUTES.dashboard;
-ROUTES.dashboard = () => {
-  const h = _inicio8(); if (!modOn('assistant')) return h;
-  const rs = (S.reminders || []).filter(r => !r.done_at).slice(0, 4);
-  const card = `<div class="grid g2 mt16">
-    <button class="card link" data-a="asRemOpen" style="text-align:left"><div class="ctitle"><span>Lembretes</span>${ic('bell', 16)}</div>
-      ${rs.length ? rs.map(r => `<div class="row between small" style="padding:4px 0;gap:10px"><span class="lbl" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.text)}</span><span class="${r.overdue ? 'bad' : 'muted'}" style="white-space:nowrap">${esc(r.when)}</span></div>`).join('') : '<div class="muted small">Nada pendente. Diga ao assistente: "me lembra de…"</div>'}
-    </button>
-    <button class="card link" data-a="asVoice" style="text-align:left;align-self:stretch"><div class="row" style="gap:16px"><div class="as-orb sm">${ic('mic', 22)}</div><div><div class="lbl">Falar com o assistente</div><div class="small muted mt8">Pergunte sobre seu dia, metas ou notas e crie lembretes por voz.</div></div></div></button>
-  </div>`;
-  return h.replace('<div class="section-label">Estado</div>', card + '\n  <div class="section-label">Estado</div>');
-};

@@ -305,13 +305,3 @@ A.tokenList = async () => {
   m.querySelectorAll('[data-rev]').forEach(b => b.onclick = async () => { await api('DELETE', `/api/auth/tokens/${b.dataset.rev}`); toast('Token revogado'); A.tokenList(); });
 };
 
-/* ============ INÍCIO: próximas ações das metas ============ */
-const _home = ROUTES.dashboard;
-ROUTES.dashboard = () => {
-  const acts = S.goals.filter(g => g.status === 'active').flatMap(g => g.actions.filter(a => a.status !== 'done').map(a => ({ ...a, goal: g }))).sort((a, b) => (a.due_day || '9999').localeCompare(b.due_day || '9999')).slice(0, 4);
-  const html = _home();
-  if (!acts.length) return html;
-  const sec = `<div class="section-label">Próximas ações das metas</div><div class="grid g2">${acts.map(a => `<a class="card link" href="#/goals"><div class="row between"><span class="lbl small">${esc(a.title)}</span>${a.due_day ? `<span class="tag ${diffDays(today(), a.due_day) < 0 ? 'bad' : ''}">${fmtShort(a.due_day)}</span>` : ''}</div><div class="tiny muted mt8">${ic('target', 11)} ${esc(a.goal.title)}${a.status === 'doing' ? ' · fazendo' : ''}</div></a>`).join('')}</div>`;
-  const i = html.indexOf('<div class="section-label">Estado</div>');
-  return i > 0 ? html.slice(0, i) + sec + html.slice(i) : html + sec;
-};
