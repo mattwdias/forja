@@ -31,6 +31,11 @@ async function lib() {
   const { env } = T;
   env.allowLocalModels = false;
   env.remoteHost = ROOT + '/ai/hf/';
+  // Antes de baixar cada modelo, o Transformers.js sonda o tamanho com "Range: bytes=0-0". No Safari esse cabeçalho
+  // exige pré-checagem CORS, e pré-checagem com redirecionamento (/ai → Hugging Face → CDN) é bloqueada: "Load failed".
+  // Sem o Range a sondagem vira um GET simples (a biblioteca lê o content-length e cancela o corpo).
+  const fetch0 = env.fetch;
+  env.fetch = (url, opts) => { const h = opts && opts.headers; if (h instanceof Headers && h.get('Range') === 'bytes=0-0') h.delete('Range'); return fetch0(url, opts); };
   // o runtime WebAssembly também vem do servidor da Forja (o padrão seria a CDN)
   const w = env.backends?.onnx?.wasm;
   if (w && w.wasmPaths && typeof w.wasmPaths === 'object') for (const k of Object.keys(w.wasmPaths)) w.wasmPaths[k] = String(w.wasmPaths[k]).replace('https://cdn.jsdelivr.net/npm/', ROOT + '/ai/npm/');
