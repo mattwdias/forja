@@ -14,7 +14,7 @@
     "migrar": "npm -w backend run migrar --",
     "docs": "npm -w backend run docs",
     "test": "npm -w backend test",
-    "test:unit": "node --test frontend/test/",
+    "test:unit": "node --test frontend/test/*.test.mjs",
     "nuvem": "npm run build --silent && node backend/scripts/nuvem.js"
   },
   "engines": {
