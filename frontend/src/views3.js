@@ -74,27 +74,6 @@ A.boxMove = el => {
 A.boxDel = el => { const b = S.fin.boxes.find(x => x.id === el.dataset.id); confirmBox('Apagar caixinha?', `"${esc(b.name)}" será removida.`, 'Apagar', () => act('DELETE', `/api/finance/savings-goals/${b.id}`)); };
 
 /* ============ CALENDÁRIO ============ */
-ROUTES.calendar = () => {
-  const t = today(), mk = UI.calMonth || t.slice(0, 7); const [y, mo] = mk.split('-').map(Number);
-  const first = `${mk}-01`, dim = new Date(Date.UTC(y, mo, 0)).getUTCDate(), off = weekday(first);
-  const days = Array.from({ length: dim }, (_, i) => `${mk}-${pad(i + 1)}`);
-  const info = d => { const x = dayXP(d); const active = x.events.length > 0 || !!S.diary[d]; return { ...x, active, lvl: !active ? 0 : x.gained >= 100 ? 3 : x.gained >= 40 ? 2 : 1, ego: S.egos.refl[d] }; };
-  const all = days.map(info);
-  const sel = UI.calSel && UI.calSel.startsWith(mk) ? UI.calSel : null;
-  return `
-  ${head('Todos os pilares', 'Calendário', `<span class="chip">${all.filter(a => a.active).length} dias ativos</span>`, 'calendar')}
-  <div class="grid g3">
-    <div class="card hl span2">
-      <div class="row between mb12"><button class="iconbtn" data-a="calMonth" data-d="-1">${ic('chevl')}</button><b style="text-transform:capitalize">${MES[mo - 1]} ${y}</b><button class="iconbtn" data-a="calMonth" data-d="1">${ic('chev')}</button></div>
-      <div class="cal">${DOW.map(d => `<div class="dh">${d}</div>`).join('')}${'<div class="d out"></div>'.repeat(off)}${days.map((d, i) => { const a = all[i]; return `<div class="d l${a.lvl} ${d === t ? 'today' : ''} ${d === sel ? 'sel' : ''}" data-a="calSel" data-d="${d}">${i + 1}${a.ego ? `<span class="eg" style="background:${a.ego === 'good' ? 'var(--good)' : 'var(--bad)'}"></span>` : ''}</div>`; }).join('')}</div>
-      <div class="row wrap mt16 small muted" style="gap:14px"><span class="row" style="gap:6px"><i class="dot" style="background:rgba(255,255,255,.1)"></i>Sem atividade</span><span class="row" style="gap:6px"><i class="dot" style="opacity:.4"></i>Ativo</span><span class="row" style="gap:6px"><i class="dot"></i>Dia forte · 100+ XP</span><span class="row" style="gap:6px"><i class="dot" style="background:var(--good)"></i>${esc(egoName('good'))}</span><span class="row" style="gap:6px"><i class="dot" style="background:var(--bad)"></i>${esc(egoName('bad'))}</span></div>
-    </div>
-    <div class="col" style="gap:14px">
-      <div class="card hl"><div class="grid g3" style="text-align:center"><div><div class="mid">${sum(all.map(a => a.net))}</div><div class="tiny muted">XP NO MÊS</div></div><div><div class="mid">${all.filter(a => a.active).length}</div><div class="tiny muted">DIAS ATIVOS</div></div><div><div class="mid good">${all.filter(a => a.ego === 'good').length}</div><div class="tiny muted">DIAS ${esc(egoName('good').toUpperCase())}</div></div></div></div>
-      <div class="card">${sel ? dayDetail(sel) : `<div class="ctitle">Escolha um dia</div><p class="small muted">Cada quadrado guarda o que você registrou naquele dia: checklist, diário, canalização, egos e o XP que entrou e saiu.</p>`}</div>
-    </div>
-  </div>`;
-};
 function dayDetail(d) {
   const x = dayXP(d), st = dayStatus(d), ch = S.channel.filter(c => tsDay(c.ts) === d).length;
   return `<div class="ctitle">${fmtDay(d)}</div>
@@ -107,35 +86,6 @@ A.calSel = el => { UI.calSel = el.dataset.d; render(); };
 
 /* ============ EGOS ============ */
 const QUOTES = [['A sorte é o que acontece quando a preparação encontra a oportunidade.', 'Sêneca'], ['Somos o que fazemos repetidamente.', 'Will Durant, sobre Aristóteles'], ['Você tem poder sobre sua mente, não sobre os eventos.', 'Marco Aurélio'], ['Não é porque as coisas são difíceis que não ousamos; é porque não ousamos que são difíceis.', 'Sêneca'], ['Quem conquista a si mesmo é mais forte que quem conquista mil batalhas.', 'Provérbio budista'], ['A disciplina é a ponte entre metas e realizações.', 'Jim Rohn'], ['Primeiro diga a si mesmo o que você quer ser; depois faça o que tem de fazer.', 'Epicteto'], ['A dor da disciplina pesa gramas; a do arrependimento, toneladas.', 'Jim Rohn']];
-ROUTES.egos = () => {
-  const t = today(), v = egoVotes(t), r = S.egos.refl[t];
-  const q = QUOTES[diffDays('2026-01-01', t) % QUOTES.length >= 0 ? diffDays('2026-01-01', t) % QUOTES.length : 0];
-  const refl = Object.entries(S.egos.refl), g = refl.filter(x => x[1] === 'good').length, b = refl.length - g;
-  const last = Array.from({ length: 21 }, (_, i) => addDays(t, i - 20));
-  const lead = v.good === v.bad ? 'Empate. O dia ainda está em jogo.' : v.good > v.bad ? `${esc(egoName('good'))} está no comando.` : `${esc(egoName('bad'))} está ganhando. Dá tempo de virar.`;
-  return `
-  ${head(fmtDay(t).toUpperCase(), 'Quem está no comando', '', 'egos')}
-  <div class="grid g3">
-    <div class="card hl span2">
-      <div class="score"><div><div class="eyebrow good">${esc(egoName('good'))}</div><div class="n">${v.good}</div></div><div class="vs">VS</div><div><div class="eyebrow bad">${esc(egoName('bad'))}</div><div class="n">${v.bad}</div></div></div>
-      <div class="mt16">${prog(v.good + v.bad ? v.good / (v.good + v.bad) * 100 : 50)}</div>
-      <p class="small mt12" style="text-align:center"><b>${lead}</b></p>
-      <p class="tiny muted mt8" style="text-align:center">Checklist, diário, canalização, quests, desafio e treino votam no ${esc(egoName('good'))}. Recaída e tarefa que passou do horário votam no ${esc(egoName('bad'))}.</p>
-      <div class="section-label">Hoje, hora a hora</div>
-      <div class="tl">${v.list.length ? v.list.map(x => `<div class="v"><span class="h">${tsHM(x.ts)}</span><span class="dot" style="background:${x.side === 'good' ? 'var(--good)' : 'var(--bad)'}"></span><span>${esc(x.what)}</span></div>`).join('') : '<div class="muted small">Nenhum voto ainda hoje. Marque uma tarefa do checklist e ela aparece aqui.</div>'}</div>
-    </div>
-    <div class="col" style="gap:14px">
-      <div class="card hl"><div class="ctitle"><span>Reflexão do dia</span><span class="tag acc">+${RULES.reflection} XP</span></div><div class="lbl mb12">Quem dominou hoje?</div>
-        <div class="grid g2"><button class="card link" style="text-align:center;padding:14px;${r === 'good' ? 'border-color:var(--good);background:rgba(74,222,128,.08)' : ''}" data-a="refl" data-v="good"><div class="lbl good">${esc(egoName('good'))}</div><div class="tiny muted">disciplina venceu</div></button><button class="card link" style="text-align:center;padding:14px;${r === 'bad' ? 'border-color:var(--bad);background:rgba(248,113,113,.08)' : ''}" data-a="refl" data-v="bad"><div class="lbl bad">${esc(egoName('bad'))}</div><div class="tiny muted">impulso venceu</div></button></div>
-        <div class="tiny muted mt8">${r ? 'Registrado. Dá para trocar até o fim do dia, sem XP extra.' : 'Um registro por dia.'}</div></div>
-      <div class="card"><div class="ctitle">Frase do dia</div><p style="font-size:15px;line-height:1.5">“${q[0]}”</p><div class="small muted mt8">${q[1]}</div></div>
-      <div class="card"><div class="ctitle">Balanço</div><div class="grid g2" style="text-align:center"><div><div class="mid good">${g}</div><div class="tiny muted">DIAS ${esc(egoName('good').toUpperCase())}</div></div><div><div class="mid bad">${b}</div><div class="tiny muted">DIAS ${esc(egoName('bad').toUpperCase())}</div></div></div>
-        <div class="row mt12" style="gap:3px">${last.map(d => `<span title="${fmtShort(d)}" style="flex:1;height:22px;border-radius:4px;background:${S.egos.refl[d] === 'good' ? 'var(--good)' : S.egos.refl[d] === 'bad' ? 'var(--bad)' : 'rgba(255,255,255,.07)'};opacity:${S.egos.refl[d] ? .85 : 1}"></span>`).join('')}</div><div class="tiny dim mt8">últimos 21 dias</div></div>
-    </div>
-  </div>
-  <div class="section-label">Seus egos</div>
-  <div class="grid g2">${['good', 'bad'].map(s => `<div class="card hl"><div class="row between"><span class="eyebrow ${s === 'good' ? 'good' : 'bad'}">${s === 'good' ? 'Seu melhor lado' : 'Seu pior lado'}</span><button class="btn sm" data-a="egoEdit" data-s="${s}">${ic('edit', 13)} Editar</button></div><h3 style="font-size:22px;margin:6px 0">${esc(egoName(s))}</h3><p class="small ${S.egos.sheets[s] ? '' : 'muted'}" style="white-space:pre-wrap">${esc(S.egos.sheets[s] || (s === 'good' ? `Escreva quem é o ${egoName(s)}: o que ele faz e as regras que ele não quebra.` : `Escreva quem é o ${egoName(s)}: quando ele aparece e o que ele fala para te convencer.`))}</p></div>`).join('')}</div>`;
-};
 A.refl = el => { const had = S.egos.refl[today()]; act('PUT', '/api/egos/reflection', { winner: el.dataset.v }, had ? 'Reflexão atualizada' : null).then(() => { if (!had) sound('reflection'); }); };
 A.egoEdit = el => {
   const s = el.dataset.s;

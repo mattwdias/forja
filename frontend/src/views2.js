@@ -1,34 +1,6 @@
 /* ===================== telas · parte 2 ===================== */
 
 /* ============ VÍCIOS ============ */
-ROUTES.vices = () => {
-  const vf = S.vices.find(v => v.focus) || S.vices[0];
-  const others = S.vices.filter(v => v !== vf);
-  const totalClean = sum(S.vices.map(v => daysSinceTs(v.since)));
-  return `
-  ${head('Monitore e vença seus vícios', 'Seus vícios', `<span class="chip">${ic('trend', 14)} ${totalClean} dias limpos no total</span><button class="btn pri" data-a="viceNew">${ic('plus', 16)} Rastrear vício</button>`, 'vices')}
-  ${vf ? viceFocus(vf) : `<div class="card">${empty('noentry', 'Nenhum vício rastreado', 'Dê um nome ao que você quer largar. O contador começa hoje e sobe sozinho.', `<button class="btn pri" data-a="viceNew">${ic('plus', 16)} Rastrear vício</button>`)}</div>`}
-  ${others.length ? `<div class="section-label">Outros vícios rastreados</div><div class="grid g3">${others.map(v => { const d = daysSinceTs(v.since); return `<div class="card hl"><div class="ctitle"><span>${esc(v.name)}</span><button class="iconbtn" data-a="viceDel" data-id="${v.id}" aria-label="Excluir">${ic('trash', 15)}</button></div><div class="big">${d}</div><div class="small muted mt8">dias limpo · recorde ${Math.max(v.best, d)} · ${v.relapses.length} recaída${v.relapses.length === 1 ? '' : 's'}</div><div class="row mt12"><button class="btn sm" data-a="viceFocus" data-id="${v.id}">Colocar em foco</button><button class="btn sm danger" data-a="relapse" data-id="${v.id}">Recaída</button></div></div>`; }).join('')}</div>` : ''}`;
-};
-function viceFocus(v) {
-  const d = daysSinceTs(v.since), best = Math.max(v.best, d);
-  const pending = v.relapses.filter(r => !r.reviewed && Date.now() - r.ts < 864e5);
-  return `<div class="card hl">
-    <div class="row between"><span class="eyebrow">Em foco</span><div class="row"><span class="tag good">Limpo · dia ${d}</span><button class="iconbtn" data-a="viceDel" data-id="${v.id}" aria-label="Excluir">${ic('trash', 15)}</button></div></div>
-    <div class="grid g2 mt12">
-      <div>
-        <h2 style="font-size:24px">${esc(v.name)}</h2>
-        <div style="font-size:84px;font-weight:850;letter-spacing:-.05em;line-height:1;margin-top:6px">${d}</div>
-        <div class="eyebrow">dias limpo</div>
-        <div class="row wrap mt12"><span class="chip">${ic('trophy', 13)} Melhor sequência · ${best} dias</span><span class="chip">${v.relapses.length} recaída${v.relapses.length === 1 ? '' : 's'}</span></div>
-        ${pending.length ? `<div class="card mt12" style="border-color:rgba(var(--accent-rgb),.4)"><div class="small"><b>Revise a recaída</b> de ${tsHM(pending[0].ts)}: entender o que aconteceu devolve +${RULES.relapseReview} XP.</div><button class="btn sm pri mt8" data-a="review" data-id="${v.id}" data-r="${pending[0].id}">Revisar agora</button></div>` : ''}
-        <div class="col mt16"><button class="btn danger block" data-a="relapse" data-id="${v.id}">${ic('noentry', 16)} Registrar recaída</button><button class="btn block" data-a="viceHist">${ic(UI.showHist ? 'chevd' : 'chev', 15)} ${UI.showHist ? 'Esconder' : 'Ver'} histórico</button></div>
-      </div>
-      <div><div class="flabel mb8">Marcos</div>${[7, 30, 100].map(n => `<div class="item"><span style="color:${best >= n ? 'var(--good)' : 'var(--dim)'}">${ic(best >= n ? 'trophy' : 'lock', 18)}</span><div style="flex:1"><div class="lbl">${n} dias</div><div class="tiny muted">${best >= n ? 'Conquistado' : `faltam ${n - d} dias`}</div></div>${best < n ? `<div style="width:90px">${prog(d / n * 100)}</div>` : ''}</div>`).join('')}</div>
-    </div>
-    ${UI.showHist ? `<div class="section-label">Histórico de recaídas</div>${v.relapses.length ? [...v.relapses].reverse().map(r => `<div class="item"><div style="flex:1"><div class="lbl small">${fmtDay(tsDay(r.ts))} · ${tsHM(r.ts)}</div><div class="tiny muted">Gatilho: ${esc(r.trigger || '—')}${r.note ? ' · ' + esc(r.note) : ''}</div>${r.lesson ? `<div class="tiny good">Aprendizado: ${esc(r.lesson)}</div>` : ''}</div>${r.reviewed ? '<span class="tag good">revisada</span>' : Date.now() - r.ts < 864e5 ? `<button class="btn sm" data-a="review" data-id="${v.id}" data-r="${r.id}">Revisar</button>` : '<span class="tag">sem revisão</span>'}</div>`).join('') : '<div class="muted small">Nenhuma recaída registrada. Segue firme.</div>'}` : ''}
-  </div>`;
-}
 A.viceHist = () => { UI.showHist = !UI.showHist; render(); };
 A.viceFocus = el => act('PATCH', `/api/vices/${el.dataset.id}`, { focus: true });
 A.viceDel = el => { const v = S.vices.find(x => x.id === el.dataset.id); confirmBox('Parar de rastrear?', `"${esc(v.name)}" e o histórico de recaídas serão apagados.`, 'Apagar', () => act('DELETE', `/api/vices/${v.id}`)); };
@@ -118,27 +90,6 @@ function blockForm(b) {
 
 /* ============ DESAFIOS ============ */
 function chDaysDone(c) { return Object.values(c.checks).filter(a => a.length && a.every(Boolean)).length; }
-ROUTES.challenges = () => {
-  const c = S.challenge, def = c && CHALLENGES.find(x => x.slug === c.slug);
-  let body;
-  if (c) {
-    const t = today(), dayN = diffDays(c.start, t) + 1, doneN = chDaysDone(c);
-    const checks = c.checks[t] || def.rules.map(() => false);
-    body = `<div class="card hl">
-      <div class="row between"><span class="eyebrow">Desafio ativo · dia ${dayN}</span><button class="btn sm" data-a="chQuit">Desistir</button></div>
-      <h2 style="font-size:26px;margin-top:6px">${def.name}</h2><p class="muted">${def.desc}</p>
-      <div class="row between small mt16 mb8"><b>${doneN} de ${def.days} dias cumpridos</b><span class="muted">faltam ${def.days - doneN}</span></div>${prog(doneN / def.days * 100)}
-      <div class="row wrap mt12" style="gap:4px">${Array.from({ length: def.days }, (_, i) => { const k = addDays(c.start, i); const a = c.checks[k]; const ok = a && a.length && a.every(Boolean); const past = diffDays(k, t) > 0; return `<span title="${fmtShort(k)}" style="width:14px;height:14px;border-radius:4px;background:${ok ? 'var(--accent)' : past ? 'rgba(248,113,113,.35)' : k === t ? 'rgba(255,255,255,.25)' : 'rgba(255,255,255,.07)'}"></span>`; }).join('')}</div>
-      <div class="section-label">Regras de hoje</div>
-      ${def.rules.map((r, i) => `<div class="item ${checks[i] ? 'done' : ''}"><button class="check ${checks[i] ? 'on' : ''}" data-a="chCheck" data-i="${i}">${ic('check', 16, 3)}</button><div class="lbl" style="flex:1">${esc(r)}</div></div>`).join('')}
-      <div class="small muted mt12">Cumprir todas as regras do dia vale +${RULES.challengeDay} XP. Ao completar ${def.days} dias: +${RULES.challengeDone} XP e medalha.</div>
-    </div>`;
-  } else {
-    body = `<div class="section-label" style="margin-top:0">Escolha um desafio</div><div class="grid g2">${CHALLENGES.map(d => `<div class="card hl"><div class="row between"><span class="tag acc">${d.days} dias</span>${S.challengesDone.includes(d.slug) ? '<span class="tag good">concluído</span>' : ''}</div><h3 style="font-size:19px;margin:10px 0 4px">${d.name}</h3><p class="small muted">${d.desc}</p><ul class="small mt12 col" style="gap:4px;padding-left:16px">${d.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul><button class="btn pri mt16" data-a="chStart" data-s="${d.slug}">Começar hoje</button></div>`).join('')}</div>`;
-  }
-  return `${head('Desafios · um por vez', 'Um desafio com começo e fim', '', 'challenges')}${body}
-  ${S.challengesDone.length ? `<div class="section-label">Concluídos</div><div class="row wrap">${S.challengesDone.map(s => `<span class="chip acc">${ic('trophy', 13)} ${CHALLENGES.find(c => c.slug === s).name}</span>`).join('')}</div>` : ''}`;
-};
 A.chStart = el => { const d = CHALLENGES.find(x => x.slug === el.dataset.s); confirmBox(`Começar ${d.name}?`, `São ${d.days} dias cumprindo todas as regras. Dá para ter só um desafio ativo por vez.`, 'Começar', () => act('POST', `/api/challenges/${d.slug}/start`, null, `Desafio iniciado: <b>${d.name}</b>`), false); };
 A.chQuit = () => confirmBox('Desistir do desafio?', 'O progresso deste desafio será perdido. O XP dos dias cumpridos continua.', 'Desistir', () => act('POST', '/api/challenges/active/quit'));
 A.chCheck = el => act('POST', `/api/challenges/active/rules/${el.dataset.i}/toggle`);
@@ -238,16 +189,6 @@ function channelFlow(viceId) {
 }
 
 /* ============ TREINOS ============ */
-ROUTES.workouts = () => {
-  const W = S.workouts, tab = UI.tTab;
-  let body = '';
-  if (tab === 'fichas') body = W.sheets.length ? `<div class="grid g2">${W.sheets.map(s => `<div class="card hl"><div class="row between"><span class="tag acc">${esc(s.goal || 'Treino')}</span><div class="row"><button class="iconbtn" data-a="sheetEdit" data-id="${s.id}" aria-label="Editar">${ic('edit', 15)}</button><button class="iconbtn" data-a="sheetDel" data-id="${s.id}" aria-label="Excluir">${ic('trash', 15)}</button></div></div><h3 style="font-size:18px;margin:8px 0">${esc(s.name)}</h3><div class="col" style="gap:4px">${s.ex.map(e => `<div class="row between small"><span>${esc(e.name)}</span><span class="muted">${e.kind === 'cardio' ? `${e.reps} min` : `${e.sets}×${e.reps} · ${e.kg} kg${e.rir !== '' && e.rir != null ? ` · RIR ${e.rir}` : ''}`}</span></div>`).join('')}</div><div class="row between mt16"><span class="small muted">${s.dur ? `~${s.dur} min` : ''}${s.rest ? ` · descanso ${fmtRest(s.rest)}` : ''}</span><button class="btn pri sm" data-a="sessionStart" data-id="${s.id}">${ic('play', 13)} Começar treino</button></div></div>`).join('')}</div>` : `<div class="card">${empty('dumbbell', 'Nenhuma ficha ainda', 'Crie sua primeira ficha de treino e ela aparece aqui.', `<button class="btn pri" data-a="sheetNew">${ic('plus', 16)} Nova ficha</button>`)}</div>`;
-  if (tab === 'hist') { const ss = [...W.sessions].sort((a, b) => b.ts - a.ts); body = `<div class="card">${ss.length ? ss.map(s => `<div class="item"><div style="width:46px;text-align:center"><div class="lbl">${parseDay(s.day).getUTCDate()}</div><div class="tiny dim">${MES[parseDay(s.day).getUTCMonth()].slice(0, 3)}</div></div><div style="flex:1"><div class="lbl">${esc(s.name)}</div><div class="tiny muted">${s.dur} min · ${s.sets.filter(x => x.done).length} séries · volume ${Math.round(s.volume).toLocaleString('pt-BR')} kg</div></div><span class="tag good">+${RULES.workout}</span></div>`).join('') : empty('history', 'Sem treinos registrados', 'Comece um treino por uma ficha e ele aparece aqui.')}</div>`; }
-  if (tab === 'evo') body = evoView();
-  return `
-  ${head(`${W.sheets.length} ficha${W.sheets.length === 1 ? '' : 's'} montada${W.sheets.length === 1 ? '' : 's'}`, 'Treinos e evolução', `<button class="btn pri" data-a="sheetNew">${ic('plus', 16)} Nova ficha</button>`, 'workouts')}
-  <div class="tabs"><button class="${tab === 'fichas' ? 'on' : ''}" data-a="tTab" data-v="fichas">Fichas</button><button class="${tab === 'hist' ? 'on' : ''}" data-a="tTab" data-v="hist">Histórico</button><button class="${tab === 'evo' ? 'on' : ''}" data-a="tTab" data-v="evo">Evolução</button></div>${body}`;
-};
 const fmtRest = s => s ? `${Math.floor(s / 60)}:${pad(s % 60)}` : 'sem';
 A.tTab = el => { UI.tTab = el.dataset.v; render(); };
 function evoView() {
