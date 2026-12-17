@@ -159,7 +159,7 @@ ROUTES.channelings = () => {
 };
 A.channel = () => channelFlow();
 function channelFlow(viceId) {
-  const F = { step: 1, minutes: 5, left: 300, running: false, phase: 0, before: 7, reason: localStorage.getItem('forja.reason') || '', action: '', custom: '', actStart: 0, after: 3, note: '' };
+  const F = { step: 1, minutes: 5, left: 300, running: false, started: false, elapsed: 0, t0: 0, raf: 0, phase: 0, before: 7, reason: localStorage.getItem('forja.reason') || '', action: '', custom: '', actStart: 0, after: 3, note: '' };
   const PH = [['Inspira', 4, 1], ['Segura', 2, 1], ['Solta', 6, .6]];
   const m = openModal('', { sticky: true });
   const dots = () => `<div class="steps-dots">${[1, 2, 3, 4].map(i => `<i class="${i <= F.step ? 'on' : ''}"></i>`).join('')}</div>`;
@@ -167,8 +167,8 @@ function channelFlow(viceId) {
     let h = `<div class="mhead"><div><div class="eyebrow">Canalizar · passo ${F.step} de 4</div>${dots()}</div><button class="iconbtn" data-a="close">${ic('x')}</button></div>`;
     if (F.step === 1) h += `<h2>Respira e deixa a vontade passar</h2><p class="muted small">Impulso é uma onda: sobe, chega no pico e desce.</p>
       <div class="seg mt12" id="mins">${[3, 5, 10].map(n => `<button class="${F.minutes === n ? 'on' : ''}" data-m="${n}">${n} min</button>`).join('')}</div>
-      <div class="breath" id="br"><div class="t"><div class="mid" id="clk">${Math.floor(F.left / 60)}:${pad(F.left % 60)}</div><div class="small muted" id="ph">${F.running ? PH[F.phase][0] : 'Pronto?'}</div></div></div>
-      <div class="row" style="justify-content:center"><button class="btn white" id="tog">${ic(F.running ? 'pause' : 'play', 15)} ${F.running ? 'Pausar' : 'Começar'}</button></div>
+      <div class="cf-breath" id="br" role="button" tabindex="0" aria-label="Respiração guiada: toque para pausar ou continuar"><div class="cf-ring"></div><div class="cf-orb" id="orb"></div><div class="cf-txt"><div class="cf-clk" id="clk">${Math.floor(F.left / 60)}:${pad(F.left % 60)}</div><div class="cf-ph" id="ph">${F.left === 0 ? 'Pronto' : F.running || !F.started ? 'Inspira' : 'Pausado'}</div></div></div>
+      <div class="tiny dim" style="text-align:center;margin-top:-6px">Toque no círculo para pausar. Com a tela apagada o tempo continua contando.</div>
       <div class="flabel mt24 mb8">Vontade agora</div><div class="scale" id="sc">${Array.from({ length: 11 }, (_, i) => `<button class="${F.before === i ? 'on' : ''}" data-v="${i}">${i}</button>`).join('')}</div>
       <div class="field mt16"><label>Seu motivo pra parar</label><input class="input" id="rs" value="${esc(F.reason)}" placeholder="Ex: quero chegar nos 90 dias"><span class="tiny dim">Fica guardado só neste navegador.</span></div>
       <div class="row between"><button class="btn" id="skip">Pular</button><button class="btn pri" id="nx">Passou um pouco ${ic('chev', 15)}</button></div>`;
@@ -177,28 +177,42 @@ function channelFlow(viceId) {
     if (F.step === 4) h += `<h2>E agora, como está?</h2><p class="muted small">Antes você estava em ${F.before}.</p><div class="flabel mt16 mb8">Vontade agora</div><div class="scale" id="sc">${Array.from({ length: 11 }, (_, i) => `<button class="${F.after === i ? 'on' : ''}" data-v="${i}">${i}</button>`).join('')}</div><div class="field mt16"><label>Observação <span class="dim">(opcional)</span></label><textarea class="input" id="nt" rows="2" style="min-height:70px" placeholder="O que você sentiu antes de canalizar">${esc(F.note)}</textarea></div><div class="row between"><button class="btn" id="bk">${ic('chevl', 15)} Voltar</button><button class="btn pri" id="fin">Registrar</button></div>`;
     m.innerHTML = h; bind();
   };
-  const stopT = () => { clearInterval(UI.timers.br); clearInterval(UI.timers.act); };
-  const tickBreath = () => {
-    let phaseLeft = PH[F.phase][1];
-    const setS = () => { const br = m.querySelector('#br'); if (br) { br.style.setProperty('--s', PH[F.phase][2]); br.style.transition = ''; } const ph = m.querySelector('#ph'); if (ph) ph.textContent = PH[F.phase][0]; };
-    setS();
-    UI.timers.br = setInterval(() => {
-      F.left = Math.max(0, F.left - 1); phaseLeft--;
-      if (phaseLeft <= 0) { F.phase = (F.phase + 1) % 3; phaseLeft = PH[F.phase][1]; setS(); }
-      const c = m.querySelector('#clk'); if (c) c.textContent = `${Math.floor(F.left / 60)}:${pad(F.left % 60)}`;
-      if (F.left === 0) { stopT(); F.running = false; sound('reflection'); toast('Respiração concluída'); draw(); }
-    }, 1000);
+  const stopT = () => { if (F.running) F.elapsed = (Date.now() - F.t0) / 1000; F.running = false; cancelAnimationFrame(F.raf); clearInterval(UI.timers.br); clearInterval(UI.timers.act); };
+  // ciclo de 12 s: inspira 4 s (a bola cresce até encher o anel), segura 2 s, solta 6 s (encolhe)
+  const ease = x => .5 - Math.cos(Math.PI * x) / 2, MIN = .62;
+  const frame = () => {
+    const orb = m.querySelector('#orb');
+    if (!orb || !m.isConnected) { cancelAnimationFrame(F.raf); return; }
+    const el = (Date.now() - F.t0) / 1000, total = F.minutes * 60;
+    F.left = Math.max(0, Math.ceil(total - el));
+    const c = el % 12; let sc, ph;
+    if (c < 4) { sc = MIN + (1 - MIN) * ease(c / 4); ph = 0; } else if (c < 6) { sc = 1; ph = 1; } else { sc = 1 - (1 - MIN) * ease((c - 6) / 6); ph = 2; }
+    orb.style.setProperty('--s', sc.toFixed(4));
+    const clk = m.querySelector('#clk'); if (clk) clk.textContent = `${Math.floor(F.left / 60)}:${pad(F.left % 60)}`;
+    if (ph !== F.phase) { F.phase = ph; const p = m.querySelector('#ph'); if (p) p.textContent = PH[ph][0]; }
+    if (F.left === 0) { stopT(); F.elapsed = total; orb.style.setProperty('--s', 1); const p = m.querySelector('#ph'); if (p) p.textContent = 'Pronto'; sound('reflection'); toast('Respiração concluída'); return; }
+    F.raf = requestAnimationFrame(frame);
   };
+  const tickBreath = () => {
+    if (F.elapsed >= F.minutes * 60) F.elapsed = 0;
+    F.running = true; F.started = true; F.t0 = Date.now() - F.elapsed * 1000; F.phase = -1;
+    cancelAnimationFrame(F.raf); F.raf = requestAnimationFrame(frame);
+  };
+  // a aba escondida não desenha, mas o tempo segue pelo relógio; ao voltar, retoma o desenho
+  const onVis = () => { if (!m.isConnected) return document.removeEventListener('visibilitychange', onVis); if (!document.hidden && F.running) { cancelAnimationFrame(F.raf); F.raf = requestAnimationFrame(frame); } };
+  document.addEventListener('visibilitychange', onVis);
   const bind = () => {
     const q = s => m.querySelector(s);
     if (F.step === 1) {
-      q('#mins').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; stopT(); F.running = false; F.minutes = +b.dataset.m; F.left = F.minutes * 60; draw(); };
-      q('#tog').onclick = () => { F.running = !F.running; if (F.running) tickBreath(); else stopT(); const b = q('#tog'); b.innerHTML = `${ic(F.running ? 'pause' : 'play', 15)} ${F.running ? 'Pausar' : 'Começar'}`; if (!F.running) q('#ph').textContent = 'Pausado'; };
+      q('#mins').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; stopT(); F.minutes = +b.dataset.m; F.elapsed = 0; F.left = F.minutes * 60; F.started = false; draw(); };
+      const br = q('#br'), toggle = () => { if (F.running) { stopT(); q('#ph').textContent = 'Pausado'; br.classList.add('paused'); } else { br.classList.remove('paused'); tickBreath(); } };
+      br.onclick = toggle; br.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggle(); } };
+      if (F.running || !F.started) tickBreath(); else { br.classList.add('paused'); q('#orb').style.setProperty('--s', MIN); }
       if (F.running) tickBreath();
       q('#sc').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; F.before = +b.dataset.v; q('#sc').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
       const keep = () => { F.reason = q('#rs').value; try { localStorage.setItem('forja.reason', F.reason); } catch { } };
-      q('#skip').onclick = () => { keep(); stopT(); F.running = false; F.step = 2; draw(); };
-      q('#nx').onclick = () => { keep(); stopT(); F.running = false; F.step = 2; draw(); };
+      q('#skip').onclick = () => { keep(); stopT(); F.step = 2; draw(); };
+      q('#nx').onclick = () => { keep(); stopT(); F.step = 2; draw(); };
     }
     if (F.step === 2) {
       q('#acts').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; F.action = b.dataset.v; F.custom = ''; draw(); };
