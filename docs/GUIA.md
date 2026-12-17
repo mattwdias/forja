@@ -23,8 +23,9 @@ Essa cadeia veio das premissas do repositório vida-pessoal: identidade e metas 
 O app tem um **núcleo sempre ligado** (Início, Checklist, Metas, Rotina e Perfil) e **extensões** que cada pessoa liga ou desliga em **Perfil → Módulos**: Assistente, Diário, Notas, Quests, Vícios, Canalização, Egos, Desafios, Treinos, Finanças, Calendário, Vision board e Vídeos.
 
 - Desligar um módulo tira a tela do menu e do Início e pausa as regras dele (Diário desligado não tira XP por dia sem diário). Os dados ficam guardados e voltam quando você religar.
-- Três conjuntos prontos: **Essencial** (núcleo + diário, treinos e assistente), **Equilibrado** e **Completo**. Quem cria conta escolhe um no começo.
-- Na barra lateral do computador, as extensões ligadas aparecem enquanto couberem na altura da janela; o que não couber fica no menu **Mais**.
+- Três conjuntos prontos: **Essencial** (núcleo + diário, treinos, finanças, vision board e assistente), **Equilibrado** e **Completo**. Quem cria conta escolhe um no começo.
+- **Barra lateral do seu jeito:** arraste os ícones para mudar a ordem, arraste uma tela do menu **…** para a barra para colocá-la, e arraste da barra para o botão **…** para tirá-la. Pelo menu **… → Organizar menu** dá para fazer o mesmo com botões (também no celular, onde a ordem vale para o menu **Mais**). **Voltar ao padrão** desfaz. A escolha fica salva no aparelho, separada por conta. O que não couber na altura da janela vai para o **…**.
+- No padrão, o **Assistente** fica no **…**: o atalho é o botão redondo do **modo voz**, que flutua no canto de baixo de todas as telas (com o Assistente ligado), acima do player de música.
 - **Tour pelo app** (menu **Mais → Tour pelo app**): percorre só as telas ligadas, na ordem em que o sistema funciona (do porquê ao dia a dia), e destaca onde clicar para chegar em cada uma. As setas do teclado avançam e voltam; Esc sai.
 - Pela API: `GET /api/modules`, `PUT /api/modules/:id {"enabled":false}` ou `PATCH /api/modules {"preset":"essential"}`. As rotas de um módulo desligado continuam respondendo (só o assistente avisa que está desligado).
 
