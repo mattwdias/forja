@@ -16,10 +16,12 @@ Textos do app, docs e mensagens de commit são em português do Brasil. Nomes de
 npm install
 npm start                     # gera o frontend e sobe em http://localhost:3000
 npm test                      # smoke da API contra o servidor em :3000
+npm run test:unit             # testes unitários (frontend/test/), sem servidor
 ```
 
 - Para testar sem mexer nos dados reais, suba outro servidor com banco próprio: `cd backend && PORT=3077 FORJA_DB=/caminho/teste.db node server.js`, e rode `node test/smoke.js http://127.0.0.1:3077`. Use `POST /api/demo` numa conta de teste para ter dados de exemplo.
 - `FORJA_LLM_KEY=` (vazia) desliga a IA nesse servidor. O smoke funciona com ou sem IA: com ela ligada, só confere que o assistente responde, e cada mensagem custa uma chamada ao OpenRouter.
+- `npm run test:unit` roda os testes de `frontend/test/` (também no deploy, antes do smoke). Hoje eles protegem os downloads dos modelos de voz no Safari: sem credenciais e sem cabeçalhos extras (`frontend/public/voz-rede.js`).
 - `backend/test/ui.py` (Playwright) passa por todas as telas: `python3 backend/test/ui.py <url> <pasta-de-prints>`.
 - Ao parar um servidor de teste, mate só o PID da porta que você subiu (`lsof -tiTCP:3077 -sTCP:LISTEN`), nunca `node` em geral.
 
@@ -44,7 +46,7 @@ npm test                      # smoke da API contra o servidor em :3000
 - **Guia:** `agent/guia.js` tem a cadeia, o dia a dia e as telas (`TELAS`, a mesma ordem do Tour em `frontend/src/views9.js`: mudou uma tela, mude os dois) e calcula a situação da pessoa e os próximos passos a cada mensagem.
 - **Limite de contexto:** `agent/contexto.js` estima os tokens (~3,2 caracteres por token; no teste ficou ~2% acima do que o OpenRouter contou) e mantém tudo dentro de `FORJA_LLM_CONTEXT` (32000). Passou, as mensagens antigas viram resumo em `chat_conversations.summary`. O resumo guarda só o que foi conversado, nunca dados do app, porque a IA passava a responder do resumo em vez de consultar.
 - Testar a IA: `node` com `POST /api/assistant/messages` numa conta de teste, sempre na mesma `conversation_id`. Em conversa longa aparecem erros que mensagens soltas escondem (dizer que fez sem fazer, responder sem consultar). Para testar o resumo sem gastar muito, suba o servidor com `FORJA_LLM_CONTEXT=10000`; a resposta traz `context.prompt_tokens` e `context.compacted`.
-- **Voz:** ouvir e falar rodam no navegador (`frontend/src/voz.js`, workers `frontend/public/voz-ouvido.js` e `voz-fala.js`). Os fonemas são feitos no servidor (`backend/server/voz/fonemas.js`), e os modelos passam pelo proxy `/ai` (`voz/arquivos.js`). Antes de mexer, leia as armadilhas em [docs/VOZ.md](docs/VOZ.md): não "corrija" o `æ`, o `y` e o `w` do eSpeak, e mantenha o filtro de cache do service worker.
+- **Voz:** ouvir e falar rodam no navegador (`frontend/src/voz.js`, workers `frontend/public/voz-ouvido.js` e `voz-fala.js`). Os fonemas são feitos no servidor (`backend/server/voz/fonemas.js`), e os modelos passam pelo proxy `/ai` (`voz/arquivos.js`). Antes de mexer, leia as armadilhas em [docs/VOZ.md](docs/VOZ.md): não "corrija" o `æ`, o `y` e o `w` do eSpeak, mantenha o filtro de cache do service worker e mantenha os workers usando o `voz-rede.js` (downloads de `/ai` sem credenciais; sem isso o Safari bloqueia).
 - **Sem OCR no app:** fotos e PDFs vão para a IA. O app só faz STT e TTS no aparelho.
 
 ## Regras
