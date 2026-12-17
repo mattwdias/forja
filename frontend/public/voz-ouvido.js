@@ -4,6 +4,10 @@
 // Mensagens para a página: progress, ready, error, start (começou a falar), end, misfire, text, level.
 // endereço do app (com o prefixo /prod quando o site vem direto do API Gateway)
 const ROOT = location.origin + location.pathname.replace(/\/[^/]*$/, '');
+// downloads de /ai sem credenciais e sem cabeçalhos extras: sem isso o Safari bloqueia o redirecionamento para a CDN
+// do Hugging Face (o porquê está em voz-rede.js). Instalado antes de carregar a biblioteca, vale também para o runtime.
+import { fetchModelos } from './voz-rede.js';
+self.fetch = fetchModelos(self.fetch.bind(self), ROOT);
 const TF = ROOT + '/ai/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js';
 const REPOS = { tiny: 'onnx-community/whisper-tiny', base: 'onnx-community/whisper-base', small: 'onnx-community/whisper-small' };
 
@@ -31,11 +35,6 @@ async function lib() {
   const { env } = T;
   env.allowLocalModels = false;
   env.remoteHost = ROOT + '/ai/hf/';
-  // Antes de baixar cada modelo, o Transformers.js sonda o tamanho com "Range: bytes=0-0". No Safari esse cabeçalho
-  // exige pré-checagem CORS, e pré-checagem com redirecionamento (/ai → Hugging Face → CDN) é bloqueada: "Load failed".
-  // Sem o Range a sondagem vira um GET simples (a biblioteca lê o content-length e cancela o corpo).
-  const fetch0 = env.fetch;
-  env.fetch = (url, opts) => { const h = opts && opts.headers; if (h instanceof Headers && h.get('Range') === 'bytes=0-0') h.delete('Range'); return fetch0(url, opts); };
   // o runtime WebAssembly também vem do servidor da Forja (o padrão seria a CDN)
   const w = env.backends?.onnx?.wasm;
   if (w && w.wasmPaths && typeof w.wasmPaths === 'object') for (const k of Object.keys(w.wasmPaths)) w.wasmPaths[k] = String(w.wasmPaths[k]).replace('https://cdn.jsdelivr.net/npm/', ROOT + '/ai/npm/');

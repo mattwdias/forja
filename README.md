@@ -104,7 +104,8 @@ forja/
 ├── .github/workflows/deploy.yml  a cada push na main: testa e publica na AWS
 ├── frontend/
 │   ├── src/                 código do app web (CSS + JS, sem framework); voz.js é o modo voz
-│   ├── public/              ícones, manifest, service worker do PWA, workers de voz (voz-ouvido.js, voz-fala.js) e a foto de fundo padrão (fundo-estacao.jpg)
+│   ├── public/              ícones, manifest, service worker do PWA, workers de voz (voz-ouvido.js, voz-fala.js, voz-rede.js) e a foto de fundo padrão (fundo-estacao.jpg)
+│   ├── test/                testes unitários (npm run test:unit)
 │   ├── build.sh             junta tudo em dist/index.html
 │   ├── dist/index.html      o app que o servidor entrega
 │   └── offline/             a primeira versão, sem backend (localStorage)

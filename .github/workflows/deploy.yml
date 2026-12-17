@@ -32,6 +32,9 @@ jobs:
       - name: Dependências
         run: npm ci --ignore-scripts --no-audit --no-fund
 
+      - name: Testes unitários (rede dos workers de voz no Safari)
+        run: npm run test:unit
+
       - name: Teste de fumaça (API com banco de teste, sem IA)
         run: |
           bash frontend/build.sh
