@@ -64,6 +64,8 @@ Todos rodam pelo Transformers.js 4.3.2, que traz o ONNX Runtime Web. As revisõe
 
 - Vozes pt-BR: `pf_dora` (padrão), `pm_alex` e `pm_santa`. Cada voz é uma tabela de 510 × 256 números, e o estilo usado depende de quantos fonemas a frase tem.
 - No celular a fala sempre roda no processador. O ouvido tenta a placa de vídeo e cai para o processador se ela falhar.
+- No Safari (no Mac e em qualquer navegador do iPhone), ouvido e fala vão direto para o processador no modo automático. Pela placa de vídeo o Whisper base baixa ~205 MB, e no Safari o download caía no meio ("Reconhecimento no aparelho falhou: Load failed"); pelo processador são ~76 MB. Escolher "Placa de vídeo" no painel da voz ainda força a placa.
+- Download que cai no meio é tentado de novo até 3 vezes (o que já baixou fica no cache do Transformers.js). Se falhar de vez, a mensagem diz qual arquivo estava baixando.
 - O primeiro download fica em cerca de 170 MB no processador e cerca de 530 MB com a placa de vídeo. Depois cada aparelho guarda os modelos no cache do navegador (`transformers-cache`; as vozes em `forja-voz`).
 
 ## Fonemas no servidor
