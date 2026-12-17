@@ -121,31 +121,6 @@ function habitForm(h) {
 }
 
 /* ============ DIÁRIO ============ */
-ROUTES.diary = () => {
-  const t = today(); const mk = UI.diaryMonth || t.slice(0, 7);
-  const [y, mo] = mk.split('-').map(Number);
-  const first = `${mk}-01`, dim = new Date(Date.UTC(y, mo, 0)).getUTCDate(), off = weekday(first);
-  const written = Array.from({ length: dim }, (_, i) => `${mk}-${pad(i + 1)}`).filter(d => S.diary[d]).length;
-  const yearCounts = Array.from({ length: 12 }, (_, i) => Object.keys(S.diary).filter(d => d.startsWith(`${y}-${pad(i + 1)}`)).length);
-  const maxY = Math.max(1, ...yearCounts);
-  const recent = Object.keys(S.diary).sort().reverse().slice(0, 6);
-  return `
-  ${head('Externalizar pensamento · registrar a vida', 'Seu diário', `${modOn('assistant') ? `<button class="btn" data-a="diaryScan" title="Foto de uma página do seu diário de papel: a IA transcreve no diário de hoje">${ic('image', 16)} Escanear</button>` : ''}<button class="btn pri" data-a="diaryWrite" data-d="${t}">${ic('edit', 16)} ${S.diary[t] ? 'Editar hoje' : 'Escrever hoje'}</button>`, 'diary')}
-  <div class="grid g2">
-    <div class="card hl">
-      <div class="row between mb12"><button class="iconbtn" data-a="diaryMonth" data-d="-1">${ic('chevl')}</button><b style="text-transform:capitalize">${MES[mo - 1]} ${y}</b><button class="iconbtn" data-a="diaryMonth" data-d="1">${ic('chev')}</button></div>
-      <div class="cal">${['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map(d => `<div class="dh">${d}</div>`).join('')}${'<div class="d out"></div>'.repeat(off)}${Array.from({ length: dim }, (_, i) => { const d = `${mk}-${pad(i + 1)}`; const has = S.diary[d]; return `<div class="d ${has ? 'l2' : ''} ${d === t ? 'today' : ''}" data-a="diaryDay" data-d="${d}" title="${has ? 'Ler' : ''}">${i + 1}</div>`; }).join('')}</div>
-      <div class="small muted mt12">Escreveu ${written} de ${dim} dias</div>
-    </div>
-    <div class="card hl">
-      <div class="ctitle"><span>Ano ${y}</span><span>${Object.keys(S.diary).filter(d => d.startsWith(String(y))).length} entradas</span></div>
-      <div class="row" style="align-items:flex-end;gap:6px;height:150px">${yearCounts.map((c, i) => `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end"><div style="width:100%;border-radius:6px;background:${c ? 'var(--accent)' : 'rgba(255,255,255,.06)'};height:${Math.max(4, c / maxY * 110)}px;opacity:${c ? .35 + .65 * c / maxY : 1}"></div><span class="tiny dim">${MES[i].slice(0, 3).toUpperCase()}</span></div>`).join('')}</div>
-      <div class="small muted mt16">Esqueceu de escrever? Dá para voltar até 3 dias, só que aí não pontua.</div>
-    </div>
-  </div>
-  <div class="section-label">Entradas recentes</div>
-  ${recent.length ? `<div class="grid g2">${recent.map(d => { const e = S.diary[d]; return `<div class="card link" data-a="diaryDay" data-d="${d}"><div class="ctitle"><span>${fmtDay(d)}</span>${e.lore ? `<span class="tag acc">Marco</span>` : ''}</div><div class="muted small" style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${esc(e.text)}</div>${e.lore ? `<div class="small mt8">${ic('star', 13)} ${esc(e.lore)}</div>` : ''}</div>`; }).join('')}</div>` : `<div class="card">${empty('book', 'Nada escrito ainda', 'Escreva o primeiro dia ou toque num dia aceso do calendário para reler.')}</div>`}`;
-};
 A.diaryMonth = el => { const mk = UI.diaryMonth || today().slice(0, 7); const [y, m] = mk.split('-').map(Number); const d = new Date(Date.UTC(y, m - 1 + Number(el.dataset.d), 1)); UI.diaryMonth = d.toISOString().slice(0, 7); render(); };
 A.diaryDay = el => { const d = el.dataset.d; if (S.diary[d]) diaryRead(d); else if (diffDays(d, today()) <= 3 && diffDays(d, today()) >= 0) diaryEditor(d); else toast('Só dá para escrever até 3 dias para trás.'); };
 A.diaryWrite = el => diaryEditor(el.dataset.d);
@@ -172,28 +147,6 @@ function diaryEditor(d) {
 }
 
 /* ============ QUESTS ============ */
-ROUTES.quests = () => {
-  const act = S.quests.filter(q => q.status === 'active'), done = S.quests.filter(q => q.status === 'done').sort((a, b) => b.doneAt - a.doneAt);
-  const doneToday = done.filter(q => tsDay(q.doneAt) === today()).length;
-  const list = UI.qTab === 'active' ? act : done;
-  return `
-  ${head(`Quests · ${doneToday} feita${doneToday === 1 ? '' : 's'} hoje`, 'Saia da zona de conforto', `<button class="btn" data-a="questGen">${ic('sparkle', 16)} Gerar quest</button><button class="btn pri" data-a="questNew">${ic('plus', 16)} Nova quest</button>`, 'quests')}
-  <div class="tabs" style="max-width:380px"><button class="${UI.qTab === 'active' ? 'on' : ''}" data-a="qTab" data-v="active">Ativas · ${act.length}</button><button class="${UI.qTab === 'done' ? 'on' : ''}" data-a="qTab" data-v="done">Concluídas · ${done.length}</button></div>
-  ${list.length ? `<div class="grid g2">${list.map(questCard).join('')}</div>` : `<div class="card">${UI.qTab === 'active' ? empty('sword', 'Nenhuma quest ativa', 'Crie um desafio que te tire da zona de conforto, ou peça uma sugestão. O XP vem da dificuldade.', `<div class="row" style="justify-content:center"><button class="btn" data-a="questGen">${ic('sparkle', 16)} Gerar quest</button><button class="btn pri" data-a="questNew">${ic('plus', 16)} Nova quest</button></div>`) : empty('trophy', 'Nada concluído ainda', 'Suas quests concluídas ficam guardadas aqui.')}</div>`}`;
-};
-function questCard(q) {
-  const n = q.steps.length, d = q.steps.filter(s => s.done).length;
-  const dl = q.due ? diffDays(today(), q.due) : null;
-  const rep = { once: '', weekly: 'Semanal', monthly: 'Mensal', yearly: 'Anual' }[q.repeat];
-  return `<div class="card hl">
-    <div class="row between"><div class="row wrap" style="gap:6px"><span class="tag acc">${QUEST_DIFF.find(x => x[0] === q.diff)[1]} · ${RULES.quest[q.diff]} XP</span>${q.cat ? `<span class="tag">${(QUEST_CATS.find(c => c[0] === q.cat) || [, q.cat])[1]}</span>` : ''}${rep ? `<span class="tag">${rep}</span>` : ''}${q.status === 'active' && dl !== null ? `<span class="tag ${dl < 0 ? 'bad' : ''}">${dl < 0 ? `atrasada ${-dl}d` : dl === 0 ? 'vence hoje' : `faltam ${dl}d`}</span>` : ''}</div>
-    <button class="iconbtn" data-a="questDel" data-id="${q.id}" aria-label="Excluir">${ic('trash', 15)}</button></div>
-    <h3 style="font-size:17px;margin:10px 0 4px">${esc(q.title)}</h3>
-    ${q.detail ? `<p class="small muted">${esc(q.detail)}</p>` : ''}
-    ${n ? `<div class="mt12">${q.steps.map((s, i) => `<label class="row small" style="padding:4px 0;cursor:pointer"><button class="check ${s.done ? 'on' : ''}" style="width:20px;height:20px;flex-basis:20px;border-radius:6px" ${q.status === 'active' ? `data-a="qStep" data-id="${q.id}" data-i="${i}"` : 'disabled'}>${ic('check', 12, 3)}</button><span class="${s.done ? 'muted' : ''}" style="${s.done ? 'text-decoration:line-through' : ''}">${esc(s.t)}</span></label>`).join('')}<div class="mt8">${prog(d / n * 100)}</div></div>` : ''}
-    ${q.status === 'active' ? `<div class="row mt16"><button class="btn pri sm" data-a="qDone" data-id="${q.id}">${ic('check', 14)} Concluir</button><button class="btn sm" data-a="qAbandon" data-id="${q.id}">Abandonar</button></div>` : `<div class="small good mt12">Concluída em ${fmtShort(tsDay(q.doneAt))} · +${RULES.quest[q.diff]} XP</div>`}
-  </div>`;
-}
 A.qTab = el => { UI.qTab = el.dataset.v; render(); };
 A.qStep = el => act('POST', `/api/quests/${el.dataset.id}/steps/${el.dataset.i}/toggle`);
 A.qDone = el => act('POST', `/api/quests/${el.dataset.id}/complete`).then(d => { sound('complete'); if (d && d.next_round) toast('A próxima rodada da quest já está nas ativas.'); });

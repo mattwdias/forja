@@ -170,6 +170,22 @@ O anel mostra quantas horas estão planejadas hoje e quanto delas já passou. Ao
 
 O anel do nível fica em volta da foto (tocar nela troca a foto). Ao lado, a trilha dos níveis (Bronze, Prata, Ouro, Platina) e o XP da semana.
 
+## Desafios
+
+Um desafio por vez, com começo e fim. O anel mostra os dias cumpridos até a medalha. Ao lado, os dias do desafio (cumprido, ficou de fora, hoje) e, à direita, quantas regras de hoje já foram marcadas. As medalhas dos desafios concluídos ficam embaixo. Sem desafio ativo, a tela mostra os desafios para escolher, com a duração e as regras de cada um.
+
+## Treinos
+
+O anel fecha quando todas as fichas forem feitas na semana (segunda a domingo), com o número de treinos no meio. Ao lado, o último treino e os últimos 7 dias. À direita, o volume da semana comparado com o da anterior, o tempo treinando e o total de treinos. Cada ficha mostra os exercícios e avisa quando já foi feita na semana.
+
+## Calendário
+
+O anel mostra os dias ativos do mês (com algum XP ou diário). Ao lado, o XP do mês e uma barra por dia; tocar numa barra ou num quadrado abre o que aconteceu naquele dia. À direita, o melhor dia, o placar das reflexões dos Egos no mês e a sequência.
+
+## Egos
+
+O placar do dia entre o seu melhor e o seu pior lado, com uma corda que pende para quem está ganhando. Embaixo, os votos de hoje hora a hora, o balanço das reflexões dos últimos 21 dias, a reflexão do dia e a frase do dia.
+
 ## Vícios
 
 A tela **Vícios** (`#/vices`) mostra o que você está vencendo, um vício por vez (as abas no topo trocam qual está em foco).
@@ -184,6 +200,8 @@ A tela **Vícios** (`#/vices`) mostra o que você está vencendo, um vício por 
 ## Quests
 
 Desafios fora da zona de conforto, com passos, dificuldade (o XP vem dela) e prazo. Quest que repete cria a próxima rodada ao concluir; abandonar tira 10 XP.
+
+O cartão de cima tem um anel por quest ativa, na cor da dificuldade (fácil verde, normal azul, difícil laranja, lendária roxa), que enche conforme os passos, e o XP em jogo. À direita, as concluídas, o ritmo do mês e a próxima a vencer.
 
 - **Gerar quest:** o botão na tela de Quests sugere uma quest. Escolha um tema (Social, Coragem, Corpo, Mente, Aventura, Gentileza, Responsa, Evento) ou deixe em Surpresa. Nada é salvo até você tocar em **Aceitar**; **Outra** pede uma nova, sem repetir as que já apareceram.
 - **De onde vem:** com a IA ligada, ela escreve a quest a partir da sua identidade (Metas → Identidade), das metas ativas, da cidade do Perfil e das suas últimas quests. Escreva na identidade quem você quer ser ("um homem presente e corajoso", por exemplo) e as sugestões seguem essa direção. Sem IA, ou se ela falhar, vem uma das 51 quests prontas (`backend/server/quests-prontas.js`), e a janela avisa.
@@ -208,6 +226,8 @@ O cartão de cima mostra o mês: uma rosca com os gastos por categoria (cada cat
 ## Diário
 
 Uma entrada por dia: o que você viveu, três gratidões, o marco do dia e as emoções. Só a entrada escrita no próprio dia dá XP; dá para voltar até 3 dias, sem pontuar.
+
+O anel mostra os dias escritos no mês. Ao lado, o começo do que você escreveu hoje (ou o convite para escrever) e os últimos 7 dias. À direita, quantos dias seguidos você escreve, os marcos e o total de entradas. Os dias com marco têm uma estrela no calendário.
 
 - **Escanear página:** para quem escreve no papel. No editor do dia, **Escanear página** recebe a foto (ou o PDF) e a IA transcreve o texto no fim do que já está escrito, para você revisar antes de salvar. O botão **Escanear** do topo da tela abre o dia de hoje já com a câmera ou a galeria. Vale a mesma regra dos 3 dias, e precisa do Assistente e da IA ligados.
 - **Para agentes:** `POST /api/assistant/attachments` com a foto e `POST /api/assistant/transcribe` com `{"attachment_ids":[…],"kind":"diary"}` devolvem o texto sem gravar nada; depois, `PUT /api/diary/{dia}`. Com `"kind":"note"` vem em Markdown, com `title`.
