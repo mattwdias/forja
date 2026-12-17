@@ -127,6 +127,8 @@ function xpWeek() {
   return `<div class="row between"><span class="ctitle" style="margin:0">Últimos 7 dias</span><span class="small"><b class="vc-big">${total >= 0 ? '+' : '−'}${Math.abs(total)}</b> XP</span></div>
     <div class="xw">${days.map((k, i) => { const v = vals[i]; return `<div class="xw-c ${k === t ? 'today' : ''}" title="${esc(fmtDay(k))}: +${v.gained} / −${v.lost}"><span class="xw-n">${v.gained || ''}</span><div class="xw-bar"><i style="height:${Math.max(v.gained ? 6 : 0, v.gained / mx * 100)}%;animation-delay:${i * 50}ms"></i>${v.lost ? `<em style="height:${Math.min(30, v.lost / mx * 100)}%"></em>` : ''}</div><b>${DOW_S[weekday(k)][0]}</b></div>`; }).join('')}</div>`;
 }
+// bom dia das 5h às 12h, boa tarde até as 18h, boa noite no resto (no fuso da pessoa)
+const greeting = () => { const h = +nowHM().slice(0, 2); return h >= 5 && h < 12 ? 'Bom dia' : h >= 12 && h < 18 ? 'Boa tarde' : 'Boa noite'; };
 ROUTES.dashboard = () => {
   const k = today(), st = dayStatus(k), dx = dayXP(k), L = levelInfo(), tr = tierOf(L.level);
   const vf = S.vices.find(v => v.focus) || S.vices[0], ev = modOn('egos') ? egoVotes(k) : null;
@@ -144,7 +146,7 @@ ROUTES.dashboard = () => {
     modOn('diary') ? statRow('#/diary', 'book', '#60a5fa', S.diary[k] ? 'Escrito' : 'Escrever', 'Diário de hoje', S.diary[k] ? `+${RULES.diary} XP garantido` : `vale +${RULES.diary} XP`) : '',
   ].filter(Boolean);
   return `
-  ${head(fmtDay(k).toUpperCase(), `Bora, ${esc(firstName())}`, '', 'dashboard')}
+  ${head(fmtDay(k).toUpperCase(), `${greeting()}, ${esc(firstName())}`, '', 'dashboard')}
   <div class="card hero">
     <div class="hx">
       <a href="#/profile" class="hx-ringlink" title="Nível ${L.level} · ${tr[1]}">${heroRing('level', L.cur / L.need, `<div class="hx-eb" style="color:${tr[2]}">${ic('bolt', 13)} ${tr[1]}</div><div class="hx-num">${L.level}</div><div class="hx-cap">nível${S.user.prestige ? ` <span class="acc">${'★'.repeat(S.user.prestige)}</span>` : ''}</div>`, 210)}</a>

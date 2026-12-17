@@ -4,8 +4,29 @@ const TOKEN_KEY = 'forja.token';
 let TOKEN = (() => { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; } })();
 const setToken = t => { TOKEN = t || ''; try { t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); } catch { } };
 
-async function api(method, path, body) {
-  const r = await fetch(BASE + path, { method, headers: { 'content-type': 'application/json', ...(TOKEN ? { authorization: 'Bearer ' + TOKEN } : {}) }, body: body == null ? undefined : JSON.stringify(body) });
+/* ---------- carregando: barra no topo para qualquer chamada e spinner no botão que a disparou ---------- */
+const NET = { n: 0, t: 0, tap: null };
+// guarda o último toque; quem fizer a chamada logo depois "pega" esse elemento para mostrar o spinner
+document.addEventListener('click', e => { const el = e.target.closest('button, label, a.btn, a.chip, [data-a]'); NET.tap = el ? { el, at: performance.now() } : null; }, true);
+document.addEventListener('change', e => { const l = e.target.type === 'file' && e.target.closest('label'); if (l) NET.tap = { el: l, at: performance.now() }; }, true);
+function netClaim() {
+  const t = NET.tap; NET.tap = null;
+  if (!t || performance.now() - t.at > 800 || !t.el.isConnected || t.el.matches('.switch, [data-seg] button')) return null;
+  t.el.classList.add('is-loading'); t.el.setAttribute('aria-busy', 'true');
+  return t.el;
+}
+function netRelease(el) { if (el) { el.classList.remove('is-loading'); el.removeAttribute('aria-busy'); } }
+function netStart() { if (++NET.n === 1) { clearTimeout(NET.t); NET.t = setTimeout(() => document.body.classList.add('net-busy'), 120); } }
+function netEnd() { if (--NET.n <= 0) { NET.n = 0; clearTimeout(NET.t); document.body.classList.remove('net-busy'); } }
+
+// opt.quiet: chamadas de fundo (lembretes, tempo dos Shorts) não mostram carregando
+async function api(method, path, body, opt = {}) {
+  const tap = opt.quiet ? null : netClaim();
+  if (!opt.quiet) netStart();
+  let r;
+  try { r = await fetch(BASE + path, { method, headers: { 'content-type': 'application/json', ...(TOKEN ? { authorization: 'Bearer ' + TOKEN } : {}) }, body: body == null ? undefined : JSON.stringify(body) }); }
+  catch { throw new Error('Sem conexão com o servidor.'); }
+  finally { if (!opt.quiet) netEnd(); netRelease(tap); }
   const j = await r.json().catch(() => ({}));
   if (r.status === 401 && TOKEN) { setToken(''); S = null; render(); throw new Error('Sessão expirada. Entre de novo.'); }
   if (!r.ok) { const e = new Error((j.error && j.error.message) || `Erro ${r.status}`); e.code = j.error && j.error.code; throw e; }
@@ -20,6 +41,7 @@ function showEffects(fx) {
 }
 // faz a chamada, mostra os efeitos (XP, medalhas, nível) e recarrega o estado
 async function act(method, path, body, okMsg) {
+  const tap = netClaim(); netStart(); // o spinner segue até o estado novo chegar
   try {
     const r = await api(method, path, body);
     showEffects(r.effects);
@@ -27,6 +49,7 @@ async function act(method, path, body, okMsg) {
     await refresh();
     return r.data;
   } catch (e) { toast(esc(e.message), 'bad'); throw e; }
+  finally { netEnd(); netRelease(tap); }
 }
 async function refresh() { S = toS(await api('GET', '/api/state')); applyTheme(); render(); }
 

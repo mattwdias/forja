@@ -43,7 +43,7 @@ function drawMusic() {
         <button class="iconbtn" data-mu="edit" title="Músicas">${ic('list', 14)}</button>
         <button class="iconbtn" data-mu="min" title="Minimizar">${ic('chevd', 15)}</button></div>`;
   const vol = root.querySelector('.mu-vol');
-  if (vol) { vol.oninput = () => { if (MU.ready) MU.player.setVolume(+vol.value); }; vol.onchange = () => api('PATCH', '/api/music', { volume: +vol.value }).then(r => { S.music = r.data; }).catch(() => {}); }
+  if (vol) { vol.oninput = () => { if (MU.ready) MU.player.setVolume(+vol.value); }; vol.onchange = () => api('PATCH', '/api/music', { volume: +vol.value }, { quiet: true }).then(r => { S.music = r.data; }).catch(() => {}); }
 }
 function ensureMusicPlayer() {
   const cur = muCur();
@@ -122,7 +122,7 @@ const mmss = s => `${Math.floor(s / 60)}:${pad(Math.max(0, s) % 60)}`;
 async function openShorts() {
   SH.open = true; SH.musicWas = Musica.suspend();
   const root = $('#shorts'); root.className = 'on'; document.body.style.overflow = 'hidden';
-  root.innerHTML = `<div class="sh-top"><button class="iconbtn" data-sh="close" aria-label="Fechar">${ic('chevl', 20)}</button><b>Shorts</b><span class="sh-clock" id="shClock"></span></div><div class="sh-body" id="shBody"><div class="muted">Carregando…</div></div>`;
+  root.innerHTML = `<div class="sh-top"><button class="iconbtn" data-sh="close" aria-label="Fechar">${ic('chevl', 20)}</button><b>Shorts</b><span class="sh-clock" id="shClock"></span></div><div class="sh-body" id="shBody">${loadingBox()}</div>`;
   try { SH.session = await api('GET', '/api/shorts/session'); } catch (e) { return shMsg('Não deu para abrir', esc(e.message)); }
   const s = SH.session;
   if (!s.enabled) return shMsg('Shorts desligados', 'Ligue de novo em Perfil → Shorts.');
@@ -147,7 +147,7 @@ function shShow() {
       events: {
         onReady: e => e.target.playVideo(),
         onStateChange: e => {
-          if (e.data === 1) { shRun(true); if (!v.seen) { v.seen = true; api('PUT', `/api/shorts/${v.youtube_id}/seen`).catch(() => {}); } }
+          if (e.data === 1) { shRun(true); if (!v.seen) { v.seen = true; api('PUT', `/api/shorts/${v.youtube_id}/seen`, null, { quiet: true }).catch(() => {}); } }
           else shRun(false);
           if (e.data === 0) shGo(1);
         },
@@ -167,7 +167,7 @@ function shRun(on) {
 async function shFlush() {
   if (!SH.pending) return;
   const s = SH.pending; SH.pending = 0;
-  try { const r = await api('POST', '/api/shorts/session/consume', { seconds: s }); SH.left = Math.min(SH.left, r.data.remaining_seconds); shClock(); } catch { SH.pending += s; }
+  try { const r = await api('POST', '/api/shorts/session/consume', { seconds: s }, { quiet: true }); SH.left = Math.min(SH.left, r.data.remaining_seconds); shClock(); } catch { SH.pending += s; }
 }
 function shGo(d) { const j = SH.i + d; if (j < 0) return; shRun(false); SH.i = j; shShow(); }
 function closeShorts() {

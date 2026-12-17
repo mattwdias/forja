@@ -40,6 +40,8 @@ O app tem um **núcleo sempre ligado** (Início, Checklist, Metas, Rotina e Perf
 
 Em **Perfil → Personalização**. Conta nova começa com a cor de destaque **Branco** e o fundo **Estação**, a foto que vem com o app (`frontend/public/fundo-estacao.jpg`, também mostrada na tela de entrada). Dá para trocar a cor, escolher outro fundo ou enviar a sua foto; apagar a sua foto volta para a Estação. **Voltar tudo ao padrão** reaplica Branco e Estação e mantém as fotos salvas. Pela API: `PATCH /api/profile {"accent_color":"#ffffff","background_preset":"estacao"}`.
 
+**Carregando:** toda chamada ao servidor que passa de um instante mostra uma barra fina animada no topo, e o botão que você tocou vira um spinner até a resposta chegar (fica travado, para não enviar duas vezes). Verificar lembretes, contar o tempo dos Shorts e mudar o volume da música rodam em segundo plano, sem a barra.
+
 ## Assistente (chat e voz)
 
 Tela **Assistente**: um chat que consulta seus dados, cria coisas por você e te guia pelo app. Com a **IA ligada** (por enquanto, para testar: Qwen4 35B-A3B pelo OpenRouter), você fala do seu jeito e manda fotos e PDFs. Sem IA, um cérebro local entende frases comuns em português, e é ele também que responde se a IA falhar. Como ligar: "Ligar a IA", no fim desta seção.
@@ -144,7 +146,7 @@ As regras ficam no servidor (`backend/server/engine.js`, também em `GET /api/ru
 
 ## Início
 
-O painel do dia. O cartão de cima é o destaque: o **anel do nível** (quanto falta para o próximo), o XP de hoje e a barra do checklist, com um tracinho por item. O chip **Próximo** marca o próximo item do checklist ali mesmo, e **Agora** mostra o bloco da rotina em andamento. À direita ficam sequência, o vício em foco, o placar dos Egos e o diário de hoje, cada um levando à sua tela.
+O painel do dia, com a saudação pela hora no seu fuso (bom dia até 12h, boa tarde até 18h, boa noite depois). O cartão de cima é o destaque: o **anel do nível** (quanto falta para o próximo), o XP de hoje e a barra do checklist, com um tracinho por item. O chip **Próximo** marca o próximo item do checklist ali mesmo, e **Agora** mostra o bloco da rotina em andamento. À direita ficam sequência, o vício em foco, o placar dos Egos e o diário de hoje, cada um levando à sua tela.
 
 Embaixo: o checklist do dia, a rotina como linha do tempo (o bloco atual aceso, com quanto falta), metas com a próxima ação de cada uma, quests, lembretes e voz (com o Assistente ligado), os últimos 7 dias de XP e o Canalizar.
 

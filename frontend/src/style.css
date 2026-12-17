@@ -818,3 +818,21 @@ body.r-assist .main{padding-bottom:20px}
 }
 @media (prefers-reduced-motion:reduce){.mr-arc.anim,.dn.anim svg,.gl-track>i,.fn-bar i{animation:none!important}}
 @media (max-width:760px){.phead{flex-wrap:wrap}.phead>.row{flex-wrap:wrap}}
+
+/* ---------- carregando: barra no topo e spinner no botão ---------- */
+body.net-busy{cursor:progress}
+body::before{content:'';position:fixed;left:0;right:0;top:0;height:3px;z-index:400;pointer-events:none;opacity:0;transition:opacity .2s;background:linear-gradient(90deg,transparent 0%,var(--accent) 35%,#fff 50%,var(--accent) 65%,transparent 100%);background-size:45% 100%;background-repeat:no-repeat;box-shadow:0 0 10px rgba(var(--accent-rgb),.6)}
+body.net-busy::before{opacity:1;animation:netBar 1s ease-in-out infinite}
+@keyframes netBar{from{background-position:-50% 0}to{background-position:150% 0}}
+.is-loading{pointer-events:none;--spc:#fff;--spb:rgba(255,255,255,.22)}
+.btn.pri.is-loading,.btn.white.is-loading,.vc-cta.is-loading,.chip.on.is-loading,.check.on.is-loading{--spc:#141418;--spb:rgba(0,0,0,.18)}
+/* controles pequenos: o conteúdo some e o spinner fica no lugar, sem mudar o tamanho */
+.btn.is-loading,.chip.is-loading,.iconbtn.is-loading,.check.is-loading,.vc-tab.is-loading,.vc-cta.is-loading,.helpbtn.is-loading,.swl.is-loading,.as-corner.is-loading,label.btn.is-loading{color:transparent!important;position:relative}
+.btn.is-loading>*,.chip.is-loading>*,.iconbtn.is-loading>*,.check.is-loading>*,.vc-tab.is-loading>*,.vc-cta.is-loading>*,.helpbtn.is-loading>*,.swl.is-loading>*,.as-corner.is-loading>*{opacity:0}
+.is-loading::after{content:'';position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:2px solid var(--spb);border-top-color:var(--spc);animation:avSpin .7s linear infinite;z-index:2}
+.check.is-loading::after,.iconbtn.is-loading::after{width:14px;height:14px;margin:-7px 0 0 -7px}
+/* cartões e linhas grandes: o conteúdo fica, o spinner vai para o canto */
+.card.is-loading::after,.stat.is-loading::after,.item.is-loading::after,.vc-plan.is-loading::after,.ptile.is-loading::after,.nitem.is-loading::after{left:auto;top:14px;right:14px;margin:0}
+.card.is-loading,.stat.is-loading,.ptile.is-loading{opacity:.85}
+.ld{display:flex;align-items:center;justify-content:center;gap:10px;padding:26px 12px;color:var(--muted);font-size:13px}
+@media (prefers-reduced-motion:reduce){body.net-busy::before{animation:none;background-size:100% 100%;opacity:.7}}
