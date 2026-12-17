@@ -1,0 +1,137 @@
+/* ===================== menu personalizável e atalho do modo voz ===================== */
+// A barra lateral mostra as telas que a pessoa escolheu, na ordem dela; o resto fica no menu "…".
+// Arrastar e soltar: na barra reordena, do "…" para a barra coloca, da barra para o botão "…" tira.
+// Também dá para organizar pela janela "Organizar menu" (setas e botões, funciona no celular e no teclado).
+// A escolha fica neste aparelho (localStorage), separada por conta, como as configurações da voz.
+
+const NAV_ALL = () => { const seen = new Set(); return [...NAV_MAIN, ...NAV_MORE].filter(x => !seen.has(x[0]) && seen.add(x[0])); };
+const NAV_DEF = () => NAV_MAIN.map(x => x[0]).filter(k => k !== 'assistant'); // o Assistente fica no "…": o atalho é o botão do modo voz
+const navKey = () => 'forja.nav.' + ((S && S.apiUser && S.apiUser.id) || 'local');
+function navRaw() { try { const v = JSON.parse(localStorage.getItem(navKey()) || 'null'); return Array.isArray(v) ? v.filter(k => typeof k === 'string') : NAV_DEF(); } catch { return NAV_DEF(); } }
+function navSave(list) { try { if (list) localStorage.setItem(navKey(), JSON.stringify(list)); else localStorage.removeItem(navKey()); } catch { } render(); }
+const navItem = k => NAV_ALL().find(x => x[0] === k);
+function navLists() {
+  const side = navRaw().map(navItem).filter(x => x && navOn(x));
+  return { side, rest: NAV_ALL().filter(x => navOn(x) && !side.includes(x)) };
+}
+// substitui a da estrutura (views3): o que não couber na altura da janela vai para o "…"
+function sideNav() {
+  const { side, rest } = navLists(), cap = sideCapacity();
+  return { side: side.slice(0, cap), rest: [...side.slice(cap), ...rest] };
+}
+// coloca k na barra antes de "antes" (sem "antes": no fim); a lista guardada mantém telas de módulos desligados
+function navPut(k, antes) {
+  const raw = navRaw().filter(x => x !== k), i = antes ? raw.indexOf(antes) : -1;
+  raw.splice(i < 0 ? raw.length : i, 0, k); navSave(raw);
+}
+const navOut = k => navSave(navRaw().filter(x => x !== k));
+
+/* ---------- menu "…" (computador) e "Mais" (celular) ---------- */
+A.more = el => {
+  const old = $('#more'); if (old) { old.remove(); return; }
+  const mobile = innerWidth <= 760, { side, rest } = navLists();
+  // no celular a barra de baixo já mostra Início, Checklist, Metas (sem Canalização) e Diário (ou Rotina)
+  const bottom = ['dashboard', 'checklist', modOn('channelings') ? '' : 'goals', modOn('diary') ? 'diary' : 'routine'];
+  const items = mobile ? [...side, ...rest].filter(x => !bottom.includes(x[0])).concat([['profile', 'Perfil', 'user']]) : sideNav().rest;
+  const d = document.createElement('div'); d.className = 'moremenu'; d.id = 'more';
+  d.innerHTML = items.map(([k, l, i]) => `<a href="#/${k}" ${mobile || k === 'profile' ? '' : `draggable="true" data-k="${k}" title="Arraste para a barra lateral"`}>${ic(i, 17)} ${l}</a>`).join('')
+    + `<hr><button data-a="navEdit">${ic('list', 17)} Organizar menu</button><button data-a="tour">${ic('compass', 17)} Tour pelo app</button>${TIPS[route()] ? `<button data-a="tips" data-k="${route()}">${ic('help', 17)} Dicas desta tela</button>` : ''}<button data-a="about">${ic('compass', 17)} Sobre o app</button>${pwaInstalled() ? '' : `<button data-a="installApp">${ic('download', 17)} Instalar como app</button>`}<button data-a="logout">${ic('logout', 17)} Sair da conta</button>`;
+  document.body.appendChild(d);
+  const r = el.getBoundingClientRect();
+  if (mobile) { d.style.right = '14px'; d.style.bottom = '86px'; } else { d.style.left = (r.right + 10) + 'px'; d.style.top = Math.max(10, Math.min(r.top - 40, innerHeight - d.offsetHeight - 10)) + 'px'; }
+  setTimeout(() => document.addEventListener('click', function off(e) { if (!d.contains(e.target)) { d.remove(); document.removeEventListener('click', off); } }), 0);
+};
+
+/* ---------- arrastar e soltar na barra lateral ---------- */
+const DND = { k: null };
+const dndClear = () => document.querySelectorAll('.drop-before,.drop-after,.drop-out,.drop-in,.dragging').forEach(e => e.classList.remove('drop-before', 'drop-after', 'drop-out', 'drop-in', 'dragging'));
+// o botão da barra mais perto do ponteiro e se a soltura é antes ou depois dele
+function dndTarget(y, sel) {
+  const els = [...document.querySelectorAll(sel)].filter(e => e.dataset.k !== DND.k);
+  for (const e of els) { const r = e.getBoundingClientRect(); if (y < r.top + r.height / 2) return { el: e, before: true }; }
+  return els.length ? { el: els[els.length - 1], before: false } : null;
+}
+document.addEventListener('dragstart', e => {
+  const a = e.target.closest && e.target.closest('.side a.navbtn[data-k], #more a[data-k], .nv-row[data-k]'); if (!a) return;
+  DND.k = a.dataset.k; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', DND.k);
+  document.body.classList.add('nav-dragging'); setTimeout(() => a.classList.add('dragging'), 0);
+});
+document.addEventListener('dragend', () => { DND.k = null; document.body.classList.remove('nav-dragging'); dndClear(); });
+document.addEventListener('dragover', e => {
+  if (!DND.k) return;
+  const side = e.target.closest('.side'), more = e.target.closest('#more'), list = e.target.closest('.nv-list');
+  if (!side && !more && !list) return;
+  e.preventDefault(); dndClear();
+  if (list) { list.classList.add('drop-in'); if (list.dataset.list === 'side') { const t = dndTarget(e.clientY, '.nv-list[data-list=side] .nv-row[data-k]'); if (t) t.el.classList.add(t.before ? 'drop-before' : 'drop-after'); } return; }
+  const out = more || e.target.closest('[data-a=more]');
+  if (out) { (more || out).classList.add('drop-out'); return; }
+  const t = dndTarget(e.clientY, '.side a.navbtn[data-k]'); if (t) t.el.classList.add(t.before ? 'drop-before' : 'drop-after');
+});
+document.addEventListener('drop', e => {
+  const k = DND.k; if (!k) return;
+  const side = e.target.closest('.side'), more = e.target.closest('#more'), list = e.target.closest('.nv-list');
+  if (!side && !more && !list) return;
+  e.preventDefault(); dndClear();
+  if (list && list.dataset.list === 'rest') return navOut(k);
+  if (more || (side && e.target.closest('[data-a=more]'))) { $('#more')?.remove(); return navOut(k); }
+  const t = dndTarget(e.clientY, list ? '.nv-list[data-list=side] .nv-row[data-k]' : '.side a.navbtn[data-k]');
+  $('#more')?.remove();
+  // depois do último visível: entra logo atrás dele (a lista pode ter telas que não couberam)
+  if (!t) return navPut(k);
+  if (t.before) return navPut(k, t.el.dataset.k);
+  const raw = navRaw().filter(x => x !== k), next = raw[raw.indexOf(t.el.dataset.k) + 1];
+  navPut(k, next);
+});
+
+/* ---------- janela "Organizar menu" ---------- */
+A.navEdit = () => {
+  $('#more')?.remove();
+  const m = openModal('');
+  const row = (x, where, i, n) => `<div class="nv-row" draggable="true" data-k="${x[0]}"><span class="nv-ic">${ic(x[2], 16)}</span><span>${esc(x[1])}</span>${where === 'side'
+    ? `<button class="iconbtn" data-nv="up" data-k="${x[0]}" ${i === 0 ? 'disabled' : ''} aria-label="Subir ${esc(x[1])}">${ic('chevd', 15)}</button><button class="iconbtn" data-nv="down" data-k="${x[0]}" ${i === n - 1 ? 'disabled' : ''} aria-label="Descer ${esc(x[1])}">${ic('chevd', 15)}</button><button class="iconbtn" data-nv="out" data-k="${x[0]}" aria-label="Tirar ${esc(x[1])} da barra" title="Mandar para o …">${ic('x', 15)}</button>`
+    : `<button class="iconbtn" data-nv="in" data-k="${x[0]}" aria-label="Colocar ${esc(x[1])} na barra" title="Colocar na barra">${ic('plus', 15)}</button>`}</div>`;
+  const draw = () => {
+    const { side, rest } = navLists();
+    m.innerHTML = `${mhead('Organizar menu', 'Arraste para mudar a ordem, ou use os botões. O que sai da barra lateral fica no menu “…”. Fica salvo neste aparelho.')}
+      <div class="nv-cols">
+        <div><div class="flabel mb8">Na barra lateral</div><div class="nv-list" data-list="side">${side.map((x, i) => row(x, 'side', i, side.length)).join('') || '<div class="tiny muted" style="padding:8px">Vazia: tudo fica no “…”.</div>'}</div></div>
+        <div><div class="flabel mb8">No menu “…”</div><div class="nv-list" data-list="rest">${rest.map(x => row(x, 'rest')).join('') || '<div class="tiny muted" style="padding:8px">Nada aqui.</div>'}</div></div>
+      </div>
+      <div class="tiny muted mt12">Se a barra não couber na altura da janela, o que sobrar aparece no “…”. Telas de módulos desligados não aparecem; ligue em Perfil → Módulos.</div>
+      <div class="row between mt16"><button class="btn" data-nv="reset">Voltar ao padrão</button><button class="btn pri" data-a="close">Pronto</button></div>`;
+  };
+  m.addEventListener('click', e => {
+    const b = e.target.closest('[data-nv]'); if (!b) return;
+    const k = b.dataset.k, raw = navRaw(), vis = navLists().side.map(x => x[0]);
+    if (b.dataset.nv === 'reset') navSave(null);
+    if (b.dataset.nv === 'in') navPut(k);
+    if (b.dataset.nv === 'out') navOut(k);
+    if (b.dataset.nv === 'up' || b.dataset.nv === 'down') {
+      const i = vis.indexOf(k), j = b.dataset.nv === 'up' ? i - 1 : i + 1; if (j < 0 || j >= vis.length) return;
+      const other = vis[j], a = raw.indexOf(k), c = raw.indexOf(other); raw[a] = other; raw[c] = k; navSave(raw);
+    }
+    draw();
+  });
+  m.addEventListener('drop', () => setTimeout(draw, 0));
+  draw();
+};
+
+/* ---------- atalho do modo voz, flutuando como o player de música ---------- */
+function vzFabDraw() {
+  let b = $('#vzFab');
+  const show = S && S.onboarded && modOn('assistant') && route() !== 'assistant' && !(typeof VOICE !== 'undefined' && VOICE.on);
+  if (!show) { if (b) b.remove(); return; }
+  if (!b) {
+    b = document.createElement('button'); b.id = 'vzFab'; b.dataset.a = 'asVoice'; b.title = 'Modo voz'; b.setAttribute('aria-label', 'Abrir o modo voz');
+    b.innerHTML = ic('mic', 22);
+    document.body.appendChild(b); // depois do #music: o CSS sobe o botão quando o player está aberto
+  }
+}
+
+/* ---------- depois de cada render: botões da barra arrastáveis e o atalho da voz ---------- */
+const _render13 = render;
+render = function () {
+  _render13();
+  document.querySelectorAll('.side a.navbtn[href^="#/"]').forEach(a => { const k = a.getAttribute('href').slice(2); if (k === 'profile') return; a.dataset.k = k; a.draggable = true; });
+  vzFabDraw();
+};

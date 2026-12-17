@@ -109,7 +109,7 @@ const MODULES = [
   { id: 'videos', name: 'Vídeos', description: 'Curadoria de canais e Shorts com tempo limitado.' },
 ];
 const MODULE_PRESETS = {
-  essential: { name: 'Essencial', description: 'O núcleo (hábitos, metas e rotina) mais diário, treinos e assistente.', on: ['diary', 'workouts', 'assistant'] },
+  essential: { name: 'Essencial', description: 'O núcleo (hábitos, metas e rotina) mais diário, treinos, finanças, vision board e assistente.', on: ['diary', 'workouts', 'finance', 'vision-board', 'assistant'] },
   balanced: { name: 'Equilibrado', description: 'Núcleo + assistente, diário, notas, quests, vícios, treinos, finanças e vision board.', on: ['assistant', 'diary', 'notes', 'quests', 'vices', 'workouts', 'finance', 'vision-board'] },
   complete: { name: 'Completo', description: 'Tudo ligado.', on: MODULES.filter(m => !m.core).map(m => m.id) },
 };

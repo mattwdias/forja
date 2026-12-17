@@ -213,7 +213,7 @@ async function call(method, path, body, expect = [200, 201]) {
   await call('PUT', '/api/modules/checklist', { enabled: false }, 400);
   await call('PUT', '/api/modules/nope', { enabled: false }, 404);
   await call('PATCH', '/api/modules', { preset: 'essential' });
-  st0 = await call('GET', '/api/state'); if (st0.settings.modules.finance || !st0.settings.modules.assistant) { fails++; console.log('FAIL preset essential'); }
+  st0 = await call('GET', '/api/state'); if (!st0.settings.modules.finance || !st0.settings.modules['vision-board'] || !st0.settings.modules.assistant || st0.settings.modules.quests) { fails++; console.log('FAIL preset essential'); }
   await call('PATCH', '/api/modules', { modules: { notas: true, banana: true } }, 400);
   await call('PATCH', '/api/modules', { preset: 'complete' });
   // assistente e lembretes
