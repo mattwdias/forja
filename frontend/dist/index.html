@@ -3562,6 +3562,9 @@ const VOICE = { on: false, state: 'idle', heard: '', reply: '', muted: false, mi
 const VZ = { ear: null, earState: 'off', earDev: '', earErr: '', mouth: null, mouthState: 'off', mouthDev: '', prog: {}, au: null, say: { id: 0, srcs: [], next: 0, pending: null }, ps: new Map(), turn: 0, followT: 0, dict: null, uiT: 0 };
 
 const vzMobile = () => navigator.userAgentData?.mobile ?? /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+// Safari (no Mac e todo navegador do iPhone): pela placa de vídeo o Whisper baixa ~205 MB e o download caía ("Load failed");
+// pelo processador são ~76 MB. No modo automático, o Safari vai direto para o processador.
+const vzSafari = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || /^((?!chrome|chromium|crios|fxios|edg|opr|android).)*safari/i.test(navigator.userAgent);
 const vzCan = () => isSecureContext && typeof WebAssembly === 'object' && 'AudioWorkletNode' in window && !!navigator.mediaDevices?.getUserMedia && typeof Worker !== 'undefined';
 const vzLocal = () => VZC.engine === 'local' && vzCan();
 function canDictate() { return (vzLocal() && VZ.earState === 'ready') || canListen(); }
@@ -3573,7 +3576,7 @@ function vzEar() {
   VZ.earState = 'loading'; VZ.earErr = '';
   w.onmessage = e => vzEarMsg(e.data);
   w.onerror = e => { VZ.earState = 'error'; VZ.earErr = e.message || 'o worker não abriu'; vzEarFail(); };
-  w.postMessage({ type: 'init', stt: VZC.stt, device: VZC.device });
+  w.postMessage({ type: 'init', stt: VZC.stt, device: VZC.device === 'auto' && vzSafari() ? 'wasm' : VZC.device });
   return w;
 }
 function vzMouth() {
@@ -3583,7 +3586,7 @@ function vzMouth() {
   w.onmessage = e => vzMouthMsg(e.data);
   w.onerror = () => { VZ.mouthState = 'error'; vzUI(); };
   // no celular a voz roda no processador (92 MB); no computador, na placa de vídeo se houver
-  w.postMessage({ type: 'init', device: VZC.device === 'auto' && vzMobile() ? 'wasm' : VZC.device, voice: VZC.voice });
+  w.postMessage({ type: 'init', device: VZC.device === 'auto' && (vzMobile() || vzSafari()) ? 'wasm' : VZC.device, voice: VZC.voice });
   return w;
 }
 function vzRestart(which) {

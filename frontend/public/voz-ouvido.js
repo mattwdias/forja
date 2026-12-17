@@ -12,7 +12,18 @@ let vadState = null, vadSR = null, ctx64 = new Float32Array(64), vadLen = 576;
 let listening = false, strict = false;
 
 const post = (m, t) => self.postMessage(m, t || []);
-const progress = who => p => { if (p.status === 'progress' || p.status === 'done') post({ type: 'progress', who, file: p.file, loaded: p.loaded ?? p.total ?? 0, total: p.total ?? 0 }); };
+const pending = new Set(); // arquivos que começaram a baixar e não terminaram: vão junto na mensagem de erro
+const pendingText = () => [...pending].sort((a, b) => /\.onnx$/.test(b) - /\.onnx$/.test(a)).slice(0, 2).join(', ');
+const progress = who => p => { if (p.file) { if (p.status === 'done') pending.delete(p.file); else if (p.status === 'initiate' || p.status === 'download' || p.status === 'progress') pending.add(p.file); } if (p.status === 'progress' || p.status === 'done') post({ type: 'progress', who, file: p.file, loaded: p.loaded ?? p.total ?? 0, total: p.total ?? 0 }); };
+// download que cai no meio ("Load failed" no Safari, "Failed to fetch" no Chrome) tenta de novo;
+// o que já tinha baixado fica no cache do Transformers.js e não baixa outra vez
+const netErr = e => /load failed|failed to fetch|networkerror|network connection|network error|aborted/i.test(String(e && (e.message || e)));
+async function retry(fn, tries = 3) {
+  for (let i = 1; ; i++) {
+    try { return await fn(); }
+    catch (e) { if (i >= tries || !netErr(e)) throw e; post({ type: 'warn', message: `download caiu (${pendingText() || 'runtime'}), tentando de novo (${i + 1}/${tries})` }); pending.clear(); await new Promise(r => setTimeout(r, 1500 * i)); }
+  }
+}
 
 async function lib() {
   if (T) return T;
@@ -117,10 +128,10 @@ self.onmessage = async e => {
   const m = e.data;
   if (m.type === 'init') {
     try {
-      await lib(); await loadVAD();
-      await loadASR(m.stt || 'base', m.device || 'auto');
+      await retry(lib); await retry(loadVAD);
+      await retry(() => loadASR(m.stt || 'base', m.device || 'auto'));
       post({ type: 'ready', device, model: asrKey.split(':')[0] });
-    } catch (err) { post({ type: 'error', where: 'load', message: String(err.message || err) }); }
+    } catch (err) { const msg = String(err.message || err); post({ type: 'error', where: 'load', message: netErr(err) && pending.size ? `${msg} (baixando ${pendingText()})` : msg }); }
   } else if (m.type === 'mic') {
     m.port.onmessage = ev => { if (!listening) return; queue.push(ev.data); if (queue.length > 400) queue.splice(0, queue.length - 400); pump(); };
   } else if (m.type === 'listen') {
