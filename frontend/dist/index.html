@@ -824,6 +824,24 @@ body.r-assist .main{padding-bottom:20px}
 }
 @media (prefers-reduced-motion:reduce){.mr-arc.anim,.dn.anim svg,.gl-track>i,.fn-bar i{animation:none!important}}
 @media (max-width:760px){.phead{flex-wrap:wrap}.phead>.row{flex-wrap:wrap}}
+
+/* ---------- carregando: barra no topo e spinner no botão ---------- */
+body.net-busy{cursor:progress}
+body::before{content:'';position:fixed;left:0;right:0;top:0;height:3px;z-index:400;pointer-events:none;opacity:0;transition:opacity .2s;background:linear-gradient(90deg,transparent 0%,var(--accent) 35%,#fff 50%,var(--accent) 65%,transparent 100%);background-size:45% 100%;background-repeat:no-repeat;box-shadow:0 0 10px rgba(var(--accent-rgb),.6)}
+body.net-busy::before{opacity:1;animation:netBar 1s ease-in-out infinite}
+@keyframes netBar{from{background-position:-50% 0}to{background-position:150% 0}}
+.is-loading{pointer-events:none;--spc:#fff;--spb:rgba(255,255,255,.22)}
+.btn.pri.is-loading,.btn.white.is-loading,.vc-cta.is-loading,.chip.on.is-loading,.check.on.is-loading{--spc:#141418;--spb:rgba(0,0,0,.18)}
+/* controles pequenos: o conteúdo some e o spinner fica no lugar, sem mudar o tamanho */
+.btn.is-loading,.chip.is-loading,.iconbtn.is-loading,.check.is-loading,.vc-tab.is-loading,.vc-cta.is-loading,.helpbtn.is-loading,.swl.is-loading,.as-corner.is-loading,label.btn.is-loading{color:transparent!important;position:relative}
+.btn.is-loading>*,.chip.is-loading>*,.iconbtn.is-loading>*,.check.is-loading>*,.vc-tab.is-loading>*,.vc-cta.is-loading>*,.helpbtn.is-loading>*,.swl.is-loading>*,.as-corner.is-loading>*{opacity:0}
+.is-loading::after{content:'';position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:2px solid var(--spb);border-top-color:var(--spc);animation:avSpin .7s linear infinite;z-index:2}
+.check.is-loading::after,.iconbtn.is-loading::after{width:14px;height:14px;margin:-7px 0 0 -7px}
+/* cartões e linhas grandes: o conteúdo fica, o spinner vai para o canto */
+.card.is-loading::after,.stat.is-loading::after,.item.is-loading::after,.vc-plan.is-loading::after,.ptile.is-loading::after,.nitem.is-loading::after{left:auto;top:14px;right:14px;margin:0}
+.card.is-loading,.stat.is-loading,.ptile.is-loading{opacity:.85}
+.ld{display:flex;align-items:center;justify-content:center;gap:10px;padding:26px 12px;color:var(--muted);font-size:13px}
+@media (prefers-reduced-motion:reduce){body.net-busy::before{animation:none;background-size:100% 100%;opacity:.7}}
 </style></head><body>
 <div id="bgimg"></div><div id="bgshade"></div><div id="app"></div><div id="toasts" aria-live="polite"></div><div id="shorts"></div><div id="music" class="off"><div class="mu-ui"></div><div class="mu-hidden"><div id="muPlayer"></div></div></div>
 <script>
@@ -1305,6 +1323,7 @@ function ring(pct, inner, size = 118, w = 9) {
   return `<div class="ring" style="width:${size}px;height:${size}px;flex-basis:${size}px"><svg width="${size}" height="${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" stroke="rgba(255,255,255,.08)" stroke-width="${w}" fill="none"/><circle cx="${size / 2}" cy="${size / 2}" r="${r}" stroke="var(--accent)" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - clamp(pct, 0, 1))}" style="transition:stroke-dashoffset .6s"/></svg><div class="in">${inner}</div></div>`;
 }
 function prog(pct) { return `<div class="prog"><i style="width:${clamp(pct, 0, 100)}%"></i></div>`; }
+function loadingBox(text = 'Carregando…') { return `<div class="ld" role="status"><span class="spin"></span>${text}</div>`; }
 function empty(icon, title, text, btn = '') { return `<div class="empty"><div class="ico">${ic(icon, 24)}</div><h3>${title}</h3><p>${text}</p>${btn ? `<div class="mt16">${btn}</div>` : ''}</div>`; }
 // módulos: núcleo sempre ligado; extensões seguem S.modules (id = chave da rota)
 const CORE_MODULES = ['dashboard', 'checklist', 'goals', 'routine', 'profile'];
@@ -2168,7 +2187,7 @@ A.close = () => closeModal();
 let lastRoute = null;
 function render() {
   const app = $('#app'); if (!app) return;
-  if (!S) { const bg = $('#bgimg'); if (bg && !TOKEN) { bg.style.backgroundImage = (BG_PRESETS.find(p => p[0] === BG_DEFAULT) || [])[2]; bg.classList.add('on'); } app.innerHTML = TOKEN ? '<div style="min-height:100vh;display:grid;place-items:center" class="muted">Carregando…</div>' : authScreen(); return; }
+  if (!S) { const bg = $('#bgimg'); if (bg && !TOKEN) { bg.style.backgroundImage = (BG_PRESETS.find(p => p[0] === BG_DEFAULT) || [])[2]; bg.classList.add('on'); } app.innerHTML = TOKEN ? `<div style="min-height:100vh;display:grid;place-items:center">${loadingBox()}</div>` : authScreen(); return; }
   if (!S.onboarded) { app.innerHTML = onboarding(); return; }
   const r = route(); const fn = (modOn(r) && ROUTES[r]) || ROUTES.dashboard;
   const y = r === lastRoute ? scrollY : 0;
@@ -2448,7 +2467,7 @@ ROUTES.videos = () => {
   ${head('Curadoria · sem rolagem infinita', 'Vídeos', `<button class="btn" data-a="vidRefresh">${ic('refresh', 15)} Atualizar</button><button class="btn" data-a="vidManage">${ic('list', 15)} Canais</button>`, 'videos')}
   <div class="row mb12" style="gap:10px"><div style="position:relative;flex:1;max-width:420px"><span style="position:absolute;left:12px;top:11px" class="dim">${ic('search', 16)}</span><input class="input" id="vq" placeholder="Buscar em todos os vídeos guardados" value="${esc(V.q)}" style="padding-left:36px"></div>${V.q ? `<button class="btn sm" data-a="vidClear">Limpar</button>` : ''}</div>
   ${V.q ? '' : `<div class="row wrap mb12">${tabs.map(([k, l]) => `<button class="chip ${V.tab === k ? 'on' : ''}" data-a="vidTab" data-v="${k}">${esc(l)}</button>`).join('')}</div>`}
-  ${!V.cats || V.loading && !list.length ? '<div class="muted">Carregando…</div>' : list.length ? `<div class="vgrid">${list.map(v => `<div class="vid">
+  ${!V.cats || V.loading && !list.length ? loadingBox('Carregando vídeos…') : list.length ? `<div class="vgrid">${list.map(v => `<div class="vid">
       <button class="thumb" data-a="vidPlay" data-id="${v.youtube_id}"><img src="${v.thumbnail}" alt="" loading="lazy"><span class="play">${ic('play', 22)}</span></button>
       <div class="row" style="align-items:flex-start;gap:6px"><div style="flex:1;min-width:0"><div class="lbl small vt2">${esc(v.title)}</div><div class="tiny muted mt8">${esc(v.channel)} · ${ago(v.published_at)}${v.watched ? ' · visto' : ''}</div></div><button class="iconbtn" data-a="vidFav" data-id="${v.youtube_id}" data-f="${v.favorite ? 1 : 0}" style="color:${v.favorite ? 'var(--warn)' : 'var(--dim)'}" aria-label="Favoritar">${ic('star', 17)}</button></div>
     </div>`).join('')}</div>` : `<div class="card">${empty('film', V.q ? 'Nada encontrado' : V.tab === 'fav' ? 'Nenhum favorito' : 'Tudo visto por aqui', V.q ? 'Tente outra palavra.' : V.tab === 'fav' ? 'Toque na estrela de um vídeo para guardar aqui.' : 'Você viu tudo desta categoria. Toque em Atualizar para buscar novos vídeos dos canais.')}</div>`}`;
@@ -2585,7 +2604,7 @@ function drawMusic() {
         <button class="iconbtn" data-mu="edit" title="Músicas">${ic('list', 14)}</button>
         <button class="iconbtn" data-mu="min" title="Minimizar">${ic('chevd', 15)}</button></div>`;
   const vol = root.querySelector('.mu-vol');
-  if (vol) { vol.oninput = () => { if (MU.ready) MU.player.setVolume(+vol.value); }; vol.onchange = () => api('PATCH', '/api/music', { volume: +vol.value }).then(r => { S.music = r.data; }).catch(() => {}); }
+  if (vol) { vol.oninput = () => { if (MU.ready) MU.player.setVolume(+vol.value); }; vol.onchange = () => api('PATCH', '/api/music', { volume: +vol.value }, { quiet: true }).then(r => { S.music = r.data; }).catch(() => {}); }
 }
 function ensureMusicPlayer() {
   const cur = muCur();
@@ -2664,7 +2683,7 @@ const mmss = s => `${Math.floor(s / 60)}:${pad(Math.max(0, s) % 60)}`;
 async function openShorts() {
   SH.open = true; SH.musicWas = Musica.suspend();
   const root = $('#shorts'); root.className = 'on'; document.body.style.overflow = 'hidden';
-  root.innerHTML = `<div class="sh-top"><button class="iconbtn" data-sh="close" aria-label="Fechar">${ic('chevl', 20)}</button><b>Shorts</b><span class="sh-clock" id="shClock"></span></div><div class="sh-body" id="shBody"><div class="muted">Carregando…</div></div>`;
+  root.innerHTML = `<div class="sh-top"><button class="iconbtn" data-sh="close" aria-label="Fechar">${ic('chevl', 20)}</button><b>Shorts</b><span class="sh-clock" id="shClock"></span></div><div class="sh-body" id="shBody">${loadingBox()}</div>`;
   try { SH.session = await api('GET', '/api/shorts/session'); } catch (e) { return shMsg('Não deu para abrir', esc(e.message)); }
   const s = SH.session;
   if (!s.enabled) return shMsg('Shorts desligados', 'Ligue de novo em Perfil → Shorts.');
@@ -2689,7 +2708,7 @@ function shShow() {
       events: {
         onReady: e => e.target.playVideo(),
         onStateChange: e => {
-          if (e.data === 1) { shRun(true); if (!v.seen) { v.seen = true; api('PUT', `/api/shorts/${v.youtube_id}/seen`).catch(() => {}); } }
+          if (e.data === 1) { shRun(true); if (!v.seen) { v.seen = true; api('PUT', `/api/shorts/${v.youtube_id}/seen`, null, { quiet: true }).catch(() => {}); } }
           else shRun(false);
           if (e.data === 0) shGo(1);
         },
@@ -2709,7 +2728,7 @@ function shRun(on) {
 async function shFlush() {
   if (!SH.pending) return;
   const s = SH.pending; SH.pending = 0;
-  try { const r = await api('POST', '/api/shorts/session/consume', { seconds: s }); SH.left = Math.min(SH.left, r.data.remaining_seconds); shClock(); } catch { SH.pending += s; }
+  try { const r = await api('POST', '/api/shorts/session/consume', { seconds: s }, { quiet: true }); SH.left = Math.min(SH.left, r.data.remaining_seconds); shClock(); } catch { SH.pending += s; }
 }
 function shGo(d) { const j = SH.i + d; if (j < 0) return; shRun(false); SH.i = j; shShow(); }
 function closeShorts() {
@@ -2837,7 +2856,7 @@ ROUTES.notes = () => {
       <div style="position:relative"><span style="position:absolute;left:11px;top:11px" class="dim">${ic('search', 15)}</span><input class="input" id="nq" placeholder="Buscar em todas as notas" value="${esc(N.q)}" style="padding-left:34px"></div>
       <div class="nfolders mt12">${['__all', ...((N.folders || {}).folders || []).map(f => f.name)].map(f => { const all = f === '__all', on = all ? N.folder === null : N.folder === f, c = all ? (N.folders || {}).total : N.folders.folders.find(x => x.name === f).count; return `<button class="nf ${on ? 'on' : ''}" data-a="noteFolder" data-f="${esc(f)}">${ic(all ? 'grid' : 'book', 14)}<span>${all ? 'Todas' : f ? esc(f) : 'Sem pasta'}</span><i>${c ?? ''}</i></button>`; }).join('')}</div>
       ${((N.folders || {}).tags || []).length ? `<div class="row wrap mt12" style="gap:5px">${N.folders.tags.slice(0, 16).map(t => `<button class="chip ${N.tag === t.name ? 'on' : ''}" data-a="noteTag" data-t="${esc(t.name)}">#${esc(t.name)}</button>`).join('')}</div>` : ''}
-      <div class="nlist mt12">${N.list ? N.list.length ? N.list.map(n => `<button class="nitem ${N.sel === n.id ? 'on' : ''}" data-a="noteSel" data-id="${n.id}"><div class="row between" style="gap:6px"><b>${n.pinned ? `<span class="acc">${ic('pin', 12)}</span> ` : ''}${esc(n.title)}</b>${n.links ? `<span class="tiny dim">${ic('link', 11)} ${n.links}</span>` : ''}</div><span>${esc(n.excerpt)}</span><small>${n.folder ? esc(n.folder) + ' · ' : ''}${new Date(n.updated_at).toLocaleDateString('pt-BR')}</small></button>`).join('') : '<div class="small muted" style="padding:10px">Nenhuma nota aqui.</div>' : '<div class="small muted">Carregando…</div>'}</div>
+      <div class="nlist mt12">${N.list ? N.list.length ? N.list.map(n => `<button class="nitem ${N.sel === n.id ? 'on' : ''}" data-a="noteSel" data-id="${n.id}"><div class="row between" style="gap:6px"><b>${n.pinned ? `<span class="acc">${ic('pin', 12)}</span> ` : ''}${esc(n.title)}</b>${n.links ? `<span class="tiny dim">${ic('link', 11)} ${n.links}</span>` : ''}</div><span>${esc(n.excerpt)}</span><small>${n.folder ? esc(n.folder) + ' · ' : ''}${new Date(n.updated_at).toLocaleDateString('pt-BR')}</small></button>`).join('') : '<div class="small muted" style="padding:10px">Nenhuma nota aqui.</div>' : loadingBox()}</div>
       <label class="btn sm block mt12">${ic('upload', 13)} Importar arquivos .md<input type="file" accept=".md,text/markdown" multiple data-c="noteUpload" hidden></label>
     </aside>
     <section class="notes-main">${N.sel && N.note ? noteEditor(N.note) : `<div class="card">${empty('note', 'Escolha ou crie uma nota', 'Notas são independentes do diário: ideias, resumos, listas, planos. Ligue cada uma ao que ela se refere.', `<button class="btn pri" data-a="noteNew">${ic('plus', 16)} Nova nota</button>`)}</div>`}</section>
@@ -2949,7 +2968,7 @@ document.addEventListener('change', async e => {
 /* ---------- mapa de relações (grafo com força simples, desenhado em SVG) ---------- */
 function notesMap() {
   const G = UI.n.graph;
-  if (!G) return '<div class="card muted">Carregando o mapa…</div>';
+  if (!G) return `<div class="card">${loadingBox('Carregando o mapa…')}</div>`;
   if (!G.nodes.length) return `<div class="card">${empty('map', 'Nada para mapear ainda', 'Crie notas e ligue-as a metas, hábitos e rotina. As conexões aparecem aqui.')}</div>`;
   const W = 1100, H = 640, nodes = G.nodes.map((n, i) => ({ ...n, x: W / 2 + Math.cos(i * 2.4) * (120 + i * 7 % 260), y: H / 2 + Math.sin(i * 2.4) * (90 + i * 5 % 200), vx: 0, vy: 0 }));
   const idx = new Map(nodes.map((n, i) => [n.id, i])), edges = G.edges.filter(e => idx.has(e.from) && idx.has(e.to));
@@ -3128,7 +3147,7 @@ function animateWords(root) {
     }
   });
 }
-async function refreshQuiet() { try { const st = await api('GET', '/api/state'); S = toS(st); if (route() !== 'assistant') render(); else drawSide(); } catch { } }
+async function refreshQuiet() { try { const st = await api('GET', '/api/state', null, { quiet: true }); S = toS(st); if (route() !== 'assistant') render(); else drawSide(); } catch { } }
 
 /* ---------- tela ---------- */
 const asMd = s => typeof mdToHtml === 'function' ? mdToHtml(s) : esc(s).replace(/\n/g, '<br>');
@@ -3367,12 +3386,12 @@ async function notifyDue() {
       try { const reg = await navigator.serviceWorker?.getRegistration(); reg ? reg.showNotification('Forja · Lembrete', { body: r.text, icon: '/icon-192.png', tag: r.id }) : new Notification('Forja · Lembrete', { body: r.text, icon: '/icon-192.png' }); } catch { }
     }
     if (VOICE.on) speak(`Lembrete: ${r.text}`);
-    api('POST', `/api/reminders/${r.id}/notified`).catch(() => {});
+    api('POST', `/api/reminders/${r.id}/notified`, null, { quiet: true }).catch(() => {});
   }
   if (due.length && route() === 'assistant') drawSide();
 }
 setInterval(notifyDue, 15000);
-setInterval(() => { if (S && modOn('assistant') && document.visibilityState === 'visible') api('GET', '/api/reminders?status=all').then(rs => { const keep = (S.reminders || []).filter(x => x.done_at && Date.now() - Date.parse(x.done_at) < 864e5); S.reminders = rs.filter(r => !r.done_at).concat(keep); notifyDue(); }).catch(() => {}); }, 60000);
+setInterval(() => { if (S && modOn('assistant') && document.visibilityState === 'visible') api('GET', '/api/reminders?status=all', null, { quiet: true }).then(rs => { const keep = (S.reminders || []).filter(x => x.done_at && Date.now() - Date.parse(x.done_at) < 864e5); S.reminders = rs.filter(r => !r.done_at).concat(keep); notifyDue(); }).catch(() => {}); }, 60000);
 
 /* ---------- voz: ouvir e falar ficam em voz.js ---------- */
 
@@ -4325,6 +4344,8 @@ function xpWeek() {
   return `<div class="row between"><span class="ctitle" style="margin:0">Últimos 7 dias</span><span class="small"><b class="vc-big">${total >= 0 ? '+' : '−'}${Math.abs(total)}</b> XP</span></div>
     <div class="xw">${days.map((k, i) => { const v = vals[i]; return `<div class="xw-c ${k === t ? 'today' : ''}" title="${esc(fmtDay(k))}: +${v.gained} / −${v.lost}"><span class="xw-n">${v.gained || ''}</span><div class="xw-bar"><i style="height:${Math.max(v.gained ? 6 : 0, v.gained / mx * 100)}%;animation-delay:${i * 50}ms"></i>${v.lost ? `<em style="height:${Math.min(30, v.lost / mx * 100)}%"></em>` : ''}</div><b>${DOW_S[weekday(k)][0]}</b></div>`; }).join('')}</div>`;
 }
+// bom dia das 5h às 12h, boa tarde até as 18h, boa noite no resto (no fuso da pessoa)
+const greeting = () => { const h = +nowHM().slice(0, 2); return h >= 5 && h < 12 ? 'Bom dia' : h >= 12 && h < 18 ? 'Boa tarde' : 'Boa noite'; };
 ROUTES.dashboard = () => {
   const k = today(), st = dayStatus(k), dx = dayXP(k), L = levelInfo(), tr = tierOf(L.level);
   const vf = S.vices.find(v => v.focus) || S.vices[0], ev = modOn('egos') ? egoVotes(k) : null;
@@ -4342,7 +4363,7 @@ ROUTES.dashboard = () => {
     modOn('diary') ? statRow('#/diary', 'book', '#60a5fa', S.diary[k] ? 'Escrito' : 'Escrever', 'Diário de hoje', S.diary[k] ? `+${RULES.diary} XP garantido` : `vale +${RULES.diary} XP`) : '',
   ].filter(Boolean);
   return `
-  ${head(fmtDay(k).toUpperCase(), `Bora, ${esc(firstName())}`, '', 'dashboard')}
+  ${head(fmtDay(k).toUpperCase(), `${greeting()}, ${esc(firstName())}`, '', 'dashboard')}
   <div class="card hero">
     <div class="hx">
       <a href="#/profile" class="hx-ringlink" title="Nível ${L.level} · ${tr[1]}">${heroRing('level', L.cur / L.need, `<div class="hx-eb" style="color:${tr[2]}">${ic('bolt', 13)} ${tr[1]}</div><div class="hx-num">${L.level}</div><div class="hx-cap">nível${S.user.prestige ? ` <span class="acc">${'★'.repeat(S.user.prestige)}</span>` : ''}</div>`, 210)}</a>
@@ -4436,8 +4457,29 @@ const TOKEN_KEY = 'forja.token';
 let TOKEN = (() => { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; } })();
 const setToken = t => { TOKEN = t || ''; try { t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); } catch { } };
 
-async function api(method, path, body) {
-  const r = await fetch(BASE + path, { method, headers: { 'content-type': 'application/json', ...(TOKEN ? { authorization: 'Bearer ' + TOKEN } : {}) }, body: body == null ? undefined : JSON.stringify(body) });
+/* ---------- carregando: barra no topo para qualquer chamada e spinner no botão que a disparou ---------- */
+const NET = { n: 0, t: 0, tap: null };
+// guarda o último toque; quem fizer a chamada logo depois "pega" esse elemento para mostrar o spinner
+document.addEventListener('click', e => { const el = e.target.closest('button, label, a.btn, a.chip, [data-a]'); NET.tap = el ? { el, at: performance.now() } : null; }, true);
+document.addEventListener('change', e => { const l = e.target.type === 'file' && e.target.closest('label'); if (l) NET.tap = { el: l, at: performance.now() }; }, true);
+function netClaim() {
+  const t = NET.tap; NET.tap = null;
+  if (!t || performance.now() - t.at > 800 || !t.el.isConnected || t.el.matches('.switch, [data-seg] button')) return null;
+  t.el.classList.add('is-loading'); t.el.setAttribute('aria-busy', 'true');
+  return t.el;
+}
+function netRelease(el) { if (el) { el.classList.remove('is-loading'); el.removeAttribute('aria-busy'); } }
+function netStart() { if (++NET.n === 1) { clearTimeout(NET.t); NET.t = setTimeout(() => document.body.classList.add('net-busy'), 120); } }
+function netEnd() { if (--NET.n <= 0) { NET.n = 0; clearTimeout(NET.t); document.body.classList.remove('net-busy'); } }
+
+// opt.quiet: chamadas de fundo (lembretes, tempo dos Shorts) não mostram carregando
+async function api(method, path, body, opt = {}) {
+  const tap = opt.quiet ? null : netClaim();
+  if (!opt.quiet) netStart();
+  let r;
+  try { r = await fetch(BASE + path, { method, headers: { 'content-type': 'application/json', ...(TOKEN ? { authorization: 'Bearer ' + TOKEN } : {}) }, body: body == null ? undefined : JSON.stringify(body) }); }
+  catch { throw new Error('Sem conexão com o servidor.'); }
+  finally { if (!opt.quiet) netEnd(); netRelease(tap); }
   const j = await r.json().catch(() => ({}));
   if (r.status === 401 && TOKEN) { setToken(''); S = null; render(); throw new Error('Sessão expirada. Entre de novo.'); }
   if (!r.ok) { const e = new Error((j.error && j.error.message) || `Erro ${r.status}`); e.code = j.error && j.error.code; throw e; }
@@ -4452,6 +4494,7 @@ function showEffects(fx) {
 }
 // faz a chamada, mostra os efeitos (XP, medalhas, nível) e recarrega o estado
 async function act(method, path, body, okMsg) {
+  const tap = netClaim(); netStart(); // o spinner segue até o estado novo chegar
   try {
     const r = await api(method, path, body);
     showEffects(r.effects);
@@ -4459,6 +4502,7 @@ async function act(method, path, body, okMsg) {
     await refresh();
     return r.data;
   } catch (e) { toast(esc(e.message), 'bad'); throw e; }
+  finally { netEnd(); netRelease(tap); }
 }
 async function refresh() { S = toS(await api('GET', '/api/state')); applyTheme(); render(); }
 

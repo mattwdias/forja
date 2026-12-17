@@ -26,6 +26,7 @@ function ring(pct, inner, size = 118, w = 9) {
   return `<div class="ring" style="width:${size}px;height:${size}px;flex-basis:${size}px"><svg width="${size}" height="${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" stroke="rgba(255,255,255,.08)" stroke-width="${w}" fill="none"/><circle cx="${size / 2}" cy="${size / 2}" r="${r}" stroke="var(--accent)" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - clamp(pct, 0, 1))}" style="transition:stroke-dashoffset .6s"/></svg><div class="in">${inner}</div></div>`;
 }
 function prog(pct) { return `<div class="prog"><i style="width:${clamp(pct, 0, 100)}%"></i></div>`; }
+function loadingBox(text = 'Carregando…') { return `<div class="ld" role="status"><span class="spin"></span>${text}</div>`; }
 function empty(icon, title, text, btn = '') { return `<div class="empty"><div class="ico">${ic(icon, 24)}</div><h3>${title}</h3><p>${text}</p>${btn ? `<div class="mt16">${btn}</div>` : ''}</div>`; }
 // módulos: núcleo sempre ligado; extensões seguem S.modules (id = chave da rota)
 const CORE_MODULES = ['dashboard', 'checklist', 'goals', 'routine', 'profile'];

@@ -327,7 +327,7 @@ A.close = () => closeModal();
 let lastRoute = null;
 function render() {
   const app = $('#app'); if (!app) return;
-  if (!S) { const bg = $('#bgimg'); if (bg && !TOKEN) { bg.style.backgroundImage = (BG_PRESETS.find(p => p[0] === BG_DEFAULT) || [])[2]; bg.classList.add('on'); } app.innerHTML = TOKEN ? '<div style="min-height:100vh;display:grid;place-items:center" class="muted">Carregando…</div>' : authScreen(); return; }
+  if (!S) { const bg = $('#bgimg'); if (bg && !TOKEN) { bg.style.backgroundImage = (BG_PRESETS.find(p => p[0] === BG_DEFAULT) || [])[2]; bg.classList.add('on'); } app.innerHTML = TOKEN ? `<div style="min-height:100vh;display:grid;place-items:center">${loadingBox()}</div>` : authScreen(); return; }
   if (!S.onboarded) { app.innerHTML = onboarding(); return; }
   const r = route(); const fn = (modOn(r) && ROUTES[r]) || ROUTES.dashboard;
   const y = r === lastRoute ? scrollY : 0;

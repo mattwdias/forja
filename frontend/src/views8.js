@@ -91,7 +91,7 @@ function animateWords(root) {
     }
   });
 }
-async function refreshQuiet() { try { const st = await api('GET', '/api/state'); S = toS(st); if (route() !== 'assistant') render(); else drawSide(); } catch { } }
+async function refreshQuiet() { try { const st = await api('GET', '/api/state', null, { quiet: true }); S = toS(st); if (route() !== 'assistant') render(); else drawSide(); } catch { } }
 
 /* ---------- tela ---------- */
 const asMd = s => typeof mdToHtml === 'function' ? mdToHtml(s) : esc(s).replace(/\n/g, '<br>');
@@ -330,12 +330,12 @@ async function notifyDue() {
       try { const reg = await navigator.serviceWorker?.getRegistration(); reg ? reg.showNotification('Forja · Lembrete', { body: r.text, icon: '/icon-192.png', tag: r.id }) : new Notification('Forja · Lembrete', { body: r.text, icon: '/icon-192.png' }); } catch { }
     }
     if (VOICE.on) speak(`Lembrete: ${r.text}`);
-    api('POST', `/api/reminders/${r.id}/notified`).catch(() => {});
+    api('POST', `/api/reminders/${r.id}/notified`, null, { quiet: true }).catch(() => {});
   }
   if (due.length && route() === 'assistant') drawSide();
 }
 setInterval(notifyDue, 15000);
-setInterval(() => { if (S && modOn('assistant') && document.visibilityState === 'visible') api('GET', '/api/reminders?status=all').then(rs => { const keep = (S.reminders || []).filter(x => x.done_at && Date.now() - Date.parse(x.done_at) < 864e5); S.reminders = rs.filter(r => !r.done_at).concat(keep); notifyDue(); }).catch(() => {}); }, 60000);
+setInterval(() => { if (S && modOn('assistant') && document.visibilityState === 'visible') api('GET', '/api/reminders?status=all', null, { quiet: true }).then(rs => { const keep = (S.reminders || []).filter(x => x.done_at && Date.now() - Date.parse(x.done_at) < 864e5); S.reminders = rs.filter(r => !r.done_at).concat(keep); notifyDue(); }).catch(() => {}); }, 60000);
 
 /* ---------- voz: ouvir e falar ficam em voz.js ---------- */
 
