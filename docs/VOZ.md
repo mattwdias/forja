@@ -8,7 +8,7 @@ Como o modo voz ouve e fala sem chamar IA de fora, o que já foi medido e o que 
 |---|---|
 | Ouvir (fala → texto) | no aparelho: Silero VAD + Whisper |
 | Falar (texto → som) | no aparelho: Kokoro 82M. Os fonemas são feitos no servidor da Forja |
-| Entender o pedido, usar ferramentas, ler PDFs, documentos e imagens | a IA (`backend/server/agent/brain-ai.js`). Por enquanto, Qwen4 35B-A3B pelo OpenRouter, só para testar; depois, o servidor de IA próprio. Sem IA, ou se ela falhar, responde o cérebro local (`brain-local.js`). Veja "Ligar a IA" no [GUIA](GUIA.md#ligar-a-ia) |
+| Entender o pedido, usar ferramentas, ler PDFs, documentos e imagens | a IA (`backend/server/agent/brain-ai.js`). Por enquanto, Muse Glimmer 1.5 pelo OpenRouter, só para testar; depois, o servidor de IA próprio. Sem IA, ou se ela falhar, responde o cérebro local (`brain-local.js`). Veja "Ligar a IA" no [GUIA](GUIA.md#ligar-a-ia) |
 
 **Não há OCR no app.** Fotos de documentos, de notas de papel e PDFs vão direto para a IA, que lê sozinha. Um OCR no aparelho seria mais um download de centenas de MB (o GLM-OCR, por exemplo, tem 0,9 bilhão de parâmetros e uns 635 MB em q4) para fazer pior o que a IA já faz. O app fica só com o que precisa ser imediato: ouvir e falar.
 

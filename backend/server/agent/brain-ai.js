@@ -1,5 +1,5 @@
 // Cérebro com IA: um modelo com "tool use" numa API no formato OpenAI (/chat/completions).
-// Hoje é o OpenRouter (qwen/qwen4-35b-a3b); depois, o servidor de IA próprio: só muda FORJA_LLM_URL.
+// Hoje é o OpenRouter (meta/muse-glimmer-1.5); depois, o servidor de IA próprio: só muda FORJA_LLM_URL.
 // Três ferramentas (consultar, criar, marcar_feito: agent/essenciais.js) e o guia do app no prompt (agent/guia.js).
 // Tudo o que vai para a IA cabe em FORJA_LLM_CONTEXT tokens (padrão 32 mil); a conversa longa vira resumo (agent/contexto.js).
 // Se a IA falhar, quem responde é o cérebro local.
@@ -17,12 +17,15 @@ const OPENROUTER = 'https://openrouter.ai/api/v1';
 const MAX_ROUNDS = 6;          // rodadas de ferramentas por mensagem (consultar e depois criar conta duas)
 const TURN = 5000;             // tokens guardados para as ferramentas desta mensagem (consultas e respostas)
 const OUT = 2000, OUT_VOICE = 400, OUT_FILES = 6000; // tamanho máximo da resposta; com anexo cabe um extrato inteiro numa chamada
+// "pensar" antes de responder (OpenRouter): off desliga; o Muse Glimmer não deixa desligar, então o padrão é o mínimo.
+// Os tokens do raciocínio contam dentro de max_tokens: com ele ligado, a resposta ganha essa folga.
+const REASONING = (process.env.FORJA_LLM_REASONING || 'minimal').trim().toLowerCase(), REASON_ROOM = 1024;
 const TEXT_FILE = 40000;       // caracteres de um anexo de texto (~12 mil tokens)
 
 // lido na hora (não no require), para o .env valer mesmo carregado depois
 function config() {
   const url = (process.env.FORJA_LLM_URL || OPENROUTER).replace(/\/+$/, ''), key = process.env.FORJA_LLM_KEY || '';
-  return { url, key, model: process.env.FORJA_LLM_MODEL || 'qwen/qwen4-35b-a3b', openrouter: url.startsWith(OPENROUTER), on: !!(key || process.env.FORJA_LLM_URL) };
+  return { url, key, model: process.env.FORJA_LLM_MODEL || 'meta/muse-glimmer-1.5', openrouter: url.startsWith(OPENROUTER), on: !!(key || process.env.FORJA_LLM_URL) };
 }
 const status = () => { const c = config(); return { connected: c.on, model: c.on ? c.model : null, provider: c.on ? (c.openrouter ? 'openrouter' : c.url) : null }; };
 
@@ -82,9 +85,10 @@ async function chat(cfg, body, voice, timeout) {
     method: 'POST', signal: AbortSignal.timeout(timeout || (voice ? 30000 : 90000)),
     headers: { 'content-type': 'application/json', ...(cfg.key ? { authorization: `Bearer ${cfg.key}` } : {}), ...(cfg.openrouter ? { 'x-title': 'Forja' } : {}) },
     body: JSON.stringify({
-      model: cfg.model, temperature: 0.4, max_tokens: voice ? OUT_VOICE : OUT, ...body,
-      // OpenRouter: sem "pensar" antes (mais rápido), só provedores que não guardam os dados, e PDF lido como texto (grátis)
-      ...(cfg.openrouter ? { reasoning: { enabled: false }, provider: { data_collection: 'deny' }, plugins: [{ id: 'file-parser', pdf: { engine: process.env.FORJA_LLM_PDF || 'pdf-text' } }] } : {}),
+      model: cfg.model, temperature: 0.4, ...body,
+      max_tokens: (body.max_tokens || (voice ? OUT_VOICE : OUT)) + (cfg.openrouter && REASONING !== 'off' ? REASON_ROOM : 0),
+      // OpenRouter: raciocínio mínimo (ou nenhum) e sem devolver o texto dele, só provedores que não guardam os dados, e PDF lido como texto (grátis)
+      ...(cfg.openrouter ? { reasoning: REASONING === 'off' ? { enabled: false } : { effort: REASONING, exclude: true }, provider: { data_collection: 'deny' }, plugins: [{ id: 'file-parser', pdf: { engine: process.env.FORJA_LLM_PDF || 'pdf-text' } }] } : {}),
     }),
   });
   const j = await res.json().catch(() => ({}));
