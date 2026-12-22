@@ -1097,6 +1097,13 @@ button.nv-t{width:16px;height:16px;border-width:2px;flex:0 0 auto}
 .ps-box{flex:0 0 auto!important;width:16px;height:16px;border-radius:5px;border:1.5px solid var(--line-2);display:grid;place-items:center}
 .ps-hit.on .ps-box{background:var(--accent);border-color:var(--accent);color:#141418}
 .ps-hit small{flex:0 0 auto;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* chat em tela cheia (views8): cobre a barra lateral e a de baixo; as gavetas (80/81) e as janelas (100) ficam por cima */
+body:has(.as-full){overflow:hidden}
+body:has(.as-full) .main.fade-in{animation:none} /* opacidade animada no .main prenderia o chat abaixo da barra lateral */
+.as-wrap.as-full{position:fixed;inset:0;z-index:75;height:100vh;height:100dvh;min-height:0;margin:0;padding:14px max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:var(--bg)}
+.as-wrap.as-full .as-chat{border-radius:18px}
+@media (max-width:760px){.as-wrap.as-full{padding:10px 10px max(10px,env(safe-area-inset-bottom))}.as-wrap.as-full .as-chat{border-radius:16px}}
 </style></head><body>
 <div id="bgimg"></div><div id="bgshade"></div><div id="app"></div><div id="toasts" aria-live="polite"></div><div id="shorts"></div><div id="music" class="off"><div class="mu-ui"></div><div class="mu-hidden"><div id="muPlayer"></div></div></div>
 <script>
@@ -3442,11 +3449,13 @@ ROUTES.assistant = () => {
   if (/voz=1/.test(location.hash)) setTimeout(() => { history.replaceState(null, '', '#/assistant'); A.asVoice(); }, 300);
   if (modOn('assistant') && !AS.persona && !AS.cid && !AS.msgs.length) rtKick();
   const n = pendingRem().length, title = AS.cid ? ((AS.convs || []).find(c => c.id === AS.cid) || {}).title : '', per = asPersona();
-  return `<div class="as-wrap">
+  const full = AS.full;
+  return `<div class="as-wrap${full ? ' as-full' : ''}">
     <div class="as-top">
       <button class="as-corner" data-a="asDrawer" data-d="hist" title="Conversas">${ic('history', 17)}<span>Conversas</span></button>
       <div class="as-title"><span class="eyebrow">${per ? `${per.icon ? esc(per.icon) + ' ' : ''}${esc(per.name)}` : 'Assistente'}</span>${title ? `<span class="tiny muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(title)}</span>` : ''}</div>
       <div class="row" style="gap:6px">
+        <button class="as-corner" data-a="asFull" title="${full ? 'Sair da tela cheia (Esc)' : 'Tela cheia'}" aria-label="${full ? 'Sair da tela cheia' : 'Tela cheia'}" aria-pressed="${!!full}">${ic(full ? 'shrink' : 'expand', 17)}</button>
         <button class="as-corner" data-a="asNew" title="Nova conversa" aria-label="Nova conversa">${ic('plus', 17)}</button>
         <button class="as-corner" data-a="asDrawer" data-d="rem" title="Lembretes">${ic('bell', 17)}<span>Lembretes</span><em id="asRemBadge" style="${n ? '' : 'display:none'}">${n}</em></button>
         <button class="btn sm pri" data-a="asVoice">${ic('mic', 15)} <span class="hide-sm">Modo voz</span></button>
@@ -3551,6 +3560,28 @@ function rtKick() {
   }).catch(() => null);
   return RT.p;
 }
+/* ---------- tela cheia do chat ----------
+   O chat cobre o app (classe as-full): sem barra lateral, sem barra de baixo, só a conversa.
+   Também pede a tela cheia do navegador quando há suporte, como as Notas (views6.js). Esc sai. */
+function asFullRender() {
+  const i = $('#asInput'), had = i && document.activeElement === i, txt = i ? i.value : '';
+  render();
+  const n = $('#asInput'); if (n) { n.value = txt; if (had || AS.full) n.focus(); }
+}
+function asFsExit() {
+  if (!AS.fs) return; AS.fs = false;
+  if (fsEl()) { const ex = document.exitFullscreen || document.webkitExitFullscreen, p = ex && ex.call(document); if (p && p.catch) p.catch(() => {}); }
+}
+A.asFull = () => {
+  if (AS.full) { AS.full = false; asFsExit(); return asFullRender(); }
+  const d = document.documentElement, req = d.requestFullscreen || d.webkitRequestFullscreen; // pedido ainda dentro do toque
+  if (req && !fsEl()) { AS.fs = true; try { const p = req.call(d); if (p && p.catch) p.catch(() => { AS.fs = false; }); } catch { AS.fs = false; } }
+  AS.full = true; asFullRender();
+};
+// Esc do navegador sai da tela cheia dele: o chat sai junto
+['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { if (!fsEl() && AS.fs) { AS.fs = false; if (AS.full && route() === 'assistant') { AS.full = false; asFullRender(); } } }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && AS.full && route() === 'assistant' && !AS.drawer && !$('#overlay') && !$('#more') && !(typeof VOICE !== 'undefined' && VOICE.on)) A.asFull(); });
+window.addEventListener('hashchange', () => { if (AS.full && route() !== 'assistant') { AS.full = false; asFsExit(); } });
 /* ===================== TOUR PELO APP ===================== */
 // Percorre as telas na ordem de uso (do porquê ao dia a dia), só com os módulos ligados,
 // e destaca onde clicar para chegar em cada uma.

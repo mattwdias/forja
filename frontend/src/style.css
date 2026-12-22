@@ -1091,3 +1091,10 @@ button.nv-t{width:16px;height:16px;border-width:2px;flex:0 0 auto}
 .ps-box{flex:0 0 auto!important;width:16px;height:16px;border-radius:5px;border:1.5px solid var(--line-2);display:grid;place-items:center}
 .ps-hit.on .ps-box{background:var(--accent);border-color:var(--accent);color:#141418}
 .ps-hit small{flex:0 0 auto;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* chat em tela cheia (views8): cobre a barra lateral e a de baixo; as gavetas (80/81) e as janelas (100) ficam por cima */
+body:has(.as-full){overflow:hidden}
+body:has(.as-full) .main.fade-in{animation:none} /* opacidade animada no .main prenderia o chat abaixo da barra lateral */
+.as-wrap.as-full{position:fixed;inset:0;z-index:75;height:100vh;height:100dvh;min-height:0;margin:0;padding:14px max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:var(--bg)}
+.as-wrap.as-full .as-chat{border-radius:18px}
+@media (max-width:760px){.as-wrap.as-full{padding:10px 10px max(10px,env(safe-area-inset-bottom))}.as-wrap.as-full .as-chat{border-radius:16px}}
