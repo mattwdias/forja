@@ -180,6 +180,24 @@ async function call(method, path, body, expect = [200, 201]) {
   await call('POST', '/api/notes/import', { files: [{ path: 'Pasta/Arquivo.md', content: '---\napple-note-id: zz\n---\nCorpo' }] });
   await call('POST', '/api/notes/bundles/..%2Fetc/import', null, [400, 404]);
   await call('DELETE', `/api/notes/${n2.id}`);
+  // personas: prompt próprio e notas como base de conhecimento; a nota privada nunca entra
+  const pn = await call('POST', '/api/notes', { title: 'Treino da semana', folder: 'Academia/Fichas', tags: ['treino'], body: 'Supino 4x8' });
+  await call('POST', '/api/notes', { title: 'Particular', folder: 'Academia', tags: ['privada'], body: 'não vai para a IA' });
+  const tpl = await call('GET', '/api/personas/templates');
+  if (tpl.length !== 3 || !tpl.find(t => t.key === 'personal').suggested_sources.some(s => s.value === pn.id)) { fails++; console.log('FAIL persona templates', JSON.stringify(tpl).slice(0, 200)); }
+  const pv = await call('POST', '/api/personas/preview', { sources: [{ kind: 'folder', value: 'Academia' }] });
+  if (pv.notes.length !== 1 || pv.private_skipped !== 1) { fails++; console.log('FAIL persona preview', JSON.stringify(pv)); }
+  await call('POST', '/api/personas/preview', { sources: [{ kind: 'note', value: 'nao-existe' }] }, 400);
+  const per = await call('POST', '/api/personas', { template: 'personal', sources: [{ kind: 'folder', value: 'Academia' }] }, 201);
+  if (per.name !== 'Personal trainer' || per.knowledge.notes !== 1 || per.knowledge.mode !== 'inline') { fails++; console.log('FAIL persona create', JSON.stringify(per).slice(0, 300)); }
+  await call('PATCH', `/api/personas/${per.id}`, { name: 'Personal', sources: [{ kind: 'tag', value: 'treino' }] });
+  if ((await call('GET', '/api/personas'))[0].name !== 'Personal') { fails++; console.log('FAIL persona patch'); }
+  const pc = await call('POST', '/api/assistant/conversations', { persona_id: per.id }, 201);
+  if (!pc.persona || pc.persona.id !== per.id) { fails++; console.log('FAIL persona conversation', JSON.stringify(pc)); }
+  await call('POST', '/api/assistant/conversations', { persona_id: 'nao-existe' }, 404);
+  await call('DELETE', `/api/personas/${per.id}`);
+  await call('POST', '/api/assistant/messages', { content: 'oi', conversation_id: pc.id }, 409); // persona apagada: conversa só para leitura
+  await call('DELETE', `/api/assistant/conversations/${pc.id}`);
   // shorts e música
   let ss = await call('GET', '/api/shorts/session');
   if (!ss.deck || !ss.deck.length || ss.remaining_seconds !== 300) { fails++; console.log('FAIL shorts session', JSON.stringify(ss).slice(0, 200)); }

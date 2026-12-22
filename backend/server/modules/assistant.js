@@ -9,6 +9,7 @@ const { uid, pick, bad, notFound, HttpError } = require('../util');
 const tools = require('../agent/tools');
 const { parseWhen, describeWhen } = require('../agent/when');
 const brain = require('../agent/brain-ai');
+const personas = require('../agent/personas');
 const fonemas = require('../voz/fonemas');
 const crypto = require('crypto');
 const { saveNow, loadMedia } = require('../app');
@@ -19,7 +20,8 @@ const J = s => { try { return JSON.parse(s); } catch { return {}; } };
 const short = v => { const s = JSON.stringify(v ?? null); return s.length > 600 ? s.slice(0, 600) + '…' : s; }; // resultado da ferramenta guardado na conversa (a IA relê no histórico)
 const iso = t => t ? new Date(t).toISOString() : null;
 const msg = r => ({ id: r.id, role: r.role, content: r.content, created_at: iso(r.created_at), ...J(r.meta) });
-const conv = r => ({ id: r.id, title: r.title, created_at: iso(r.created_at), updated_at: iso(r.updated_at), last_message: db.prepare('SELECT content FROM chat_messages WHERE conversation_id=? ORDER BY created_at DESC LIMIT 1').get(r.id)?.content?.slice(0, 120) || '' });
+const personaOf = r => r.persona_id ? personas.brief(db.prepare('SELECT id, name, icon FROM personas WHERE id=?').get(r.persona_id)) || { id: r.persona_id, name: 'Persona apagada', icon: '', deleted: true } : null;
+const conv = r => ({ id: r.id, title: r.title, persona: personaOf(r), created_at: iso(r.created_at), updated_at: iso(r.updated_at), last_message: db.prepare('SELECT content FROM chat_messages WHERE conversation_id=? ORDER BY created_at DESC LIMIT 1').get(r.id)?.content?.slice(0, 120) || '' });
 const ownConv = (u, id) => { const r = db.prepare('SELECT * FROM chat_conversations WHERE id=? AND user_id=?').get(id, u.id); if (!r) throw notFound('Conversation'); return r; };
 const reminder = (u, r) => ({ id: r.id, text: r.text, due_at: iso(r.due_at), due_ts: r.due_at, when: describeWhen(r.due_at, u.settings.timezone), overdue: !!r.due_at && !r.done_at && r.due_at < Date.now(), source: r.source, notified_at: iso(r.notified_at), done_at: iso(r.done_at), created_at: iso(r.created_at) });
 const ownRem = (u, id) => { const r = db.prepare('SELECT * FROM reminders WHERE id=? AND user_id=?').get(id, u.id); if (!r) throw notFound('Reminder'); return r; };
@@ -31,9 +33,10 @@ route('GET', '/api/assistant', { tag: 'Assistant', summary: 'Como o assistente f
   return { brain: brain.name, ai_connected: ai.connected, model: ai.model, provider: ai.provider, tools: ai.connected ? brain.toolCount(u) : tools.definitions(u).length, context_limit: ai.connected ? require('../agent/contexto').limit() : null, enabled: E.moduleOn(u, 'assistant'), note: ai.connected ? 'A IA entende o pedido, lê fotos e PDFs anexados, consulta seus dados, cria e marca como feito, e explica como usar o app. Editar e apagar ficam nas telas. Conversas longas viram resumo para caber no limite. Se ela falhar, responde o cérebro local.' : 'Sem IA plugada: o cérebro local entende frases comuns em português e usa as ferramentas para consultar e mudar seus dados.' };
 });
 route('GET', '/api/assistant/conversations', { tag: 'Assistant', summary: 'Conversas, da mais recente para a mais antiga.' }, ({ u }) => db.prepare('SELECT * FROM chat_conversations WHERE user_id=? ORDER BY updated_at DESC').all(u.id).map(conv));
-route('POST', '/api/assistant/conversations', { tag: 'Assistant', summary: 'Abre uma conversa nova (vazia).', body: { title: 'Planejamento da semana' }, status: 201 }, ({ u, body }) => {
-  const b = pick(body, { title: 'string' }), id = uid(), now = Date.now();
-  db.prepare('INSERT INTO chat_conversations (id,user_id,title,created_at,updated_at) VALUES (?,?,?,?,?)').run(id, u.id, b.title || 'Nova conversa', now, now);
+route('POST', '/api/assistant/conversations', { tag: 'Assistant', summary: 'Abre uma conversa nova (vazia). persona_id (de GET /api/personas) faz a conversa ser com essa persona; sem ele, é com a Forja, o assistente do app. A persona não muda depois.', body: { title: 'Planejamento da semana', persona_id: null }, status: 201 }, ({ u, body }) => {
+  const b = pick(body, { title: 'string', persona_id: 'string' }), id = uid(), now = Date.now();
+  if (b.persona_id) personas.own(u, b.persona_id);
+  db.prepare('INSERT INTO chat_conversations (id,user_id,title,persona_id,created_at,updated_at) VALUES (?,?,?,?,?,?)').run(id, u.id, b.title || 'Nova conversa', b.persona_id || null, now, now);
   return conv(ownConv(u, id));
 });
 route('GET', '/api/assistant/conversations/:id', { tag: 'Assistant', summary: 'Uma conversa com todas as mensagens.' }, ({ u, params }) => ({ ...conv(ownConv(u, params.id)), messages: db.prepare('SELECT * FROM chat_messages WHERE conversation_id=? ORDER BY created_at').all(params.id).map(msg) }));
@@ -47,7 +50,7 @@ route('DELETE', '/api/assistant/conversations/:id', { tag: 'Assistant', summary:
   db.prepare('DELETE FROM chat_conversations WHERE id=?').run(params.id); return { deleted: params.id };
 });
 
-route('POST', '/api/assistant/messages', { tag: 'Assistant', async: true, summary: 'Manda uma mensagem e recebe a resposta. Com stream=true a resposta vem em NDJSON, uma linha por evento: start, tool (cada ferramenta que a IA usa), ping (a cada 10 s), done (o mesmo { data, effects } do modo normal) ou error. Sem conversation_id, abre uma conversa nova. voice=true pede resposta curta, boa para ouvir, e a resposta traz reply.speech (frases com fonemas para a voz do aparelho). attachment_ids anexa arquivos enviados antes em /api/assistant/attachments (content pode ficar vazio); com a IA ligada, ela lê fotos, PDFs e arquivos de texto. A resposta diz quem respondeu (brain: ai ou local), quais ferramentas foram usadas e o que foi criado (lembretes, notas).', body: { content: 'Me lembra de ligar pro dentista amanhã às 10h', conversation_id: null, voice: false, attachment_ids: [] } }, async ({ u, ctx, body, req, res }) => {
+route('POST', '/api/assistant/messages', { tag: 'Assistant', async: true, summary: 'Manda uma mensagem e recebe a resposta. Com stream=true a resposta vem em NDJSON, uma linha por evento: start, tool (cada ferramenta que a IA usa), ping (a cada 10 s), done (o mesmo { data, effects } do modo normal) ou error. Sem conversation_id, abre uma conversa nova, com a Forja ou com a persona de persona_id (GET /api/personas). voice=true pede resposta curta, boa para ouvir, e a resposta traz reply.speech (frases com fonemas para a voz do aparelho). attachment_ids anexa arquivos enviados antes em /api/assistant/attachments (content pode ficar vazio); com a IA ligada, ela lê fotos, PDFs e arquivos de texto. A resposta diz quem respondeu (brain: ai ou local), quais ferramentas foram usadas e o que foi criado (lembretes, notas).', body: { content: 'Me lembra de ligar pro dentista amanhã às 10h', conversation_id: null, persona_id: null, voice: false, attachment_ids: [] } }, async ({ u, ctx, body, req, res }) => {
   needModule(u);
   await loadMedia(body.attachment_ids);
   if (!body.stream) return answer(u, ctx, body, req);
@@ -67,21 +70,24 @@ route('POST', '/api/assistant/messages', { tag: 'Assistant', async: true, summar
   } finally { clearInterval(ping); res.end(); }
 });
 async function answer(u, ctx, body, req, onEvent) {
-  const b = pick(body, { content: 'string', conversation_id: 'string', voice: 'bool', attachment_ids: 'array', stream: 'bool' }), now = Date.now();
+  const b = pick(body, { content: 'string', conversation_id: 'string', persona_id: 'string', voice: 'bool', attachment_ids: 'array', stream: 'bool' }), now = Date.now();
   const atts = loadAttachments(u, b.attachment_ids); b.content = b.content || '';
   if (!b.content.trim() && !atts.length) throw bad('Send content or attachment_ids');
   let cid = b.conversation_id;
-  if (cid) ownConv(u, cid);
+  // a persona vem da conversa (ou de persona_id, na conversa nova); apagada, a conversa fica só para leitura
+  const pid = cid ? ownConv(u, cid).persona_id : b.persona_id || null;
+  const persona = pid ? personas.load(u, pid) : null;
+  if (pid && !persona) throw cid ? new HttpError(409, 'persona_deleted', 'The persona of this conversation was deleted. Start a new conversation.') : notFound('Persona');
   const userMsg = { id: uid(), role: 'user', content: b.content.slice(0, 4000) };
   db.transaction(() => {
-    if (!cid) { const t = b.content.trim() || atts.map(a => a.name).join(', '); cid = uid(); db.prepare('INSERT INTO chat_conversations (id,user_id,title,created_at,updated_at) VALUES (?,?,?,?,?)').run(cid, u.id, t.slice(0, 48) + (t.length > 48 ? '…' : ''), now, now); }
+    if (!cid) { const t = b.content.trim() || atts.map(a => a.name).join(', '); cid = uid(); db.prepare('INSERT INTO chat_conversations (id,user_id,title,persona_id,created_at,updated_at) VALUES (?,?,?,?,?,?)').run(cid, u.id, t.slice(0, 48) + (t.length > 48 ? '…' : ''), pid, now, now); }
     db.prepare('INSERT INTO chat_messages (id,user_id,conversation_id,role,content,meta,created_at) VALUES (?,?,?,?,?,?,?)').run(userMsg.id, u.id, cid, 'user', userMsg.content, JSON.stringify({ voice: !!b.voice, ...(atts.length ? { attachments: atts } : {}) }), now);
   })();
   await saveNow(); // na AWS, grava já a mensagem da pessoa: se a IA demorar, ela não se perde
   // a IA pode levar alguns segundos: as ferramentas que ela chama gravam cada uma na sua transação
   // a IA chama a própria API com o token da pessoa (call_api), no endereço em que esta requisição chegou
   const host = String(req.socket.localAddress || '127.0.0.1').replace(/^::ffff:/, ''), api = { auth: req.headers.authorization, base: `http://${host.includes(':') ? `[${host}]` : host}:${req.socket.localPort}`, ctx: require('../db').als.getStore()?.key };
-  const out = await brain.respond({ onEvent, u, ctx, text: b.content, voice: !!b.voice, source: b.voice ? 'voice' : 'chat', attachments: atts, conversation_id: cid, message_id: userMsg.id, api });
+  const out = await brain.respond({ onEvent, u, ctx, text: b.content, voice: !!b.voice, source: b.voice ? 'voice' : 'chat', attachments: atts, conversation_id: cid, message_id: userMsg.id, api, persona });
   const meta = { intent: out.intent, brain: out.brain || 'local', ...(out.model ? { model: out.model } : {}), ...(out.ai_error ? { ai_error: out.ai_error } : {}), ...(out.context ? { context: out.context } : {}), tools: (out.tools || []).map(t => ({ name: t.name, args: t.args, result: short(t.result) })), suggestions: out.suggestions || [], created: out.created || [], links: out.links || [] };
   const aId = uid(), at = Math.max(Date.now(), now + 1);
   db.transaction(() => {

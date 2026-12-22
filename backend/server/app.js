@@ -99,7 +99,7 @@ function route(method, pathStr, meta, handler) {
   });
 }
 
-const MODULES = ['auth', 'core', 'profile', 'dashboard', 'checklist', 'diary', 'quests', 'vices', 'routine', 'challenges', 'channelings', 'egos', 'calendar', 'workouts', 'finance', 'goals', 'vision-board', 'videos', 'notes', 'assistant', 'voice'];
+const MODULES = ['auth', 'core', 'profile', 'dashboard', 'checklist', 'diary', 'quests', 'vices', 'routine', 'challenges', 'channelings', 'egos', 'calendar', 'workouts', 'finance', 'goals', 'vision-board', 'videos', 'notes', 'assistant', 'personas', 'voice'];
 // route() com o nome do módulo: aparece no catálogo (GET /api) e nos logs ([finance] POST /api/finance/entries 201 84ms)
 const moduleRoute = mod => (method, p, meta, handler) => route(method, p, { module: mod, ...meta }, handler);
 

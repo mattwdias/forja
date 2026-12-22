@@ -54,6 +54,16 @@ Tela **Assistente**: um chat que consulta seus dados, cria coisas por você e te
 - **Modo voz**: conversa sem as mãos, explicado logo abaixo. Diga "encerrar", "tchau" ou "sair" para fechar. No celular instalado, segure o ícone e escolha "Assistente por voz".
 - Notas com a tag `privada` não aparecem nas buscas do assistente nem são lidas no modo voz; só abrem pedindo o título exato. A migração marca assim as notas de Reflexões.
 
+### Personas
+
+Além da Forja (o assistente do app, que continua sendo o padrão), dá para conversar com **personas**: assistentes com um papel seu, como professor, personal trainer ou mentor técnico. Cada uma tem um **prompt do sistema** (quem ela é e como responde) e **notas ligadas**, que viram a base de conhecimento dela.
+
+- **Onde:** tela **Personas** (`#/personas`), pelo chip **Personas** que aparece no começo de uma conversa nova no Assistente. Lá ficam as suas personas, a Forja e três **modelos prontos**: **Professor** (diagnostica seu nível, ensina em micro-lições e testa antes de avançar), **Personal trainer** (treino, execução e dieta a partir das suas notas) e **Engenheiro de IA** (mentor técnico que cobra você pelos princípios do seu documento de como ser um excelente dev). **Usar modelo** abre o editor já preenchido e com as notas sugeridas (as que têm no título, na pasta ou nas tags palavras do tema, como treino, dieta ou ofício). Você confere e salva.
+- **Notas:** ligue uma **pasta inteira** (com as subpastas), uma **tag** ou notas soltas, procurando pelo título ou pelo conteúdo. Pasta e tag valem para as notas que entrarem depois. O editor mostra quantas notas entram e quanto espaço ocupam. Se cabem (até 40% do limite da IA, ~12,8 mil tokens), elas vão **inteiras** a cada mensagem. Se passam, a IA recebe só os títulos e **busca** nas notas quando precisa. Notas com a tag `privada` **nunca** entram, nem ligadas.
+- **Conversar:** no começo de uma conversa nova, em **Falar com**, escolha a Forja ou uma persona, ou toque em **Conversar** na tela Personas. A persona fica presa à conversa: o nome e o ícone aparecem no topo e na lista de conversas, e o **+** abre outra conversa com a mesma persona. O modo voz e os anexos funcionam igual.
+- **O que ela não faz:** a persona não vê nem mexe nos dados do app (metas, hábitos, lembretes…). Se você pedir, ela manda falar com a Forja. Precisa da IA ligada. Mudar o prompt ou as notas vale a partir da próxima mensagem, inclusive nas conversas abertas. Apagar uma persona não apaga notas, e as conversas com ela ficam no histórico, só para leitura.
+- **Pela API:** `GET /api/personas/templates`, `POST /api/personas` (`{"template":"personal","sources":[{"kind":"folder","value":"Saúde"}]}`), `POST /api/personas/preview` para ver quais notas entram, e `persona_id` em `POST /api/assistant/messages` para abrir a conversa com ela.
+
 ### Voz no aparelho
 
 Ouvir e falar rodam **no seu aparelho**, dentro do navegador, sem gastar chamada de IA. Todo o resto fica com a IA (por enquanto, Qwen4 35B-A3B pelo OpenRouter; depois, o servidor de IA próprio): entender o pedido, usar as ferramentas e ler PDFs, documentos e imagens. **Não há OCR no app**: fotos e arquivos vão direto para a IA. Detalhes técnicos, medições e o que falta: [VOZ.md](VOZ.md).

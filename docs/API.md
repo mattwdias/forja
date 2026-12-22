@@ -1644,11 +1644,11 @@ curl -s -X DELETE "$BASE/api/finance/savings-goals/ID" \
 |---|---|---|
 | `GET` | `/api/assistant` | Como o assistente funciona agora: se a IA está ligada (e qual modelo) ou se responde o cérebro local, quantas ferramentas ele tem e o limite de tokens da conversa. |
 | `GET` | `/api/assistant/conversations` | Conversas, da mais recente para a mais antiga. |
-| `POST` | `/api/assistant/conversations` | Abre uma conversa nova (vazia). |
+| `POST` | `/api/assistant/conversations` | Abre uma conversa nova (vazia). persona_id (de GET /api/personas) faz a conversa ser com essa persona; sem ele, é com a Forja, o assistente do app. A persona não muda depois. |
 | `GET` | `/api/assistant/conversations/:id` | Uma conversa com todas as mensagens. |
 | `PATCH` | `/api/assistant/conversations/:id` | Renomeia a conversa. |
 | `DELETE` | `/api/assistant/conversations/:id` | Apaga a conversa, as mensagens e os anexos dela. |
-| `POST` | `/api/assistant/messages` | Manda uma mensagem e recebe a resposta. Com stream=true a resposta vem em NDJSON, uma linha por evento: start, tool (cada ferramenta que a IA usa), ping (a cada 10 s), done (o mesmo { data, effects } do modo normal) ou error. Sem conversation_id, abre uma conversa nova. voice=true pede resposta curta, boa para ouvir, e a resposta traz reply.speech (frases com fonemas para a voz do aparelho). attachment_ids anexa arquivos enviados antes em /api/assistant/attachments (content pode ficar vazio); com a IA ligada, ela lê fotos, PDFs e arquivos de texto. A resposta diz quem respondeu (brain: ai ou local), quais ferramentas foram usadas e o que foi criado (lembretes, notas). |
+| `POST` | `/api/assistant/messages` | Manda uma mensagem e recebe a resposta. Com stream=true a resposta vem em NDJSON, uma linha por evento: start, tool (cada ferramenta que a IA usa), ping (a cada 10 s), done (o mesmo { data, effects } do modo normal) ou error. Sem conversation_id, abre uma conversa nova, com a Forja ou com a persona de persona_id (GET /api/personas). voice=true pede resposta curta, boa para ouvir, e a resposta traz reply.speech (frases com fonemas para a voz do aparelho). attachment_ids anexa arquivos enviados antes em /api/assistant/attachments (content pode ficar vazio); com a IA ligada, ela lê fotos, PDFs e arquivos de texto. A resposta diz quem respondeu (brain: ai ou local), quais ferramentas foram usadas e o que foi criado (lembretes, notas). |
 | `POST` | `/api/assistant/attachments` | Envia um arquivo (até 4 MB; o app reduz fotos antes de enviar) para anexar numa mensagem: corpo binário, com Content-Type do arquivo e o nome em X-Filename. Devolve o id para usar em attachment_ids. Ex.: curl --data-binary @foto.jpg -H "Content-Type: image/jpeg" -H "X-Filename: foto.jpg". |
 | `POST` | `/api/assistant/transcribe` | Escanear: transcreve fotos ou PDFs de páginas (caderno, papel, print), enviados antes em /api/assistant/attachments, e devolve o texto sem gravar nada. kind: note (Markdown, com título sugerido) ou diary (texto simples, sem título). Precisa da IA ligada. Os anexos são apagados depois da leitura. Para guardar: POST /api/notes ou PUT /api/diary/:day. |
 | `GET` | `/api/assistant/tools` | Ferramentas que o assistente usa, com parâmetros em JSON Schema (formato de "tool use"). Só aparecem as dos módulos ligados. |
@@ -1668,13 +1668,13 @@ curl -s "$BASE/api/assistant/conversations" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
-**POST /api/assistant/conversations** — Abre uma conversa nova (vazia).
+**POST /api/assistant/conversations** — Abre uma conversa nova (vazia). persona_id (de GET /api/personas) faz a conversa ser com essa persona; sem ele, é com a Forja, o assistente do app. A persona não muda depois.
 
 ```bash
 curl -s -X POST "$BASE/api/assistant/conversations" \
   -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"title":"Planejamento da semana"}'
+  -d '{"title":"Planejamento da semana","persona_id":null}'
 ```
 
 **GET /api/assistant/conversations/:id** — Uma conversa com todas as mensagens.
@@ -1700,13 +1700,13 @@ curl -s -X DELETE "$BASE/api/assistant/conversations/ID" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
-**POST /api/assistant/messages** — Manda uma mensagem e recebe a resposta. Com stream=true a resposta vem em NDJSON, uma linha por evento: start, tool (cada ferramenta que a IA usa), ping (a cada 10 s), done (o mesmo { data, effects } do modo normal) ou error. Sem conversation_id, abre uma conversa nova. voice=true pede resposta curta, boa para ouvir, e a resposta traz reply.speech (frases com fonemas para a voz do aparelho). attachment_ids anexa arquivos enviados antes em /api/assistant/attachments (content pode ficar vazio); com a IA ligada, ela lê fotos, PDFs e arquivos de texto. A resposta diz quem respondeu (brain: ai ou local), quais ferramentas foram usadas e o que foi criado (lembretes, notas).
+**POST /api/assistant/messages** — Manda uma mensagem e recebe a resposta. Com stream=true a resposta vem em NDJSON, uma linha por evento: start, tool (cada ferramenta que a IA usa), ping (a cada 10 s), done (o mesmo { data, effects } do modo normal) ou error. Sem conversation_id, abre uma conversa nova, com a Forja ou com a persona de persona_id (GET /api/personas). voice=true pede resposta curta, boa para ouvir, e a resposta traz reply.speech (frases com fonemas para a voz do aparelho). attachment_ids anexa arquivos enviados antes em /api/assistant/attachments (content pode ficar vazio); com a IA ligada, ela lê fotos, PDFs e arquivos de texto. A resposta diz quem respondeu (brain: ai ou local), quais ferramentas foram usadas e o que foi criado (lembretes, notas).
 
 ```bash
 curl -s -X POST "$BASE/api/assistant/messages" \
   -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"content":"Me lembra de ligar pro dentista amanhã às 10h","conversation_id":null,"voice":false,"attachment_ids":[]}'
+  -d '{"content":"Me lembra de ligar pro dentista amanhã às 10h","conversation_id":null,"persona_id":null,"voice":false,"attachment_ids":[]}'
 ```
 
 **POST /api/assistant/attachments** — Envia um arquivo (até 4 MB; o app reduz fotos antes de enviar) para anexar numa mensagem: corpo binário, com Content-Type do arquivo e o nome em X-Filename. Devolve o id para usar em attachment_ids. Ex.: curl --data-binary @foto.jpg -H "Content-Type: image/jpeg" -H "X-Filename: foto.jpg".
@@ -1865,6 +1865,73 @@ curl -s -X POST "$BASE/api/onboarding" \
   -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"preset":"balanced","vices":["Scroll infinito"],"habits":[{"label":"Meditar 10 min","frequency":"daily"}]}'
+```
+
+## Personas
+
+| Método | Rota | O que faz |
+|---|---|---|
+| `GET` | `/api/personas` | Personas do assistente, com as fontes (notas, pastas, tags) e o tamanho da base de conhecimento: knowledge.mode é inline (as notas vão inteiras para a IA) ou search (passaram do espaço e a IA busca nelas). A Forja (assistente do app) é a padrão e não aparece aqui. |
+| `GET` | `/api/personas/templates` | Modelos prontos (professor, personal trainer, engenheiro de IA) com o prompt e as notas sugeridas (as que têm no título, na pasta ou nas tags palavras do tema). |
+| `POST` | `/api/personas/preview` | Quais notas entrariam com estas fontes, quantos tokens ocupam e se cabem inteiras (mode inline) ou vão por busca (mode search). Notas com a tag privada nunca entram (private_skipped conta quantas ficaram de fora). Não grava nada. |
+| `GET` | `/api/personas/:id` | Uma persona completa: prompt, fontes e a lista das notas que entram. |
+| `POST` | `/api/personas` | Cria uma persona. name e prompt (o prompt do sistema dela); icon é um emoji. sources liga notas como base de conhecimento: kind note (value = id da nota), folder (a pasta e as subpastas) ou tag. Com template (professor, personal ou engenheiro), o que faltar vem do modelo, e sem sources entram as notas sugeridas. |
+| `PATCH` | `/api/personas/:id` | Edita nome, ícone, prompt ou fontes (sources substitui a lista inteira). Vale a partir da próxima mensagem, inclusive nas conversas já abertas. |
+| `DELETE` | `/api/personas/:id` | Apaga a persona (as notas não mudam). As conversas com ela continuam no histórico, só para leitura. |
+
+**GET /api/personas** — Personas do assistente, com as fontes (notas, pastas, tags) e o tamanho da base de conhecimento: knowledge.mode é inline (as notas vão inteiras para a IA) ou search (passaram do espaço e a IA busca nelas). A Forja (assistente do app) é a padrão e não aparece aqui.
+
+```bash
+curl -s "$BASE/api/personas" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+**GET /api/personas/templates** — Modelos prontos (professor, personal trainer, engenheiro de IA) com o prompt e as notas sugeridas (as que têm no título, na pasta ou nas tags palavras do tema).
+
+```bash
+curl -s "$BASE/api/personas/templates" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+**POST /api/personas/preview** — Quais notas entrariam com estas fontes, quantos tokens ocupam e se cabem inteiras (mode inline) ou vão por busca (mode search). Notas com a tag privada nunca entram (private_skipped conta quantas ficaram de fora). Não grava nada.
+
+```bash
+curl -s -X POST "$BASE/api/personas/preview" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"sources":[{"kind":"folder","value":"Saúde/Treino"},{"kind":"tag","value":"dieta"},{"kind":"note","value":"ID_DA_NOTA"}]}'
+```
+
+**GET /api/personas/:id** — Uma persona completa: prompt, fontes e a lista das notas que entram.
+
+```bash
+curl -s "$BASE/api/personas/ID" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+**POST /api/personas** — Cria uma persona. name e prompt (o prompt do sistema dela); icon é um emoji. sources liga notas como base de conhecimento: kind note (value = id da nota), folder (a pasta e as subpastas) ou tag. Com template (professor, personal ou engenheiro), o que faltar vem do modelo, e sem sources entram as notas sugeridas.
+
+```bash
+curl -s -X POST "$BASE/api/personas" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Personal trainer","icon":"🏋️","prompt":"Você é meu personal trainer…","sources":[{"kind":"folder","value":"Saúde/Treino"},{"kind":"tag","value":"dieta"},{"kind":"note","value":"ID_DA_NOTA"}],"template":null}'
+```
+
+**PATCH /api/personas/:id** — Edita nome, ícone, prompt ou fontes (sources substitui a lista inteira). Vale a partir da próxima mensagem, inclusive nas conversas já abertas.
+
+```bash
+curl -s -X PATCH "$BASE/api/personas/ID" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"prompt":"Você é meu personal trainer…","sources":[{"kind":"folder","value":"Saúde/Treino"},{"kind":"tag","value":"dieta"},{"kind":"note","value":"ID_DA_NOTA"}]}'
+```
+
+**DELETE /api/personas/:id** — Apaga a persona (as notas não mudam). As conversas com ela continuam no histórico, só para leitura.
+
+```bash
+curl -s -X DELETE "$BASE/api/personas/ID" \
+  -H "Authorization: Bearer $TOKEN"
 ```
 
 ## Voice
