@@ -136,6 +136,15 @@ As ferramentas do cérebro local funcionam por curl, para agentes de fora: `GET 
 
 O que muda com **https**: o iPhone instala mesmo em http, mas o Android só oferece "Instalar app", e os dois só liberam o **microfone do modo voz**, em https (ou localhost). Para ter https sem configurar certificado, use um túnel seguro até o seu Mac, por exemplo `tailscale serve 3000` (Tailscale, só seus aparelhos) ou `cloudflared tunnel --url http://localhost:3000` (Cloudflare; gera um link público, então mantenha uma senha forte). Abrir na rede expõe o app aos aparelhos do Wi-Fi: todas as rotas pedem login, mas não use `start:rede` em Wi-Fi público.
 
+**Como o app fica no celular** (testado no tamanho do iPhone SE, 375×667):
+
+- A barra de baixo fica presa na borda da tela. **Mais** abre uma folha de baixo com todas as telas em grade e, embaixo, Organizar menu, Tour, Dicas, Sobre e Sair.
+- As janelas (novo hábito, nova meta etc.) sobem de baixo, na largura toda.
+- O destaque de cada tela fica compacto, com o anel pequeno ao lado do título. No Checklist, os hábitos de hoje vêm primeiro e o resumo do dia (combo, últimos 7 dias e sequência) fica logo abaixo.
+- O botão do modo voz sai da frente quando você rola para baixo e volta quando rola para cima.
+- Os campos de texto usam letra de 16px, e com isso o Safari não amplia a tela quando você toca neles.
+- Nas Notas, as pastas e as tags viram faixas que rolam para o lado.
+
 ## Regras de XP
 
 As regras ficam no servidor (`backend/server/engine.js`, também em `GET /api/rules`). O app e um agente via API seguem exatamente as mesmas.

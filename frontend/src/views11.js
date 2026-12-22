@@ -193,9 +193,8 @@ ROUTES.checklist = () => {
   const st = dayStatus(k), dx = dayXP(k), left = st.total - st.n;
   const weekH = S.habits.filter(h => h.freq === 'xweek' && !h.archived), mine = S.habits.filter(h => !h.archived);
   const items = S.xp.filter(e => e.day === k && e.pilar === 'basico' && e.amount > 0).length;
-  return `
-  ${head(isToday ? fmtDay(k).toUpperCase() : 'Checklist de ontem', 'O inegociável', `<button class="btn pri" data-a="habitNew">${ic('plus', 16)} Novo hábito</button>`, 'checklist')}
-  <div class="card hero">
+  // no celular os hábitos de hoje vêm primeiro e o resumo do dia desce para baixo da lista
+  const sm = mobileNav(), hero = `  <div class="card hero">
     <div class="hx">
       ${heroRing('ck' + k, st.rest ? 1 : st.n / st.total, st.rest ? `<div class="hx-num" style="font-size:44px">${ic('moon', 44, 1.6)}</div><div class="hx-cap">dia livre</div>` : `<div class="hx-num">${countUp(st.n)}<small>/${st.total}</small></div><div class="hx-cap">feitos ${isToday ? 'hoje' : 'ontem'}</div>`, 210)}
       <div class="hx-body">
@@ -213,10 +212,14 @@ ROUTES.checklist = () => {
         <div class="tiny muted">1 escudo a cada ${RULES.shieldEvery} dias, até ${RULES.shieldMax}</div>
       </a>
     </div>
-  </div>
+  </div>`;
+  return `
+  ${head(isToday ? fmtDay(k).toUpperCase() : 'Checklist de ontem', 'O inegociável', `<button class="btn pri" data-a="habitNew">${ic('plus', 16)} Novo hábito</button>`, 'checklist')}
+  ${sm ? '' : hero}
   <div class="tabs mt16" style="max-width:320px"><button class="${isToday ? 'on' : ''}" data-a="ckDay" data-v="today">Hoje</button><button class="${!isToday ? 'on' : ''}" data-a="ckDay" data-v="yest">Ontem</button></div>
   <div class="section-label" style="margin-top:6px">${isToday ? 'Para hoje' : fmtDay(k)}</div>
   <div class="card">${st.due.length ? st.due.map(h => habitRow(h, k)).join('') : empty('checksq', 'Nada que vença ' + (isToday ? 'hoje' : 'ontem'), 'Os hábitos da semana estão logo abaixo, e marcar qualquer um conta.')}</div>
+  ${sm ? `<div class="mt16">${hero}</div>` : ''}
   ${weekH.length ? `<div class="section-label">Na semana</div><div class="card">${weekH.map(h => { const c = weekCount(h, k), dn = isDone(h, k); return `<div class="item hb ${dn ? 'done' : ''}"><button class="check ${dn ? 'on' : ''}" data-id="${h.id}" ${isToday ? `data-a="htoggle"` : 'disabled'} aria-label="${dn ? 'Desmarcar' : 'Marcar'} ${esc(h.label)}">${ic('check', 17, 3)}</button><div class="hb-txt"><div class="lbl">${esc(h.label)}</div><div class="tiny muted">${c} de ${h.times} na semana${c >= h.times ? ' · meta batida' : ''}</div></div><span class="hb-pips">${Array.from({ length: h.times }, (_, i) => `<i class="${i < c ? 'on' : ''}"></i>`).join('')}</span><span class="tag ${dn ? 'good' : ''}">+${RULES.habit}</span></div>`; }).join('')}</div>` : ''}
   <div class="section-label">Seus hábitos</div>
   ${mine.length ? `<div class="hb-mine">${mine.map(h => `<div class="item"><div class="hb-txt"><div class="lbl">${esc(h.label)}</div><div class="tiny muted">${freqText(h)} · ${h.type === 'check' ? 'marcar' : h.type === 'number' ? `meta ${h.goal} ${esc(h.unit || '')}` : `${h.goal} min`}${h.until ? ` · até ${h.until}` : ''}</div></div><button class="iconbtn" data-a="habitEdit" data-id="${h.id}" aria-label="Editar ${esc(h.label)}">${ic('edit', 16)}</button><button class="iconbtn" data-a="habitDel" data-id="${h.id}" aria-label="Excluir ${esc(h.label)}">${ic('trash', 16)}</button></div>`).join('')}</div>`
