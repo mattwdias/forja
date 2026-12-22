@@ -46,7 +46,7 @@ Em **Perfil → Personalização**. Conta nova começa com a cor de destaque **B
 
 ## Assistente (chat e voz)
 
-Tela **Assistente**: um chat que consulta seus dados, cria coisas por você e te guia pelo app. Com a **IA ligada** (por enquanto, para testar: Qwen4 35B-A3B pelo OpenRouter), você fala do seu jeito e manda fotos e PDFs. Sem IA, um cérebro local entende frases comuns em português, e é ele também que responde se a IA falhar. Como ligar: "Ligar a IA", no fim desta seção.
+Tela **Assistente**: um chat que consulta seus dados, cria coisas por você e te guia pelo app. Com a **IA ligada** (por enquanto, para testar: Muse Glimmer 1.5 pelo OpenRouter), você fala do seu jeito e manda fotos e PDFs. Sem IA, um cérebro local entende frases comuns em português, e é ele também que responde se a IA falhar. Como ligar: "Ligar a IA", no fim desta seção.
 
 - Perguntas: "como está meu dia?", "o que falta no checklist?", "minhas metas de carreira", "como está a meta da casa?", "próximas ações", "minha rotina de segunda", "o que eu escrevi sobre entrevistas?", "quanto gastei este mês?", "meu nível".
 - Ações: "fiz o rito da manhã" (marca o hábito e dá XP), "me lembra de pagar a fatura dia 15 às 9h", "anota uma ideia: …" (vira nota na pasta Ideias), "diário: …".
@@ -67,7 +67,7 @@ Além da Forja (o assistente do app, que continua sendo o padrão), dá para con
 
 ### Voz no aparelho
 
-Ouvir e falar rodam **no seu aparelho**, dentro do navegador, sem gastar chamada de IA. Todo o resto fica com a IA (por enquanto, Qwen4 35B-A3B pelo OpenRouter; depois, o servidor de IA próprio): entender o pedido, usar as ferramentas e ler PDFs, documentos e imagens. **Não há OCR no app**: fotos e arquivos vão direto para a IA. Detalhes técnicos, medições e o que falta: [VOZ.md](VOZ.md).
+Ouvir e falar rodam **no seu aparelho**, dentro do navegador, sem gastar chamada de IA. Todo o resto fica com a IA (por enquanto, Muse Glimmer 1.5 pelo OpenRouter; depois, o servidor de IA próprio): entender o pedido, usar as ferramentas e ler PDFs, documentos e imagens. **Não há OCR no app**: fotos e arquivos vão direto para a IA. Detalhes técnicos, medições e o que falta: [VOZ.md](VOZ.md).
 
 | Parte | Modelo | Tamanho | Onde roda |
 |---|---|---|---|
@@ -103,10 +103,10 @@ Crie um arquivo `.env` na raiz do projeto (ele fica fora do git) e reinicie o se
 
 ```bash
 FORJA_LLM_KEY=sk-or-...            # chave do OpenRouter
-FORJA_LLM_MODEL=qwen/qwen4-35b-a3b # opcional; este já é o padrão
+FORJA_LLM_MODEL=meta/muse-glimmer-1.5 # opcional; este já é o padrão
 ```
 
-Ao subir, o terminal mostra `IA: qwen/qwen4-35b-a3b (openrouter)`, e `GET /api/assistant` responde `ai_connected: true`. Sem a chave, aparece `IA: desligada (cérebro local)`. Para trocar pelo servidor de IA próprio, basta apontar `FORJA_LLM_URL` para ele (qualquer API no formato OpenAI, com `/chat/completions` e "tool use", como vLLM, llama.cpp ou LM Studio). Nesse caso a chave é opcional.
+Ao subir, o terminal mostra `IA: meta/muse-glimmer-1.5 (openrouter)`, e `GET /api/assistant` responde `ai_connected: true`. Sem a chave, aparece `IA: desligada (cérebro local)`. Para trocar pelo servidor de IA próprio, basta apontar `FORJA_LLM_URL` para ele (qualquer API no formato OpenAI, com `/chat/completions` e "tool use", como vLLM, llama.cpp ou LM Studio). Nesse caso a chave é opcional.
 
 Como funciona (`backend/server/agent/brain-ai.js`):
 
@@ -122,6 +122,7 @@ Como funciona (`backend/server/agent/brain-ai.js`):
 - No OpenRouter, o pedido vai sem o modo "pensar", que deixaria a resposta mais lenta, e só para provedores que não guardam os dados (`data_collection: deny`). Os PDFs são lidos como texto pelo próprio OpenRouter, de graça. Para ler PDF escaneado, `FORJA_LLM_PDF=mistral-ocr` usa o OCR pago deles.
 - **Privacidade:** com a IA ligada, o que as ferramentas devolvem (checklist, metas, trechos de notas, finanças) vai para o OpenRouter e para o provedor do modelo. As notas `privada` seguem fora das buscas.
 - **Velocidade medida** (13/12/2026, Qwen4 35B-A3B pelo OpenRouter): de 0,9 a 1,8 s para respostas com uma ferramenta ou para ler uma foto ou um PDF curto, e ~3 s para um resumo do dia mais longo, em texto. Com as três ferramentas: de 0,6 a 2,6 s por mensagem no modo voz (guiar, consultar, criar ou marcar), e ~2,5 s a mais na mensagem em que a conversa é resumida.
+- **Com o Muse Glimmer 1.5** (22/12/2026, raciocínio mínimo): de 1,5 a 2,3 s por mensagem com uma ferramenta (consultar, criar ou marcar) e ~1,9 s para ler uma foto.
 
 As ferramentas do cérebro local funcionam por curl, para agentes de fora: `GET /api/assistant/tools` e `POST /api/assistant/tools/:nome`. Um agente de fora com token também pode usar a API inteira.
 
