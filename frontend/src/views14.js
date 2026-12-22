@@ -39,7 +39,7 @@ ROUTES.personas = () => {
 
 /* ---------- editor ---------- */
 function psOpen(ed) {
-  PS.ed = { q: '', results: [], preview: null, ...ed };
+  PS.ed = { q: '', all: null, bodyIds: null, preview: null, ...ed };
   const f = PS.folders || { folders: [], tags: [] };
   openModal(`${mhead(ed.id ? 'Editar persona' : 'Nova persona', 'O prompt diz quem ela é e como responde. As notas ligadas viram a base de conhecimento dela.')}
     <div class="row" style="gap:10px;align-items:flex-end">
@@ -52,8 +52,8 @@ function psOpen(ed) {
         <select class="input" id="psFolder" style="flex:1;min-width:140px"><option value="">+ Pasta inteira…</option>${f.folders.filter(x => x.name).map(x => `<option value="${esc(x.name)}">${esc(x.name)} (${x.count})</option>`).join('')}</select>
         <select class="input" id="psTag" style="flex:1;min-width:140px"><option value="">+ Tag…</option>${f.tags.filter(x => x.name !== 'privada').map(x => `<option value="${esc(x.name)}">#${esc(x.name)} (${x.count})</option>`).join('')}</select>
       </div>
-      <input class="input mt8" id="psQ" placeholder="Procurar uma nota pelo título ou conteúdo…" autocomplete="off">
-      <div id="psRes" class="ps-res"></div>` : '<div class="small muted">Ligue o módulo Notas em Perfil → Módulos para dar notas às personas.</div>'}
+      <input class="input mt8" id="psQ" placeholder="Filtrar notas por título, pasta, tag ou conteúdo…" autocomplete="off">
+      <div id="psRes" class="ps-res"><div class="tiny muted" style="padding:8px">Carregando suas notas…</div></div>` : '<div class="small muted">Ligue o módulo Notas em Perfil → Módulos para dar notas às personas.</div>'}
       <div id="psSrc" class="row wrap mt8" style="gap:6px"></div>
       <div id="psPrev" class="tiny muted mt8"></div>
     </div>
@@ -66,18 +66,38 @@ function psOpen(ed) {
     },
   });
   psDrawSrc(); psPreview();
+  // todas as notas de uma vez (só os resumos): a lista aparece sem precisar adivinhar o que digitar
+  if (modOn('notes')) api('GET', '/api/notes?limit=1000').then(all => { if (PS.ed) { PS.ed.all = all; psDrawList(); } }).catch(e => { const r = $('#psRes'); if (r) r.innerHTML = `<div class="tiny bad" style="padding:8px">${esc(e.message)}</div>`; });
 }
 const srcLabel = s => s.kind === 'folder' ? `${ic('book', 12)} ${esc(s.label || s.value)}` : s.kind === 'tag' ? `#${esc(s.value)}` : `${ic('note', 12)} ${esc(s.label || 'Nota')}`;
 function psDrawSrc() {
   const box = $('#psSrc'); if (!box) return;
   const ed = PS.ed;
   box.innerHTML = ed.sources.length ? ed.sources.map((s, i) => `<span class="chip ps-src${s.missing ? ' bad' : ''}" title="${s.kind === 'folder' ? 'Pasta inteira, com subpastas' : s.kind === 'tag' ? 'Todas as notas com esta tag' : esc(s.folder || '')}">${srcLabel(s)}<button data-a="psDelSrc" data-i="${i}" aria-label="Tirar">${ic('x', 11)}</button></span>`).join('') : '<span class="small muted">Nenhuma nota ligada. Sem notas, a persona responde só com o prompt.</span>';
-  const res = $('#psRes'); if (res) res.innerHTML = ed.results.map(n => { const on = ed.sources.some(s => s.kind === 'note' && s.value === n.id); return `<button class="ps-hit${on ? ' on' : ''}" data-a="psAddNote" data-id="${n.id}" ${on ? 'disabled' : ''}>${ic(on ? 'check' : 'plus', 13)} <span>${esc(n.title)}</span>${n.folder ? `<small class="muted">${esc(n.folder)}</small>` : ''}${(n.tags || []).includes('privada') ? '<small class="bad">privada: não entra</small>' : ''}</button>`; }).join('');
+  psDrawList();
+}
+// lista das notas, filtrada pela caixa: título, pasta e tags aqui mesmo; o conteúdo, pela busca do servidor (bodyIds)
+const psNorm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const PS_LIST_MAX = 150;
+function psDrawList() {
+  const res = $('#psRes'), ed = PS.ed; if (!res || !ed || !ed.all) return;
+  const q = psNorm(ed.q.trim()), body = ed.bodyIds || new Set();
+  const hits = !q ? ed.all : ed.all.filter(n => psNorm([n.title, n.folder, ...(n.tags || [])].join(' ')).includes(q) || body.has(n.id));
+  hits.sort((a, b) => (a.folder || '').localeCompare(b.folder || '') || a.title.localeCompare(b.title));
+  if (!ed.all.length) { res.innerHTML = '<div class="tiny muted" style="padding:8px">Você ainda não tem notas.</div>'; return; }
+  if (!hits.length) { res.innerHTML = '<div class="tiny muted" style="padding:8px">Nenhuma nota com esse texto.</div>'; return; }
+  const on = new Set(ed.sources.filter(s => s.kind === 'note').map(s => s.value));
+  res.innerHTML = `<div class="tiny muted ps-res-head">${q ? `${hits.length} de ${ed.all.length} notas` : `${ed.all.length} notas`} · toque para ligar ou desligar</div>` + hits.slice(0, PS_LIST_MAX).map(n => {
+    const priv = (n.tags || []).includes('privada'), sel = on.has(n.id);
+    return `<button class="ps-hit${sel ? ' on' : ''}" data-a="psToggleNote" data-id="${n.id}" aria-pressed="${sel}" ${priv ? 'disabled title="Notas com a tag privada nunca vão para a IA"' : ''}><span class="ps-box">${sel ? ic('check', 12) : ''}</span><span>${esc(n.title)}</span>${n.folder ? `<small class="muted">${esc(n.folder)}</small>` : ''}${priv ? '<small class="bad">privada</small>' : ''}</button>`;
+  }).join('') + (hits.length > PS_LIST_MAX ? `<div class="tiny muted" style="padding:8px">E mais ${hits.length - PS_LIST_MAX}. Digite para filtrar.</div>` : '');
 }
 async function psSearch(q) {
   const ed = PS.ed; if (!ed) return;
-  ed.results = q.trim() ? await api('GET', '/api/notes?limit=12&q=' + encodeURIComponent(q.trim())).catch(() => []) : [];
-  psDrawSrc();
+  ed.q = q; ed.bodyIds = null; psDrawList();
+  if (q.trim().length < 3) return;
+  const r = await api('GET', '/api/notes?limit=1000&q=' + encodeURIComponent(q.trim())).catch(() => null);
+  if (PS.ed === ed && ed.q === q && r) { ed.bodyIds = new Set(r.map(n => n.id)); psDrawList(); }
 }
 let psPrevT = null;
 function psPreview() {
@@ -96,7 +116,11 @@ function psAddSrc(s) { const ed = PS.ed; if (!ed.sources.some(x => x.kind === s.
 A.psNew = () => psOpen({ name: '', icon: '', prompt: '', sources: [] });
 A.psFromTpl = el => { const t = PS.templates.find(x => x.key === el.dataset.k); if (t) psOpen({ name: t.name, icon: t.icon, prompt: t.prompt, template: t.key, sources: t.suggested_sources.map(s => ({ ...s })) }); };
 A.psEdit = async el => { const p = await api('GET', '/api/personas/' + el.dataset.id); psOpen({ id: p.id, name: p.name, icon: p.icon, prompt: p.prompt, sources: p.sources }); };
-A.psAddNote = el => { const n = PS.ed.results.find(x => x.id === el.dataset.id); if (n) psAddSrc({ kind: 'note', value: n.id, label: n.title, folder: n.folder }); };
+A.psToggleNote = el => {
+  const ed = PS.ed, i = ed.sources.findIndex(s => s.kind === 'note' && s.value === el.dataset.id);
+  if (i >= 0) { ed.sources.splice(i, 1); psDrawSrc(); psPreview(); return; }
+  const n = (ed.all || []).find(x => x.id === el.dataset.id); if (n) psAddSrc({ kind: 'note', value: n.id, label: n.title, folder: n.folder });
+};
 A.psDelSrc = el => { PS.ed.sources.splice(+el.dataset.i, 1); psDrawSrc(); psPreview(); };
 A.psSave = async () => {
   const ed = PS.ed, name = $('#psName').value.trim();
