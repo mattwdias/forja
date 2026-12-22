@@ -14,7 +14,7 @@ const TELAS = [
   ['checklist', 'Checklist', 'os hábitos do dia: tocar no hábito marca como feito. Novo hábito no botão Novo hábito.'],
   ['workouts', 'Treinos', 'fichas de treino (Nova ficha) e os treinos feitos.'],
   ['diary', 'Diário', 'no fim do dia: o que viveu, gratidão, marco do dia e emoções. Quem escreve no papel usa Escanear página: a IA transcreve a foto no texto do dia.'],
-  ['assistant', 'Assistente', 'este chat, o Modo voz, as conversas e os lembretes.'],
+  ['assistant', 'Assistente', 'este chat, o Modo voz, as conversas e os lembretes. Personas (no começo de uma conversa nova, em Falar com, ou na tela Personas): assistentes com um papel (professor, personal trainer, engenheiro de IA…), um prompt próprio e notas ligadas como base de conhecimento; não mexem nos dados do app.'],
   ['notes', 'Notas', 'notas livres em Markdown, ligadas a metas e hábitos; [[Título]] liga uma nota a outra e o Mapa mostra tudo. Ler e Editar têm botão de tela cheia. Escanear transforma a foto de uma página de caderno numa nota.'],
   ['quests', 'Quests', 'missões fora da zona de conforto, com etapas e dificuldade. Nova quest no botão Nova quest; Gerar quest sugere uma (pela identidade, metas e cidade do Perfil), e ela só entra se a pessoa aceitar.'],
   ['vices', 'Vícios', 'dias limpo de cada vício (Rastrear vício). Recaída se registra lá e se revisa em até 24h.'],

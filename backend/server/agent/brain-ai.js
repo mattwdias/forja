@@ -3,12 +3,15 @@
 // Três ferramentas (consultar, criar, marcar_feito: agent/essenciais.js) e o guia do app no prompt (agent/guia.js).
 // Tudo o que vai para a IA cabe em FORJA_LLM_CONTEXT tokens (padrão 32 mil); a conversa longa vira resumo (agent/contexto.js).
 // Se a IA falhar, quem responde é o cérebro local.
+// Conversa com uma persona (agent/personas.js): o prompt e as notas dela no lugar do guia, sem as ferramentas do app
+// (só consultar_notas, quando as notas não cabem inteiras) e sem cérebro local (ele só sabe ser a Forja).
 const { db } = require('../db');
 const E = require('../engine');
 const ess = require('./essenciais');
 const guia = require('./guia');
 const contexto = require('./contexto');
 const local = require('./brain-local');
+const personas = require('./personas');
 
 const OPENROUTER = 'https://openrouter.ai/api/v1';
 const MAX_ROUNDS = 6;          // rodadas de ferramentas por mensagem (consultar e depois criar conta duas)
@@ -112,24 +115,39 @@ function fit(messages, defsT, max, from) {
 }
 
 async function respond(args) {
-  const cfg = config(); if (!cfg.on) return local.respond(args);
+  const cfg = config(), P = args.persona;
+  if (!cfg.on) return P ? { intent: 'persona', text: `A persona ${P.name} precisa da IA, que está desligada neste servidor. Para falar com o app sem IA, abra uma conversa com a Forja.`, tools: [], created: [], suggestions: [], links: [], brain: 'local' } : local.respond(args);
   const { u, ctx, voice, source, attachments = [] } = args, text = String(args.text || '');
-  const defs = ess.definitions(u).map(asFunction), defsT = contexto.tokens(JSON.stringify(defs));
+  // Forja: guia + 3 ferramentas do app. Persona: prompt e notas dela, e só consultar_notas (quando as notas não cabem)
+  const sys = summary => P ? personas.system(u, P, voice, summary) : system(u, voice, summary);
+  const runTool = (name, a) => P ? personas.run(P, name, a) : ess.run({ u, ctx, source, api: args.api }, name, a);
+  const trimOut = P ? personas.trim : ess.trim;
+  const defs = (P ? personas.definitions(P) : ess.definitions(u)).map(asFunction), defsT = contexto.tokens(JSON.stringify(defs));
   const out = attachments.length ? OUT_FILES : voice ? OUT_VOICE : OUT, LIMIT = contexto.limit();
   const cur = { role: 'user', content: userContent(u, text, attachments, cfg) };
   const used = [], created = [], t0 = Date.now(); let nudged = false, peak = 0, compacted = false;
   // o histórico fica com o que sobra do limite depois das instruções, das ferramentas, da mensagem e da resposta
-  const fixed = contexto.tokens(system(u, voice, '')) + defsT + contexto.tokens(cur) + out + TURN;
-  const summarize = async (prev, convo) => clean((await chat(cfg, { messages: [{ role: 'system', content: contexto.SUMMARY_PROMPT }, { role: 'user', content: `${prev ? `Resumo anterior:\n${prev}\n\n` : ''}Conversa para resumir:\n${convo}` }], max_tokens: 700, temperature: 0.2 }, false)).content);
-  const done = m => ({ intent: 'ai', text: clean(m.content) || 'Pronto.', tools: used, created, suggestions: [], links: [], brain: 'ai', model: cfg.model, ms: Date.now() - t0, context: { limit: LIMIT, prompt_tokens: peak || undefined, compacted } });
+  const fixed = contexto.tokens(sys('')) + defsT + contexto.tokens(cur) + out + TURN;
+  const summarize = async (prev, convo) => clean((await chat(cfg, { messages: [{ role: 'system', content: P ? personas.SUMMARY_PROMPT : contexto.SUMMARY_PROMPT }, { role: 'user', content: `${prev ? `Resumo anterior:\n${prev}\n\n` : ''}Conversa para resumir:\n${convo}` }], max_tokens: 700, temperature: 0.2 }, false)).content);
+  const done = m => ({ intent: P ? 'persona' : 'ai', text: clean(m.content) || 'Pronto.', tools: used, created, suggestions: [], links: [], brain: 'ai', model: cfg.model, ms: Date.now() - t0, context: { limit: LIMIT, prompt_tokens: peak || undefined, compacted } });
   try {
     const h = await contexto.history({ cid: args.conversation_id, skipId: args.message_id, budget: Math.max(0, LIMIT - fixed), summarize });
     compacted = h.compacted;
-    const messages = [{ role: 'system', content: system(u, voice, h.summary) }, ...h.messages, cur], turnStart = messages.length;
-    const ask = async body => { fit(messages, defsT, LIMIT - out, turnStart); const m = await chat(cfg, { messages, max_tokens: out, ...body }, voice); peak = Math.max(peak, m.prompt_tokens || 0); return m; };
+    // sem ferramentas nesta chamada (persona com as notas inteiras), o histórico vai sem as chamadas antigas: há provedor que recusa
+    const past = defs.length ? h.messages : h.messages.filter(m => m.role !== 'tool' && !m.tool_calls);
+    const messages = [{ role: 'system', content: sys(h.summary) }, ...past, cur], turnStart = messages.length;
+    const ask = async body => { fit(messages, defsT, LIMIT - out, turnStart); const m = await chat(cfg, { messages, max_tokens: out, ...(defs.length ? body : { ...body, tools: undefined, tool_choice: undefined }) }, voice); peak = Math.max(peak, m.prompt_tokens || 0); return m; };
     for (let round = 0; round < MAX_ROUNDS; round++) {
       const m = await ask({ tools: defs });
       if (!m.tool_calls?.length) {
+        if (P) {
+          if (!nudged && personas.unread(P, text, clean(m.content), used)) {
+            console.warn(`  persona ${P.name} respondeu sem ler as notas; pedindo para consultar:`, clean(m.content).slice(0, 80));
+            messages.push({ role: 'user', content: personas.UNREAD });
+            nudged = true; continue;
+          }
+          return done(m); // as conferências abaixo são das ferramentas do app
+        }
         if (!nudged && ASKED.test(text) && claims(clean(m.content)) && !changed(used)) {
           // disse que fez sem fazer: devolve para o modelo e pede a ferramenta
           console.warn('  IA disse que fez sem chamar ferramenta; pedindo de novo:', clean(m.content).slice(0, 80));
@@ -152,21 +170,22 @@ async function respond(args) {
         let result;
         if (!a) {
           result = { error: m.cut ? 'Esta chamada veio cortada (a resposta passou do tamanho máximo) e NÃO foi feita. Mande de novo em partes menores (no extrato, até 30 lançamentos por chamada).' : 'Os argumentos não vieram em JSON válido e a chamada NÃO foi feita. Tente de novo.' };
-          messages.push({ role: 'tool', tool_call_id: call.id, content: ess.trim(result) }); continue;
+          messages.push({ role: 'tool', tool_call_id: call.id, content: trimOut(result) }); continue;
         }
         try {
-          result = await ess.run({ u, ctx, source, api: args.api }, name, a);
+          result = await runTool(name, a);
           used.push({ name, args: a, result });
           if (args.onEvent) args.onEvent({ type: 'tool', name, args: a }); // a tela mostra o que a IA está fazendo
           if (name === 'criar' && result?.created && CREATED[a.tipo] && result.item?.id) created.push({ type: CREATED[a.tipo], id: result.item.id });
         } catch (e) { result = { error: e.message }; }
-        messages.push({ role: 'tool', tool_call_id: call.id, content: ess.trim(result) });
+        messages.push({ role: 'tool', tool_call_id: call.id, content: trimOut(result) });
       }
     }
     // chega de ferramentas: só responder, sem prometer o que não foi feito
     messages.push({ role: 'user', content: '[sistema] Acabaram as chamadas de ferramenta desta mensagem. Responda só com o que as respostas das ferramentas confirmaram. Se ficou algo por fazer, diga o quê e que a pessoa pode pedir para continuar.' });
     return done(await ask({ tools: defs, tool_choice: 'none' }));
   } catch (e) {
+    if (P) { console.warn(`  IA falhou na persona ${P.name}:`, e.message); return { intent: 'persona', text: 'A IA não respondeu agora. Tente de novo daqui a pouco.', tools: used, created, suggestions: [], links: [], brain: 'ai', ai_error: e.message }; }
     console.warn('  IA falhou, respondeu o cérebro local:', e.message);
     // se a IA já mudou algo, não repetir pelo cérebro local (criaria o lembrete duas vezes)
     if (changed(used)) return { intent: 'ai', text: `Feito (${used.filter(t => ess.mutates(t.name)).map(t => t.args.tipo || t.name).join(', ')}), mas a IA parou de responder antes de terminar.`, tools: used, created, suggestions: [], links: [], brain: 'ai', ai_error: e.message };

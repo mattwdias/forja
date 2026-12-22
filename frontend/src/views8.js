@@ -10,7 +10,10 @@ P.mute = 'M11 5L6 9H2v6h4l5 4zM23 9l-6 6M17 9l6 6';
 NAV_MAIN.splice(2, 0, ['assistant', 'Assistente', 'chat']);
 TIPS.assistant = ['Não sabe por onde começar? Pergunte "por onde eu começo?" ou "o que faço agora?": o assistente olha o que você já montou e sugere o próximo passo.', 'O assistente consulta seus dados, cria metas, hábitos, lembretes e o resto, e marca o que você fez. Editar e apagar ficam nas telas, e ele diz onde.', 'Peça lembretes do jeito que você fala: "me lembra de pagar a fatura dia 15 às 9h". Eles avisam com som e notificação enquanto o app está aberto.', 'Toque em <b>Modo voz</b> para conversar sem as mãos: ele ouve o tempo todo, para de falar quando você fala e, com a palavra de ativação ligada, acorda quando você diz "Forja". Ouvir e falar rodam no seu aparelho.', 'Anexe fotos, PDFs ou arquivos de texto pelo clipe, arrastando para o chat ou colando uma imagem. Com a IA ligada, ela lê o anexo e pode transformar em nota; sem IA, eles ficam guardados na conversa.', 'Conversas e Lembretes ficam nos botões dos cantos, de lado, para o chat ter a tela toda.'];
 
-const AS = { convs: null, cid: null, msgs: [], busy: false, drawer: null, loadedFor: null, files: [], ai: null };
+const AS = { convs: null, cid: null, msgs: [], busy: false, drawer: null, loadedFor: null, files: [], ai: null, personas: null, persona: null };
+// persona da conversa aberta (ou a escolhida para a próxima conversa nova); null = Forja
+const asPersona = () => AS.cid ? ((AS.convs || []).find(c => c.id === AS.cid) || {}).persona || null : (AS.persona && (AS.personas || []).find(p => p.id === AS.persona)) || null;
+const asAv = () => { const p = asPersona(); return `<div class="as-av">${p && p.icon ? `<span style="font-size:15px">${esc(p.icon)}</span>` : ic('sparkle', 15)}</div>`; };
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const canListen = () => !!SR && isSecureContext, canSpeak = () => 'speechSynthesis' in window;
 
@@ -29,7 +32,7 @@ async function asSend(text, voice) {
   AS.busy = true; AS.msgs.push({ role: 'user', content: text, pending: true, attachments: files.map(f => ({ id: f.id, name: f.name, mime: f.mime, size: f.size, url: f.url })) }); drawMsgs();
   try {
     AS.status = '';
-    const r = await apiStream('/api/assistant/messages', { content: text, conversation_id: AS.cid, voice: !!voice, attachment_ids: files.map(f => f.id) }, ev => {
+    const r = await apiStream('/api/assistant/messages', { content: text, conversation_id: AS.cid, ...(!AS.cid && AS.persona ? { persona_id: AS.persona } : {}), voice: !!voice, attachment_ids: files.map(f => f.id) }, ev => {
       if (ev.type === 'tool') { AS.status = toolLabel(ev); const st = $('#asStatus'); if (st) st.textContent = AS.status + '…'; }
     });
     showEffects(r.effects);
@@ -111,22 +114,37 @@ function attHtml(a) {
 function msgHtml(m) {
   if (m.role === 'user') return `<div class="as-row me"><div class="col" style="align-items:flex-end;gap:6px;min-width:0">${(m.attachments || []).length ? `<div class="as-atts">${m.attachments.map(attHtml).join('')}</div>` : ''}${m.content ? `<div class="as-b me">${esc(m.content).replace(/\n/g, '<br>')}</div>` : ''}</div></div>`;
   const used = [...new Set((m.tools || []).map(toolLabel))];
-  return `<div class="as-row"><div class="as-av">${ic('sparkle', 15)}</div><div style="min-width:0;max-width:100%">
+  return `<div class="as-row">${asAv()}<div style="min-width:0;max-width:100%">
     <div class="as-b md"${m._anim ? ' data-anim' : ''}>${asMd(m.content)}</div>
     ${used.length ? `<div class="tiny muted mt8">${ic('search', 11)} ${used.join(' · ')}</div>` : ''}
     ${m.context?.compacted ? `<div class="tiny muted mt8">As mensagens mais antigas desta conversa viraram um resumo, para caber no limite da IA.</div>` : ''}
     ${(m.suggestions || []).length ? `<div class="row wrap mt8" style="gap:6px">${m.suggestions.map(s => `<button class="chip" data-a="asSuggest" data-t="${esc(s)}">${esc(s)}</button>`).join('')}</div>` : ''}
   </div></div>`;
 }
+// conversa nova: escolher com quem falar (Forja ou uma persona)
+function personaPicker() {
+  const ps = AS.personas || [];
+  return `<div class="as-pick" role="radiogroup" aria-label="Falar com"><span class="tiny muted">Falar com</span>
+    <button class="chip ${!AS.persona ? 'on' : ''}" data-a="asPersona" data-id="" role="radio" aria-checked="${!AS.persona}">${ic('sparkle', 13)} Forja</button>
+    ${ps.map(p => `<button class="chip ${AS.persona === p.id ? 'on' : ''}" data-a="asPersona" data-id="${p.id}" role="radio" aria-checked="${AS.persona === p.id}">${p.icon ? esc(p.icon) + ' ' : ''}${esc(p.name)}</button>`).join('')}
+    <a class="chip" href="#/personas" title="Criar e editar personas">${ps.length ? ic('edit', 13) : ic('plus', 13)} ${ps.length ? 'Personas' : 'Criar persona'}</a></div>`;
+}
 function emptyChat() {
+  const p = asPersona();
+  if (p) {
+    const full = (AS.personas || []).find(x => x.id === p.id) || {}, k = full.knowledge, ex = PS_STARTERS[full.template] || [];
+    return `<div class="as-empty">${personaPicker()}<div class="as-orb" style="font-size:28px">${p.icon ? esc(p.icon) : ic('sparkle', 26)}</div><h2 style="font-size:22px">${esc(p.name)}</h2>
+      <p class="small muted mt8" style="max-width:440px;margin-inline:auto">${k && k.notes ? `Responde com base em ${k.notes} ${k.notes === 1 ? 'nota sua' : 'notas suas'}.` : 'Sem notas ligadas: responde só com o prompt dela.'} Não mexe nos dados do app: para isso, fale com a Forja.</p>
+      ${ex.length ? `<div class="row wrap mt16" style="gap:8px;justify-content:center">${ex.map(s => `<button class="chip" data-a="asSuggest" data-t="${esc(s)}">${esc(s)}</button>`).join('')}</div>` : ''}</div>`;
+  }
   const ex = ['Por onde eu começo?', 'Como está meu dia?', 'O que falta no checklist?', 'Me lembra de beber água daqui a 30 minutos', 'Próximas ações', 'Minhas metas', modOn('notes') ? 'O que eu escrevi sobre carreira?' : 'Minha rotina de amanhã', 'Ajuda'];
-  return `<div class="as-empty"><div class="as-orb">${ic('sparkle', 26)}</div><h2 style="font-size:22px">Oi, ${esc(firstName())}. Em que posso ajudar?</h2>
+  return `<div class="as-empty">${modOn('assistant') ? personaPicker() : ''}<div class="as-orb">${ic('sparkle', 26)}</div><h2 style="font-size:22px">Oi, ${esc(firstName())}. Em que posso ajudar?</h2>
     <p class="small muted mt8" style="max-width:440px;margin-inline:auto">${AS.ai && AS.ai.ai_connected ? 'Eu te mostro como o app funciona e o que fazer agora, consulto seus dados, crio metas, hábitos, lembretes e o resto, e marco o que você fez. Pode pedir do seu jeito e mandar fotos e PDFs.' : 'Eu consulto seus dados e respondo, crio lembretes e anoto ideias. Por enquanto sem IA: entendo frases comuns em português.'}</p>
     <div class="row wrap mt16" style="gap:8px;justify-content:center">${ex.map(s => `<button class="chip" data-a="asSuggest" data-t="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>`;
 }
 function drawMsgs() {
   const box = $('#asMsgs'); if (!box) return;
-  box.innerHTML = AS.msgs.length ? AS.msgs.map(msgHtml).join('') + (AS.busy ? `<div class="as-row"><div class="as-av">${ic('sparkle', 15)}</div><div class="as-b"><span class="as-dots"><i></i><i></i><i></i></span> <small id="asStatus" class="muted">${AS.status ? esc(AS.status) + '…' : ''}</small></div></div>` : '') : emptyChat();
+  box.innerHTML = AS.msgs.length ? AS.msgs.map(msgHtml).join('') + (AS.busy ? `<div class="as-row">${asAv()}<div class="as-b"><span class="as-dots"><i></i><i></i><i></i></span> <small id="asStatus" class="muted">${AS.status ? esc(AS.status) + '…' : ''}</small></div></div>` : '') : emptyChat();
   animateWords(box);
   asScroll();
 }
@@ -142,7 +160,7 @@ function remindersHtml() {
 function histHtml() {
   const convs = AS.convs || [];
   return `<button class="btn sm block" data-a="asNew">${ic('plus', 14)} Nova conversa</button>
-    <div class="col mt12" style="gap:4px">${convs.length ? convs.map(c => `<div class="as-conv ${c.id === AS.cid ? 'on' : ''}"><button data-a="asOpen" data-id="${c.id}" style="flex:1;min-width:0;text-align:left"><div class="small lbl" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.title)}</div><div class="tiny muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.last_message)}</div></button><button class="iconbtn" data-a="asDel" data-id="${c.id}" aria-label="Apagar conversa">${ic('trash', 13)}</button></div>`).join('') : '<div class="small muted">Nenhuma conversa ainda.</div>'}</div>`;
+    <div class="col mt12" style="gap:4px">${convs.length ? convs.map(c => `<div class="as-conv ${c.id === AS.cid ? 'on' : ''}"><button data-a="asOpen" data-id="${c.id}" style="flex:1;min-width:0;text-align:left"><div class="small lbl" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.persona ? `<span title="${esc(c.persona.name)}">${c.persona.icon ? esc(c.persona.icon) : ic('sparkle', 12)}</span> ` : ''}${esc(c.title)}</div><div class="tiny muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.last_message)}</div></button><button class="iconbtn" data-a="asDel" data-id="${c.id}" aria-label="Apagar conversa">${ic('trash', 13)}</button></div>`).join('') : '<div class="small muted">Nenhuma conversa ainda.</div>'}</div>`;
 }
 const pendingRem = () => (S.reminders || []).filter(r => !r.done_at);
 function drawerHtml() {
@@ -247,15 +265,17 @@ async function asAddFiles(list) {
 }
 
 ROUTES.assistant = () => {
-  if (AS.loadedFor !== S.apiUser.id) { AS.loadedFor = S.apiUser.id; AS.convs = null; AS.cid = null; AS.msgs = []; AS.files = []; }
+  // outra conta: zera tudo (a persona escolhida em Personas → Conversar vale só na primeira vez desta conta)
+  if (AS.loadedFor !== S.apiUser.id) { const keep = AS.loadedFor === null ? AS.persona : null; AS.loadedFor = S.apiUser.id; AS.convs = null; AS.cid = null; AS.msgs = []; AS.files = []; AS.personas = null; AS.persona = keep; }
+  if (AS.personas === null) { AS.personas = []; api('GET', '/api/personas').then(r => { AS.personas = r; if (route() === 'assistant') { render(); } }).catch(() => { }); }
   if (AS.convs === null) { AS.convs = []; asLoadConvs().then(() => { if (route() === 'assistant') drawSide(); }); }
   if (!AS.ai) { AS.ai = {}; api('GET', '/api/assistant').then(r => { AS.ai = r; if (route() === 'assistant' && !AS.msgs.length) drawMsgs(); }).catch(() => { }); }
   if (/voz=1/.test(location.hash)) setTimeout(() => { history.replaceState(null, '', '#/assistant'); A.asVoice(); }, 300);
-  const n = pendingRem().length, title = AS.cid ? ((AS.convs || []).find(c => c.id === AS.cid) || {}).title : '';
+  const n = pendingRem().length, title = AS.cid ? ((AS.convs || []).find(c => c.id === AS.cid) || {}).title : '', per = asPersona();
   return `<div class="as-wrap">
     <div class="as-top">
       <button class="as-corner" data-a="asDrawer" data-d="hist" title="Conversas">${ic('history', 17)}<span>Conversas</span></button>
-      <div class="as-title"><span class="eyebrow">Assistente</span>${title ? `<span class="tiny muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(title)}</span>` : ''}</div>
+      <div class="as-title"><span class="eyebrow">${per ? `${per.icon ? esc(per.icon) + ' ' : ''}${esc(per.name)}` : 'Assistente'}</span>${title ? `<span class="tiny muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(title)}</span>` : ''}</div>
       <div class="row" style="gap:6px">
         <button class="as-corner" data-a="asNew" title="Nova conversa" aria-label="Nova conversa">${ic('plus', 17)}</button>
         <button class="as-corner" data-a="asDrawer" data-d="rem" title="Lembretes">${ic('bell', 17)}<span>Lembretes</span><em id="asRemBadge" style="${n ? '' : 'display:none'}">${n}</em></button>
@@ -269,7 +289,7 @@ ROUTES.assistant = () => {
         <div class="as-compose">
           <button class="iconbtn as-clip" data-a="asAttach" aria-label="Anexar arquivo" title="Anexar (ou arraste e solte, ou cole uma imagem)">${ic('clip', 18)}</button>
           <input type="file" id="asFile" multiple hidden>
-          <textarea id="asInput" class="input" rows="1" placeholder="${innerWidth < 760 ? 'Mensagem…' : 'Pergunte, peça um lembrete ou anexe um arquivo…'}" aria-label="Mensagem"></textarea>
+          <textarea id="asInput" class="input" rows="1" placeholder="${innerWidth < 760 ? 'Mensagem…' : per ? `Mensagem para ${esc(per.name)}…` : 'Pergunte, peça um lembrete ou anexe um arquivo…'}" aria-label="Mensagem"></textarea>
           ${canDictate() ? `<button class="iconbtn as-mic" data-a="asDictate" aria-label="Ditar">${ic('mic', 18)}</button>` : ''}
           <button class="btn pri as-send" data-a="asSendBtn" aria-label="Enviar">${ic('send', 16)}</button>
         </div>
@@ -301,7 +321,8 @@ render = function () {
 };
 A.asSendBtn = () => { const t = $('#asInput'); if (!t) return; const v = t.value; t.value = ''; t.style.height = 'auto'; asSend(v); t.focus(); };
 A.asSuggest = el => asSend(el.dataset.t);
-A.asNew = () => { AS.cid = null; AS.msgs = []; AS.drawer = null; render(); $('#asInput')?.focus(); };
+A.asNew = () => { const p = asPersona(); AS.persona = p && !p.deleted ? p.id : null; AS.cid = null; AS.msgs = []; AS.drawer = null; render(); $('#asInput')?.focus(); }; // a conversa nova continua com a mesma persona
+A.asPersona = el => { AS.persona = el.dataset.id || null; render(); $('#asInput')?.focus(); };
 A.asOpen = el => { AS.drawer = null; asOpen(el.dataset.id); };
 A.asDel = async el => { if (!confirm('Apagar esta conversa e os anexos dela?')) return; await api('DELETE', '/api/assistant/conversations/' + el.dataset.id); if (AS.cid === el.dataset.id) { AS.cid = null; AS.msgs = []; } await asLoadConvs(); render(); };
 A.asDrawer = el => { AS.drawer = el.dataset.d || null; render(); if (AS.drawer === 'rem') setTimeout(() => $('#remNew')?.focus(), 50); };
