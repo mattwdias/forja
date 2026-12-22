@@ -60,6 +60,11 @@ function text(u) {
     '- Explique uma coisa por vez, com palavras simples. Não despeje todas as telas.',
     '- Uma pergunta por vez. Quando a pessoa já deu o essencial (quem quer ser, o nome da meta, o hábito), crie logo com o que tem e diga que dá para completar depois na tela.',
     '- Para editar, mover ou apagar, você não tem ferramenta: diga a tela e o caminho (lápis ou lixeira).',
+    '',
+    '## Roteiro do dia',
+    '- A Situação traz o roteiro de hoje: as telas que a pessoa usa todo dia, em ordem, com [feito], [falta] ou [conferir]. Ele vem dos dados; não invente itens nem mude a ordem.',
+    '- Quando a pessoa pedir para ser guiada ("me guia", "o que falta", "por onde começo hoje") ou aceitar a abertura do dia ("bora", "vamos", "sim"), conduza: um item por vez, começando pelo marcado PRÓXIMO. Diga o que fazer e em que tela, e ofereça fazer por ela quando der (marcar_feito para hábitos e ações, criar para gasto, treino ou entrada). Quando ela disser que fez algo que está [falta], registre por ela na hora (marcar_feito ou criar), sem pedir confirmação de novo, e passe ao seguinte dizendo quantos faltam. Treino: "treinei a ficha A" basta, crie com a ficha (os exercícios vêm dela).',
+    '- [conferir] você não consegue checar: pergunte se fez. Se ela disser "agora não" ou mudar de assunto, respeite e não insista; o roteiro continua quando ela pedir.',
   ].join('\n');
 }
 
@@ -85,8 +90,14 @@ function situacao(u) {
   else if (semAcao.length) passos.push(`pôr ações no plano da meta "${semAcao[0].title}"`);
   if (!habits.length) passos.push('criar dois ou três hábitos pequenos');
   if (!blocks.length) passos.push('montar a rotina com blocos de horário');
-  if (pend.length) passos.push(`marcar os hábitos de hoje (faltam: ${pend.slice(0, 4).join(', ')})`);
-  if (on('diary') && !diario && now >= '18:00') passos.push('escrever o diário de hoje');
+  const R = roteiro(u);
+  if (R.items.length) { // com roteiro, o dia segue a ordem dele (o próximo primeiro)
+    const falta = R.items.filter(i => i.done === false);
+    [...falta.filter(i => i.key === R.next), ...falta.filter(i => i.key !== R.next)].forEach(i => passos.push(`${i.detail} (${i.label})`));
+  } else {
+    if (pend.length) passos.push(`marcar os hábitos de hoje (faltam: ${pend.slice(0, 4).join(', ')})`);
+    if (on('diary') && !diario && now >= '18:00') passos.push('escrever o diário de hoje');
+  }
   if (goals.length && !prioridades) passos.push('escolher as metas prioritárias da semana');
   if ((dia === 0 || dia === 6) && !wk?.reviewed_at && goals.length) passos.push('fazer a revisão da semana');
   if (!passos.length) passos.push(prox ? `seguir a rotina: às ${prox.start}, ${prox.name}` : 'manter o ritmo: está tudo em dia');
@@ -100,13 +111,100 @@ function situacao(u) {
     `- Hábitos: ${habits.length}; hoje ${st.completed} de ${st.total} feitos${pend.length ? ` (faltam: ${pend.slice(0, 6).join(', ')})` : ''}.`,
     `- Rotina: ${blocks.length} blocos${agora ? `; agora: ${agora.name} até ${agora.end}` : ''}${prox ? `; próximo: ${prox.start} ${prox.name}` : ''}.`,
     on('diary') ? `- Diário de hoje: ${diario ? 'escrito' : 'ainda não'}.` : null,
+    roteiroTexto(R),
     `- Semana: ${prioridades ? `${prioridades} metas prioritárias` : 'sem prioridades escolhidas'}; revisão ${wk?.reviewed_at ? 'feita' : 'não feita'}.`,
     `- Nível ${L.level}, sequência de ${u.settings.streak?.current || 0} dias, XP de hoje ${E.dayXP(u, t).net}.`,
     `- Próximos passos sugeridos, em ordem: ${passos.slice(0, 3).join('; ')}.`,
   ].filter(Boolean).join('\n');
 }
 
+/* ---------- roteiro do dia ----------
+   As telas de "todo dia" da pessoa (níveis da barra lateral, guardados em settings.nav_tiers) viram uma lista,
+   em ordem de horário, com feito / não feito conferido nos dados. A lista sai daqui, nunca do modelo:
+   a IA só conduz (diz o próximo, oferece fazer, passa para o seguinte).
+   done: true feito, false falta, null sem como conferir (aparece, mas não conta no "faltam"). */
+// mesmo padrão de frontend/src/views13.js (NAV_TIER_DEF): mudou lá, mude aqui
+const TIER_DEF = { dashboard: 'daily', checklist: 'daily', diary: 'daily', routine: 'daily', assistant: 'daily', goals: 'regular', notes: 'regular', quests: 'regular', vices: 'regular', workouts: 'regular', finance: 'regular', calendar: 'regular', channelings: 'regular' };
+const TIERS = ['daily', 'regular', 'rare'];
+const tierOf = (u, k) => { const t = (u.settings.nav_tiers || {})[k]; return TIERS.includes(t) ? t : (TIER_DEF[k] || 'rare'); };
+const WHEN = { manha: 0, dia: 1, noite: 2 };
+const J = s => { try { return JSON.parse(s); } catch { return null; } };
+function roteiro(u) {
+  const on = id => E.moduleOn(u, id), t = E.today(u), now = hm(u), daily = k => on(k) && tierOf(u, k) === 'daily';
+  const items = [], add = (key, label, when, done, detail, short) => items.push({ key, label, when, done, detail, short: short || detail });
+  if (daily('checklist')) {
+    const st = E.dayStatus(u, t), pend = st.due.filter(h => !st.done.includes(h)).map(h => h.label);
+    if (st.total) add('checklist', 'Checklist', 'dia', !pend.length, pend.length ? `marcar ${pend.length} ${pend.length === 1 ? 'hábito' : 'hábitos'}: ${pend.slice(0, 4).join(', ')}` : `os ${st.total} hábitos de hoje feitos`, `marcar ${pend.length} ${pend.length === 1 ? 'hábito' : 'hábitos'}`);
+  }
+  if (daily('goals')) {
+    const due = db.prepare("SELECT a.title, g.title goal FROM goal_actions a JOIN goals g ON g.id=a.goal_id WHERE a.user_id=? AND a.status!='done' AND a.due_day IS NOT NULL AND a.due_day<=? AND g.status='active' ORDER BY a.due_day, a.position").all(u.id, t);
+    if (due.length) add('goals', 'Metas', 'manha', false, `concluir ${due.length === 1 ? 'a ação' : `${due.length} ações`}: ${due.slice(0, 3).map(a => `${a.title} (${a.goal})`).join('; ')}`, `concluir ${due.length === 1 ? 'uma ação' : `${due.length} ações`} das metas`);
+  }
+  if (daily('workouts')) {
+    const s = db.prepare('SELECT name FROM workout_sessions WHERE user_id=? AND day=? ORDER BY ts DESC LIMIT 1').get(u.id, t);
+    if (s) add('workouts', 'Treino', 'dia', true, `treino feito: ${s.name}`);
+    else {
+      const plans = db.prepare('SELECT id, name FROM workout_plans WHERE user_id=? ORDER BY rowid').all(u.id);
+      const last = db.prepare('SELECT plan_id FROM workout_sessions WHERE user_id=? ORDER BY ts DESC LIMIT 1').get(u.id);
+      const i = last ? plans.findIndex(p => p.id === last.plan_id) : -1, next = plans.length ? plans[(i + 1) % plans.length] : null;
+      add('workouts', 'Treino', 'dia', false, next ? `registrar o treino (próxima ficha: ${next.name})` : 'registrar o treino de hoje', next ? `o treino (ficha ${next.name})` : 'o treino');
+    }
+  }
+  if (daily('finance')) {
+    const n = db.prepare("SELECT COUNT(*) n FROM finance_entries WHERE user_id=? AND day=? AND recurring_id IS NULL").get(u.id, t).n;
+    add('finance', 'Finanças', 'dia', n > 0, n ? `${n} ${n === 1 ? 'lançamento' : 'lançamentos'} hoje` : 'lançar os gastos de hoje', 'lançar os gastos');
+  }
+  if (daily('challenges')) {
+    const c = db.prepare("SELECT slug, checks FROM challenges WHERE user_id=? AND status='active'").get(u.id);
+    if (c) { const d = (J(c.checks) || {})[t]; add('challenges', 'Desafio', 'dia', Array.isArray(d) && d.length > 0 && d.every(Boolean), 'conferir as regras do desafio de hoje', 'o desafio'); }
+  }
+  if (on('vices')) { // recaída sem revisão vale mesmo fora do "todo dia": a revisão tem prazo de 24 h
+    const r = db.prepare('SELECT v.name FROM relapses r JOIN vices v ON v.id=r.vice_id WHERE r.user_id=? AND r.reviewed_at IS NULL AND r.ts>? ORDER BY r.ts DESC LIMIT 1').get(u.id, Date.now() - 864e5);
+    if (r) add('vices', 'Vícios', 'dia', false, `revisar a recaída de ${r.name} (prazo de 24 h)`, 'revisar a recaída');
+  }
+  if (daily('quests')) {
+    const q = db.prepare("SELECT title FROM quests WHERE user_id=? AND status='active' ORDER BY created_at LIMIT 1").get(u.id);
+    if (q) add('quests', 'Quests', 'dia', null, `avançar a quest "${q.title}"`);
+  }
+  if (daily('diary')) {
+    const w = !!db.prepare("SELECT 1 FROM diary_entries WHERE user_id=? AND day=? AND text!=''").get(u.id, t);
+    add('diary', 'Diário', 'noite', u.settings.paper_diary ? null : w, u.settings.paper_diary ? 'escrever o diário no caderno' : w ? 'diário de hoje escrito' : 'escrever o diário de hoje', 'o diário');
+  }
+  if (daily('egos')) {
+    const r = !!db.prepare('SELECT 1 FROM ego_reflections WHERE user_id=? AND day=?').get(u.id, t);
+    add('egos', 'Egos', 'noite', r, r ? 'reflexão de hoje feita' : 'fazer a reflexão dos Egos', 'a reflexão dos Egos');
+  }
+  items.sort((a, b) => WHEN[a.when] - WHEN[b.when]); // estável: dentro do horário, a ordem acima
+  const blocks = daily('routine') ? db.prepare('SELECT name, start, end, weekdays FROM routine_blocks WHERE user_id=? ORDER BY start').all(u.id).filter(b => (J(b.weekdays) || []).includes(weekday(t))) : [];
+  const agora = blocks.find(b => b.start <= now && now < b.end), prox = blocks.find(b => b.start > now);
+  const falta = items.filter(i => i.done === false), noite = now >= '18:00';
+  // o próximo: o primeiro que falta; os da noite só passam na frente depois das 18h ou quando não sobra outro
+  const next = falta.find(i => i.when !== 'noite' || noite) || falta[0] || null;
+  return { day: t, now, items, pending: falta.length, next: next ? next.key : null,
+    routine: { now: agora ? { name: agora.name, end: agora.end } : null, next: prox ? { name: prox.name, start: prox.start } : null } };
+}
+const RT_LINE = { true: '[feito]', false: '[falta]', null: '[conferir]' };
+function roteiroTexto(r) {
+  if (!r.items.length && !r.routine.now && !r.routine.next) return null;
+  return [`- Roteiro de hoje (as telas de "todo dia" da pessoa, em ordem; faltam ${r.pending}):`,
+    ...r.items.map((i, n) => `  ${n + 1}. ${RT_LINE[i.done]} ${i.label}: ${i.detail}${i.when === 'noite' ? ' (à noite)' : ''}${i.key === r.next ? ' <- PRÓXIMO' : ''}`),
+    r.routine.now || r.routine.next ? `  Rotina: ${r.routine.now ? `agora ${r.routine.now.name} até ${r.routine.now.end}` : ''}${r.routine.now && r.routine.next ? '; ' : ''}${r.routine.next ? `próximo às ${r.routine.next.start}: ${r.routine.next.name}` : ''}.` : null,
+  ].filter(Boolean).join('\n');
+}
+// a frase com que a Forja abre o dia (uma vez por dia, sem chamar a IA: rápido, de graça e exato)
+function abertura(u) {
+  const r = roteiro(u), now = hm(u), nome = (u.name || '').split(' ')[0];
+  const oi = `${now < '12:00' ? 'Bom dia' : now < '18:00' ? 'Boa tarde' : 'Boa noite'}${nome ? `, ${nome}` : ''}!`;
+  const falta = r.items.filter(i => i.done === false), feitos = r.items.filter(i => i.done === true).length;
+  if (!r.items.length) return { text: `${oi} Quer que eu te guie pelo dia? Diga quais telas você usa todo dia (no menu … → Organizar menu → Cores por frequência) e eu monto o roteiro.`, suggestions: ['O que eu faço hoje?'] };
+  if (!falta.length) return { text: `${oi} Seu roteiro de hoje está em dia${feitos ? ` (${feitos} de ${r.items.length} feitos)` : ''}. ${r.routine.next ? `Na rotina, às ${r.routine.next.start}: ${r.routine.next.name}.` : 'Bom trabalho.'}`, suggestions: ['O que mais posso fazer hoje?'] };
+  const next = falta.find(i => i.key === r.next) || falta[0];
+  const lista = falta.map(i => i.short + (i.when === 'noite' && now < '18:00' ? ' (à noite)' : ''));
+  const resto = lista.length > 1 ? `${lista.slice(0, -1).join(', ')} e ${lista[lista.length - 1]}` : lista[0];
+  return { text: `${oi} Roteiro de hoje: ${falta.length === 1 ? 'falta 1 coisa' : `faltam ${falta.length} coisas`}: ${resto}. Primeiro: ${next.detail}. Vamos?`, suggestions: ['Bora', 'Agora não'] };
+}
+
 // para o cérebro local (sem IA): o próximo passo em texto curto
 function proximo(u) { const s = situacao(u).split('\n').pop(); return s.replace(/^- Próximos passos sugeridos, em ordem: /, ''); }
 
-module.exports = { text, situacao, proximo, TELAS };
+module.exports = { text, situacao, proximo, roteiro, roteiroTexto, abertura, tierOf, TIER_DEF, TIERS, TELAS };

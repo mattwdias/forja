@@ -249,6 +249,19 @@ function vzEnter() {
   if (VZ.ear) VZ.ear.postMessage({ type: 'listen', on: true });
   VOICE.state = vzIdleState(); vzUI();
   if (VOICE.state === 'listening') { vzTone('wake'); vzFollow(); }
+  rtVoice();
+}
+// abertura do dia falada: só se foi esta abertura do modo voz que criou o roteiro (no chat, ele já está escrito)
+function rtVoice() {
+  if (AS.persona || typeof rtKick !== 'function') return;
+  rtKick().then(async m => {
+    if (!m || RT.spoken || Date.now() - RT.at > 60000 || !VOICE.on || !['listening', 'sleeping'].includes(VOICE.state)) return; // dormindo (esperando "Forja") também: a abertura acorda
+    RT.spoken = true; const my = ++VZ.turn; clearTimeout(VZ.followT);
+    VOICE.heard = ''; VOICE.reply = m.content; VOICE.state = 'speaking'; vzUI(); vzStrict(true);
+    await vzSay(m.content);
+    if (my !== VZ.turn || !VOICE.on || VOICE.state !== 'speaking') return;
+    vzStrict(false); VOICE.state = 'listening'; vzUI(); vzFollow();
+  });
 }
 function vzFollow() { clearTimeout(VZ.followT); if (!VZC.wake) return; VZ.followT = setTimeout(() => { if (VOICE.on && VOICE.state === 'listening') vzSleep(); }, VZ_FOLLOW_MS); }
 function vzSleep() { clearTimeout(VZ.followT); VOICE.state = 'sleeping'; VOICE.heard = ''; vzUI(); vzTone('sleep'); }

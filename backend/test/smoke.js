@@ -277,6 +277,13 @@ async function call(method, path, body, expect = [200, 201]) {
     const mr = await fetch(B + upj.data.url, { headers: ORIGIN }); n++; if (mr.status !== 200 || !/foto%20teste/.test(mr.headers.get('content-disposition') || '')) { fails++; console.log('FAIL media name'); }
   }
   await call('POST', '/api/assistant/messages', { attachment_ids: ['nope'] }, 400);
+  // roteiro do dia: níveis na conta, lista com feito/falta e a abertura uma vez por dia
+  await call('PATCH', '/api/profile', { nav_tiers: { checklist: 'daily', diary: 'daily', finance: 'daily' }, nav_colors: true });
+  await call('PATCH', '/api/profile', { nav_tiers: { checklist: 'sempre' } }, 400);
+  const rt = await call('GET', '/api/assistant/roteiro');
+  if (!Array.isArray(rt.items) || !rt.items.some(i => i.key === 'checklist') || typeof rt.pending !== 'number') { fails++; console.log('FAIL roteiro', JSON.stringify(rt).slice(0, 300)); }
+  const st1 = await call('POST', '/api/assistant/roteiro/start', {}), st2 = await call('POST', '/api/assistant/roteiro/start', {});
+  if (!st1.started || !st1.message || !st1.message.content || st2.started !== false) { fails++; console.log('FAIL roteiro start', JSON.stringify(st1).slice(0, 200), JSON.stringify(st2)); }
   await call('DELETE', `/api/assistant/conversations/${conv}`);
   // troca de senha
   await call('POST', '/api/auth/password', { current_password: 'errada', new_password: 'qualquer1' }, 401);

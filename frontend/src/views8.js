@@ -8,7 +8,7 @@ P.stop = 'M6 6h12v12H6z';
 P.volume = 'M11 5L6 9H2v6h4l5 4zM15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14';
 P.mute = 'M11 5L6 9H2v6h4l5 4zM23 9l-6 6M17 9l6 6';
 NAV_MAIN.splice(2, 0, ['assistant', 'Assistente', 'chat']);
-TIPS.assistant = ['Não sabe por onde começar? Pergunte "por onde eu começo?" ou "o que faço agora?": o assistente olha o que você já montou e sugere o próximo passo.', 'O assistente consulta seus dados, cria metas, hábitos, lembretes e o resto, e marca o que você fez. Editar e apagar ficam nas telas, e ele diz onde.', 'Peça lembretes do jeito que você fala: "me lembra de pagar a fatura dia 15 às 9h". Eles avisam com som e notificação enquanto o app está aberto.', 'Toque em <b>Modo voz</b> para conversar sem as mãos: ele ouve o tempo todo, para de falar quando você fala e, com a palavra de ativação ligada, acorda quando você diz "Forja". Ouvir e falar rodam no seu aparelho.', 'Anexe fotos, PDFs ou arquivos de texto pelo clipe, arrastando para o chat ou colando uma imagem. Com a IA ligada, ela lê o anexo e pode transformar em nota; sem IA, eles ficam guardados na conversa.', 'Conversas e Lembretes ficam nos botões dos cantos, de lado, para o chat ter a tela toda.'];
+TIPS.assistant = ['Roteiro do dia: na primeira vez que você abre o chat ou o modo voz no dia, a Forja diz o que falta nas telas que você usa todo dia. Diga "bora" e ela te guia um item por vez, marcando o que você fizer. Depois, é só pedir "me guia no dia". As telas de todo dia você escolhe em … → Organizar menu → Cores por frequência.', 'Não sabe por onde começar? Pergunte "por onde eu começo?" ou "o que faço agora?": o assistente olha o que você já montou e sugere o próximo passo.', 'O assistente consulta seus dados, cria metas, hábitos, lembretes e o resto, e marca o que você fez. Editar e apagar ficam nas telas, e ele diz onde.', 'Peça lembretes do jeito que você fala: "me lembra de pagar a fatura dia 15 às 9h". Eles avisam com som e notificação enquanto o app está aberto.', 'Toque em <b>Modo voz</b> para conversar sem as mãos: ele ouve o tempo todo, para de falar quando você fala e, com a palavra de ativação ligada, acorda quando você diz "Forja". Ouvir e falar rodam no seu aparelho.', 'Anexe fotos, PDFs ou arquivos de texto pelo clipe, arrastando para o chat ou colando uma imagem. Com a IA ligada, ela lê o anexo e pode transformar em nota; sem IA, eles ficam guardados na conversa.', 'Conversas e Lembretes ficam nos botões dos cantos, de lado, para o chat ter a tela toda.'];
 
 const AS = { convs: null, cid: null, msgs: [], busy: false, drawer: null, loadedFor: null, files: [], ai: null, personas: null, persona: null };
 // persona da conversa aberta (ou a escolhida para a próxima conversa nova); null = Forja
@@ -137,7 +137,7 @@ function emptyChat() {
       <p class="small muted mt8" style="max-width:440px;margin-inline:auto">${k && k.notes ? `Responde com base em ${k.notes} ${k.notes === 1 ? 'nota sua' : 'notas suas'}.` : 'Sem notas ligadas: responde só com o prompt dela.'} Não mexe nos dados do app: para isso, fale com a Forja.</p>
       ${ex.length ? `<div class="row wrap mt16" style="gap:8px;justify-content:center">${ex.map(s => `<button class="chip" data-a="asSuggest" data-t="${esc(s)}">${esc(s)}</button>`).join('')}</div>` : ''}</div>`;
   }
-  const ex = ['Por onde eu começo?', 'Como está meu dia?', 'O que falta no checklist?', 'Me lembra de beber água daqui a 30 minutos', 'Próximas ações', 'Minhas metas', modOn('notes') ? 'O que eu escrevi sobre carreira?' : 'Minha rotina de amanhã', 'Ajuda'];
+  const ex = ['Me guia no dia', 'Por onde eu começo?', 'Como está meu dia?', 'O que falta no checklist?', 'Me lembra de beber água daqui a 30 minutos', 'Próximas ações', 'Minhas metas', modOn('notes') ? 'O que eu escrevi sobre carreira?' : 'Minha rotina de amanhã', 'Ajuda'];
   return `<div class="as-empty">${modOn('assistant') ? personaPicker() : ''}<div class="as-orb">${ic('sparkle', 26)}</div><h2 style="font-size:22px">Oi, ${esc(firstName())}. Em que posso ajudar?</h2>
     <p class="small muted mt8" style="max-width:440px;margin-inline:auto">${AS.ai && AS.ai.ai_connected ? 'Eu te mostro como o app funciona e o que fazer agora, consulto seus dados, crio metas, hábitos, lembretes e o resto, e marco o que você fez. Pode pedir do seu jeito e mandar fotos e PDFs.' : 'Eu consulto seus dados e respondo, crio lembretes e anoto ideias. Por enquanto sem IA: entendo frases comuns em português.'}</p>
     <div class="row wrap mt16" style="gap:8px;justify-content:center">${ex.map(s => `<button class="chip" data-a="asSuggest" data-t="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>`;
@@ -271,6 +271,7 @@ ROUTES.assistant = () => {
   if (AS.convs === null) { AS.convs = []; asLoadConvs().then(() => { if (route() === 'assistant') drawSide(); }); }
   if (!AS.ai) { AS.ai = {}; api('GET', '/api/assistant').then(r => { AS.ai = r; if (route() === 'assistant' && !AS.msgs.length) drawMsgs(); }).catch(() => { }); }
   if (/voz=1/.test(location.hash)) setTimeout(() => { history.replaceState(null, '', '#/assistant'); A.asVoice(); }, 300);
+  if (modOn('assistant') && !AS.persona && !AS.cid && !AS.msgs.length) rtKick();
   const n = pendingRem().length, title = AS.cid ? ((AS.convs || []).find(c => c.id === AS.cid) || {}).title : '', per = asPersona();
   const full = AS.full;
   return `<div class="as-wrap${full ? ' as-full' : ''}">
@@ -363,6 +364,26 @@ setInterval(() => { if (S && modOn('assistant') && document.visibilityState === 
 /* ---------- voz: ouvir e falar ficam em voz.js ---------- */
 
 
+/* ---------- roteiro do dia: a Forja abre o dia sozinha, uma vez ----------
+   Na primeira vez do dia que a pessoa abre o Assistente ou o modo voz, o servidor cria uma conversa que começa pelo
+   roteiro (POST /api/assistant/roteiro/start; nas outras vezes do dia ele devolve started: false). Uma promessa por dia:
+   o chat mostra a mensagem e o modo voz, se foi ele que abriu agora, fala. */
+const RT = { day: null, p: null, at: 0, spoken: false };
+function rtKick() {
+  const d = today();
+  if (RT.day === d) return RT.p;
+  RT.day = d; RT.spoken = false;
+  RT.p = api('POST', '/api/assistant/roteiro/start', {}, { quiet: true }).then(j => {
+    const r = j && j.data !== undefined && j.effects ? j.data : j;
+    if (!r || !r.started) return null;
+    RT.at = Date.now();
+    AS.convs = [r.conversation, ...(AS.convs || []).filter(c => c.id !== r.conversation.id)];
+    // só toma a tela se a pessoa ainda não começou outra conversa
+    if (!AS.cid && !AS.msgs.length && !AS.persona) { AS.cid = r.conversation.id; AS.msgs = [r.message]; if (route() === 'assistant') render(); }
+    return r.message;
+  }).catch(() => null);
+  return RT.p;
+}
 /* ---------- tela cheia do chat ----------
    O chat cobre o app (classe as-full): sem barra lateral, sem barra de baixo, só a conversa.
    Também pede a tela cheia do navegador quando há suporte, como as Notas (views6.js). Esc sai. */
