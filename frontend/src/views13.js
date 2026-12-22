@@ -65,20 +65,41 @@ const navOut = k => navSave(navRaw().filter(x => x !== k));
 
 /* ---------- menu "…" (computador) e "Mais" (celular) ---------- */
 A.more = el => {
-  const old = $('#more'); if (old) { old.remove(); return; }
+  const old = $('#more'); if (old) { old.remove(); $('#moreBg')?.remove(); return; }
   const mobile = innerWidth <= 760, { side, rest } = navLists();
   // no celular a barra de baixo já mostra Início, Checklist, Metas (sem Canalização) e Diário (ou Rotina)
   const bottom = ['dashboard', 'checklist', modOn('channelings') ? '' : 'goals', modOn('diary') ? 'diary' : 'routine'];
   const items = mobile ? [...side, ...rest].filter(x => !bottom.includes(x[0])).concat([['profile', 'Perfil', 'user']]) : sideNav().rest;
-  const d = document.createElement('div'); d.className = 'moremenu'; d.id = 'more';
-  const tc = navColors();
-  d.innerHTML = items.map(([k, l, i]) => `<a href="#/${k}" ${tc && k !== 'profile' ? `class="tier-${navTier(k)}"` : ''} ${mobile || k === 'profile' ? '' : `draggable="true" data-k="${k}" title="Arraste para a barra lateral"`}>${ic(i, 17)} ${l}</a>`).join('')
-    + `<hr><button data-a="navEdit">${ic('list', 17)} Organizar menu</button><button data-a="tour">${ic('compass', 17)} Tour pelo app</button>${TIPS[route()] ? `<button data-a="tips" data-k="${route()}">${ic('help', 17)} Dicas desta tela</button>` : ''}<button data-a="about">${ic('compass', 17)} Sobre o app</button>${pwaInstalled() ? '' : `<button data-a="installApp">${ic('download', 17)} Instalar como app</button>`}<button data-a="logout">${ic('logout', 17)} Sair da conta</button>`;
+  const d = document.createElement('div'); d.className = 'moremenu' + (mobile ? ' sheet' : ''); d.id = 'more';
+  const tc = navColors(), r0 = route();
+  const acts = `<button data-a="navEdit">${ic('list', 17)} Organizar menu</button><button data-a="tour">${ic('compass', 17)} Tour pelo app</button>${TIPS[r0] ? `<button data-a="tips" data-k="${r0}">${ic('help', 17)} Dicas desta tela</button>` : ''}<button data-a="about">${ic('compass', 17)} Sobre o app</button>${pwaInstalled() ? '' : `<button data-a="installApp">${ic('download', 17)} Instalar como app</button>`}<button data-a="logout">${ic('logout', 17)} Sair da conta</button>`;
+  if (mobile) {
+    // celular: folha que sobe de baixo, telas em grade de 4 (cabe tudo sem rolar no iPhone SE)
+    d.innerHTML = `<div class="mm-grab"></div><div class="mm-grid">${items.map(([k, l, i]) => `<a href="#/${k}" class="${r0 === k ? 'on' : ''} ${tc && k !== 'profile' ? `tier-${navTier(k)}` : ''}">${ic(i, 22)}<span>${l}</span></a>`).join('')}</div><hr><div class="mm-acts">${acts}</div>`;
+    const bg = document.createElement('div'); bg.id = 'moreBg';
+    document.body.append(bg, d);
+    const esc = e => { if (e.key === 'Escape') close(); };
+    const close = () => { d.remove(); bg.remove(); removeEventListener('hashchange', close); removeEventListener('keydown', esc); };
+    bg.addEventListener('click', close); addEventListener('hashchange', close); addEventListener('keydown', esc);
+    d.addEventListener('click', e => { if (e.target.closest('a,button')) setTimeout(close, 0); });
+    return;
+  }
+  d.innerHTML = items.map(([k, l, i]) => `<a href="#/${k}" ${tc && k !== 'profile' ? `class="tier-${navTier(k)}"` : ''} ${k === 'profile' ? '' : `draggable="true" data-k="${k}" title="Arraste para a barra lateral"`}>${ic(i, 17)} ${l}</a>`).join('') + `<hr>${acts}`;
   document.body.appendChild(d);
   const r = el.getBoundingClientRect();
-  if (mobile) { d.style.right = '14px'; d.style.bottom = '86px'; } else { d.style.left = (r.right + 10) + 'px'; d.style.top = Math.max(10, Math.min(r.top - 40, innerHeight - d.offsetHeight - 10)) + 'px'; }
+  d.style.left = (r.right + 10) + 'px'; d.style.top = Math.max(10, Math.min(r.top - 40, innerHeight - d.offsetHeight - 10)) + 'px';
   setTimeout(() => document.addEventListener('click', function off(e) { if (!d.contains(e.target)) { d.remove(); document.removeEventListener('click', off); } }), 0);
 };
+
+// celular: ao rolar para baixo o botão do modo voz sai da frente; volta ao rolar para cima
+let scrollY0 = 0;
+addEventListener('scroll', () => {
+  const y = scrollY, dy = y - scrollY0;
+  if (Math.abs(dy) < 8) return;
+  document.body.classList.toggle('scroll-down', dy > 0 && y > 60);
+  scrollY0 = y;
+}, { passive: true });
+addEventListener('hashchange', () => { document.body.classList.remove('scroll-down'); scrollY0 = 0; });
 
 /* ---------- arrastar e soltar na barra lateral ---------- */
 const DND = { k: null };
