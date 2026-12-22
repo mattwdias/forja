@@ -14,9 +14,33 @@ function navLists() {
   const side = navRaw().map(navItem).filter(x => x && navOn(x));
   return { side, rest: NAV_ALL().filter(x => navOn(x) && !side.includes(x)) };
 }
+/* ---------- cores por frequência: todo dia, regularmente, raramente ---------- */
+// Opção desligada por padrão. Cada tela tem um nível (a pessoa muda em "Organizar menu"); o ícone ganha a cor do nível.
+// Com a barra em ordem de nível, uma divisória separa os grupos. Telas "todo dia" mostram um ponto quando há algo pendente hoje.
+const NAV_TIERS = [['daily', 'Todo dia'], ['regular', 'Regularmente'], ['rare', 'Raramente']];
+const NAV_TIER_ORD = { daily: 0, regular: 1, rare: 2 };
+const NAV_TIER_DEF = { dashboard: 'daily', checklist: 'daily', diary: 'daily', routine: 'daily', assistant: 'daily', goals: 'regular', notes: 'regular', quests: 'regular', vices: 'regular', workouts: 'regular', finance: 'regular', calendar: 'regular', channelings: 'regular' };
+const navUid = () => (S && S.apiUser && S.apiUser.id) || 'local';
+function navColors() { try { return localStorage.getItem('forja.navcolors.' + navUid()) === '1'; } catch { return false; } }
+function navColorsSet(on) { try { on ? localStorage.setItem('forja.navcolors.' + navUid(), '1') : localStorage.removeItem('forja.navcolors.' + navUid()); } catch { } render(); }
+function navTiers() { try { const v = JSON.parse(localStorage.getItem('forja.navtier.' + navUid()) || '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; } }
+const navTier = k => { const t = navTiers()[k]; return NAV_TIER_ORD[t] !== undefined ? t : (NAV_TIER_DEF[k] || 'rare'); };
+function navTierSet(k, t) { const v = navTiers(); v[k] = t; try { localStorage.setItem('forja.navtier.' + navUid(), JSON.stringify(v)); } catch { } render(); }
+const navTierName = k => NAV_TIERS.find(x => x[0] === navTier(k))[1];
+// ordena a barra por nível, mantendo a ordem da pessoa dentro de cada nível
+const navSort = () => navSave(navRaw().map((k, i) => [k, i]).sort((a, b) => NAV_TIER_ORD[navTier(a[0])] - NAV_TIER_ORD[navTier(b[0])] || a[1] - b[1]).map(x => x[0]));
+// algo para fazer hoje nesta tela (só as que dá para saber sem perguntar ao servidor)
+function navPending(k) {
+  try {
+    if (k === 'checklist') { const s = dayStatus(today()); return s.total > 0 && !s.complete; }
+    if (k === 'diary') return modOn('diary') && !S.user.paperDiary && !S.diary[today()];
+  } catch { }
+  return false;
+}
+
 // substitui a da estrutura (views3): o que não couber na altura da janela vai para o "…"
 function sideNav() {
-  const { side, rest } = navLists(), cap = sideCapacity();
+  const { side, rest } = navLists(), cap = Math.max(0, sideCapacity() - (navColors() ? 1 : 0)); // as divisórias dos grupos ocupam espaço
   return { side: side.slice(0, cap), rest: [...side.slice(cap), ...rest] };
 }
 // coloca k na barra antes de "antes" (sem "antes": no fim); a lista guardada mantém telas de módulos desligados
@@ -34,7 +58,8 @@ A.more = el => {
   const bottom = ['dashboard', 'checklist', modOn('channelings') ? '' : 'goals', modOn('diary') ? 'diary' : 'routine'];
   const items = mobile ? [...side, ...rest].filter(x => !bottom.includes(x[0])).concat([['profile', 'Perfil', 'user']]) : sideNav().rest;
   const d = document.createElement('div'); d.className = 'moremenu'; d.id = 'more';
-  d.innerHTML = items.map(([k, l, i]) => `<a href="#/${k}" ${mobile || k === 'profile' ? '' : `draggable="true" data-k="${k}" title="Arraste para a barra lateral"`}>${ic(i, 17)} ${l}</a>`).join('')
+  const tc = navColors();
+  d.innerHTML = items.map(([k, l, i]) => `<a href="#/${k}" ${tc && k !== 'profile' ? `class="tier-${navTier(k)}"` : ''} ${mobile || k === 'profile' ? '' : `draggable="true" data-k="${k}" title="Arraste para a barra lateral"`}>${ic(i, 17)} ${l}</a>`).join('')
     + `<hr><button data-a="navEdit">${ic('list', 17)} Organizar menu</button><button data-a="tour">${ic('compass', 17)} Tour pelo app</button>${TIPS[route()] ? `<button data-a="tips" data-k="${route()}">${ic('help', 17)} Dicas desta tela</button>` : ''}<button data-a="about">${ic('compass', 17)} Sobre o app</button>${pwaInstalled() ? '' : `<button data-a="installApp">${ic('download', 17)} Instalar como app</button>`}<button data-a="logout">${ic('logout', 17)} Sair da conta</button>`;
   document.body.appendChild(d);
   const r = el.getBoundingClientRect();
@@ -87,12 +112,18 @@ document.addEventListener('drop', e => {
 A.navEdit = () => {
   $('#more')?.remove();
   const m = openModal('');
-  const row = (x, where, i, n) => `<div class="nv-row" draggable="true" data-k="${x[0]}"><span class="nv-ic">${ic(x[2], 16)}</span><span>${esc(x[1])}</span>${where === 'side'
+  const tiers = x => !navColors() ? '' : `<span class="nv-tiers" role="group" aria-label="Frequência de ${esc(x[1])}">${NAV_TIERS.map(([t, l]) => `<button class="nv-t t-${t} ${navTier(x[0]) === t ? 'on' : ''}" data-nv="tier" data-t="${t}" data-k="${x[0]}" aria-pressed="${navTier(x[0]) === t}" aria-label="${l}" title="${l}"></button>`).join('')}</span>`;
+  const row = (x, where, i, n) => `<div class="nv-row" draggable="true" data-k="${x[0]}"><span class="nv-ic ${navColors() ? 'tier-' + navTier(x[0]) : ''}">${ic(x[2], 16)}</span><span>${esc(x[1])}</span>${tiers(x)}${where === 'side'
     ? `<button class="iconbtn" data-nv="up" data-k="${x[0]}" ${i === 0 ? 'disabled' : ''} aria-label="Subir ${esc(x[1])}">${ic('chevd', 15)}</button><button class="iconbtn" data-nv="down" data-k="${x[0]}" ${i === n - 1 ? 'disabled' : ''} aria-label="Descer ${esc(x[1])}">${ic('chevd', 15)}</button><button class="iconbtn" data-nv="out" data-k="${x[0]}" aria-label="Tirar ${esc(x[1])} da barra" title="Mandar para o …">${ic('x', 15)}</button>`
     : `<button class="iconbtn" data-nv="in" data-k="${x[0]}" aria-label="Colocar ${esc(x[1])} na barra" title="Colocar na barra">${ic('plus', 15)}</button>`}</div>`;
   const draw = () => {
     const { side, rest } = navLists();
+    const tc = navColors();
+    m.classList.toggle('wide', tc); // as bolinhas de cada tela precisam de espaço
     m.innerHTML = `${mhead('Organizar menu', 'Arraste para mudar a ordem, ou use os botões. O que sai da barra lateral fica no menu “…”. Fica salvo neste aparelho.')}
+      <label class="nv-opt"><input type="checkbox" data-nv="colors" ${tc ? 'checked' : ''}> <span><b>Cores por frequência</b><span class="tiny muted"> · pinta os ícones conforme o quanto você usa cada tela</span></span></label>
+      ${tc ? `<div class="nv-legend">${NAV_TIERS.map(([t, l]) => `<span><i class="nv-t t-${t} on"></i>${l}</span>`).join('')}<button class="btn sm" data-nv="sort">Ordenar a barra por frequência</button></div>
+      <div class="tiny muted mb8">Toque nas bolinhas de cada tela para escolher. Telas de “Todo dia” mostram um ponto quando há algo pendente hoje (Checklist e Diário).</div>` : ''}
       <div class="nv-cols">
         <div><div class="flabel mb8">Na barra lateral</div><div class="nv-list" data-list="side">${side.map((x, i) => row(x, 'side', i, side.length)).join('') || '<div class="tiny muted" style="padding:8px">Vazia: tudo fica no “…”.</div>'}</div></div>
         <div><div class="flabel mb8">No menu “…”</div><div class="nv-list" data-list="rest">${rest.map(x => row(x, 'rest')).join('') || '<div class="tiny muted" style="padding:8px">Nada aqui.</div>'}</div></div>
@@ -103,6 +134,9 @@ A.navEdit = () => {
   m.addEventListener('click', e => {
     const b = e.target.closest('[data-nv]'); if (!b) return;
     const k = b.dataset.k, raw = navRaw(), vis = navLists().side.map(x => x[0]);
+    if (b.dataset.nv === 'colors') navColorsSet(b.checked);
+    if (b.dataset.nv === 'tier') navTierSet(k, b.dataset.t);
+    if (b.dataset.nv === 'sort') navSort();
     if (b.dataset.nv === 'reset') navSave(null);
     if (b.dataset.nv === 'in') navPut(k);
     if (b.dataset.nv === 'out') navOut(k);
@@ -128,10 +162,24 @@ function vzFabDraw() {
   }
 }
 
+/* ---------- cores na barra lateral ---------- */
+function navPaint() {
+  if (!navColors()) return;
+  const links = [...document.querySelectorAll('.side a.navbtn[data-k]')], t = links.map(a => navTier(a.dataset.k));
+  const grouped = t.every((x, i) => !i || NAV_TIER_ORD[t[i - 1]] <= NAV_TIER_ORD[x]); // divisórias só com a barra em ordem de nível
+  links.forEach((a, i) => {
+    a.classList.add('tier-' + t[i]);
+    const tip = a.querySelector('.tip'); if (tip) tip.textContent += ' · ' + navTierName(a.dataset.k);
+    if (grouped && i && t[i] !== t[i - 1]) { const s = document.createElement('div'); s.className = 'sep tier-sep'; a.before(s); }
+    if (t[i] === 'daily' && navPending(a.dataset.k)) { const d = document.createElement('span'); d.className = 'nv-dot'; d.title = 'Pendente hoje'; a.appendChild(d); a.setAttribute('aria-label', a.getAttribute('aria-label') + ' (pendente hoje)'); }
+  });
+}
+
 /* ---------- depois de cada render: botões da barra arrastáveis e o atalho da voz ---------- */
 const _render13 = render;
 render = function () {
   _render13();
   document.querySelectorAll('.side a.navbtn[href^="#/"]').forEach(a => { const k = a.getAttribute('href').slice(2); if (k === 'profile') return; a.dataset.k = k; a.draggable = true; });
+  navPaint();
   vzFabDraw();
 };
