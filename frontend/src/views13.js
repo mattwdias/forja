@@ -16,16 +16,29 @@ function navLists() {
 }
 /* ---------- cores por frequência: todo dia, regularmente, raramente ---------- */
 // Opção desligada por padrão. Cada tela tem um nível (a pessoa muda em "Organizar menu"); o ícone ganha a cor do nível.
+// Fica na conta (settings.nav_tiers e nav_colors, por PATCH /api/profile): a Forja monta o roteiro do dia com as telas
+// de "todo dia" (agent/guia.js, que tem o mesmo padrão em TIER_DEF: mudou aqui, mude lá).
 // Com a barra em ordem de nível, uma divisória separa os grupos. Telas "todo dia" mostram um ponto quando há algo pendente hoje.
 const NAV_TIERS = [['daily', 'Todo dia'], ['regular', 'Regularmente'], ['rare', 'Raramente']];
 const NAV_TIER_ORD = { daily: 0, regular: 1, rare: 2 };
 const NAV_TIER_DEF = { dashboard: 'daily', checklist: 'daily', diary: 'daily', routine: 'daily', assistant: 'daily', goals: 'regular', notes: 'regular', quests: 'regular', vices: 'regular', workouts: 'regular', finance: 'regular', calendar: 'regular', channelings: 'regular' };
 const navUid = () => (S && S.apiUser && S.apiUser.id) || 'local';
-function navColors() { try { return localStorage.getItem('forja.navcolors.' + navUid()) === '1'; } catch { return false; } }
-function navColorsSet(on) { try { on ? localStorage.setItem('forja.navcolors.' + navUid(), '1') : localStorage.removeItem('forja.navcolors.' + navUid()); } catch { } render(); }
-function navTiers() { try { const v = JSON.parse(localStorage.getItem('forja.navtier.' + navUid()) || '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; } }
+// versão antiga guardava neste aparelho: lida só para levar para a conta uma vez (navMigrate)
+function navLocal() { try { const v = JSON.parse(localStorage.getItem('forja.navtier.' + navUid()) || 'null'); return { colors: localStorage.getItem('forja.navcolors.' + navUid()) === '1', tiers: v && typeof v === 'object' ? v : null }; } catch { return { colors: false, tiers: null }; } }
+const navColors = () => !!(S && S.user && S.user.navColors);
+function navTiers() { const v = S && S.user && S.user.navTiers; return v && typeof v === 'object' ? v : {}; }
+function navSync(patch) { api('PATCH', '/api/profile', patch, { quiet: true }).catch(e => toast('Não salvou o menu: ' + esc(e.message), 'bad')); }
+function navColorsSet(on) { S.user.navColors = on; render(); navSync({ nav_colors: on }); }
+let navMigrated = false;
+function navMigrate() {
+  if (navMigrated || !S || !S.user || !S.apiUser) return; navMigrated = true;
+  const l = navLocal(); if (S.user.navTiers || (!l.tiers && !l.colors)) return;
+  S.user.navTiers = l.tiers || {}; if (l.colors) S.user.navColors = true;
+  navSync({ nav_tiers: S.user.navTiers, ...(l.colors ? { nav_colors: true } : {}) });
+  try { localStorage.removeItem('forja.navtier.' + navUid()); localStorage.removeItem('forja.navcolors.' + navUid()); } catch { }
+}
 const navTier = k => { const t = navTiers()[k]; return NAV_TIER_ORD[t] !== undefined ? t : (NAV_TIER_DEF[k] || 'rare'); };
-function navTierSet(k, t) { const v = navTiers(); v[k] = t; try { localStorage.setItem('forja.navtier.' + navUid(), JSON.stringify(v)); } catch { } render(); }
+function navTierSet(k, t) { const v = { ...navTiers(), [k]: t }; S.user.navTiers = v; render(); navSync({ nav_tiers: v }); }
 const navTierName = k => NAV_TIERS.find(x => x[0] === navTier(k))[1];
 // ordena a barra por nível, mantendo a ordem da pessoa dentro de cada nível
 const navSort = () => navSave(navRaw().map((k, i) => [k, i]).sort((a, b) => NAV_TIER_ORD[navTier(a[0])] - NAV_TIER_ORD[navTier(b[0])] || a[1] - b[1]).map(x => x[0]));
@@ -120,10 +133,10 @@ A.navEdit = () => {
     const { side, rest } = navLists();
     const tc = navColors();
     m.classList.toggle('wide', tc); // as bolinhas de cada tela precisam de espaço
-    m.innerHTML = `${mhead('Organizar menu', 'Arraste para mudar a ordem, ou use os botões. O que sai da barra lateral fica no menu “…”. Fica salvo neste aparelho.')}
+    m.innerHTML = `${mhead('Organizar menu', 'Arraste para mudar a ordem, ou use os botões. O que sai da barra lateral fica no menu “…”. A ordem fica neste aparelho; as cores e os níveis, na sua conta.')}
       <label class="nv-opt"><input type="checkbox" data-nv="colors" ${tc ? 'checked' : ''}> <span><b>Cores por frequência</b><span class="tiny muted"> · pinta os ícones conforme o quanto você usa cada tela</span></span></label>
       ${tc ? `<div class="nv-legend">${NAV_TIERS.map(([t, l]) => `<span><i class="nv-t t-${t} on"></i>${l}</span>`).join('')}<button class="btn sm" data-nv="sort">Ordenar a barra por frequência</button></div>
-      <div class="tiny muted mb8">Toque nas bolinhas de cada tela para escolher. Telas de “Todo dia” mostram um ponto quando há algo pendente hoje (Checklist e Diário).</div>` : ''}
+      <div class="tiny muted mb8">Toque nas bolinhas de cada tela para escolher. A Forja monta o <b>roteiro do dia</b> com as telas de “Todo dia” e te guia por elas. Essas telas mostram um ponto quando há algo pendente hoje (Checklist e Diário).</div>` : ''}
       <div class="nv-cols">
         <div><div class="flabel mb8">Na barra lateral</div><div class="nv-list" data-list="side">${side.map((x, i) => row(x, 'side', i, side.length)).join('') || '<div class="tiny muted" style="padding:8px">Vazia: tudo fica no “…”.</div>'}</div></div>
         <div><div class="flabel mb8">No menu “…”</div><div class="nv-list" data-list="rest">${rest.map(x => row(x, 'rest')).join('') || '<div class="tiny muted" style="padding:8px">Nada aqui.</div>'}</div></div>
@@ -180,6 +193,7 @@ const _render13 = render;
 render = function () {
   _render13();
   document.querySelectorAll('.side a.navbtn[href^="#/"]').forEach(a => { const k = a.getAttribute('href').slice(2); if (k === 'profile') return; a.dataset.k = k; a.draggable = true; });
+  navMigrate();
   navPaint();
   vzFabDraw();
 };

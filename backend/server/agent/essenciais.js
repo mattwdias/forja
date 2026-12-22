@@ -86,8 +86,13 @@ const CRIAR = [
     });
   }],
   ['caixinha', 'finance', 'POST /api/finance/savings-goals', (c, d) => http(c, 'POST', '/api/finance/savings-goals', d)],
-  ['treino', 'workouts', { plan: 'nome da ficha, opcional', name: 'Treino A', duration_minutes: 50, sets: [{ exercise: 'Supino reto', weight_kg: 60, reps: 10 }] }, (c, d) => {
-    const { plan, ...b } = d; const p = plan && tools.best(String(plan), db.prepare('SELECT id, name FROM workout_plans WHERE user_id=?').all(c.u.id), x => x.name)[0];
+  ['treino', 'workouts', { plan: 'nome da ficha (com ficha, sets e duration_minutes são opcionais: "treinei a ficha A" já basta)', name: 'Treino A', duration_minutes: 50, sets: [{ exercise: 'Supino reto', weight_kg: 60, reps: 10 }] }, (c, d) => {
+    const { plan, ...b } = d; const p = plan && tools.best(String(plan), db.prepare('SELECT id, name, duration_minutes, exercises FROM workout_plans WHERE user_id=?').all(c.u.id), x => x.name)[0];
+    if (p) { // só a ficha: as séries vêm dos exercícios dela, como planejados
+      let ex = []; try { ex = JSON.parse(p.i.exercises) || []; } catch { }
+      if (!Array.isArray(b.sets) || !b.sets.length) b.sets = ex.flatMap(e => Array.from({ length: Math.max(1, Math.min(10, parseInt(e.sets) || 1)) }, () => ({ exercise: e.name, weight_kg: +e.weight_kg || 0, reps: parseInt(e.reps) || 0, done: true })));
+      if (!b.duration_minutes) b.duration_minutes = p.i.duration_minutes || 60;
+    }
     return http(c, 'POST', '/api/workouts/sessions', { ...b, ...(p ? { plan_id: p.i.id } : {}) });
   }],
   ['canalizacao', 'channelings', 'POST /api/channelings', (c, d) => http(c, 'POST', '/api/channelings', d)],

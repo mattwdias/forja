@@ -10,6 +10,7 @@ const tools = require('../agent/tools');
 const { parseWhen, describeWhen } = require('../agent/when');
 const brain = require('../agent/brain-ai');
 const personas = require('../agent/personas');
+const guia = require('../agent/guia');
 const fonemas = require('../voz/fonemas');
 const crypto = require('crypto');
 const { saveNow, loadMedia } = require('../app');
@@ -38,6 +39,18 @@ route('POST', '/api/assistant/conversations', { tag: 'Assistant', summary: 'Abre
   if (b.persona_id) personas.own(u, b.persona_id);
   db.prepare('INSERT INTO chat_conversations (id,user_id,title,persona_id,created_at,updated_at) VALUES (?,?,?,?,?,?)').run(id, u.id, b.title || 'Nova conversa', b.persona_id || null, now, now);
   return conv(ownConv(u, id));
+});
+// roteiro do dia: as telas de "todo dia" da pessoa (níveis da barra lateral), com o que está feito e o que falta (agent/guia.js)
+route('GET', '/api/assistant/roteiro', { tag: 'Assistant', summary: 'Roteiro de hoje: as telas que a pessoa marcou como de todo dia (nav_tiers em PATCH /api/profile), em ordem de horário, com done true (feito), false (falta) ou null (sem como conferir), o próximo item e o bloco da rotina de agora. É o mesmo roteiro que a Forja usa para guiar.' }, ({ u }) => guia.roteiro(u));
+route('POST', '/api/assistant/roteiro/start', { tag: 'Assistant', summary: 'Abre o dia: na primeira chamada do dia, cria uma conversa com a Forja que começa pela mensagem do roteiro (sem chamar a IA) e devolve a conversa e a mensagem. Nas outras chamadas do mesmo dia, devolve {"started": false}. O app chama ao abrir o Assistente ou o modo voz.', body: {}, status: 200 }, ({ u }) => {
+  needModule(u);
+  const t = E.today(u);
+  if (u.settings.roteiro_day === t) return { started: false };
+  u.settings.roteiro_day = t; E.saveSettings(u);
+  const a = guia.abertura(u), id = uid(), mid = uid(), now = Date.now();
+  db.prepare('INSERT INTO chat_conversations (id,user_id,title,persona_id,created_at,updated_at) VALUES (?,?,?,?,?,?)').run(id, u.id, 'Roteiro de hoje', null, now, now);
+  db.prepare('INSERT INTO chat_messages (id,user_id,conversation_id,role,content,meta,created_at) VALUES (?,?,?,?,?,?,?)').run(mid, u.id, id, 'assistant', a.text, JSON.stringify({ intent: 'roteiro', brain: 'local', tools: [], suggestions: a.suggestions, created: [], links: [] }), now);
+  return { started: true, conversation: conv(ownConv(u, id)), message: msg(db.prepare('SELECT * FROM chat_messages WHERE id=?').get(mid)) };
 });
 route('GET', '/api/assistant/conversations/:id', { tag: 'Assistant', summary: 'Uma conversa com todas as mensagens.' }, ({ u, params }) => ({ ...conv(ownConv(u, params.id)), messages: db.prepare('SELECT * FROM chat_messages WHERE conversation_id=? ORDER BY created_at').all(params.id).map(msg) }));
 route('PATCH', '/api/assistant/conversations/:id', { tag: 'Assistant', summary: 'Renomeia a conversa.', body: { title: 'Ideias de carreira' } }, ({ u, params, body }) => {

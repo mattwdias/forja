@@ -3177,7 +3177,7 @@ P.stop = 'M6 6h12v12H6z';
 P.volume = 'M11 5L6 9H2v6h4l5 4zM15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14';
 P.mute = 'M11 5L6 9H2v6h4l5 4zM23 9l-6 6M17 9l6 6';
 NAV_MAIN.splice(2, 0, ['assistant', 'Assistente', 'chat']);
-TIPS.assistant = ['Não sabe por onde começar? Pergunte "por onde eu começo?" ou "o que faço agora?": o assistente olha o que você já montou e sugere o próximo passo.', 'O assistente consulta seus dados, cria metas, hábitos, lembretes e o resto, e marca o que você fez. Editar e apagar ficam nas telas, e ele diz onde.', 'Peça lembretes do jeito que você fala: "me lembra de pagar a fatura dia 15 às 9h". Eles avisam com som e notificação enquanto o app está aberto.', 'Toque em <b>Modo voz</b> para conversar sem as mãos: ele ouve o tempo todo, para de falar quando você fala e, com a palavra de ativação ligada, acorda quando você diz "Forja". Ouvir e falar rodam no seu aparelho.', 'Anexe fotos, PDFs ou arquivos de texto pelo clipe, arrastando para o chat ou colando uma imagem. Com a IA ligada, ela lê o anexo e pode transformar em nota; sem IA, eles ficam guardados na conversa.', 'Conversas e Lembretes ficam nos botões dos cantos, de lado, para o chat ter a tela toda.'];
+TIPS.assistant = ['Roteiro do dia: na primeira vez que você abre o chat ou o modo voz no dia, a Forja diz o que falta nas telas que você usa todo dia. Diga "bora" e ela te guia um item por vez, marcando o que você fizer. Depois, é só pedir "me guia no dia". As telas de todo dia você escolhe em … → Organizar menu → Cores por frequência.', 'Não sabe por onde começar? Pergunte "por onde eu começo?" ou "o que faço agora?": o assistente olha o que você já montou e sugere o próximo passo.', 'O assistente consulta seus dados, cria metas, hábitos, lembretes e o resto, e marca o que você fez. Editar e apagar ficam nas telas, e ele diz onde.', 'Peça lembretes do jeito que você fala: "me lembra de pagar a fatura dia 15 às 9h". Eles avisam com som e notificação enquanto o app está aberto.', 'Toque em <b>Modo voz</b> para conversar sem as mãos: ele ouve o tempo todo, para de falar quando você fala e, com a palavra de ativação ligada, acorda quando você diz "Forja". Ouvir e falar rodam no seu aparelho.', 'Anexe fotos, PDFs ou arquivos de texto pelo clipe, arrastando para o chat ou colando uma imagem. Com a IA ligada, ela lê o anexo e pode transformar em nota; sem IA, eles ficam guardados na conversa.', 'Conversas e Lembretes ficam nos botões dos cantos, de lado, para o chat ter a tela toda.'];
 
 const AS = { convs: null, cid: null, msgs: [], busy: false, drawer: null, loadedFor: null, files: [], ai: null, personas: null, persona: null };
 // persona da conversa aberta (ou a escolhida para a próxima conversa nova); null = Forja
@@ -3306,7 +3306,7 @@ function emptyChat() {
       <p class="small muted mt8" style="max-width:440px;margin-inline:auto">${k && k.notes ? `Responde com base em ${k.notes} ${k.notes === 1 ? 'nota sua' : 'notas suas'}.` : 'Sem notas ligadas: responde só com o prompt dela.'} Não mexe nos dados do app: para isso, fale com a Forja.</p>
       ${ex.length ? `<div class="row wrap mt16" style="gap:8px;justify-content:center">${ex.map(s => `<button class="chip" data-a="asSuggest" data-t="${esc(s)}">${esc(s)}</button>`).join('')}</div>` : ''}</div>`;
   }
-  const ex = ['Por onde eu começo?', 'Como está meu dia?', 'O que falta no checklist?', 'Me lembra de beber água daqui a 30 minutos', 'Próximas ações', 'Minhas metas', modOn('notes') ? 'O que eu escrevi sobre carreira?' : 'Minha rotina de amanhã', 'Ajuda'];
+  const ex = ['Me guia no dia', 'Por onde eu começo?', 'Como está meu dia?', 'O que falta no checklist?', 'Me lembra de beber água daqui a 30 minutos', 'Próximas ações', 'Minhas metas', modOn('notes') ? 'O que eu escrevi sobre carreira?' : 'Minha rotina de amanhã', 'Ajuda'];
   return `<div class="as-empty">${modOn('assistant') ? personaPicker() : ''}<div class="as-orb">${ic('sparkle', 26)}</div><h2 style="font-size:22px">Oi, ${esc(firstName())}. Em que posso ajudar?</h2>
     <p class="small muted mt8" style="max-width:440px;margin-inline:auto">${AS.ai && AS.ai.ai_connected ? 'Eu te mostro como o app funciona e o que fazer agora, consulto seus dados, crio metas, hábitos, lembretes e o resto, e marco o que você fez. Pode pedir do seu jeito e mandar fotos e PDFs.' : 'Eu consulto seus dados e respondo, crio lembretes e anoto ideias. Por enquanto sem IA: entendo frases comuns em português.'}</p>
     <div class="row wrap mt16" style="gap:8px;justify-content:center">${ex.map(s => `<button class="chip" data-a="asSuggest" data-t="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>`;
@@ -3440,6 +3440,7 @@ ROUTES.assistant = () => {
   if (AS.convs === null) { AS.convs = []; asLoadConvs().then(() => { if (route() === 'assistant') drawSide(); }); }
   if (!AS.ai) { AS.ai = {}; api('GET', '/api/assistant').then(r => { AS.ai = r; if (route() === 'assistant' && !AS.msgs.length) drawMsgs(); }).catch(() => { }); }
   if (/voz=1/.test(location.hash)) setTimeout(() => { history.replaceState(null, '', '#/assistant'); A.asVoice(); }, 300);
+  if (modOn('assistant') && !AS.persona && !AS.cid && !AS.msgs.length) rtKick();
   const n = pendingRem().length, title = AS.cid ? ((AS.convs || []).find(c => c.id === AS.cid) || {}).title : '', per = asPersona();
   return `<div class="as-wrap">
     <div class="as-top">
@@ -3529,6 +3530,27 @@ setInterval(() => { if (S && modOn('assistant') && document.visibilityState === 
 
 /* ---------- voz: ouvir e falar ficam em voz.js ---------- */
 
+
+/* ---------- roteiro do dia: a Forja abre o dia sozinha, uma vez ----------
+   Na primeira vez do dia que a pessoa abre o Assistente ou o modo voz, o servidor cria uma conversa que começa pelo
+   roteiro (POST /api/assistant/roteiro/start; nas outras vezes do dia ele devolve started: false). Uma promessa por dia:
+   o chat mostra a mensagem e o modo voz, se foi ele que abriu agora, fala. */
+const RT = { day: null, p: null, at: 0, spoken: false };
+function rtKick() {
+  const d = today();
+  if (RT.day === d) return RT.p;
+  RT.day = d; RT.spoken = false;
+  RT.p = api('POST', '/api/assistant/roteiro/start', {}, { quiet: true }).then(j => {
+    const r = j && j.data !== undefined && j.effects ? j.data : j;
+    if (!r || !r.started) return null;
+    RT.at = Date.now();
+    AS.convs = [r.conversation, ...(AS.convs || []).filter(c => c.id !== r.conversation.id)];
+    // só toma a tela se a pessoa ainda não começou outra conversa
+    if (!AS.cid && !AS.msgs.length && !AS.persona) { AS.cid = r.conversation.id; AS.msgs = [r.message]; if (route() === 'assistant') render(); }
+    return r.message;
+  }).catch(() => null);
+  return RT.p;
+}
 /* ===================== TOUR PELO APP ===================== */
 // Percorre as telas na ordem de uso (do porquê ao dia a dia), só com os módulos ligados,
 // e destaca onde clicar para chegar em cada uma.
@@ -3886,6 +3908,19 @@ function vzEnter() {
   if (VZ.ear) VZ.ear.postMessage({ type: 'listen', on: true });
   VOICE.state = vzIdleState(); vzUI();
   if (VOICE.state === 'listening') { vzTone('wake'); vzFollow(); }
+  rtVoice();
+}
+// abertura do dia falada: só se foi esta abertura do modo voz que criou o roteiro (no chat, ele já está escrito)
+function rtVoice() {
+  if (AS.persona || typeof rtKick !== 'function') return;
+  rtKick().then(async m => {
+    if (!m || RT.spoken || Date.now() - RT.at > 60000 || !VOICE.on || !['listening', 'sleeping'].includes(VOICE.state)) return; // dormindo (esperando "Forja") também: a abertura acorda
+    RT.spoken = true; const my = ++VZ.turn; clearTimeout(VZ.followT);
+    VOICE.heard = ''; VOICE.reply = m.content; VOICE.state = 'speaking'; vzUI(); vzStrict(true);
+    await vzSay(m.content);
+    if (my !== VZ.turn || !VOICE.on || VOICE.state !== 'speaking') return;
+    vzStrict(false); VOICE.state = 'listening'; vzUI(); vzFollow();
+  });
 }
 function vzFollow() { clearTimeout(VZ.followT); if (!VZC.wake) return; VZ.followT = setTimeout(() => { if (VOICE.on && VOICE.state === 'listening') vzSleep(); }, VZ_FOLLOW_MS); }
 function vzSleep() { clearTimeout(VZ.followT); VOICE.state = 'sleeping'; VOICE.heard = ''; vzUI(); vzTone('sleep'); }
@@ -4878,16 +4913,29 @@ function navLists() {
 }
 /* ---------- cores por frequência: todo dia, regularmente, raramente ---------- */
 // Opção desligada por padrão. Cada tela tem um nível (a pessoa muda em "Organizar menu"); o ícone ganha a cor do nível.
+// Fica na conta (settings.nav_tiers e nav_colors, por PATCH /api/profile): a Forja monta o roteiro do dia com as telas
+// de "todo dia" (agent/guia.js, que tem o mesmo padrão em TIER_DEF: mudou aqui, mude lá).
 // Com a barra em ordem de nível, uma divisória separa os grupos. Telas "todo dia" mostram um ponto quando há algo pendente hoje.
 const NAV_TIERS = [['daily', 'Todo dia'], ['regular', 'Regularmente'], ['rare', 'Raramente']];
 const NAV_TIER_ORD = { daily: 0, regular: 1, rare: 2 };
 const NAV_TIER_DEF = { dashboard: 'daily', checklist: 'daily', diary: 'daily', routine: 'daily', assistant: 'daily', goals: 'regular', notes: 'regular', quests: 'regular', vices: 'regular', workouts: 'regular', finance: 'regular', calendar: 'regular', channelings: 'regular' };
 const navUid = () => (S && S.apiUser && S.apiUser.id) || 'local';
-function navColors() { try { return localStorage.getItem('forja.navcolors.' + navUid()) === '1'; } catch { return false; } }
-function navColorsSet(on) { try { on ? localStorage.setItem('forja.navcolors.' + navUid(), '1') : localStorage.removeItem('forja.navcolors.' + navUid()); } catch { } render(); }
-function navTiers() { try { const v = JSON.parse(localStorage.getItem('forja.navtier.' + navUid()) || '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; } }
+// versão antiga guardava neste aparelho: lida só para levar para a conta uma vez (navMigrate)
+function navLocal() { try { const v = JSON.parse(localStorage.getItem('forja.navtier.' + navUid()) || 'null'); return { colors: localStorage.getItem('forja.navcolors.' + navUid()) === '1', tiers: v && typeof v === 'object' ? v : null }; } catch { return { colors: false, tiers: null }; } }
+const navColors = () => !!(S && S.user && S.user.navColors);
+function navTiers() { const v = S && S.user && S.user.navTiers; return v && typeof v === 'object' ? v : {}; }
+function navSync(patch) { api('PATCH', '/api/profile', patch, { quiet: true }).catch(e => toast('Não salvou o menu: ' + esc(e.message), 'bad')); }
+function navColorsSet(on) { S.user.navColors = on; render(); navSync({ nav_colors: on }); }
+let navMigrated = false;
+function navMigrate() {
+  if (navMigrated || !S || !S.user || !S.apiUser) return; navMigrated = true;
+  const l = navLocal(); if (S.user.navTiers || (!l.tiers && !l.colors)) return;
+  S.user.navTiers = l.tiers || {}; if (l.colors) S.user.navColors = true;
+  navSync({ nav_tiers: S.user.navTiers, ...(l.colors ? { nav_colors: true } : {}) });
+  try { localStorage.removeItem('forja.navtier.' + navUid()); localStorage.removeItem('forja.navcolors.' + navUid()); } catch { }
+}
 const navTier = k => { const t = navTiers()[k]; return NAV_TIER_ORD[t] !== undefined ? t : (NAV_TIER_DEF[k] || 'rare'); };
-function navTierSet(k, t) { const v = navTiers(); v[k] = t; try { localStorage.setItem('forja.navtier.' + navUid(), JSON.stringify(v)); } catch { } render(); }
+function navTierSet(k, t) { const v = { ...navTiers(), [k]: t }; S.user.navTiers = v; render(); navSync({ nav_tiers: v }); }
 const navTierName = k => NAV_TIERS.find(x => x[0] === navTier(k))[1];
 // ordena a barra por nível, mantendo a ordem da pessoa dentro de cada nível
 const navSort = () => navSave(navRaw().map((k, i) => [k, i]).sort((a, b) => NAV_TIER_ORD[navTier(a[0])] - NAV_TIER_ORD[navTier(b[0])] || a[1] - b[1]).map(x => x[0]));
@@ -4982,10 +5030,10 @@ A.navEdit = () => {
     const { side, rest } = navLists();
     const tc = navColors();
     m.classList.toggle('wide', tc); // as bolinhas de cada tela precisam de espaço
-    m.innerHTML = `${mhead('Organizar menu', 'Arraste para mudar a ordem, ou use os botões. O que sai da barra lateral fica no menu “…”. Fica salvo neste aparelho.')}
+    m.innerHTML = `${mhead('Organizar menu', 'Arraste para mudar a ordem, ou use os botões. O que sai da barra lateral fica no menu “…”. A ordem fica neste aparelho; as cores e os níveis, na sua conta.')}
       <label class="nv-opt"><input type="checkbox" data-nv="colors" ${tc ? 'checked' : ''}> <span><b>Cores por frequência</b><span class="tiny muted"> · pinta os ícones conforme o quanto você usa cada tela</span></span></label>
       ${tc ? `<div class="nv-legend">${NAV_TIERS.map(([t, l]) => `<span><i class="nv-t t-${t} on"></i>${l}</span>`).join('')}<button class="btn sm" data-nv="sort">Ordenar a barra por frequência</button></div>
-      <div class="tiny muted mb8">Toque nas bolinhas de cada tela para escolher. Telas de “Todo dia” mostram um ponto quando há algo pendente hoje (Checklist e Diário).</div>` : ''}
+      <div class="tiny muted mb8">Toque nas bolinhas de cada tela para escolher. A Forja monta o <b>roteiro do dia</b> com as telas de “Todo dia” e te guia por elas. Essas telas mostram um ponto quando há algo pendente hoje (Checklist e Diário).</div>` : ''}
       <div class="nv-cols">
         <div><div class="flabel mb8">Na barra lateral</div><div class="nv-list" data-list="side">${side.map((x, i) => row(x, 'side', i, side.length)).join('') || '<div class="tiny muted" style="padding:8px">Vazia: tudo fica no “…”.</div>'}</div></div>
         <div><div class="flabel mb8">No menu “…”</div><div class="nv-list" data-list="rest">${rest.map(x => row(x, 'rest')).join('') || '<div class="tiny muted" style="padding:8px">Nada aqui.</div>'}</div></div>
@@ -5042,6 +5090,7 @@ const _render13 = render;
 render = function () {
   _render13();
   document.querySelectorAll('.side a.navbtn[href^="#/"]').forEach(a => { const k = a.getAttribute('href').slice(2); if (k === 'profile') return; a.dataset.k = k; a.draggable = true; });
+  navMigrate();
   navPaint();
   vzFabDraw();
 };
@@ -5254,7 +5303,7 @@ function toS(st) {
   const active = st.challenges.find(c => c.status === 'active');
   return {
     onboarded: s.onboarded, apiUser: st.user, today: st.today,
-    user: { name: st.user.name, email: st.user.email, tz: s.timezone, city: s.city || '', accent: s.accent_color, bg: mu(s.background_url) || '', avatar: mu(s.avatar_url) || '', bgMode: s.background_preset, bgDim: s.background_dim, sounds: s.sounds_enabled, paperDiary: s.paper_diary, notif: s.notifications, prestige: st.progress.prestige, xpOffset: st.progress.xp_offset, egos: { good: s.good_ego_name, bad: s.bad_ego_name }, start: s.start_day, identity: s.identity, emotions: s.emotions },
+    user: { name: st.user.name, email: st.user.email, tz: s.timezone, city: s.city || '', accent: s.accent_color, bg: mu(s.background_url) || '', avatar: mu(s.avatar_url) || '', bgMode: s.background_preset, bgDim: s.background_dim, sounds: s.sounds_enabled, paperDiary: s.paper_diary, notif: s.notifications, prestige: st.progress.prestige, xpOffset: st.progress.xp_offset, egos: { good: s.good_ego_name, bad: s.bad_ego_name }, start: s.start_day, identity: s.identity, emotions: s.emotions, navColors: s.nav_colors, navTiers: s.nav_tiers },
     xp: st.xp_events.map(e => ({ id: e.id, ts: e.ts, day: e.day, amount: e.amount, reason: e.reason, pilar: PILLAR[e.pillar] || e.pillar, ref: e.ref })),
     habits: st.habits.map(h => ({ id: h.id, label: h.label, desc: h.description, freq: FREQ_UI[h.frequency], times: h.times_per_week, days: h.weekdays, every: h.every_n_days, date: h.on_date, start: h.start_day, type: h.type === 'minutes' ? 'timer' : h.type, goal: h.goal, unit: h.unit, until: h.due_time || '', archived: h.archived, created: h.created_at, goalId: h.goal_id })),
     done, combos: Object.fromEntries(st.combos.map(d => [d, true])),

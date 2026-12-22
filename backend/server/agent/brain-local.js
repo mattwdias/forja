@@ -14,7 +14,7 @@ const AREAS = { carreira: 'career', trabalho: 'career', financas: 'finance', din
 
 // cada intenção: teste na frase normalizada + resposta
 const INTENTS = [
-  { id: 'guide', re: /\b(por onde (eu )?comec\w*|como (eu )?comec\w*|o que (eu )?(faco|devo fazer|preciso fazer|tenho que fazer) (agora|hoje|primeiro)|como funciona (o app|o forja|isso aqui|esse app)|(to|estou|tô) perdid\w*|me guia|me orienta|proximo passo|qual o proximo passo)\b/, go: c => {
+  { id: 'guide', re: /\b(por onde (eu )?comec\w*|como (eu )?comec\w*|o que (eu )?(faco|devo fazer|preciso fazer|tenho que fazer) (agora|hoje|primeiro)|como funciona (o app|o forja|isso aqui|esse app)|(to|estou|tô) perdid\w*|me guia|me orienta|proximo passo|qual o proximo passo|o que falta hoje|roteiro( de hoje| do dia)?)\b/, go: c => {
     const p = guia.proximo(c.u);
     return { text: c.voice ? `Meu conselho agora: ${p.split('; ').slice(0, 2).join(', depois ')}.` : `O Forja funciona em cadeia: **identidade → metas → plano de ação → ações na rotina e hábitos no checklist**. Para o seu momento, os próximos passos são:\n${bullets(p.split('; ').map(cap))}\n\nO **Tour pelo app** (menu Mais) mostra cada tela.`, suggestions: ['Como está meu dia?', 'Ajuda'] };
   } },
