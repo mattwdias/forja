@@ -34,6 +34,9 @@ a{color:inherit;text-decoration:none}
 .side{position:sticky;top:0;height:100vh;width:76px;flex:0 0 76px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 0;border-right:1px solid var(--line);background:rgba(10,10,12,.6);backdrop-filter:blur(18px);z-index:20}
 .side .logo{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(145deg,var(--accent-2),var(--accent));color:#1a0d05;margin-bottom:8px;box-shadow:0 8px 24px rgba(var(--accent-rgb),.35)}
 .side .sep{width:28px;height:1px;background:var(--line);margin:6px 0}
+.side.dense{gap:2px}
+.side.dense .navbtn{width:38px;height:38px;border-radius:12px}
+.side.dense .navbtn svg{width:19px;height:19px}
 .navbtn{position:relative;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;color:var(--muted);transition:.15s}
 .navbtn:hover{background:rgba(255,255,255,.05);color:var(--txt)}
 .navbtn.on{background:rgba(255,255,255,.09);color:var(--txt);box-shadow:inset 0 0 0 1px var(--line-2)}
@@ -2367,9 +2370,9 @@ A.obFinish = () => {
 /* ============ ESTRUTURA E NAVEGAÇÃO ============ */
 // barra lateral: telas principais ligadas + extensões ligadas enquanto couberem na altura da janela;
 // o que não couber vai para o menu "Mais telas"
-function sideCapacity() {
-  const fixed = 90 + (modOn('channelings') ? 52 : 0) + 52 + 110; // topo (logo e divisória), canalizar, botão Mais, perfil e avatar
-  return Math.max(0, Math.floor((innerHeight - fixed) / 52));
+function sideCapacity(step = 52) {
+  const fixed = 90 + (modOn('channelings') ? step : 0) + step + 110; // topo (logo e divisória), canalizar, botão Mais, perfil e avatar
+  return Math.max(0, Math.floor((innerHeight - fixed) / step));
 }
 function sideNav() {
   const main = NAV_MAIN.filter(navOn), ext = NAV_MORE.filter(navOn), room = Math.max(0, sideCapacity() - main.length);
@@ -2377,13 +2380,13 @@ function sideNav() {
   return { side: [...main, ...promoted], rest: ext.filter(x => !promoted.includes(x)) };
 }
 let lastCap = null;
-addEventListener('resize', () => { clearTimeout(window._rsz); window._rsz = setTimeout(() => { const c = sideCapacity(); if (c !== lastCap && S && S.onboarded && innerWidth > 760) render(); }, 200); });
+addEventListener('resize', () => { clearTimeout(window._rsz); window._rsz = setTimeout(() => { const c = JSON.stringify(sideNav()); if (c !== lastCap && S && S.onboarded && innerWidth > 760) render(); }, 200); });
 function shell(content) {
   const r = route(), L = levelInfo();
   const nk = navKeyOf(r), nb = ([k, l, i]) => `<a class="navbtn ${nk === k ? 'on' : ''}" href="#/${k}" aria-label="${l}">${ic(i)}<span class="tip">${l}</span></a>`;
-  const nav = sideNav(), moreOn = nav.rest.some(x => x[0] === nk), moreList = nav.rest, ch = modOn('channelings'); lastCap = sideCapacity();
+  const nav = sideNav(), moreOn = nav.rest.some(x => x[0] === nk), moreList = nav.rest, ch = modOn('channelings'); lastCap = JSON.stringify(nav);
   return `<div class="layout">
-    <aside class="side" aria-label="Navegação principal">
+    <aside class="side${nav.dense ? ' dense' : ''}" aria-label="Navegação principal">
       <a class="logo" href="#/dashboard" title="${APP}">${ic('flame', 22)}</a>
       ${ch ? `<button class="navbtn channel" data-a="channel" aria-label="Canalizar">${ic('rocket')}<span class="tip">Canalizar</span></button>` : ''}
       <div class="sep"></div>
@@ -5045,10 +5048,19 @@ ROUTES.egos = () => {
 // A escolha fica neste aparelho (localStorage), separada por conta, como as configurações da voz.
 
 const NAV_ALL = () => { const seen = new Set(); return [...NAV_MAIN, ...NAV_MORE].filter(x => !seen.has(x[0]) && seen.add(x[0])); };
-const NAV_DEF = () => NAV_MAIN.map(x => x[0]).filter(k => k !== 'assistant'); // o Assistente fica no "…": o atalho é o botão do modo voz
+// padrão: todas as telas na barra (o Assistente por último: o atalho de todo dia é o botão do modo voz)
+const NAV_DEF = () => [...NAV_ALL().map(x => x[0]).filter(k => k !== 'assistant'), 'assistant'];
 const navKey = () => 'forja.nav.' + ((S && S.apiUser && S.apiUser.id) || 'local');
 // telas que viraram abas (quests, egos…) contam como a tela que as contém, sem repetir
 function navRaw() { try { const v = JSON.parse(localStorage.getItem(navKey()) || 'null'); return Array.isArray(v) ? [...new Set(v.filter(k => typeof k === 'string').map(navKeyOf))] : NAV_DEF(); } catch { return NAV_DEF(); } }
+// uma vez por aparelho: depois que as telas viraram abas, tudo cabe na barra. A ordem salva ganha no fim as telas que estavam no "…"
+function navUpgrade() {
+  try {
+    const f = navKey() + '.v2'; if (localStorage.getItem(f)) return; localStorage.setItem(f, '1');
+    const v = JSON.parse(localStorage.getItem(navKey()) || 'null'); if (!Array.isArray(v)) return;
+    const have = navRaw(); localStorage.setItem(navKey(), JSON.stringify([...have, ...NAV_DEF().filter(k => !have.includes(k))]));
+  } catch { }
+}
 function navSave(list) { try { if (list) localStorage.setItem(navKey(), JSON.stringify(list)); else localStorage.removeItem(navKey()); } catch { } render(); }
 const navItem = k => NAV_ALL().find(x => x[0] === k);
 function navLists() {
@@ -5094,9 +5106,12 @@ function navPending(k) {
 }
 
 // substitui a da estrutura (views3): o que não couber na altura da janela vai para o "…"
+// em janela baixa os ícones ficam compactos (40 px em vez de 52) antes de mandar telas para o "…"
 function sideNav() {
-  const { side, rest } = navLists(), cap = Math.max(0, sideCapacity() - (navColors() ? 1 : 0)); // as divisórias dos grupos ocupam espaço
-  return { side: side.slice(0, cap), rest: [...side.slice(cap), ...rest] };
+  navUpgrade();
+  const { side, rest } = navLists(), sep = navColors() ? 1 : 0; // as divisórias dos grupos ocupam espaço
+  const dense = side.length > sideCapacity() - sep, cap = Math.max(0, (dense ? sideCapacity(40) : sideCapacity()) - sep);
+  return { side: side.slice(0, cap), rest: [...side.slice(cap), ...rest], dense };
 }
 // coloca k na barra antes de "antes" (sem "antes": no fim); a lista guardada mantém telas de módulos desligados
 function navPut(k, antes) {

@@ -223,9 +223,9 @@ A.obFinish = () => {
 /* ============ ESTRUTURA E NAVEGAÇÃO ============ */
 // barra lateral: telas principais ligadas + extensões ligadas enquanto couberem na altura da janela;
 // o que não couber vai para o menu "Mais telas"
-function sideCapacity() {
-  const fixed = 90 + (modOn('channelings') ? 52 : 0) + 52 + 110; // topo (logo e divisória), canalizar, botão Mais, perfil e avatar
-  return Math.max(0, Math.floor((innerHeight - fixed) / 52));
+function sideCapacity(step = 52) {
+  const fixed = 90 + (modOn('channelings') ? step : 0) + step + 110; // topo (logo e divisória), canalizar, botão Mais, perfil e avatar
+  return Math.max(0, Math.floor((innerHeight - fixed) / step));
 }
 function sideNav() {
   const main = NAV_MAIN.filter(navOn), ext = NAV_MORE.filter(navOn), room = Math.max(0, sideCapacity() - main.length);
@@ -233,13 +233,13 @@ function sideNav() {
   return { side: [...main, ...promoted], rest: ext.filter(x => !promoted.includes(x)) };
 }
 let lastCap = null;
-addEventListener('resize', () => { clearTimeout(window._rsz); window._rsz = setTimeout(() => { const c = sideCapacity(); if (c !== lastCap && S && S.onboarded && innerWidth > 760) render(); }, 200); });
+addEventListener('resize', () => { clearTimeout(window._rsz); window._rsz = setTimeout(() => { const c = JSON.stringify(sideNav()); if (c !== lastCap && S && S.onboarded && innerWidth > 760) render(); }, 200); });
 function shell(content) {
   const r = route(), L = levelInfo();
   const nk = navKeyOf(r), nb = ([k, l, i]) => `<a class="navbtn ${nk === k ? 'on' : ''}" href="#/${k}" aria-label="${l}">${ic(i)}<span class="tip">${l}</span></a>`;
-  const nav = sideNav(), moreOn = nav.rest.some(x => x[0] === nk), moreList = nav.rest, ch = modOn('channelings'); lastCap = sideCapacity();
+  const nav = sideNav(), moreOn = nav.rest.some(x => x[0] === nk), moreList = nav.rest, ch = modOn('channelings'); lastCap = JSON.stringify(nav);
   return `<div class="layout">
-    <aside class="side" aria-label="Navegação principal">
+    <aside class="side${nav.dense ? ' dense' : ''}" aria-label="Navegação principal">
       <a class="logo" href="#/dashboard" title="${APP}">${ic('flame', 22)}</a>
       ${ch ? `<button class="navbtn channel" data-a="channel" aria-label="Canalizar">${ic('rocket')}<span class="tip">Canalizar</span></button>` : ''}
       <div class="sep"></div>

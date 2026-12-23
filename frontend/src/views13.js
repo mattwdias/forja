@@ -5,10 +5,19 @@
 // A escolha fica neste aparelho (localStorage), separada por conta, como as configurações da voz.
 
 const NAV_ALL = () => { const seen = new Set(); return [...NAV_MAIN, ...NAV_MORE].filter(x => !seen.has(x[0]) && seen.add(x[0])); };
-const NAV_DEF = () => NAV_MAIN.map(x => x[0]).filter(k => k !== 'assistant'); // o Assistente fica no "…": o atalho é o botão do modo voz
+// padrão: todas as telas na barra (o Assistente por último: o atalho de todo dia é o botão do modo voz)
+const NAV_DEF = () => [...NAV_ALL().map(x => x[0]).filter(k => k !== 'assistant'), 'assistant'];
 const navKey = () => 'forja.nav.' + ((S && S.apiUser && S.apiUser.id) || 'local');
 // telas que viraram abas (quests, egos…) contam como a tela que as contém, sem repetir
 function navRaw() { try { const v = JSON.parse(localStorage.getItem(navKey()) || 'null'); return Array.isArray(v) ? [...new Set(v.filter(k => typeof k === 'string').map(navKeyOf))] : NAV_DEF(); } catch { return NAV_DEF(); } }
+// uma vez por aparelho: depois que as telas viraram abas, tudo cabe na barra. A ordem salva ganha no fim as telas que estavam no "…"
+function navUpgrade() {
+  try {
+    const f = navKey() + '.v2'; if (localStorage.getItem(f)) return; localStorage.setItem(f, '1');
+    const v = JSON.parse(localStorage.getItem(navKey()) || 'null'); if (!Array.isArray(v)) return;
+    const have = navRaw(); localStorage.setItem(navKey(), JSON.stringify([...have, ...NAV_DEF().filter(k => !have.includes(k))]));
+  } catch { }
+}
 function navSave(list) { try { if (list) localStorage.setItem(navKey(), JSON.stringify(list)); else localStorage.removeItem(navKey()); } catch { } render(); }
 const navItem = k => NAV_ALL().find(x => x[0] === k);
 function navLists() {
@@ -54,9 +63,12 @@ function navPending(k) {
 }
 
 // substitui a da estrutura (views3): o que não couber na altura da janela vai para o "…"
+// em janela baixa os ícones ficam compactos (40 px em vez de 52) antes de mandar telas para o "…"
 function sideNav() {
-  const { side, rest } = navLists(), cap = Math.max(0, sideCapacity() - (navColors() ? 1 : 0)); // as divisórias dos grupos ocupam espaço
-  return { side: side.slice(0, cap), rest: [...side.slice(cap), ...rest] };
+  navUpgrade();
+  const { side, rest } = navLists(), sep = navColors() ? 1 : 0; // as divisórias dos grupos ocupam espaço
+  const dense = side.length > sideCapacity() - sep, cap = Math.max(0, (dense ? sideCapacity(40) : sideCapacity()) - sep);
+  return { side: side.slice(0, cap), rest: [...side.slice(cap), ...rest], dense };
 }
 // coloca k na barra antes de "antes" (sem "antes": no fim); a lista guardada mantém telas de módulos desligados
 function navPut(k, antes) {
