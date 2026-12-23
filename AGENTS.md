@@ -10,7 +10,7 @@ Textos do app, docs e mensagens de commit são em português do Brasil. Nomes de
 
 **Um nome por tela, igual em todas as peças:** a tela `#/finance` usa as rotas `/api/finance/...`, que ficam em `backend/server/modules/finance.js`, aparecem como `[finance]` nos logs e, na AWS, como `/api/finance` no API Gateway. Tela nova: crie o módulo com esse nome e acrescente-o em `MODULES` (`backend/server/app.js`). Os nomes antigos em português (`#/financas`, módulo `financas`) continuam aceitos como apelido.
 
-**Telas com abas:** Início (Hoje, Histórico), Metas (Metas, Vision board), Autocontrole (Vícios, Canalizar, Egos) e Desafios (30 dias, Quests). Cada aba mantém o próprio nome em todas as peças (`#/quests`, `/api/quests`, `modules/quests.js`), mas não é um módulo à parte no menu nem em Perfil → Módulos: liga e desliga junto com a tela que a contém. O mapa fica em `MODULE_PARENT` (`backend/server/engine.js`) e `TAB_PARENT`/`TABS` (`frontend/src/views1.js`); mudou um, mude o outro.
+**Telas com abas:** Início (Hoje, Histórico), Metas & Vision (Metas, Vision board), Autocontrole (Vícios, Canalizar, Egos) e Desafios (30 dias, Quests). Cada aba mantém o próprio nome em todas as peças (`#/quests`, `/api/quests`, `modules/quests.js`), mas não é um módulo à parte no menu nem em Perfil → Módulos: liga e desliga junto com a tela que a contém. O mapa fica em `MODULE_PARENT` (`backend/server/engine.js`) e `TAB_PARENT`/`TABS` (`frontend/src/views1.js`); mudou um, mude o outro.
 
 ## Rodar e testar
 

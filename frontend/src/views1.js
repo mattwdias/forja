@@ -2,7 +2,7 @@
 const UI = { ckDay: 'today', qTab: 'active', diaryMonth: null, calMonth: null, calSel: null, finMonth: null, tTab: 'fichas', evoEx: null, badgeCat: 'Todas', showHist: false, timers: {} };
 const A = {}; // ações (data-a)
 
-const NAV_MAIN = [['dashboard', 'Início', 'home'], ['checklist', 'Checklist', 'checksq'], ['goals', 'Metas', 'target'], ['diary', 'Diário', 'book'], ['challenges', 'Desafios', 'flag'], ['vices', 'Autocontrole', 'shield'], ['routine', 'Rotina', 'clock']];
+const NAV_MAIN = [['dashboard', 'Início', 'home'], ['checklist', 'Checklist', 'checksq'], ['goals', 'Metas & Vision', 'target'], ['diary', 'Diário', 'book'], ['challenges', 'Desafios', 'flag'], ['vices', 'Autocontrole', 'shield'], ['routine', 'Rotina', 'clock']];
 const NAV_MORE = [['videos', 'Vídeos', 'film'], ['workouts', 'Treinos', 'dumbbell'], ['finance', 'Finanças', 'wallet']];
 const ROUTES = {};
 // telas que viraram abas de outra: cada uma continua com a sua rota (#/quests, #/egos…), e o menu mostra só a tela que as contém.

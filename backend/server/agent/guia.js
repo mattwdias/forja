@@ -2,14 +2,14 @@
 // text(u) é fixo por conjunto de módulos (vai no começo do prompt, que o servidor de IA guarda em cache).
 // situacao(u) muda a cada mensagem: o que a pessoa já tem montado e o próximo passo sugerido.
 // As telas seguem o Tour pelo app (frontend/src/views9.js, TOUR_FLOW). Mudou uma tela? Mude lá e aqui.
-// Telas com abas: Início (Hoje, Histórico), Metas (Metas, Vision board), Autocontrole (Vícios, Canalizar, Egos), Desafios (30 dias, Quests).
+// Telas com abas: Início (Hoje, Histórico), Metas & Vision (Metas, Vision board), Autocontrole (Vícios, Canalizar, Egos), Desafios (30 dias, Quests).
 const { db } = require('../db');
 const E = require('../engine');
 const { nowHM, weekStart, weekday } = require('../util');
 
 const TELAS = [
   ['dashboard', 'Início', 'painel do dia: XP, checklist, rotina e o que vem a seguir. O dia começa aqui. Na aba Histórico, o mês inteiro: o XP de cada dia e, tocando num dia, tudo o que aconteceu nele.'],
-  ['goals', 'Metas', 'identidade (quem quer ser), metas e, em cada meta, o plano de ação com as ações (botão Ação). Também a semana: prioridades e revisão. Nova meta no botão Nova meta. Na aba Vision board, imagens e frases do que a pessoa quer viver, ligadas às metas.'],
+  ['goals', 'Metas & Vision', 'identidade (quem quer ser), metas e, em cada meta, o plano de ação com as ações (botão Ação). Também a semana: prioridades e revisão. Nova meta no botão Nova meta. Na aba Vision board, imagens e frases do que a pessoa quer viver, ligadas às metas.'],
   ['routine', 'Rotina', 'os blocos de horário da semana. Novo bloco no botão Novo bloco; toque num bloco para editar.'],
   ['checklist', 'Checklist', 'os hábitos do dia: tocar no hábito marca como feito. Novo hábito no botão Novo hábito.'],
   ['workouts', 'Treinos', 'fichas de treino (Nova ficha) e os treinos feitos.'],
@@ -32,7 +32,7 @@ function text(u) {
     'A cadeia: Identidade (quem a pessoa quer ser) → Metas (área, porquê, prazo) → Plano de ação de cada meta → Ações, que viram blocos na Rotina, e Hábitos, que viram o Checklist do dia. Toda semana: até 3 metas prioritárias e uma revisão.',
     '',
     '## Por onde começar (pessoa nova ou perdida)',
-    '1. Identidade: na tela Metas, escrever quem quer ser, o que sustenta e o que rejeita.',
+    '1. Identidade: na tela Metas & Vision, escrever quem quer ser, o que sustenta e o que rejeita.',
     '2. Uma a três metas, cada uma com o porquê e um prazo.',
     '3. Em cada meta, duas ou três ações concretas com data.',
     '4. Dois ou três hábitos pequenos que sustentam a meta. Começar pequeno vence começar grande.',
@@ -44,7 +44,7 @@ function text(u) {
     '- Manhã: abrir o Início e ver o checklist e a rotina de hoje.',
     `- Durante o dia: ${durante.join('; ')}.`,
     `- Noite: ${noite.join('; ')}.`,
-    '- Semana: escolher até 3 metas prioritárias (na tela Metas) e fazer a revisão: o que avançou, o que travou, o que ajustar (+20 XP).',
+    '- Semana: escolher até 3 metas prioritárias (na tela Metas & Vision) e fazer a revisão: o que avançou, o que travou, o que ajustar (+20 XP).',
     '- XP sobe de nível; perdas têm teto de 40 XP por dia.',
     '',
     '## Telas ligadas',

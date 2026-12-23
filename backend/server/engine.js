@@ -91,7 +91,7 @@ const modId = id => MODULE_ALIASES[id] || id;
 const MODULES = [
   { id: 'dashboard', name: 'Início', description: 'Painel do dia: XP, checklist, rotina e estado.', core: true },
   { id: 'checklist', name: 'Checklist', description: 'Hábitos do dia, sequência e escudos.', core: true },
-  { id: 'goals', name: 'Metas', description: 'Identidade, metas, planos de ação e semana.', core: true },
+  { id: 'goals', name: 'Metas & Vision', description: 'Identidade, metas, planos de ação, semana e vision board.', core: true },
   { id: 'routine', name: 'Rotina', description: 'Blocos do dia ligados às metas.', core: true },
   { id: 'profile', name: 'Perfil', description: 'Conta, personalização, módulos e dados.', core: true },
   { id: 'assistant', name: 'Assistente', description: 'Chat e voz que consulta seus dados, cria lembretes e anota ideias.' },

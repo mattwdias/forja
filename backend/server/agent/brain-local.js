@@ -77,13 +77,13 @@ const INTENTS = [
   } },
   { id: 'goals', re: /\b(?:minhas metas|quais (?:sao )?(?:as )?(?:minhas )?metas|metas(?: ativas)?|objetivos)\b(?: (?:de|da|do|em) (?<area>\w+))?/, module: 'goals', go: (c, m) => {
     const a = m.groups.area, area = a && AREAS[a]; if (area) return goalsByArea(c, area, PRETTY[a] || a);
-    const g = c.call('list_goals'); if (!g.length) return { text: 'Você ainda não tem metas ativas. Crie a primeira na tela Metas.' };
+    const g = c.call('list_goals'); if (!g.length) return { text: 'Você ainda não tem metas ativas. Crie a primeira na tela Metas & Vision.' };
     if (c.voice) return { text: `Você tem ${g.length} metas ativas. Algumas: ${list(g.map(x => x.title), 4)}.` };
     const by = {}; g.forEach(x => (by[x.area] = by[x.area] || []).push(x));
     return { text: `Suas ${g.length} metas ativas:\n` + Object.entries(by).map(([a, xs]) => `\n**${a}**\n${bullets(xs.map(x => `${x.title} · ${x.progress}%${x.target_date ? ` · até ${x.target_date}` : ''}`))}`).join('\n'), suggestions: ['Próximas ações', `Como está a meta ${g[0].title.split(' ').slice(0, 3).join(' ')}`] };
   } },
   { id: 'identity', re: /\b(quem (eu )?sou|minha identidade|meu norte|meus valores|o que eu rejeito)\b/, module: 'goals', go: c => {
-    const i = c.call('get_identity'); if (!i.who_i_am) return { text: 'Sua identidade ainda está em branco. Preencha na tela Metas.' };
+    const i = c.call('get_identity'); if (!i.who_i_am) return { text: 'Sua identidade ainda está em branco. Preencha na tela Metas & Vision.' };
     return { text: `Seu norte: "${i.who_i_am.replace(/[.\s]+$/, '')}".${i.i_sustain?.length ? ` Você sustenta ${list(i.i_sustain, c.voice ? 4 : 8)}.` : ''}${i.i_reject?.length ? ` E rejeita ${list(i.i_reject, 4)}.` : ''}` };
   } },
 

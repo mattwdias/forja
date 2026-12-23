@@ -20,12 +20,12 @@ Essa cadeia veio das premissas do repositório vida-pessoal: identidade e metas 
 
 ## Módulos
 
-O app tem um **núcleo sempre ligado** (Início, Checklist, Metas, Rotina e Perfil) e **extensões** que cada pessoa liga ou desliga em **Perfil → Módulos**: Assistente, Diário, Notas, Autocontrole, Desafios, Treinos, Finanças e Vídeos.
+O app tem um **núcleo sempre ligado** (Início, Checklist, Metas & Vision, Rotina e Perfil) e **extensões** que cada pessoa liga ou desliga em **Perfil → Módulos**: Assistente, Diário, Notas, Autocontrole, Desafios, Treinos, Finanças e Vídeos.
 
-Algumas telas juntam outras em **abas** no topo: **Início** (Hoje e Histórico), **Metas** (Metas e Vision board), **Autocontrole** (Vícios, Canalizar e Egos) e **Desafios** (30 dias e Quests). Cada aba continua com o seu endereço (`#/calendar`, `#/vision-board`, `#/channelings`, `#/egos`, `#/quests`) e as suas rotas na API; ela liga e desliga junto com a tela que a contém. Quem tinha só uma das partes ligada (Quests, por exemplo) continua vendo a tela inteira.
+Algumas telas juntam outras em **abas** no topo: **Início** (Hoje e Histórico), **Metas & Vision** (Metas e Vision board), **Autocontrole** (Vícios, Canalizar e Egos) e **Desafios** (30 dias e Quests). Cada aba continua com o seu endereço (`#/calendar`, `#/vision-board`, `#/channelings`, `#/egos`, `#/quests`) e as suas rotas na API; ela liga e desliga junto com a tela que a contém. Quem tinha só uma das partes ligada (Quests, por exemplo) continua vendo a tela inteira.
 
 - Desligar um módulo tira a tela do menu e do Início e pausa as regras dele (Diário desligado não tira XP por dia sem diário). Os dados ficam guardados e voltam quando você religar.
-- Três conjuntos prontos: **Essencial** (núcleo + diário, treinos, finanças e assistente; o vision board vem junto, em Metas), **Equilibrado** e **Completo**. Quem cria conta escolhe um no começo.
+- Três conjuntos prontos: **Essencial** (núcleo + diário, treinos, finanças e assistente; o vision board vem junto, em Metas & Vision), **Equilibrado** e **Completo**. Quem cria conta escolhe um no começo.
 - **Barra lateral do seu jeito:** arraste os ícones para mudar a ordem, arraste uma tela do menu **…** para a barra para colocá-la, e arraste da barra para o botão **…** para tirá-la. Pelo menu **… → Organizar menu** dá para fazer o mesmo com botões (também no celular, onde a ordem vale para o menu **Mais**). **Voltar ao padrão** desfaz. A escolha fica salva no aparelho, separada por conta. O que não couber na altura da janela vai para o **…**.
 - **Cores por frequência:** em **… → Organizar menu**, ligue **Cores por frequência** para pintar os ícones conforme o quanto você usa cada tela: amarelo para **todo dia**, azul para **regularmente** e lilás para **raramente**. Cada tela vem com um nível sugerido, e você troca pelas bolinhas ao lado do nome. **Ordenar a barra por frequência** põe as telas de todo dia no topo, com uma divisória entre os grupos. Checklist e Diário, quando são de todo dia, mostram um ponto amarelo enquanto houver algo pendente hoje. As cores e os níveis ficam na sua conta (valem em todos os aparelhos); a ordem da barra fica em cada aparelho. As telas de **todo dia** são a base do **roteiro do dia** da Forja (veja Assistente).
 - No padrão, o **Assistente** fica no **…**: o atalho é o botão redondo do **modo voz**, que flutua no canto de baixo de todas as telas (com o Assistente ligado), acima do player de música.
@@ -186,7 +186,7 @@ O anel mostra quantos itens do dia já foram feitos e quanto falta para o **comb
 
 Marcar um item desenha o check, faz o "+5 XP" subir da linha e anda o anel. Itens de número ou minutos mostram a barra até a meta. Hábitos "X por semana" mostram uma bolinha por vez feita na semana.
 
-## Metas
+## Metas & Vision
 
 O cartão de cima junta a cadeia: um anel por meta (as prioridades da semana, ou as ativas), na cor da área da vida, com a média no meio; a identidade (quem eu sou, o que sustento e o que rejeito); e a semana, com as prioridades, o foco e a revisão.
 
