@@ -7,7 +7,8 @@
 const NAV_ALL = () => { const seen = new Set(); return [...NAV_MAIN, ...NAV_MORE].filter(x => !seen.has(x[0]) && seen.add(x[0])); };
 const NAV_DEF = () => NAV_MAIN.map(x => x[0]).filter(k => k !== 'assistant'); // o Assistente fica no "…": o atalho é o botão do modo voz
 const navKey = () => 'forja.nav.' + ((S && S.apiUser && S.apiUser.id) || 'local');
-function navRaw() { try { const v = JSON.parse(localStorage.getItem(navKey()) || 'null'); return Array.isArray(v) ? v.filter(k => typeof k === 'string') : NAV_DEF(); } catch { return NAV_DEF(); } }
+// telas que viraram abas (quests, egos…) contam como a tela que as contém, sem repetir
+function navRaw() { try { const v = JSON.parse(localStorage.getItem(navKey()) || 'null'); return Array.isArray(v) ? [...new Set(v.filter(k => typeof k === 'string').map(navKeyOf))] : NAV_DEF(); } catch { return NAV_DEF(); } }
 function navSave(list) { try { if (list) localStorage.setItem(navKey(), JSON.stringify(list)); else localStorage.removeItem(navKey()); } catch { } render(); }
 const navItem = k => NAV_ALL().find(x => x[0] === k);
 function navLists() {
@@ -21,7 +22,7 @@ function navLists() {
 // Com a barra em ordem de nível, uma divisória separa os grupos. Telas "todo dia" mostram um ponto quando há algo pendente hoje.
 const NAV_TIERS = [['daily', 'Todo dia'], ['regular', 'Regularmente'], ['rare', 'Raramente']];
 const NAV_TIER_ORD = { daily: 0, regular: 1, rare: 2 };
-const NAV_TIER_DEF = { dashboard: 'daily', checklist: 'daily', diary: 'daily', routine: 'daily', assistant: 'daily', goals: 'regular', notes: 'regular', quests: 'regular', vices: 'regular', workouts: 'regular', finance: 'regular', calendar: 'regular', channelings: 'regular' };
+const NAV_TIER_DEF = { dashboard: 'daily', checklist: 'daily', diary: 'daily', routine: 'daily', assistant: 'daily', goals: 'regular', notes: 'regular', vices: 'regular', challenges: 'regular', workouts: 'regular', finance: 'regular' };
 const navUid = () => (S && S.apiUser && S.apiUser.id) || 'local';
 // versão antiga guardava neste aparelho: lida só para levar para a conta uma vez (navMigrate)
 function navLocal() { try { const v = JSON.parse(localStorage.getItem('forja.navtier.' + navUid()) || 'null'); return { colors: localStorage.getItem('forja.navcolors.' + navUid()) === '1', tiers: v && typeof v === 'object' ? v : null }; } catch { return { colors: false, tiers: null }; } }
@@ -37,7 +38,8 @@ function navMigrate() {
   navSync({ nav_tiers: S.user.navTiers, ...(l.colors ? { nav_colors: true } : {}) });
   try { localStorage.removeItem('forja.navtier.' + navUid()); localStorage.removeItem('forja.navcolors.' + navUid()); } catch { }
 }
-const navTier = k => { const t = navTiers()[k]; return NAV_TIER_ORD[t] !== undefined ? t : (NAV_TIER_DEF[k] || 'rare'); };
+// a tela de abas herda o nível que a pessoa tinha dado a uma das partes (quests de todo dia → Desafios de todo dia)
+const navTier = k => { k = navKeyOf(k); const v = navTiers(), t = [k, ...Object.keys(TAB_PARENT).filter(c => TAB_PARENT[c] === k)].map(x => v[x]).find(x => NAV_TIER_ORD[x] !== undefined); return t || NAV_TIER_DEF[k] || 'rare'; };
 function navTierSet(k, t) { const v = { ...navTiers(), [k]: t }; S.user.navTiers = v; render(); navSync({ nav_tiers: v }); }
 const navTierName = k => NAV_TIERS.find(x => x[0] === navTier(k))[1];
 // ordena a barra por nível, mantendo a ordem da pessoa dentro de cada nível
@@ -71,11 +73,11 @@ A.more = el => {
   const bottom = ['dashboard', 'checklist', modOn('channelings') ? '' : 'goals', modOn('diary') ? 'diary' : 'routine'];
   const items = mobile ? [...side, ...rest].filter(x => !bottom.includes(x[0])).concat([['profile', 'Perfil', 'user']]) : sideNav().rest;
   const d = document.createElement('div'); d.className = 'moremenu' + (mobile ? ' sheet' : ''); d.id = 'more';
-  const tc = navColors(), r0 = route();
+  const tc = navColors(), r0 = route(), nk = navKeyOf(r0);
   const acts = `<button data-a="navEdit">${ic('list', 17)} Organizar menu</button><button data-a="tour">${ic('compass', 17)} Tour pelo app</button>${TIPS[r0] ? `<button data-a="tips" data-k="${r0}">${ic('help', 17)} Dicas desta tela</button>` : ''}<button data-a="about">${ic('compass', 17)} Sobre o app</button>${pwaInstalled() ? '' : `<button data-a="installApp">${ic('download', 17)} Instalar como app</button>`}<button data-a="logout">${ic('logout', 17)} Sair da conta</button>`;
   if (mobile) {
     // celular: folha que sobe de baixo, telas em grade de 4 (cabe tudo sem rolar no iPhone SE)
-    d.innerHTML = `<div class="mm-grab"></div><div class="mm-grid">${items.map(([k, l, i]) => `<a href="#/${k}" class="${r0 === k ? 'on' : ''} ${tc && k !== 'profile' ? `tier-${navTier(k)}` : ''}">${ic(i, 22)}<span>${l}</span></a>`).join('')}</div><hr><div class="mm-acts">${acts}</div>`;
+    d.innerHTML = `<div class="mm-grab"></div><div class="mm-grid">${items.map(([k, l, i]) => `<a href="#/${k}" class="${nk === k ? 'on' : ''} ${tc && k !== 'profile' ? `tier-${navTier(k)}` : ''}">${ic(i, 22)}<span>${l}</span></a>`).join('')}</div><hr><div class="mm-acts">${acts}</div>`;
     const bg = document.createElement('div'); bg.id = 'moreBg';
     document.body.append(bg, d);
     const esc = e => { if (e.key === 'Escape') close(); };

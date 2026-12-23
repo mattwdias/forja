@@ -208,7 +208,7 @@ ROUTES.calendar = () => {
   const best = all.reduce((b, a) => a.gained > (b ? b.gained : 0) ? a : b, null), mx = Math.max(10, ...all.map(a => a.gained));
   const sel = UI.calSel && UI.calSel.startsWith(mk) ? UI.calSel : null;
   return `
-  ${head('Todos os pilares', 'Calendário', '', 'calendar')}
+  ${head('Todos os pilares, mês a mês', 'Histórico', '', 'calendar')}
   <div class="card hero">
     <div class="hx">
       ${heroRing('cal' + mk, elapsed ? activeN / elapsed : 0, `<div class="hx-eb">${ic('calendar', 13)} ${esc(capFirst(MES[mo - 1]))}</div><div class="hx-num">${countUp(activeN)}<small>/${elapsed || dim}</small></div><div class="hx-cap">dias ativos</div>`, 210)}

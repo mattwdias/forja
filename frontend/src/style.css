@@ -1099,6 +1099,13 @@ body:has(.as-full) .main.fade-in{animation:none} /* opacidade animada no .main p
 .as-wrap.as-full .as-chat{border-radius:18px}
 @media (max-width:760px){.as-wrap.as-full{padding:10px 10px max(10px,env(safe-area-inset-bottom))}.as-wrap.as-full .as-chat{border-radius:16px}}
 
+/* ---------- abas das telas que juntam outras (Início, Metas, Autocontrole, Desafios) ---------- */
+.subtabs{display:inline-flex;gap:4px;padding:4px;border-radius:14px;background:rgba(12,12,15,.62);border:1px solid var(--line-2);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);margin-bottom:14px;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.subtabs::-webkit-scrollbar{display:none}
+.subtabs a{padding:7px 14px;border-radius:10px;color:var(--muted);font-weight:650;font-size:13.5px;white-space:nowrap;transition:background .15s,color .15s}
+.subtabs a:hover{color:var(--txt)}
+.subtabs a.on{background:rgba(255,255,255,.12);color:var(--txt);box-shadow:inset 0 0 0 1px var(--line-2)}
+
 /* ---------- celular: telas pequenas (iPhone SE: 375×667) ---------- */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 a,button,[data-a],label,summary{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
@@ -1108,6 +1115,8 @@ a,button,[data-a],label,summary{-webkit-tap-highlight-color:transparent;touch-ac
 }
 @keyframes sheetUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
 @media (max-width:760px){
+  .subtabs{display:flex;margin-bottom:12px;background:rgba(18,18,22,.93);backdrop-filter:none;-webkit-backdrop-filter:none}
+  .subtabs a{flex:1;text-align:center;min-height:40px;display:flex;align-items:center;justify-content:center;padding:6px 10px}
   /* o Safari amplia a tela ao tocar em campo com letra menor que 16px */
   input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select,.input{font-size:16px}
   /* barra de baixo presa na borda, opaca: o conteúdo não passa por trás */

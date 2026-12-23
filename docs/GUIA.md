@@ -20,10 +20,12 @@ Essa cadeia veio das premissas do repositório vida-pessoal: identidade e metas 
 
 ## Módulos
 
-O app tem um **núcleo sempre ligado** (Início, Checklist, Metas, Rotina e Perfil) e **extensões** que cada pessoa liga ou desliga em **Perfil → Módulos**: Assistente, Diário, Notas, Quests, Vícios, Canalização, Egos, Desafios, Treinos, Finanças, Calendário, Vision board e Vídeos.
+O app tem um **núcleo sempre ligado** (Início, Checklist, Metas & Vision, Rotina e Perfil) e **extensões** que cada pessoa liga ou desliga em **Perfil → Módulos**: Assistente, Diário, Notas, Autocontrole, Desafios, Treinos, Finanças e Vídeos.
+
+Algumas telas juntam outras em **abas** no topo: **Início** (Hoje e Histórico), **Metas & Vision** (Metas e Vision board), **Autocontrole** (Vícios, Canalizar e Egos) e **Desafios** (30 dias e Quests). Cada aba continua com o seu endereço (`#/calendar`, `#/vision-board`, `#/channelings`, `#/egos`, `#/quests`) e as suas rotas na API; ela liga e desliga junto com a tela que a contém. Quem tinha só uma das partes ligada (Quests, por exemplo) continua vendo a tela inteira.
 
 - Desligar um módulo tira a tela do menu e do Início e pausa as regras dele (Diário desligado não tira XP por dia sem diário). Os dados ficam guardados e voltam quando você religar.
-- Três conjuntos prontos: **Essencial** (núcleo + diário, treinos, finanças, vision board e assistente), **Equilibrado** e **Completo**. Quem cria conta escolhe um no começo.
+- Três conjuntos prontos: **Essencial** (núcleo + diário, treinos, finanças e assistente; o vision board vem junto, em Metas & Vision), **Equilibrado** e **Completo**. Quem cria conta escolhe um no começo.
 - **Barra lateral do seu jeito:** arraste os ícones para mudar a ordem, arraste uma tela do menu **…** para a barra para colocá-la, e arraste da barra para o botão **…** para tirá-la. Pelo menu **… → Organizar menu** dá para fazer o mesmo com botões (também no celular, onde a ordem vale para o menu **Mais**). **Voltar ao padrão** desfaz. A escolha fica salva no aparelho, separada por conta. O que não couber na altura da janela vai para o **…**.
 - **Cores por frequência:** em **… → Organizar menu**, ligue **Cores por frequência** para pintar os ícones conforme o quanto você usa cada tela: amarelo para **todo dia**, azul para **regularmente** e lilás para **raramente**. Cada tela vem com um nível sugerido, e você troca pelas bolinhas ao lado do nome. **Ordenar a barra por frequência** põe as telas de todo dia no topo, com uma divisória entre os grupos. Checklist e Diário, quando são de todo dia, mostram um ponto amarelo enquanto houver algo pendente hoje. As cores e os níveis ficam na sua conta (valem em todos os aparelhos); a ordem da barra fica em cada aparelho. As telas de **todo dia** são a base do **roteiro do dia** da Forja (veja Assistente).
 - No padrão, o **Assistente** fica no **…**: o atalho é o botão redondo do **modo voz**, que flutua no canto de baixo de todas as telas (com o Assistente ligado), acima do player de música.
@@ -174,17 +176,23 @@ O painel do dia, com a saudação pela hora no seu fuso (bom dia até 12h, boa t
 
 Embaixo: o checklist do dia, a rotina como linha do tempo (o bloco atual aceso, com quanto falta), metas com a próxima ação de cada uma, quests, lembretes e voz (com o Assistente ligado), os últimos 7 dias de XP e o Canalizar.
 
+### Histórico
+
+A aba **Histórico** do Início (`#/calendar`) é o mês inteiro. O anel mostra os dias ativos do mês (com algum XP ou diário). Ao lado, o XP do mês e uma barra por dia; tocar numa barra ou num quadrado abre o que aconteceu naquele dia. À direita, o melhor dia, o placar das reflexões dos Egos no mês e a sequência. Não se registra nada aqui: ela só mostra o que você fez nas outras telas.
+
 ## Checklist
 
 O anel mostra quantos itens do dia já foram feitos e quanto falta para o **combo**. Ao lado, os **últimos 14 dias** (7 no celular): completo, em parte, zerado ou sem itens. À direita ficam a sequência, o recorde e os escudos.
 
 Marcar um item desenha o check, faz o "+5 XP" subir da linha e anda o anel. Itens de número ou minutos mostram a barra até a meta. Hábitos "X por semana" mostram uma bolinha por vez feita na semana.
 
-## Metas
+## Metas & Vision
 
 O cartão de cima junta a cadeia: um anel por meta (as prioridades da semana, ou as ativas), na cor da área da vida, com a média no meio; a identidade (quem eu sou, o que sustento e o que rejeito); e a semana, com as prioridades, o foco e a revisão.
 
 Cada meta mostra o progresso grande e uma linha com a marca **hoje**: onde ela deveria estar pelo tempo entre a criação e o prazo. Se o progresso está até 5 pontos abaixo disso ou acima, aparece **no ritmo**; abaixo, **atrás do ritmo**.
+
+A aba **Vision board** (`#/vision-board`) tem as imagens e frases do que você quer viver, um quadro por ano, cada uma ligada a uma meta.
 
 ## Rotina
 
@@ -196,23 +204,32 @@ O anel do nível fica em volta da foto (tocar nela troca a foto). Ao lado, a tri
 
 ## Desafios
 
+Duas abas: **30 dias** (`#/challenges`) e **Quests** (`#/quests`).
+
+### 30 dias
+
 Um desafio por vez, com começo e fim. O anel mostra os dias cumpridos até a medalha. Ao lado, os dias do desafio (cumprido, ficou de fora, hoje) e, à direita, quantas regras de hoje já foram marcadas. As medalhas dos desafios concluídos ficam embaixo. Sem desafio ativo, a tela mostra os desafios para escolher, com a duração e as regras de cada um.
 
-## Treinos
+### Quests
 
-O anel fecha quando todas as fichas forem feitas na semana (segunda a domingo), com o número de treinos no meio. Ao lado, o último treino e os últimos 7 dias. À direita, o volume da semana comparado com o da anterior, o tempo treinando e o total de treinos. Cada ficha mostra os exercícios e avisa quando já foi feita na semana.
+Desafios fora da zona de conforto, com passos, dificuldade (o XP vem dela) e prazo. Quest que repete cria a próxima rodada ao concluir; abandonar tira 10 XP.
 
-## Calendário
+O cartão de cima tem um anel por quest ativa, na cor da dificuldade (fácil verde, normal azul, difícil laranja, lendária roxa), que enche conforme os passos, e o XP em jogo. À direita, as concluídas, o ritmo do mês e a próxima a vencer.
 
-O anel mostra os dias ativos do mês (com algum XP ou diário). Ao lado, o XP do mês e uma barra por dia; tocar numa barra ou num quadrado abre o que aconteceu naquele dia. À direita, o melhor dia, o placar das reflexões dos Egos no mês e a sequência.
+- **Gerar quest:** o botão na aba Quests sugere uma quest. Escolha um tema (Social, Coragem, Corpo, Mente, Aventura, Gentileza, Responsa, Evento) ou deixe em Surpresa. Nada é salvo até você tocar em **Aceitar**; **Outra** pede uma nova, sem repetir as que já apareceram.
+- **De onde vem:** com a IA ligada, ela escreve a quest a partir da sua identidade (Metas → Identidade), das metas ativas, da cidade do Perfil e das suas últimas quests. Escreva na identidade quem você quer ser ("um homem presente e corajoso", por exemplo) e as sugestões seguem essa direção. Sem IA, ou se ela falhar, vem uma das 51 quests prontas (`backend/server/quests-prontas.js`), e a janela avisa.
+- **Dificuldade em degraus:** sem histórico, começa fácil. Três concluídas seguidas sobem um degrau; se a última foi abandonada, desce um. Lendária só se você pedir pela API.
+- **Ideias por trás:** conversar com desconhecidos costuma ser melhor do que a gente imagina, e amizade nasce de tempo repetido com as mesmas pessoas (umas 50 horas até a amizade casual). Por isso, quests de fazer amigos pedem para voltar ao mesmo grupo várias vezes.
+- **Eventos:** a IA não busca na web. Ela sugere o tipo de evento e onde procurar (Sympla, Meetup, Instagram), sem inventar data, endereço ou link: achar o evento é o primeiro passo. Ponha sua cidade em Perfil → Sua cidade.
+- **Para agentes:** `POST /api/quests/generate` devolve o rascunho (`category`, `difficulty`, `exclude`, `avoid_categories` opcionais); para aceitar, `POST /api/quests` com ele.
 
-## Egos
+## Autocontrole
 
-O placar do dia entre o seu melhor e o seu pior lado, com uma corda que pende para quem está ganhando. Embaixo, os votos de hoje hora a hora, o balanço das reflexões dos últimos 21 dias, a reflexão do dia e a frase do dia.
+Três abas: **Vícios**, **Canalizar** e **Egos**. Elas conversam: **Estou com vontade agora** num vício abre a Canalização ligada a ele, e o placar dos Egos aparece no topo dos Vícios.
 
-## Vícios
+### Vícios
 
-A tela **Vícios** (`#/vices`) mostra o que você está vencendo, um vício por vez (as abas no topo trocam qual está em foco).
+A aba **Vícios** (`#/vices`) mostra o que você está vencendo, um vício por vez (os botões com o nome de cada vício trocam qual está em foco).
 
 - **Contador:** o anel mostra os dias limpos e sobe ao vivo, até os segundos. O arco anda até o **próximo marco** (7, 30, 60, 100, 180 dias e 1 ano), e a trilha de marcos fica acesa conforme o seu recorde. O placar `bom × ruim` do topo é o dos Egos hoje.
 - **Últimos 35 dias:** cada dia é sequência atual, limpo, recaída ou ainda por vir, com o total de dias limpos no período.
@@ -221,18 +238,17 @@ A tela **Vícios** (`#/vices`) mostra o que você está vencendo, um vício por 
 - **Seu plano pra essa hora:** o que fazer quando a vontade vier (`plan` em `PATCH /api/vices/:id`). Dá para escrever direto ou na revisão de uma recaída.
 - **Vontades vencidas:** canalizações ligadas a este vício nos últimos 30 dias, contra as recaídas do mesmo período. **Estou com vontade agora** abre a Canalização já ligada ao vício (`vice_id` em `POST /api/channelings`).
 
-## Quests
+### Canalizar
 
-Desafios fora da zona de conforto, com passos, dificuldade (o XP vem dela) e prazo. Quest que repete cria a próxima rodada ao concluir; abandonar tira 10 XP.
+A aba **Canalizar** (`#/channelings`) é para quando o impulso bate: respirar, dar nota à vontade antes e depois e trocar por uma ação boa, em 4 passos. O botão de foguete (no topo da barra lateral e no meio da barra de baixo, no celular) abre o mesmo fluxo de qualquer tela. A aba mostra as canalizações recentes (a vontade antes → depois) e os seus números: total, hoje e a queda média da vontade.
 
-O cartão de cima tem um anel por quest ativa, na cor da dificuldade (fácil verde, normal azul, difícil laranja, lendária roxa), que enche conforme os passos, e o XP em jogo. À direita, as concluídas, o ritmo do mês e a próxima a vencer.
+### Egos
 
-- **Gerar quest:** o botão na tela de Quests sugere uma quest. Escolha um tema (Social, Coragem, Corpo, Mente, Aventura, Gentileza, Responsa, Evento) ou deixe em Surpresa. Nada é salvo até você tocar em **Aceitar**; **Outra** pede uma nova, sem repetir as que já apareceram.
-- **De onde vem:** com a IA ligada, ela escreve a quest a partir da sua identidade (Metas → Identidade), das metas ativas, da cidade do Perfil e das suas últimas quests. Escreva na identidade quem você quer ser ("um homem presente e corajoso", por exemplo) e as sugestões seguem essa direção. Sem IA, ou se ela falhar, vem uma das 51 quests prontas (`backend/server/quests-prontas.js`), e a janela avisa.
-- **Dificuldade em degraus:** sem histórico, começa fácil. Três concluídas seguidas sobem um degrau; se a última foi abandonada, desce um. Lendária só se você pedir pela API.
-- **Ideias por trás:** conversar com desconhecidos costuma ser melhor do que a gente imagina, e amizade nasce de tempo repetido com as mesmas pessoas (umas 50 horas até a amizade casual). Por isso, quests de fazer amigos pedem para voltar ao mesmo grupo várias vezes.
-- **Eventos:** a IA não busca na web. Ela sugere o tipo de evento e onde procurar (Sympla, Meetup, Instagram), sem inventar data, endereço ou link: achar o evento é o primeiro passo. Ponha sua cidade em Perfil → Sua cidade.
-- **Para agentes:** `POST /api/quests/generate` devolve o rascunho (`category`, `difficulty`, `exclude`, `avoid_categories` opcionais); para aceitar, `POST /api/quests` com ele.
+A aba **Egos** (`#/egos`) é o placar do dia entre o seu melhor e o seu pior lado, com uma corda que pende para quem está ganhando. Embaixo, os votos de hoje hora a hora, o balanço das reflexões dos últimos 21 dias, a reflexão do dia e a frase do dia.
+
+## Treinos
+
+O anel fecha quando todas as fichas forem feitas na semana (segunda a domingo), com o número de treinos no meio. Ao lado, o último treino e os últimos 7 dias. À direita, o volume da semana comparado com o da anterior, o tempo treinando e o total de treinos. Cada ficha mostra os exercícios e avisa quando já foi feita na semana.
 
 ## Finanças
 

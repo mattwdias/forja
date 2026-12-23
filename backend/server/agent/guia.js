@@ -2,27 +2,23 @@
 // text(u) é fixo por conjunto de módulos (vai no começo do prompt, que o servidor de IA guarda em cache).
 // situacao(u) muda a cada mensagem: o que a pessoa já tem montado e o próximo passo sugerido.
 // As telas seguem o Tour pelo app (frontend/src/views9.js, TOUR_FLOW). Mudou uma tela? Mude lá e aqui.
+// Telas com abas: Início (Hoje, Histórico), Metas & Vision (Metas, Vision board), Autocontrole (Vícios, Canalizar, Egos), Desafios (30 dias, Quests).
 const { db } = require('../db');
 const E = require('../engine');
 const { nowHM, weekStart, weekday } = require('../util');
 
 const TELAS = [
-  ['dashboard', 'Início', 'painel do dia: XP, checklist, rotina e o que vem a seguir. O dia começa aqui.'],
-  ['goals', 'Metas', 'identidade (quem quer ser), metas e, em cada meta, o plano de ação com as ações (botão Ação). Também a semana: prioridades e revisão. Nova meta no botão Nova meta.'],
-  ['vision-board', 'Vision board', 'imagens e frases do que a pessoa quer viver, ligadas às metas.'],
+  ['dashboard', 'Início', 'painel do dia: XP, checklist, rotina e o que vem a seguir. O dia começa aqui. Na aba Histórico, o mês inteiro: o XP de cada dia e, tocando num dia, tudo o que aconteceu nele.'],
+  ['goals', 'Metas & Vision', 'identidade (quem quer ser), metas e, em cada meta, o plano de ação com as ações (botão Ação). Também a semana: prioridades e revisão. Nova meta no botão Nova meta. Na aba Vision board, imagens e frases do que a pessoa quer viver, ligadas às metas.'],
   ['routine', 'Rotina', 'os blocos de horário da semana. Novo bloco no botão Novo bloco; toque num bloco para editar.'],
   ['checklist', 'Checklist', 'os hábitos do dia: tocar no hábito marca como feito. Novo hábito no botão Novo hábito.'],
   ['workouts', 'Treinos', 'fichas de treino (Nova ficha) e os treinos feitos.'],
   ['diary', 'Diário', 'no fim do dia: o que viveu, gratidão, marco do dia e emoções. Quem escreve no papel usa Escanear página: a IA transcreve a foto no texto do dia.'],
   ['assistant', 'Assistente', 'este chat, o Modo voz, as conversas e os lembretes. Personas (no começo de uma conversa nova, em Falar com, ou na tela Personas): assistentes com um papel (professor, personal trainer, engenheiro de IA…), um prompt próprio e notas ligadas como base de conhecimento; não mexem nos dados do app.'],
   ['notes', 'Notas', 'notas livres em Markdown, ligadas a metas e hábitos; [[Título]] liga uma nota a outra e o Mapa mostra tudo. Ler e Editar têm botão de tela cheia. Escanear transforma a foto de uma página de caderno numa nota.'],
-  ['quests', 'Quests', 'missões fora da zona de conforto, com etapas e dificuldade. Nova quest no botão Nova quest; Gerar quest sugere uma (pela identidade, metas e cidade do Perfil), e ela só entra se a pessoa aceitar.'],
-  ['vices', 'Vícios', 'dias limpo de cada vício (Rastrear vício). Recaída se registra lá e se revisa em até 24h.'],
-  ['channelings', 'Canalização', 'bateu o impulso: respirar, dar nota à vontade e trocar por uma ação boa, em 4 passos. O botão fica sempre à mão.'],
-  ['egos', 'Egos', 'o lado forte contra o fraco: cada ação do dia vira um voto; à noite, a reflexão de quem venceu.'],
-  ['challenges', 'Desafios', 'desafios de 30 dias com regras fixas, um por vez.'],
+  ['vices', 'Autocontrole', 'três abas. Vícios: dias limpo de cada vício (Novo vício); recaída se registra lá e se revisa em até 24h. Canalizar: bateu o impulso, respirar, dar nota à vontade e trocar por uma ação boa, em 4 passos (o botão fica sempre à mão). Egos: o lado forte contra o fraco, cada ação do dia vira um voto e, à noite, a reflexão de quem venceu.'],
+  ['challenges', 'Desafios', 'duas abas. 30 dias: desafios com regras fixas, um por vez. Quests: missões fora da zona de conforto, com etapas e dificuldade; Nova quest no botão Nova quest, e Gerar quest sugere uma (pela identidade, metas e cidade do Perfil), que só entra se a pessoa aceitar.'],
   ['finance', 'Finanças', 'entradas e saídas (Nova entrada), contas recorrentes e caixinhas. O print ou PDF do extrato do banco entra pelo botão Lançar extrato da tela ou por este chat, e você lança tudo de uma vez.'],
-  ['calendar', 'Calendário', 'o mês inteiro: XP de cada dia, hábitos, diário e treinos.'],
   ['videos', 'Vídeos', 'só os canais que a pessoa escolheu, e Shorts com tempo limite.'],
   ['profile', 'Perfil', 'aparência, sons, fuso, música, acesso por API e Módulos (ligar e desligar telas).'],
 ];
@@ -36,7 +32,7 @@ function text(u) {
     'A cadeia: Identidade (quem a pessoa quer ser) → Metas (área, porquê, prazo) → Plano de ação de cada meta → Ações, que viram blocos na Rotina, e Hábitos, que viram o Checklist do dia. Toda semana: até 3 metas prioritárias e uma revisão.',
     '',
     '## Por onde começar (pessoa nova ou perdida)',
-    '1. Identidade: na tela Metas, escrever quem quer ser, o que sustenta e o que rejeita.',
+    '1. Identidade: na tela Metas & Vision, escrever quem quer ser, o que sustenta e o que rejeita.',
     '2. Uma a três metas, cada uma com o porquê e um prazo.',
     '3. Em cada meta, duas ou três ações concretas com data.',
     '4. Dois ou três hábitos pequenos que sustentam a meta. Começar pequeno vence começar grande.',
@@ -48,7 +44,7 @@ function text(u) {
     '- Manhã: abrir o Início e ver o checklist e a rotina de hoje.',
     `- Durante o dia: ${durante.join('; ')}.`,
     `- Noite: ${noite.join('; ')}.`,
-    '- Semana: escolher até 3 metas prioritárias (na tela Metas) e fazer a revisão: o que avançou, o que travou, o que ajustar (+20 XP).',
+    '- Semana: escolher até 3 metas prioritárias (na tela Metas & Vision) e fazer a revisão: o que avançou, o que travou, o que ajustar (+20 XP).',
     '- XP sobe de nível; perdas têm teto de 40 XP por dia.',
     '',
     '## Telas ligadas',
@@ -124,9 +120,10 @@ function situacao(u) {
    a IA só conduz (diz o próximo, oferece fazer, passa para o seguinte).
    done: true feito, false falta, null sem como conferir (aparece, mas não conta no "faltam"). */
 // mesmo padrão de frontend/src/views13.js (NAV_TIER_DEF): mudou lá, mude aqui
-const TIER_DEF = { dashboard: 'daily', checklist: 'daily', diary: 'daily', routine: 'daily', assistant: 'daily', goals: 'regular', notes: 'regular', quests: 'regular', vices: 'regular', workouts: 'regular', finance: 'regular', calendar: 'regular', channelings: 'regular' };
+const TIER_DEF = { dashboard: 'daily', checklist: 'daily', diary: 'daily', routine: 'daily', assistant: 'daily', goals: 'regular', notes: 'regular', vices: 'regular', challenges: 'regular', workouts: 'regular', finance: 'regular' };
 const TIERS = ['daily', 'regular', 'rare'];
-const tierOf = (u, k) => { const t = (u.settings.nav_tiers || {})[k]; return TIERS.includes(t) ? t : (TIER_DEF[k] || 'rare'); };
+// o nível é da tela do menu: uma aba (quests, egos…) segue a tela que a contém
+const tierOf = (u, k) => { k = E.modOf(k); const v = u.settings.nav_tiers || {}, t = [k, ...Object.keys(E.MODULE_PARENT).filter(c => E.MODULE_PARENT[c] === k)].map(x => v[x]).find(x => TIERS.includes(x)); return t || TIER_DEF[k] || 'rare'; };
 const WHEN = { manha: 0, dia: 1, noite: 2 };
 const J = s => { try { return JSON.parse(s); } catch { return null; } };
 function roteiro(u) {
