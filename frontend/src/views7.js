@@ -1,7 +1,7 @@
 /* ===================== MÓDULOS (Perfil + onboarding) e INSTALAR COMO APP (PWA) ===================== */
 P.puzzle = 'M19.4 11H18V7a2 2 0 0 0-2-2h-4V3.6a2.6 2.6 0 0 0-5.2 0V5H3v5.4h1.4a2.6 2.6 0 0 1 0 5.2H3V21h5.4v-1.4a2.6 2.6 0 0 1 5.2 0V21H18v-4h1.4a2.6 2.6 0 0 0 0-5.2z';
 P.phone = 'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2';
-const MOD_ICONS = { inicio: 'home', checklist: 'checksq', metas: 'target', rotina: 'clock', perfil: 'user', diario: 'book', notas: 'note', quests: 'sword', vicios: 'noentry', canalizacao: 'rocket', egos: 'mask', desafios: 'flag', treinos: 'dumbbell', financas: 'wallet', calendario: 'calendar', visao: 'image', videos: 'film', assistente: 'chat' };
+const MOD_ICONS = { dashboard: 'home', checklist: 'checksq', goals: 'target', routine: 'clock', profile: 'user', diary: 'book', notes: 'note', vices: 'shield', challenges: 'flag', workouts: 'dumbbell', finance: 'wallet', videos: 'film', assistant: 'chat' };
 function modulePresetHas(preset, id) { const p = S && S.modulePresets && S.modulePresets[preset]; return !p || p.on.includes(id); }
 function currentPreset() {
   const ext = (S.moduleCatalog || []).filter(m => !m.core).map(m => m.id);

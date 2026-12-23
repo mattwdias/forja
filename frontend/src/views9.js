@@ -3,22 +3,17 @@
 // e destaca onde clicar para chegar em cada uma.
 P.map = P.map || 'M1 6v16l7-4 8 4 7-4V2l-7 4-8-4zM8 2v16M16 6v16';
 const TOUR_FLOW = [
-  ['dashboard', 'Início', 'Seu painel do dia: XP, checklist, rotina e o que vem a seguir. É por aqui que o dia começa.'],
-  ['goals', 'Metas', 'O porquê de tudo. Defina quem você quer ser, suas metas e, para cada uma, o plano de ação: o que fazer, como e quando.'],
-  ['vision-board', 'Vision board', 'Imagens e frases do que você quer viver. Ligue cada uma a uma meta para lembrar o motivo.'],
+  ['dashboard', 'Início', 'Seu painel do dia: XP, checklist, rotina e o que vem a seguir. É por aqui que o dia começa. Na aba Histórico, o mês inteiro: toque num dia para ver tudo o que aconteceu nele.'],
+  ['goals', 'Metas', 'O porquê de tudo. Defina quem você quer ser, suas metas e, para cada uma, o plano de ação: o que fazer, como e quando. Na aba Vision board, imagens e frases do que você quer viver, cada uma ligada a uma meta.'],
   ['routine', 'Rotina', 'As ações das metas viram blocos do dia. É aqui que o plano vira agenda.'],
   ['checklist', 'Checklist', 'Os hábitos de cada dia. Cada um marcado dá XP; completar o dia dá combo e mantém a sequência.'],
   ['workouts', 'Treinos', 'Suas fichas de treino e as sessões feitas, com carga e volume.'],
   ['diary', 'Diário', 'No fim do dia, escreva o que viveu, a gratidão e as emoções. Escreve no papel? Escanear página transcreve a foto. Dia sem diário tira XP.'],
   ['assistant', 'Assistente', 'Pergunte sobre seus dados, marque hábitos e crie lembretes. O Modo voz é para usar andando, só falando.', '[data-a=asVoice]'],
   ['notes', 'Notas', 'Notas livres em Markdown, ligadas a metas e hábitos. [[Título]] conecta uma nota a outra, e o mapa mostra tudo. O botão de tela cheia deixa ler e escrever sem distração, e Escanear transforma a foto de uma página de caderno numa nota.'],
-  ['quests', 'Quests', 'Missões maiores, com etapas e dificuldade. Concluir dá bastante XP. Sem ideia? Gerar quest sugere uma.'],
-  ['vices', 'Vícios', 'Conte os dias limpo. Se recair, registre e revise em até 24h para recuperar parte do XP.'],
-  ['channelings', 'Canalização', 'Bateu o impulso? Respire, dê nota à vontade e troque por uma ação boa, em 4 passos. O botão fica sempre à mão.'],
-  ['egos', 'Egos', 'Seu lado forte contra o fraco: cada ação do dia vira um voto. No fim do dia, veja quem ganhou.'],
-  ['challenges', 'Desafios', 'Desafios de 30 dias com regras fixas, para dar um empurrão.'],
+  ['challenges', 'Desafios', 'Desafios de 30 dias com regras fixas, para dar um empurrão. Na aba Quests, missões com etapas e dificuldade; sem ideia, Gerar quest sugere uma.'],
+  ['vices', 'Autocontrole', 'Vícios: conte os dias limpo e, se recair, registre e revise em até 24h. Canalizar: bateu o impulso, respire e troque por uma ação boa, em 4 passos (o botão fica sempre à mão). Egos: seu lado forte contra o fraco, e no fim do dia você vê quem ganhou.'],
   ['finance', 'Finanças', 'Entradas, saídas, contas recorrentes e caixinhas para juntar dinheiro. Em Lançar extrato, mande o print do app do banco: a IA lança tudo.'],
-  ['calendar', 'Calendário', 'O mês inteiro num lugar só: hábitos, diário, treinos e o que mais estiver ligado.'],
   ['videos', 'Vídeos', 'Só os canais que você escolheu, sem algoritmo. Os Shorts têm tempo limite por sessão.'],
   ['profile', 'Perfil', 'Aparência, sons, fuso, acesso por API e os módulos: ligue só o que fizer sentido e o app se ajusta.', '#modulesCard'],
 ];

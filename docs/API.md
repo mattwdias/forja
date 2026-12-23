@@ -312,7 +312,7 @@ curl -s "$BASE/api/modules" \
 curl -s -X PATCH "$BASE/api/modules" \
   -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"modules":{"quests":false,"financas":true}}'
+  -d '{"modules":{"challenges":false,"finance":true}}'
 ```
 
 **PUT /api/modules/:id** — Liga ou desliga um módulo só.

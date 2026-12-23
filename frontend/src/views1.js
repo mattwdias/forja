@@ -2,9 +2,19 @@
 const UI = { ckDay: 'today', qTab: 'active', diaryMonth: null, calMonth: null, calSel: null, finMonth: null, tTab: 'fichas', evoEx: null, badgeCat: 'Todas', showHist: false, timers: {} };
 const A = {}; // ações (data-a)
 
-const NAV_MAIN = [['dashboard', 'Início', 'home'], ['checklist', 'Checklist', 'checksq'], ['goals', 'Metas', 'target'], ['diary', 'Diário', 'book'], ['quests', 'Quests', 'sword'], ['vices', 'Vícios', 'noentry'], ['routine', 'Rotina', 'clock']];
-const NAV_MORE = [['vision-board', 'Vision board', 'image'], ['videos', 'Vídeos', 'film'], ['workouts', 'Treinos', 'dumbbell'], ['challenges', 'Desafios', 'flag'], ['finance', 'Finanças', 'wallet'], ['calendar', 'Calendário', 'calendar'], ['channelings', 'Canalização', 'rocket'], ['egos', 'Egos', 'mask']];
+const NAV_MAIN = [['dashboard', 'Início', 'home'], ['checklist', 'Checklist', 'checksq'], ['goals', 'Metas', 'target'], ['diary', 'Diário', 'book'], ['challenges', 'Desafios', 'flag'], ['vices', 'Autocontrole', 'shield'], ['routine', 'Rotina', 'clock']];
+const NAV_MORE = [['videos', 'Vídeos', 'film'], ['workouts', 'Treinos', 'dumbbell'], ['finance', 'Finanças', 'wallet']];
 const ROUTES = {};
+// telas que viraram abas de outra: cada uma continua com a sua rota (#/quests, #/egos…), e o menu mostra só a tela que as contém.
+// Mesmo padrão de MODULE_PARENT em backend/server/engine.js: mudou aqui, mude lá.
+const TAB_PARENT = { channelings: 'vices', egos: 'vices', quests: 'challenges', 'vision-board': 'goals', calendar: 'dashboard' };
+const TABS = { dashboard: [['dashboard', 'Hoje'], ['calendar', 'Histórico']], goals: [['goals', 'Metas'], ['vision-board', 'Vision board']], vices: [['vices', 'Vícios'], ['channelings', 'Canalizar'], ['egos', 'Egos']], challenges: [['challenges', '30 dias'], ['quests', 'Quests']] };
+const TAB_TITLES = { calendar: 'Histórico', 'vision-board': 'Vision board', channelings: 'Canalização', egos: 'Egos', quests: 'Quests' };
+const navKeyOf = r => TAB_PARENT[r] || r; // a tela do menu que fica acesa
+function tabBar(r) {
+  const tabs = (TABS[navKeyOf(r)] || []).filter(([k]) => modOn(k));
+  return tabs.length > 1 ? `<nav class="subtabs" aria-label="Abas">${tabs.map(([k, l]) => `<a href="#/${k}" class="${k === r ? 'on' : ''}"${k === r ? ' aria-current="page"' : ''}>${l}</a>`).join('')}</nav>` : '';
+}
 // endereços antigos (telas em português) continuam funcionando: #/financas vira #/finance
 const ROUTE_ALIASES = { inicio: 'dashboard', metas: 'goals', rotina: 'routine', perfil: 'profile', assistente: 'assistant', diario: 'diary', notas: 'notes', vicios: 'vices', canalizacao: 'channelings', desafios: 'challenges', treinos: 'workouts', financas: 'finance', calendario: 'calendar', visao: 'vision-board' };
 const route = () => {

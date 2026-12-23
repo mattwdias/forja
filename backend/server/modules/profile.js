@@ -75,7 +75,7 @@ route('GET', '/api/catalog', { auth: false, tag: 'Meta', summary: 'Listas fixas:
 /* ---------- módulos ---------- */
 const modulesView = u => ({ modules: E.moduleList(u), presets: Object.entries(E.MODULE_PRESETS).map(([id, p]) => ({ id, name: p.name, description: p.description, modules: p.on })) });
 route('GET', '/api/modules', { tag: 'Modules', summary: 'Módulos do app: núcleo (core, sempre ligado) e extensões que podem ser desligadas. Desligar só esconde do app e pausa as regras do módulo; os dados ficam guardados e as rotas da API continuam respondendo.' }, ({ u }) => modulesView(u));
-route('PATCH', '/api/modules', { tag: 'Modules', summary: 'Liga e desliga extensões. Mande "modules" com {id: true|false} ou "preset" (essential, balanced, complete). Módulos do núcleo são ignorados.', body: { modules: { quests: false, financas: true } } }, ({ u, body }) => {
+route('PATCH', '/api/modules', { tag: 'Modules', summary: 'Liga e desliga extensões. Mande "modules" com {id: true|false} ou "preset" (essential, balanced, complete). Módulos do núcleo são ignorados.', body: { modules: { challenges: false, finance: true } } }, ({ u, body }) => {
   const b = pick(body, { modules: 'any', preset: 'string' });
   if (!b.modules && !b.preset) throw bad('Send "modules" or "preset"');
   if (b.preset && !E.applyPreset(u, b.preset)) throw bad(`Unknown preset. Use: ${Object.keys(E.MODULE_PRESETS).join(', ')}`);
@@ -87,7 +87,7 @@ route('PATCH', '/api/modules', { tag: 'Modules', summary: 'Liga e desliga extens
   E.saveSettings(u); return modulesView(u);
 });
 route('PUT', '/api/modules/:id', { tag: 'Modules', summary: 'Liga ou desliga um módulo só.', body: { enabled: false } }, ({ u, params, body }) => {
-  const m = E.MODULES.find(x => x.id === E.modId(params.id)); if (!m) throw notFound('Module');
+  const m = E.MODULES.find(x => x.id === E.modOf(params.id)); if (!m) throw notFound('Module');
   if (m.core) throw bad(`"${m.id}" is part of the core and is always on`);
   const b = pick(body, { enabled: 'bool!' }); E.setModules(u, { [m.id]: b.enabled }); E.saveSettings(u);
   return E.moduleList(u).find(x => x.id === m.id);

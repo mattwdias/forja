@@ -97,27 +97,30 @@ const MODULES = [
   { id: 'assistant', name: 'Assistente', description: 'Chat e voz que consulta seus dados, cria lembretes e anota ideias.' },
   { id: 'diary', name: 'Diário', description: 'Escrita do dia, gratidão e emoções. Desligado, para de tirar XP por dia sem diário.' },
   { id: 'notes', name: 'Notas', description: 'Notas livres em Markdown, ligadas a metas e hábitos, com mapa.' },
-  { id: 'quests', name: 'Quests', description: 'Missões com etapas e dificuldade.' },
-  { id: 'vices', name: 'Vícios', description: 'Dias limpo, recaídas e revisão.' },
-  { id: 'channelings', name: 'Canalização', description: 'Transformar o impulso em ação, em 4 passos.' },
-  { id: 'egos', name: 'Egos', description: 'Seu lado forte contra o fraco, votos do dia.' },
-  { id: 'challenges', name: 'Desafios', description: 'Desafios de 30 dias com regras fixas.' },
+  { id: 'vices', name: 'Autocontrole', description: 'Vícios (dias limpo, recaídas e revisão), Canalização do impulso e Egos (seu lado forte contra o fraco).' },
+  { id: 'challenges', name: 'Desafios', description: 'Desafios de 30 dias com regras fixas e Quests com etapas e dificuldade.' },
   { id: 'workouts', name: 'Treinos', description: 'Fichas, sessões e volume.' },
   { id: 'finance', name: 'Finanças', description: 'Entradas, saídas, recorrentes e caixinhas.' },
-  { id: 'calendar', name: 'Calendário', description: 'O mês inteiro num lugar só.' },
-  { id: 'vision-board', name: 'Vision board', description: 'Imagens e frases do que você quer viver.' },
   { id: 'videos', name: 'Vídeos', description: 'Curadoria de canais e Shorts com tempo limitado.' },
 ];
+// Telas que viraram abas de outra (as rotas e a API continuam as mesmas): ligam e desligam junto com a tela que as contém.
+// Mesmo padrão de TAB_PARENT em frontend/src/views1.js: mudou aqui, mude lá.
+const MODULE_PARENT = { channelings: 'vices', egos: 'vices', quests: 'challenges', 'vision-board': 'goals', calendar: 'dashboard' };
+const modOf = id => MODULE_PARENT[modId(id)] || modId(id);
+const modParts = id => [id, ...Object.keys(MODULE_PARENT).filter(k => MODULE_PARENT[k] === id)];
 const MODULE_PRESETS = {
-  essential: { name: 'Essencial', description: 'O núcleo (hábitos, metas e rotina) mais diário, treinos, finanças, vision board e assistente.', on: ['diary', 'workouts', 'finance', 'vision-board', 'assistant'] },
-  balanced: { name: 'Equilibrado', description: 'Núcleo + assistente, diário, notas, quests, vícios, treinos, finanças e vision board.', on: ['assistant', 'diary', 'notes', 'quests', 'vices', 'workouts', 'finance', 'vision-board'] },
+  essential: { name: 'Essencial', description: 'O núcleo (hábitos, metas com o vision board e rotina) mais diário, treinos, finanças e assistente.', on: ['diary', 'workouts', 'finance', 'assistant'] },
+  balanced: { name: 'Equilibrado', description: 'Núcleo + assistente, diário, notas, autocontrole, desafios, treinos e finanças.', on: ['assistant', 'diary', 'notes', 'vices', 'challenges', 'workouts', 'finance'] },
   complete: { name: 'Completo', description: 'Tudo ligado.', on: MODULES.filter(m => !m.core).map(m => m.id) },
 };
-const isModule = id => MODULES.some(m => m.id === modId(id));
-function moduleOn(u, id) { id = modId(id); const m = MODULES.find(x => x.id === id); return !m || m.core || (u.settings.modules || {})[id] !== false; }
+const isModule = id => MODULES.some(m => m.id === modOf(id));
+// ligado se alguma das partes estava ligada (quem usava só Quests continua vendo Desafios); sem escolha, fica ligado
+function moduleOn(u, id) { id = modOf(id); const m = MODULES.find(x => x.id === id); if (!m || m.core) return true; const s = u.settings.modules || {}; return s[id] !== false || modParts(id).some(k => s[k] === true); }
 function moduleList(u) { return MODULES.map(m => ({ ...m, core: !!m.core, enabled: moduleOn(u, m.id) })); }
-function setModules(u, map) { const cur = { ...(u.settings.modules || {}) }; for (let [k, v] of Object.entries(map)) { k = modId(k); const m = MODULES.find(x => x.id === k); if (m && !m.core) cur[k] = !!v; } u.settings.modules = cur; }
-function applyPreset(u, name) { const p = MODULE_PRESETS[name]; if (!p) return false; u.settings.modules = Object.fromEntries(MODULES.filter(m => !m.core).map(m => [m.id, p.on.includes(m.id)])); return true; }
+// estado de cada id, incluindo as telas que viraram abas (o app esconde e mostra por aqui)
+const moduleStates = u => Object.fromEntries([...MODULES.map(m => m.id), ...Object.keys(MODULE_PARENT)].map(id => [id, moduleOn(u, id)]));
+function setModules(u, map) { const cur = { ...(u.settings.modules || {}) }; for (let [k, v] of Object.entries(map)) { k = modOf(k); const m = MODULES.find(x => x.id === k); if (m && !m.core) modParts(k).forEach(p => { cur[p] = !!v; }); } u.settings.modules = cur; }
+function applyPreset(u, name) { const p = MODULE_PRESETS[name]; if (!p) return false; u.settings.modules = Object.fromEntries(MODULES.filter(m => !m.core).flatMap(m => modParts(m.id).map(k => [k, p.on.includes(m.id)]))); return true; }
 
 function defaultSettings(tz) {
   return {
@@ -341,7 +344,7 @@ function badgeList(u) {
 
 module.exports = {
   RULES, LIFE_AREAS, TIERS, CHALLENGES, CHANNELING_ACTIONS, FINANCE_CATEGORIES, QUEST_CATEGORIES, ROUTINE_CATEGORIES, BADGES,
-  MODULES, MODULE_PRESETS, isModule, modId, moduleOn, moduleList, setModules, applyPreset,
+  MODULES, MODULE_PRESETS, MODULE_PARENT, isModule, modId, modOf, moduleOn, moduleList, moduleStates, setModules, applyPreset,
   defaultSettings, loadUser, saveSettings, today, ctxFor, effects,
   rawXP, totalXP, levelInfo, tierOf, dayXP, addXP, removeXPRef, hasRef, xpNeeded,
   habitFromRow, listHabits, isDue, isDone, isDoneVal, logValue, weekCount, dayStatus, isOverdue, setHabitValue,

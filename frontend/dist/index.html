@@ -1105,6 +1105,13 @@ body:has(.as-full) .main.fade-in{animation:none} /* opacidade animada no .main p
 .as-wrap.as-full .as-chat{border-radius:18px}
 @media (max-width:760px){.as-wrap.as-full{padding:10px 10px max(10px,env(safe-area-inset-bottom))}.as-wrap.as-full .as-chat{border-radius:16px}}
 
+/* ---------- abas das telas que juntam outras (Início, Metas, Autocontrole, Desafios) ---------- */
+.subtabs{display:inline-flex;gap:4px;padding:4px;border-radius:14px;background:rgba(12,12,15,.62);border:1px solid var(--line-2);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);margin-bottom:14px;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.subtabs::-webkit-scrollbar{display:none}
+.subtabs a{padding:7px 14px;border-radius:10px;color:var(--muted);font-weight:650;font-size:13.5px;white-space:nowrap;transition:background .15s,color .15s}
+.subtabs a:hover{color:var(--txt)}
+.subtabs a.on{background:rgba(255,255,255,.12);color:var(--txt);box-shadow:inset 0 0 0 1px var(--line-2)}
+
 /* ---------- celular: telas pequenas (iPhone SE: 375×667) ---------- */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 a,button,[data-a],label,summary{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
@@ -1114,6 +1121,8 @@ a,button,[data-a],label,summary{-webkit-tap-highlight-color:transparent;touch-ac
 }
 @keyframes sheetUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
 @media (max-width:760px){
+  .subtabs{display:flex;margin-bottom:12px;background:rgba(18,18,22,.93);backdrop-filter:none;-webkit-backdrop-filter:none}
+  .subtabs a{flex:1;text-align:center;min-height:40px;display:flex;align-items:center;justify-content:center;padding:6px 10px}
   /* o Safari amplia a tela ao tocar em campo com letra menor que 16px */
   input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select,.input{font-size:16px}
   /* barra de baixo presa na borda, opaca: o conteúdo não passa por trás */
@@ -1656,9 +1665,19 @@ const ACCENTS = [['Branco', '#ffffff'], ['Brasa', '#ff7a3d'], ['Ouro', '#f5b942'
 const UI = { ckDay: 'today', qTab: 'active', diaryMonth: null, calMonth: null, calSel: null, finMonth: null, tTab: 'fichas', evoEx: null, badgeCat: 'Todas', showHist: false, timers: {} };
 const A = {}; // ações (data-a)
 
-const NAV_MAIN = [['dashboard', 'Início', 'home'], ['checklist', 'Checklist', 'checksq'], ['goals', 'Metas', 'target'], ['diary', 'Diário', 'book'], ['quests', 'Quests', 'sword'], ['vices', 'Vícios', 'noentry'], ['routine', 'Rotina', 'clock']];
-const NAV_MORE = [['vision-board', 'Vision board', 'image'], ['videos', 'Vídeos', 'film'], ['workouts', 'Treinos', 'dumbbell'], ['challenges', 'Desafios', 'flag'], ['finance', 'Finanças', 'wallet'], ['calendar', 'Calendário', 'calendar'], ['channelings', 'Canalização', 'rocket'], ['egos', 'Egos', 'mask']];
+const NAV_MAIN = [['dashboard', 'Início', 'home'], ['checklist', 'Checklist', 'checksq'], ['goals', 'Metas', 'target'], ['diary', 'Diário', 'book'], ['challenges', 'Desafios', 'flag'], ['vices', 'Autocontrole', 'shield'], ['routine', 'Rotina', 'clock']];
+const NAV_MORE = [['videos', 'Vídeos', 'film'], ['workouts', 'Treinos', 'dumbbell'], ['finance', 'Finanças', 'wallet']];
 const ROUTES = {};
+// telas que viraram abas de outra: cada uma continua com a sua rota (#/quests, #/egos…), e o menu mostra só a tela que as contém.
+// Mesmo padrão de MODULE_PARENT em backend/server/engine.js: mudou aqui, mude lá.
+const TAB_PARENT = { channelings: 'vices', egos: 'vices', quests: 'challenges', 'vision-board': 'goals', calendar: 'dashboard' };
+const TABS = { dashboard: [['dashboard', 'Hoje'], ['calendar', 'Histórico']], goals: [['goals', 'Metas'], ['vision-board', 'Vision board']], vices: [['vices', 'Vícios'], ['channelings', 'Canalizar'], ['egos', 'Egos']], challenges: [['challenges', '30 dias'], ['quests', 'Quests']] };
+const TAB_TITLES = { calendar: 'Histórico', 'vision-board': 'Vision board', channelings: 'Canalização', egos: 'Egos', quests: 'Quests' };
+const navKeyOf = r => TAB_PARENT[r] || r; // a tela do menu que fica acesa
+function tabBar(r) {
+  const tabs = (TABS[navKeyOf(r)] || []).filter(([k]) => modOn(k));
+  return tabs.length > 1 ? `<nav class="subtabs" aria-label="Abas">${tabs.map(([k, l]) => `<a href="#/${k}" class="${k === r ? 'on' : ''}"${k === r ? ' aria-current="page"' : ''}>${l}</a>`).join('')}</nav>` : '';
+}
 // endereços antigos (telas em português) continuam funcionando: #/financas vira #/finance
 const ROUTE_ALIASES = { inicio: 'dashboard', metas: 'goals', rotina: 'routine', perfil: 'profile', assistente: 'assistant', diario: 'diary', notas: 'notes', vicios: 'vices', canalizacao: 'channelings', desafios: 'challenges', treinos: 'workouts', financas: 'finance', calendario: 'calendar', visao: 'vision-board' };
 const route = () => {
@@ -2361,8 +2380,8 @@ let lastCap = null;
 addEventListener('resize', () => { clearTimeout(window._rsz); window._rsz = setTimeout(() => { const c = sideCapacity(); if (c !== lastCap && S && S.onboarded && innerWidth > 760) render(); }, 200); });
 function shell(content) {
   const r = route(), L = levelInfo();
-  const nb = ([k, l, i]) => `<a class="navbtn ${r === k ? 'on' : ''}" href="#/${k}" aria-label="${l}">${ic(i)}<span class="tip">${l}</span></a>`;
-  const nav = sideNav(), moreOn = nav.rest.some(x => x[0] === r), moreList = nav.rest, ch = modOn('channelings'); lastCap = sideCapacity();
+  const nk = navKeyOf(r), nb = ([k, l, i]) => `<a class="navbtn ${nk === k ? 'on' : ''}" href="#/${k}" aria-label="${l}">${ic(i)}<span class="tip">${l}</span></a>`;
+  const nav = sideNav(), moreOn = nav.rest.some(x => x[0] === nk), moreList = nav.rest, ch = modOn('channelings'); lastCap = sideCapacity();
   return `<div class="layout">
     <aside class="side" aria-label="Navegação principal">
       <a class="logo" href="#/dashboard" title="${APP}">${ic('flame', 22)}</a>
@@ -2376,11 +2395,11 @@ function shell(content) {
     </aside>
     <main class="main fade-in">${content}</main>
     <nav class="bottombar" aria-label="Navegação">
-      <a href="#/dashboard" class="${r === 'dashboard' ? 'on' : ''}">${ic('home', 21)}Início</a>
+      <a href="#/dashboard" class="${nk === 'dashboard' ? 'on' : ''}">${ic('home', 21)}Início</a>
       <a href="#/checklist" class="${r === 'checklist' ? 'on' : ''}">${ic('checksq', 21)}Checklist</a>
-      ${ch ? `<button class="center" data-a="channel" aria-label="Canalizar">${ic('rocket', 24)}</button>` : `<a href="#/goals" class="${r === 'goals' ? 'on' : ''}">${ic('target', 21)}Metas</a>`}
+      ${ch ? `<button class="center" data-a="channel" aria-label="Canalizar">${ic('rocket', 24)}</button>` : `<a href="#/goals" class="${nk === 'goals' ? 'on' : ''}">${ic('target', 21)}Metas</a>`}
       ${modOn('diary') ? `<a href="#/diary" class="${r === 'diary' ? 'on' : ''}">${ic('book', 21)}Diário</a>` : `<a href="#/routine" class="${r === 'routine' ? 'on' : ''}">${ic('clock', 21)}Rotina</a>`}
-      <button data-a="more" class="${NAV_MORE.some(x => x[0] === r) || ['goals', 'quests', 'vices', 'routine', 'notes', 'profile'].includes(r) ? 'on' : ''}">${ic('grid', 21)}Mais</button>
+      <button data-a="more" class="${NAV_MORE.some(x => x[0] === nk) || ['goals', 'challenges', 'vices', 'routine', 'notes', 'assistant', 'personas', 'profile'].includes(nk) ? 'on' : ''}">${ic('grid', 21)}Mais</button>
     </nav>
   </div>`;
 }
@@ -2407,11 +2426,11 @@ function render() {
   const r = route(); const fn = (modOn(r) && ROUTES[r]) || ROUTES.dashboard;
   const y = r === lastRoute ? scrollY : 0;
   const keep = [...app.querySelectorAll('[data-keep]')].map(e => [e.dataset.keep, e.scrollTop]); // rolagem interna (ex.: nota em tela cheia) sobrevive ao render
-  app.innerHTML = shell(fn());
+  app.innerHTML = shell(tabBar(r) + fn());
   keep.forEach(([k, t]) => { const e = app.querySelector(`[data-keep="${k}"]`); if (e) e.scrollTop = t; });
   if (r !== lastRoute) { scrollTo(0, 0); maybeTour(r); } else scrollTo(0, y);
   lastRoute = r;
-  document.title = `${APP} · ${(NAV_MAIN.concat(NAV_MORE, [['profile', 'Perfil'], ['notes', 'Notas'], ['assistant', 'Assistente']]).find(x => x[0] === r) || [, r[0].toUpperCase() + r.slice(1)])[1]}`;
+  document.title = `${APP} · ${(NAV_MAIN.concat(NAV_MORE, [['profile', 'Perfil'], ['notes', 'Notas'], ['assistant', 'Assistente'], ...Object.entries(TAB_TITLES)]).find(x => x[0] === r) || [, r[0].toUpperCase() + r.slice(1)])[1]}`;
 }
 function maybeTour(r) {
   const antigo = Object.keys(ROUTE_ALIASES).find(k => ROUTE_ALIASES[k] === r); // quem viu as dicas quando a tela tinha nome em português
@@ -3208,7 +3227,7 @@ goalCard = g => { const html = _goalCard(g); if (!g.notes || !g.notes.length) re
 /* ===================== MÓDULOS (Perfil + onboarding) e INSTALAR COMO APP (PWA) ===================== */
 P.puzzle = 'M19.4 11H18V7a2 2 0 0 0-2-2h-4V3.6a2.6 2.6 0 0 0-5.2 0V5H3v5.4h1.4a2.6 2.6 0 0 1 0 5.2H3V21h5.4v-1.4a2.6 2.6 0 0 1 5.2 0V21H18v-4h1.4a2.6 2.6 0 0 0 0-5.2z';
 P.phone = 'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2';
-const MOD_ICONS = { inicio: 'home', checklist: 'checksq', metas: 'target', rotina: 'clock', perfil: 'user', diario: 'book', notas: 'note', quests: 'sword', vicios: 'noentry', canalizacao: 'rocket', egos: 'mask', desafios: 'flag', treinos: 'dumbbell', financas: 'wallet', calendario: 'calendar', visao: 'image', videos: 'film', assistente: 'chat' };
+const MOD_ICONS = { dashboard: 'home', checklist: 'checksq', goals: 'target', routine: 'clock', profile: 'user', diary: 'book', notes: 'note', vices: 'shield', challenges: 'flag', workouts: 'dumbbell', finance: 'wallet', videos: 'film', assistant: 'chat' };
 function modulePresetHas(preset, id) { const p = S && S.modulePresets && S.modulePresets[preset]; return !p || p.on.includes(id); }
 function currentPreset() {
   const ext = (S.moduleCatalog || []).filter(m => !m.core).map(m => m.id);
@@ -3682,22 +3701,17 @@ window.addEventListener('hashchange', () => { if (AS.full && route() !== 'assist
 // e destaca onde clicar para chegar em cada uma.
 P.map = P.map || 'M1 6v16l7-4 8 4 7-4V2l-7 4-8-4zM8 2v16M16 6v16';
 const TOUR_FLOW = [
-  ['dashboard', 'Início', 'Seu painel do dia: XP, checklist, rotina e o que vem a seguir. É por aqui que o dia começa.'],
-  ['goals', 'Metas', 'O porquê de tudo. Defina quem você quer ser, suas metas e, para cada uma, o plano de ação: o que fazer, como e quando.'],
-  ['vision-board', 'Vision board', 'Imagens e frases do que você quer viver. Ligue cada uma a uma meta para lembrar o motivo.'],
+  ['dashboard', 'Início', 'Seu painel do dia: XP, checklist, rotina e o que vem a seguir. É por aqui que o dia começa. Na aba Histórico, o mês inteiro: toque num dia para ver tudo o que aconteceu nele.'],
+  ['goals', 'Metas', 'O porquê de tudo. Defina quem você quer ser, suas metas e, para cada uma, o plano de ação: o que fazer, como e quando. Na aba Vision board, imagens e frases do que você quer viver, cada uma ligada a uma meta.'],
   ['routine', 'Rotina', 'As ações das metas viram blocos do dia. É aqui que o plano vira agenda.'],
   ['checklist', 'Checklist', 'Os hábitos de cada dia. Cada um marcado dá XP; completar o dia dá combo e mantém a sequência.'],
   ['workouts', 'Treinos', 'Suas fichas de treino e as sessões feitas, com carga e volume.'],
   ['diary', 'Diário', 'No fim do dia, escreva o que viveu, a gratidão e as emoções. Escreve no papel? Escanear página transcreve a foto. Dia sem diário tira XP.'],
   ['assistant', 'Assistente', 'Pergunte sobre seus dados, marque hábitos e crie lembretes. O Modo voz é para usar andando, só falando.', '[data-a=asVoice]'],
   ['notes', 'Notas', 'Notas livres em Markdown, ligadas a metas e hábitos. [[Título]] conecta uma nota a outra, e o mapa mostra tudo. O botão de tela cheia deixa ler e escrever sem distração, e Escanear transforma a foto de uma página de caderno numa nota.'],
-  ['quests', 'Quests', 'Missões maiores, com etapas e dificuldade. Concluir dá bastante XP. Sem ideia? Gerar quest sugere uma.'],
-  ['vices', 'Vícios', 'Conte os dias limpo. Se recair, registre e revise em até 24h para recuperar parte do XP.'],
-  ['channelings', 'Canalização', 'Bateu o impulso? Respire, dê nota à vontade e troque por uma ação boa, em 4 passos. O botão fica sempre à mão.'],
-  ['egos', 'Egos', 'Seu lado forte contra o fraco: cada ação do dia vira um voto. No fim do dia, veja quem ganhou.'],
-  ['challenges', 'Desafios', 'Desafios de 30 dias com regras fixas, para dar um empurrão.'],
+  ['challenges', 'Desafios', 'Desafios de 30 dias com regras fixas, para dar um empurrão. Na aba Quests, missões com etapas e dificuldade; sem ideia, Gerar quest sugere uma.'],
+  ['vices', 'Autocontrole', 'Vícios: conte os dias limpo e, se recair, registre e revise em até 24h. Canalizar: bateu o impulso, respire e troque por uma ação boa, em 4 passos (o botão fica sempre à mão). Egos: seu lado forte contra o fraco, e no fim do dia você vê quem ganhou.'],
   ['finance', 'Finanças', 'Entradas, saídas, contas recorrentes e caixinhas para juntar dinheiro. Em Lançar extrato, mande o print do app do banco: a IA lança tudo.'],
-  ['calendar', 'Calendário', 'O mês inteiro num lugar só: hábitos, diário, treinos e o que mais estiver ligado.'],
   ['videos', 'Vídeos', 'Só os canais que você escolheu, sem algoritmo. Os Shorts têm tempo limite por sessão.'],
   ['profile', 'Perfil', 'Aparência, sons, fuso, acesso por API e os módulos: ligue só o que fizer sentido e o app se ajusta.', '#modulesCard'],
 ];
@@ -4960,7 +4974,7 @@ ROUTES.calendar = () => {
   const best = all.reduce((b, a) => a.gained > (b ? b.gained : 0) ? a : b, null), mx = Math.max(10, ...all.map(a => a.gained));
   const sel = UI.calSel && UI.calSel.startsWith(mk) ? UI.calSel : null;
   return `
-  ${head('Todos os pilares', 'Calendário', '', 'calendar')}
+  ${head('Todos os pilares, mês a mês', 'Histórico', '', 'calendar')}
   <div class="card hero">
     <div class="hx">
       ${heroRing('cal' + mk, elapsed ? activeN / elapsed : 0, `<div class="hx-eb">${ic('calendar', 13)} ${esc(capFirst(MES[mo - 1]))}</div><div class="hx-num">${countUp(activeN)}<small>/${elapsed || dim}</small></div><div class="hx-cap">dias ativos</div>`, 210)}
@@ -5033,7 +5047,8 @@ ROUTES.egos = () => {
 const NAV_ALL = () => { const seen = new Set(); return [...NAV_MAIN, ...NAV_MORE].filter(x => !seen.has(x[0]) && seen.add(x[0])); };
 const NAV_DEF = () => NAV_MAIN.map(x => x[0]).filter(k => k !== 'assistant'); // o Assistente fica no "…": o atalho é o botão do modo voz
 const navKey = () => 'forja.nav.' + ((S && S.apiUser && S.apiUser.id) || 'local');
-function navRaw() { try { const v = JSON.parse(localStorage.getItem(navKey()) || 'null'); return Array.isArray(v) ? v.filter(k => typeof k === 'string') : NAV_DEF(); } catch { return NAV_DEF(); } }
+// telas que viraram abas (quests, egos…) contam como a tela que as contém, sem repetir
+function navRaw() { try { const v = JSON.parse(localStorage.getItem(navKey()) || 'null'); return Array.isArray(v) ? [...new Set(v.filter(k => typeof k === 'string').map(navKeyOf))] : NAV_DEF(); } catch { return NAV_DEF(); } }
 function navSave(list) { try { if (list) localStorage.setItem(navKey(), JSON.stringify(list)); else localStorage.removeItem(navKey()); } catch { } render(); }
 const navItem = k => NAV_ALL().find(x => x[0] === k);
 function navLists() {
@@ -5047,7 +5062,7 @@ function navLists() {
 // Com a barra em ordem de nível, uma divisória separa os grupos. Telas "todo dia" mostram um ponto quando há algo pendente hoje.
 const NAV_TIERS = [['daily', 'Todo dia'], ['regular', 'Regularmente'], ['rare', 'Raramente']];
 const NAV_TIER_ORD = { daily: 0, regular: 1, rare: 2 };
-const NAV_TIER_DEF = { dashboard: 'daily', checklist: 'daily', diary: 'daily', routine: 'daily', assistant: 'daily', goals: 'regular', notes: 'regular', quests: 'regular', vices: 'regular', workouts: 'regular', finance: 'regular', calendar: 'regular', channelings: 'regular' };
+const NAV_TIER_DEF = { dashboard: 'daily', checklist: 'daily', diary: 'daily', routine: 'daily', assistant: 'daily', goals: 'regular', notes: 'regular', vices: 'regular', challenges: 'regular', workouts: 'regular', finance: 'regular' };
 const navUid = () => (S && S.apiUser && S.apiUser.id) || 'local';
 // versão antiga guardava neste aparelho: lida só para levar para a conta uma vez (navMigrate)
 function navLocal() { try { const v = JSON.parse(localStorage.getItem('forja.navtier.' + navUid()) || 'null'); return { colors: localStorage.getItem('forja.navcolors.' + navUid()) === '1', tiers: v && typeof v === 'object' ? v : null }; } catch { return { colors: false, tiers: null }; } }
@@ -5063,7 +5078,8 @@ function navMigrate() {
   navSync({ nav_tiers: S.user.navTiers, ...(l.colors ? { nav_colors: true } : {}) });
   try { localStorage.removeItem('forja.navtier.' + navUid()); localStorage.removeItem('forja.navcolors.' + navUid()); } catch { }
 }
-const navTier = k => { const t = navTiers()[k]; return NAV_TIER_ORD[t] !== undefined ? t : (NAV_TIER_DEF[k] || 'rare'); };
+// a tela de abas herda o nível que a pessoa tinha dado a uma das partes (quests de todo dia → Desafios de todo dia)
+const navTier = k => { k = navKeyOf(k); const v = navTiers(), t = [k, ...Object.keys(TAB_PARENT).filter(c => TAB_PARENT[c] === k)].map(x => v[x]).find(x => NAV_TIER_ORD[x] !== undefined); return t || NAV_TIER_DEF[k] || 'rare'; };
 function navTierSet(k, t) { const v = { ...navTiers(), [k]: t }; S.user.navTiers = v; render(); navSync({ nav_tiers: v }); }
 const navTierName = k => NAV_TIERS.find(x => x[0] === navTier(k))[1];
 // ordena a barra por nível, mantendo a ordem da pessoa dentro de cada nível
@@ -5097,11 +5113,11 @@ A.more = el => {
   const bottom = ['dashboard', 'checklist', modOn('channelings') ? '' : 'goals', modOn('diary') ? 'diary' : 'routine'];
   const items = mobile ? [...side, ...rest].filter(x => !bottom.includes(x[0])).concat([['profile', 'Perfil', 'user']]) : sideNav().rest;
   const d = document.createElement('div'); d.className = 'moremenu' + (mobile ? ' sheet' : ''); d.id = 'more';
-  const tc = navColors(), r0 = route();
+  const tc = navColors(), r0 = route(), nk = navKeyOf(r0);
   const acts = `<button data-a="navEdit">${ic('list', 17)} Organizar menu</button><button data-a="tour">${ic('compass', 17)} Tour pelo app</button>${TIPS[r0] ? `<button data-a="tips" data-k="${r0}">${ic('help', 17)} Dicas desta tela</button>` : ''}<button data-a="about">${ic('compass', 17)} Sobre o app</button>${pwaInstalled() ? '' : `<button data-a="installApp">${ic('download', 17)} Instalar como app</button>`}<button data-a="logout">${ic('logout', 17)} Sair da conta</button>`;
   if (mobile) {
     // celular: folha que sobe de baixo, telas em grade de 4 (cabe tudo sem rolar no iPhone SE)
-    d.innerHTML = `<div class="mm-grab"></div><div class="mm-grid">${items.map(([k, l, i]) => `<a href="#/${k}" class="${r0 === k ? 'on' : ''} ${tc && k !== 'profile' ? `tier-${navTier(k)}` : ''}">${ic(i, 22)}<span>${l}</span></a>`).join('')}</div><hr><div class="mm-acts">${acts}</div>`;
+    d.innerHTML = `<div class="mm-grab"></div><div class="mm-grid">${items.map(([k, l, i]) => `<a href="#/${k}" class="${nk === k ? 'on' : ''} ${tc && k !== 'profile' ? `tier-${navTier(k)}` : ''}">${ic(i, 22)}<span>${l}</span></a>`).join('')}</div><hr><div class="mm-acts">${acts}</div>`;
     const bg = document.createElement('div'); bg.id = 'moreBg';
     document.body.append(bg, d);
     const esc = e => { if (e.key === 'Escape') close(); };

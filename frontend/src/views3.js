@@ -236,8 +236,8 @@ let lastCap = null;
 addEventListener('resize', () => { clearTimeout(window._rsz); window._rsz = setTimeout(() => { const c = sideCapacity(); if (c !== lastCap && S && S.onboarded && innerWidth > 760) render(); }, 200); });
 function shell(content) {
   const r = route(), L = levelInfo();
-  const nb = ([k, l, i]) => `<a class="navbtn ${r === k ? 'on' : ''}" href="#/${k}" aria-label="${l}">${ic(i)}<span class="tip">${l}</span></a>`;
-  const nav = sideNav(), moreOn = nav.rest.some(x => x[0] === r), moreList = nav.rest, ch = modOn('channelings'); lastCap = sideCapacity();
+  const nk = navKeyOf(r), nb = ([k, l, i]) => `<a class="navbtn ${nk === k ? 'on' : ''}" href="#/${k}" aria-label="${l}">${ic(i)}<span class="tip">${l}</span></a>`;
+  const nav = sideNav(), moreOn = nav.rest.some(x => x[0] === nk), moreList = nav.rest, ch = modOn('channelings'); lastCap = sideCapacity();
   return `<div class="layout">
     <aside class="side" aria-label="Navegação principal">
       <a class="logo" href="#/dashboard" title="${APP}">${ic('flame', 22)}</a>
@@ -251,11 +251,11 @@ function shell(content) {
     </aside>
     <main class="main fade-in">${content}</main>
     <nav class="bottombar" aria-label="Navegação">
-      <a href="#/dashboard" class="${r === 'dashboard' ? 'on' : ''}">${ic('home', 21)}Início</a>
+      <a href="#/dashboard" class="${nk === 'dashboard' ? 'on' : ''}">${ic('home', 21)}Início</a>
       <a href="#/checklist" class="${r === 'checklist' ? 'on' : ''}">${ic('checksq', 21)}Checklist</a>
-      ${ch ? `<button class="center" data-a="channel" aria-label="Canalizar">${ic('rocket', 24)}</button>` : `<a href="#/goals" class="${r === 'goals' ? 'on' : ''}">${ic('target', 21)}Metas</a>`}
+      ${ch ? `<button class="center" data-a="channel" aria-label="Canalizar">${ic('rocket', 24)}</button>` : `<a href="#/goals" class="${nk === 'goals' ? 'on' : ''}">${ic('target', 21)}Metas</a>`}
       ${modOn('diary') ? `<a href="#/diary" class="${r === 'diary' ? 'on' : ''}">${ic('book', 21)}Diário</a>` : `<a href="#/routine" class="${r === 'routine' ? 'on' : ''}">${ic('clock', 21)}Rotina</a>`}
-      <button data-a="more" class="${NAV_MORE.some(x => x[0] === r) || ['goals', 'quests', 'vices', 'routine', 'notes', 'profile'].includes(r) ? 'on' : ''}">${ic('grid', 21)}Mais</button>
+      <button data-a="more" class="${NAV_MORE.some(x => x[0] === nk) || ['goals', 'challenges', 'vices', 'routine', 'notes', 'assistant', 'personas', 'profile'].includes(nk) ? 'on' : ''}">${ic('grid', 21)}Mais</button>
     </nav>
   </div>`;
 }
@@ -282,11 +282,11 @@ function render() {
   const r = route(); const fn = (modOn(r) && ROUTES[r]) || ROUTES.dashboard;
   const y = r === lastRoute ? scrollY : 0;
   const keep = [...app.querySelectorAll('[data-keep]')].map(e => [e.dataset.keep, e.scrollTop]); // rolagem interna (ex.: nota em tela cheia) sobrevive ao render
-  app.innerHTML = shell(fn());
+  app.innerHTML = shell(tabBar(r) + fn());
   keep.forEach(([k, t]) => { const e = app.querySelector(`[data-keep="${k}"]`); if (e) e.scrollTop = t; });
   if (r !== lastRoute) { scrollTo(0, 0); maybeTour(r); } else scrollTo(0, y);
   lastRoute = r;
-  document.title = `${APP} · ${(NAV_MAIN.concat(NAV_MORE, [['profile', 'Perfil'], ['notes', 'Notas'], ['assistant', 'Assistente']]).find(x => x[0] === r) || [, r[0].toUpperCase() + r.slice(1)])[1]}`;
+  document.title = `${APP} · ${(NAV_MAIN.concat(NAV_MORE, [['profile', 'Perfil'], ['notes', 'Notas'], ['assistant', 'Assistente'], ...Object.entries(TAB_TITLES)]).find(x => x[0] === r) || [, r[0].toUpperCase() + r.slice(1)])[1]}`;
 }
 function maybeTour(r) {
   const antigo = Object.keys(ROUTE_ALIASES).find(k => ROUTE_ALIASES[k] === r); // quem viu as dicas quando a tela tinha nome em português
