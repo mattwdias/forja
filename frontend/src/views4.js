@@ -218,6 +218,12 @@ async function loadVideos(force) {
   } catch (e) { toast(esc(e.message), 'bad'); } finally { V.loading = false; if (route() === 'videos') render(); }
 }
 const ago = iso => { const d = Math.floor((Date.now() - Date.parse(iso)) / 864e5); return d <= 0 ? 'hoje' : d === 1 ? 'ontem' : d < 30 ? `há ${d} dias` : d < 365 ? (Math.floor(d / 30) === 1 ? 'há 1 mês' : `há ${Math.floor(d / 30)} meses`) : (Math.floor(d / 365) === 1 ? 'há 1 ano' : `há ${Math.floor(d / 365)} anos`); };
+const vidCard = (v, shelf) => `<div class="vid">
+      <button class="thumb" data-a="vidPlay" data-id="${v.youtube_id}"><img src="${v.thumbnail}" alt="" loading="lazy"><span class="play">${ic('play', 22)}</span></button>
+      <div class="row" style="align-items:flex-start;gap:6px"><div style="flex:1;min-width:0"><div class="lbl small vt2">${esc(v.title)}</div><div class="tiny muted mt8">${shelf ? '' : esc(v.channel) + ' · '}${ago(v.published_at)}${v.watched ? ' · visto' : ''}</div></div><button class="iconbtn" data-a="vidFav" data-id="${v.youtube_id}" data-f="${v.favorite ? 1 : 0}" style="color:${v.favorite ? 'var(--warn)' : 'var(--dim)'}" aria-label="Favoritar">${ic('star', 17)}</button></div>
+    </div>`;
+// feed da categoria: uma linha por canal, na ordem do vídeo mais recente de cada um
+const vidShelves = list => { const by = new Map(); for (const v of list) (by.get(v.channel) || by.set(v.channel, []).get(v.channel)).push(v); return [...by].map(([ch, vs]) => `<section class="vshelf"><div class="vshelf-h"><b>${esc(ch)}</b><span class="tiny muted">${vs.length} vídeo${vs.length === 1 ? '' : 's'}</span></div><div class="vrow">${vs.map(v => vidCard(v, true)).join('')}</div></section>`).join(''); };
 ROUTES.videos = () => {
   const V = UI.vid;
   if (!V.cats || V.key !== (V.q ? 'q:' + V.q : V.tab)) setTimeout(() => loadVideos(), 0);
@@ -227,10 +233,7 @@ ROUTES.videos = () => {
   ${head('Curadoria · sem rolagem infinita', 'Vídeos', `<button class="btn" data-a="vidRefresh">${ic('refresh', 15)} Atualizar</button><button class="btn" data-a="vidManage">${ic('list', 15)} Canais</button>`, 'videos')}
   <div class="row mb12" style="gap:10px"><div style="position:relative;flex:1;max-width:420px"><span style="position:absolute;left:12px;top:11px" class="dim">${ic('search', 16)}</span><input class="input" id="vq" placeholder="Buscar em todos os vídeos guardados" value="${esc(V.q)}" style="padding-left:36px"></div>${V.q ? `<button class="btn sm" data-a="vidClear">Limpar</button>` : ''}</div>
   ${V.q ? '' : `<div class="row wrap mb12">${tabs.map(([k, l]) => `<button class="chip ${V.tab === k ? 'on' : ''}" data-a="vidTab" data-v="${k}">${esc(l)}</button>`).join('')}</div>`}
-  ${!V.cats || V.loading && !list.length ? loadingBox('Carregando vídeos…') : list.length ? `<div class="vgrid">${list.map(v => `<div class="vid">
-      <button class="thumb" data-a="vidPlay" data-id="${v.youtube_id}"><img src="${v.thumbnail}" alt="" loading="lazy"><span class="play">${ic('play', 22)}</span></button>
-      <div class="row" style="align-items:flex-start;gap:6px"><div style="flex:1;min-width:0"><div class="lbl small vt2">${esc(v.title)}</div><div class="tiny muted mt8">${esc(v.channel)} · ${ago(v.published_at)}${v.watched ? ' · visto' : ''}</div></div><button class="iconbtn" data-a="vidFav" data-id="${v.youtube_id}" data-f="${v.favorite ? 1 : 0}" style="color:${v.favorite ? 'var(--warn)' : 'var(--dim)'}" aria-label="Favoritar">${ic('star', 17)}</button></div>
-    </div>`).join('')}</div>` : `<div class="card">${empty('film', V.q ? 'Nada encontrado' : V.tab === 'fav' ? 'Nenhum favorito' : 'Tudo visto por aqui', V.q ? 'Tente outra palavra.' : V.tab === 'fav' ? 'Toque na estrela de um vídeo para guardar aqui.' : 'Você viu tudo desta categoria. Toque em Atualizar para buscar novos vídeos dos canais.')}</div>`}`;
+  ${!V.cats || V.loading && !list.length ? loadingBox('Carregando vídeos…') : list.length ? (V.q || V.tab === 'fav' ? `<div class="vgrid">${list.map(v => vidCard(v)).join('')}</div>` : vidShelves(list)) : `<div class="card">${empty('film', V.q ? 'Nada encontrado' : V.tab === 'fav' ? 'Nenhum favorito' : 'Tudo visto por aqui', V.q ? 'Tente outra palavra.' : V.tab === 'fav' ? 'Toque na estrela de um vídeo para guardar aqui.' : 'Você viu tudo desta categoria. Toque em Atualizar para buscar novos vídeos dos canais.')}</div>`}`;
 };
 A.vidTab = el => { UI.vid.tab = el.dataset.v; UI.vid.list = null; render(); };
 A.vidClear = () => { UI.vid.q = ''; UI.vid.list = null; render(); };
