@@ -66,8 +66,10 @@ ROUTES.routine = () => {
       ${S.blocks.filter(b => b.days.includes(d)).map(b => { const s = toMin(b.start), e = Math.max(s + 15, toMin(b.end)); const top = (s - H0 * 60) / 60 * PX, hgt = (e - s) / 60 * PX - 2; if (top < 0) return ''; const c = CAT_COLORS[b.cat], on = isT && s <= nowM && nowM < e; return `<div class="blk ${on ? 'on' : ''} ${isT && e <= nowM ? 'done' : ''}" data-a="blockEdit" data-id="${b.id}" style="top:${top}px;height:${hgt}px;--c:${c}">${esc(b.name)}${hgt > 30 ? `<small>${b.start}–${b.end}</small>` : ''}</div>`; }).join('')}
       ${isT && nowM >= H0 * 60 ? `<div class="now-line" style="top:${(nowM - H0 * 60) / 60 * PX}px"></div>` : ''}</div>`; }).join('')}
   </div>
-  ${!S.blocks.length ? `<div class="card mt16">${empty('clock', 'Semana em branco', 'Crie blocos para trabalho, treino, estudo e descanso. A agenda é onde o dia ganha forma.')}</div>` : ''}`;
+  ${weekToToday() || ''}${!S.blocks.length ? `<div class="card mt16">${empty('clock', 'Semana em branco', 'Crie blocos para trabalho, treino, estudo e descanso. A agenda é onde o dia ganha forma.')}</div>` : ''}`;
 };
+// no celular a semana rola para o lado: abre com hoje logo depois da coluna das horas
+function weekToToday() { setTimeout(() => { const w = $('.week'), t = w && w.querySelector('.wh.today'); if (w && t && w.scrollWidth > w.clientWidth + 2) w.scrollLeft = t.offsetLeft - w.querySelector('.wh').offsetWidth; }, 0); }
 A.blockNew = () => blockForm();
 A.blockEdit = el => blockForm(S.blocks.find(b => b.id === el.dataset.id));
 function blockForm(b) {

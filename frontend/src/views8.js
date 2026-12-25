@@ -286,7 +286,7 @@ ROUTES.assistant = () => homeChat(true); // só o Faísca chega aqui
 function hcOpen(kick) {
   AS.open = true;
   const h = $('#hc'); if (!h) return;
-  if (!h.classList.contains('open')) { h.classList.add('open'); asPaint(); if (!h.classList.contains('full')) h.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+  if (!h.classList.contains('open')) { h.classList.add('open'); asPaint(); if (!h.classList.contains('full')) setTimeout(() => h.isConnected && !AS.max && h.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 520); } // depois do deslize: o campo fica à vista (no celular, acima da barra de baixo: scroll-margin no CSS)
   if (kick && modOn('assistant') && !AS.persona && !AS.cid && !AS.msgs.length) rtKick();
 }
 A.hcClose = () => { if (AS.max) hcMaxSet(false); AS.open = false; $('#hc')?.classList.remove('open'); };

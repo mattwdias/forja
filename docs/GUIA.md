@@ -110,12 +110,17 @@ As ferramentas do cérebro local funcionam por curl, para agentes de fora: `GET 
 
 O que muda com **https**: o iPhone instala mesmo em http, mas o Android só oferece "Instalar app", e os dois só liberam o **microfone do modo voz**, em https (ou localhost). Para ter https sem configurar certificado, use um túnel seguro até o seu Mac, por exemplo `tailscale serve 3000` (Tailscale, só seus aparelhos) ou `cloudflared tunnel --url http://localhost:3000` (Cloudflare; gera um link público, então mantenha uma senha forte). Abrir na rede expõe o app aos aparelhos do Wi-Fi: todas as rotas pedem login, mas não use `start:rede` em Wi-Fi público.
 
-**Como o app fica no celular** (testado no tamanho do iPhone SE, 375×667):
+**Como o app fica no celular** (testado em 360×640, 375×667 e 390×844, todas as telas: sem rolagem para o lado e nada escondido atrás da barra de baixo):
 
 - A barra de baixo fica presa na borda da tela. **Mais** abre uma folha de baixo com as telas que não estão na barra, na ordem da escada, e, embaixo, Tour, Dicas, Sobre e Sair.
 - As janelas (novo hábito, nova meta etc.) sobem de baixo, na largura toda.
 - O destaque de cada tela fica compacto, com o anel pequeno ao lado do título. No Checklist, os hábitos de hoje vêm primeiro e o resumo do dia (combo, últimos 7 dias e sequência) fica logo abaixo.
 - Os campos de texto usam letra de 16px, e com isso o Safari não amplia a tela quando você toca neles.
+- **Início:** a conversa da barra Fale com o Forja cabe na tela visível; ao abrir, a tela rola até o campo ficar acima da barra de baixo.
+- **Metas:** o destaque fica como nas outras telas (anel ao lado da identidade) e o resto desce na largura toda. Nas ações do plano, o texto usa a largura toda e os botões (status, rotina, remover) ficam numa linha embaixo.
+- **Rotina:** a semana rola para o lado, com cada dia numa coluna legível e a coluna das horas presa; abre já no dia de hoje.
+- **Prelúdio:** em celular baixo (iPhone SE, Android pequeno) o mapa e o texto diminuem para tudo caber, com o Entrar à vista.
+- Botões pequenos no desenho (chaves de ligar, checkbox, ajuda) têm área de toque maior em volta.
 - Nas Notas, as pastas e as tags viram faixas que rolam para o lado.
 
 ## Faísca, o companion
