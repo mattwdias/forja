@@ -2,7 +2,6 @@ import { afterNextRender, Component, computed, ElementRef, inject, input, type O
 import { FormsModule } from '@angular/forms';
 import { today } from '../../../core/dates';
 import { longDay } from '../../../core/format';
-import { pickedFiles } from '../../../core/images';
 import type { Day } from '../../../model/api.types';
 import { DiaryService } from '../../../service/diary.service';
 import { ScanService } from '../../../service/scan.service';
@@ -10,12 +9,13 @@ import { StateService } from '../../../service/state.service';
 import { ToastService } from '../../../service/toast.service';
 import { EmotionPicker } from '../../../ui/emotion-picker/emotion-picker';
 import { Field } from '../../../ui/field/field';
+import { FilePick } from '../../../ui/file-pick/file-pick';
 import { Icon } from '../../../ui/icon/icon';
 import { ModalHead } from '../../../ui/modal/modal-parts';
 import { ModalService } from '../../../ui/modal/modal.service';
 
 /** Escrever um dia do diário. A foto de uma página de papel vira texto no fim do que já está escrito, e só é gravada ao salvar. */
-@Component({ selector: 'sigo-diary-editor', imports: [EmotionPicker, Field, FormsModule, Icon, ModalHead], templateUrl: './diary-editor.html' })
+@Component({ selector: 'sigo-diary-editor', imports: [EmotionPicker, Field, FilePick, FormsModule, Icon, ModalHead], templateUrl: './diary-editor.html' })
 export class DiaryEditor implements OnInit {
   readonly day = input.required<Day>();
   /** já abre escolhendo a foto da página */
@@ -26,7 +26,7 @@ export class DiaryEditor implements OnInit {
   private readonly toast = inject(ToastService);
   private readonly life = inject(StateService).life;
   private readonly textField = viewChild.required<ElementRef<HTMLTextAreaElement>>('textField');
-  private readonly picker = viewChild<ElementRef<HTMLInputElement>>('picker');
+  private readonly picker = viewChild(FilePick);
 
   protected readonly text = signal('');
   protected readonly gratitude1 = signal('');
@@ -45,7 +45,7 @@ export class DiaryEditor implements OnInit {
     return this.life().diary.has(this.day()) ? 'Editando a entrada de hoje.' : `Vale +${this.life().rules.diary_written} XP.`;
   });
 
-  constructor() { afterNextRender(() => { if (this.scan()) this.picker()?.nativeElement.click(); }); }
+  constructor() { afterNextRender(() => { if (this.scan()) this.picker()?.open(); }); }
 
   ngOnInit(): void {
     const entry = this.life().diary.get(this.day());
@@ -56,8 +56,7 @@ export class DiaryEditor implements OnInit {
     this.emotions.set(entry.emotions ?? []);
   }
 
-  protected async read(event: Event): Promise<void> {
-    const files = pickedFiles(event);
+  protected async read(files: File[]): Promise<void> {
     this.reading.set(true);
     try {
       const page = await this.scanner.readPages(files, 'diary');

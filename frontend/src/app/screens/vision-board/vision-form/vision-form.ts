@@ -1,13 +1,14 @@
 import { Component, computed, inject, input, type OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { mediaUrl } from '../../../core/base-path';
-import { pickedFile, readImage } from '../../../core/images';
+import { readImage } from '../../../core/images';
 import type { LifeArea, VisionItemDto } from '../../../model/api.types';
 import type { Option } from '../../../model/labels';
 import { StateService } from '../../../service/state.service';
 import { ToastService } from '../../../service/toast.service';
 import { type VisionInput, VisionService } from '../../../service/vision.service';
 import { Field } from '../../../ui/field/field';
+import { FilePick } from '../../../ui/file-pick/file-pick';
 import { Icon } from '../../../ui/icon/icon';
 import { ModalHead } from '../../../ui/modal/modal-parts';
 import { ModalService } from '../../../ui/modal/modal.service';
@@ -17,7 +18,7 @@ const TEXT_LABEL: Record<VisionItemDto['kind'], string> = { image: 'O que esta i
 const IMAGE_SIDE = 1400, IMAGE_QUALITY = .82;
 
 /** Criar, editar, mover ou apagar um item do quadro. */
-@Component({ selector: 'sigo-vision-form', imports: [Field, FormsModule, Icon, ModalHead, Segment], templateUrl: './vision-form.html' })
+@Component({ selector: 'sigo-vision-form', imports: [Field, FilePick, FormsModule, Icon, ModalHead, Segment], templateUrl: './vision-form.html' })
 export class VisionForm implements OnInit {
   readonly item = input<VisionItemDto>();
   /** ano do quadro aberto */
@@ -58,10 +59,7 @@ export class VisionForm implements OnInit {
     if (item.image && !item.image.startsWith('/media/')) this.link.set(item.image);
   }
 
-  protected async pick(event: Event): Promise<void> {
-    const file = pickedFile(event);
-    if (file) this.photo.set(await readImage(file, IMAGE_SIDE, IMAGE_QUALITY));
-  }
+  protected async pick([file]: File[]): Promise<void> { this.photo.set(await readImage(file, IMAGE_SIDE, IMAGE_QUALITY)); }
   protected async save(): Promise<void> {
     const kind = this.kind(), text = this.text().trim(), link = this.link().trim(), year = this.year() || this.board();
     if (kind === 'image' && !this.preview() && !link) return this.toast.show('Envie uma imagem ou cole um link.');

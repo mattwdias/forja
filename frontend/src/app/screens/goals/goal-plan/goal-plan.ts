@@ -15,7 +15,7 @@ import { GoalForm } from '../goal-form/goal-form';
     <sigo-modal-head heading="Plano de ação" [sub]="goal().title" />
     <div class="grid g2">
       @for (field of fields; track field.key) {
-        <div class="card gl-planbox"><div class="flabel mb8">{{ field.label }}</div><div class="small pre">@if (goal().action_plan[field.key]; as text) { {{ text }} } @else { <span class="dim">—</span> }</div></div>
+        <div class="card gl-planbox"><div class="flabel mb8">{{ field.label }}</div><div class="small pre">{{ goal().action_plan[field.key] }}@if (!goal().action_plan[field.key]) {<span class="dim">—</span>}</div></div>
       }
       <div class="card gl-planbox">
         <div class="flabel mb8">Ações</div>

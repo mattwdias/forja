@@ -30,7 +30,7 @@ export class InstallService {
   async install(): Promise<void> {
     if (this.installed) return this.toast.show('Você já está usando a versão instalada.');
     const prompt = this.prompt;
-    if (!prompt) return this.modal.open(InstallGuide);
+    if (!prompt) return void this.modal.open(InstallGuide);
     this.prompt = null;
     await prompt.prompt();
     const { outcome } = await prompt.userChoice;

@@ -107,7 +107,6 @@
 }
 
 .ntitle {
-  font-size: 22px;
   font-weight: 750;
   padding: 10px 12px;
 }
@@ -115,8 +114,18 @@
 .nbody {
   min-height: 52vh;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 13.5px;
   line-height: 1.65;
+}
+
+/* no celular os campos ficam com 16px: menos que isso o iPhone dá zoom ao tocar */
+
+@media (min-width: 761px) {
+  .ntitle {
+    font-size: 22px;
+  }
+  .nbody {
+    font-size: 13.5px;
+  }
 }
 
 .nmeta {
@@ -424,4 +433,75 @@ body:has(.nfull) {
   .notes-side .row.wrap .chip {
     flex: 0 0 auto;
   }
+}
+
+.nhead .tabs,
+.phead .tabs {
+  margin: 0;
+}
+
+.note-card .ptitle {
+  margin-top: 14px;
+}
+
+.nbundle {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  border-color: rgba(var(--accent-rgb), .45);
+}
+
+.nbundle .fill {
+  min-width: 200px;
+}
+
+.nsearch {
+  position: relative;
+}
+
+.nsearch>span {
+  position: absolute;
+  left: 11px;
+  top: 11px;
+}
+
+.nsearch .input {
+  padding-left: 34px;
+}
+
+.ntags {
+  gap: 5px;
+}
+
+.nnone {
+  padding: 10px;
+}
+
+.nlinks {
+  max-height: 52vh;
+  overflow: auto;
+}
+
+/* mapa */
+
+.nlegend {
+  gap: 14px;
+}
+
+.nwiki {
+  width: 18px;
+  border-top: 2px dashed var(--line-2);
+}
+
+.nflat {
+  margin-left: auto;
+}
+
+.nflat.gone {
+  visibility: hidden;
+}
+
+.gn {
+  cursor: pointer;
 }

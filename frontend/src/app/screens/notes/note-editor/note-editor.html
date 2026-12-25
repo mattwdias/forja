@@ -1,0 +1,46 @@
+<div class="row between wrap nhead gap8">
+  <sigo-tabs [options]="modes" [value]="draft() ? 'edit' : 'read'" (valueChange)="$event === 'edit' ? notes.edit() : notes.read()" [width]="220" />
+  <div class="row">
+    <span class="tiny dim">{{ notes.dirty() ? 'salvando…' : 'salvo' }}</span>
+    <button class="iconbtn" (click)="toggleFull()" [title]="full() ? 'Sair da tela cheia (Esc)' : 'Tela cheia'" [attr.aria-label]="full() ? 'Sair da tela cheia' : 'Tela cheia'"><sigo-icon [name]="full() ? 'shrink' : 'expand'" [size]="16" /></button>
+    <button class="iconbtn nf-hide" [class.acc]="note().pinned" (click)="notes.togglePin()" [title]="note().pinned ? 'Desafixar' : 'Fixar no topo'"><sigo-icon name="pin" [size]="16" /></button>
+    <button class="iconbtn nf-hide" [class.acc]="note().hidden" (click)="notes.toggleHidden()" [title]="note().hidden ? 'Tirar do cofre' : 'Guardar no cofre (some do mapa, da busca e da IA)'" [attr.aria-label]="note().hidden ? 'Tirar do cofre' : 'Guardar no cofre'"><sigo-icon name="lock" [size]="16" /></button>
+    <button class="iconbtn nf-hide" (click)="remove()" title="Apagar"><sigo-icon name="trash" [size]="16" /></button>
+  </div>
+</div>
+
+@if (draft(); as draft) {
+  <input #title class="input ntitle mt12" [value]="draft.title" (input)="notes.change({ title: title.value })" placeholder="Título">
+  <div class="grid g2 mt8 nf-hide">
+    <input #folder class="input" [value]="draft.folder" (input)="notes.change({ folder: folder.value })" placeholder="Pasta (ex: Trabalho)" list="note-folders">
+    <input #tags class="input" [value]="draft.tags" (input)="notes.change({ tags: tags.value })" placeholder="Tags, separadas por vírgula">
+  </div>
+  <datalist id="note-folders">@for (item of notes.folders().folders; track item.name) { <option [value]="item.name"></option> }</datalist>
+  <textarea #body class="input nbody mt8" [value]="draft.body" (input)="notes.change({ body: body.value })" (keydown.tab)="indent($event)" placeholder="Escreva em Markdown. # título, **negrito**, - [ ] tarefa, [[Outra nota]]"></textarea>
+  <div class="tiny dim mt8 nf-hide">Markdown: # Título · **negrito** · *itálico* · - lista · - [ ] tarefa · > citação · [[Outra nota]] liga notas</div>
+} @else {
+  <h1 class="ptitle" translate="no">{{ note().title }}</h1>
+  <div class="tiny muted mt8">{{ detail() }}</div>
+  @if (note().body.trim()) { <sigo-markdown class="mt16" [text]="note().body" (wiki)="wiki.emit($event)" /> } @else { <p class="muted mt16">Nota vazia. Toque em Editar.</p> }
+}
+
+<div class="nmeta mt16 nf-hide">
+  <div class="flabel mb8"><sigo-icon name="link" [size]="12" /> Ligada a</div>
+  <div class="row wrap gap6">
+    @for (link of note().linked_items; track link.type + link.id) { <sigo-link-chip [link]="link" removable (removed)="unlink(link)" /> }
+    <button class="chip" (click)="link()"><sigo-icon name="plus" [size]="12" /> Ligar a…</button>
+  </div>
+  @if (note().wiki_links.length) {
+    <div class="flabel mt12 mb8">Notas citadas no texto</div>
+    <div class="row wrap gap6">
+      @for (cited of note().wiki_links; track cited.title) {
+        @if (cited.note_id; as id) { <sigo-link-chip [link]="{ type: 'note', id, label: cited.title }" /> }
+        @else { <button class="chip" (click)="notes.create(cited.title)" title="Criar esta nota"><sigo-icon name="plus" [size]="11" /> {{ cited.title }}</button> }
+      }
+    </div>
+  }
+  @if (note().backlinks.length) {
+    <div class="flabel mt12 mb8">Mencionada em</div>
+    <div class="row wrap gap6">@for (other of note().backlinks; track other.id) { <sigo-link-chip [link]="{ type: 'note', id: other.id, label: other.title }" /> }</div>
+  }
+</div>

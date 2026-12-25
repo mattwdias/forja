@@ -2,7 +2,7 @@
 <sigo-field label="Tipo"><sigo-segment [options]="kinds" [(value)]="kind" /></sigo-field>
 @if (kind() === 'image') {
   <sigo-field label="Imagem">
-    <div class="row"><label class="btn sm"><sigo-icon name="upload" [size]="13" /> Enviar do computador<input type="file" accept="image/*" hidden (change)="pick($event)"></label><span class="small muted">ou cole um link:</span></div>
+    <div class="row"><label class="btn sm" sigoFile accept="image/*" (picked)="pick($event)"><sigo-icon name="upload" [size]="13" /> Enviar do computador</label><span class="small muted">ou cole um link:</span></div>
     <input class="input mt8" [(ngModel)]="link" placeholder="https://…">
     @if (preview()) { <img class="vf-preview" [src]="preview()" alt=""> }
   </sigo-field>

@@ -1,4 +1,5 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
+import { t } from '../../core/i18n/translator';
 import { LINK_KIND } from '../../model/note-links';
 import { ApiError } from '../../service/api.service';
 import { NavigationService } from '../../service/navigation.service';
@@ -114,7 +115,7 @@ export class NotesStore {
   /** Ao sair da tela: guarda o que falta e tranca o cofre. */
   async leave(): Promise<void> {
     await this.flush();
-    this.draft.set(null);
+    this.forgetDraft();
     this.exitVault();
   }
 
@@ -123,11 +124,11 @@ export class NotesStore {
     await this.flush();
     await this.attempt(async () => {
       const note = await this.api.get(id);
-      this.draft.set(null);
+      this.forgetDraft();
       this.note.set(note);
     });
   }
-  private closeNote(): void { this.note.set(null); this.draft.set(null); }
+  private closeNote(): void { this.forgetDraft(); this.note.set(null); }
   /** Abre o que está ligado a uma nota: outra nota ou a tela do item. */
   async follow(link: Pick<NoteLink, 'type' | 'id' | 'screen'>): Promise<void> {
     if (link.type === 'note') {
@@ -141,7 +142,7 @@ export class NotesStore {
     return (await this.api.all()).find(note => note.title.toLowerCase() === title.toLowerCase()) ?? null;
   }
 
-  async create(title = 'Nova nota', body = ''): Promise<void> {
+  async create(title = t('Nova nota'), body = ''): Promise<void> {
     await this.flush();
     await this.attempt(async () => {
       const hidden = this.vault(), note = await this.api.create({ title, body, folder: hidden ? '' : this.folder() ?? '', ...(hidden ? { hidden } : {}) });
@@ -168,7 +169,6 @@ export class NotesStore {
   }
   async remove(): Promise<void> {
     const { id } = this.note()!;
-    this.forgetDraft();
     await this.attempt(async () => { await this.api.remove(id); this.closeNote(); await this.refresh(); this.toast.show('Nota apagada'); });
   }
 
@@ -193,12 +193,12 @@ export class NotesStore {
     clearTimeout(this.saveTimer);
     const draft = this.draft(), open = this.note();
     if (!draft || !open) return;
-    await this.attempt(async () => {
-      const note = await this.api.update(open.id, { ...draft, title: draft.title.trim() || 'Sem título' });
+    try {
+      const note = await this.api.update(open.id, { ...draft, title: draft.title.trim() || t('Sem título') });
       if (this.note()?.id === note.id) this.note.set(note);
       if (this.draft() === draft) this.dirty.set(false);
       this.list.update(list => list?.map(item => (item.id === note.id ? { ...item, title: note.title, excerpt: note.excerpt } : item)) ?? null);
-    });
+    } catch (error) { this.toast.error(error); }
   }
   async flush(): Promise<void> { if (this.dirty()) await this.save(); }
   private forgetDraft(): void { clearTimeout(this.saveTimer); this.dirty.set(false); this.draft.set(null); }

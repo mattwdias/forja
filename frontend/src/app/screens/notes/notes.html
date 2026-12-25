@@ -1,0 +1,28 @@
+<sigo-page-head eyebrow="Anotações livres, em Markdown" heading="Notas" tips="notes">
+  <sigo-tabs [options]="views" [icons]="{ list: 'note', map: 'map' }" [value]="notes.view()" (valueChange)="notes.show($event)" />
+  @if (life().isOn('assistant')) { <label class="btn" title="Foto ou PDF de uma página: a IA transcreve o texto" sigoFile accept="image/*,application/pdf" multiple (picked)="scan($event)"><sigo-icon name="image" [size]="16" /> Escanear</label> }
+  <button class="btn pri" (click)="notes.create()"><sigo-icon name="plus" [size]="16" /> Nova nota</button>
+</sigo-page-head>
+
+@for (bundle of notes.bundles(); track bundle.name) {
+  <div class="card mb12 nbundle">
+    <span class="acc"><sigo-icon name="download" [size]="20" /></span>
+    <div class="fill"><b>Suas notas do {{ bundle.name }} estão prontas para entrar</b><div class="small muted">{{ bundle.files }} arquivos .md, com pastas, e os links entre elas viram ligações.</div></div>
+    <button class="btn pri" (click)="notes.importBundle(bundle)">Importar agora</button>
+  </div>
+}
+
+@if (notes.view() === 'map') {
+  @if (notes.graph(); as graph) { <sigo-notes-map [graph]="graph" /> } @else { <div class="card"><sigo-loading text="Carregando o mapa…" /></div> }
+} @else {
+  <div class="notes-wrap">
+    <sigo-notes-side />
+    <section class="notes-main">
+      @if (notes.note(); as note) { <sigo-note-editor [note]="note" (wiki)="openTitle($event)" /> } @else {
+        <div class="card">
+          <sigo-empty icon="note" heading="Escolha ou crie uma nota" text="Notas são independentes do diário: ideias, resumos, listas, planos. Ligue cada uma ao que ela se refere."><button class="btn pri mt16" (click)="notes.create()"><sigo-icon name="plus" [size]="16" /> Nova nota</button></sigo-empty>
+        </div>
+      }
+    </section>
+  </div>
+}

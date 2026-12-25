@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, output } from '@angular/core';
+import { booleanAttribute, Component, computed, inject, input, output } from '@angular/core';
 import { LINK_KIND } from '../../../model/note-links';
 import type { NoteLink } from '../../../service/note.service';
 import { Icon } from '../../../ui/icon/icon';
@@ -15,7 +15,7 @@ import { NotesStore } from '../notes-store.service';
 })
 export class LinkChip {
   readonly link = input.required<NoteLink>();
-  readonly removable = input(false);
+  readonly removable = input(false, { transform: booleanAttribute });
   readonly removed = output<void>();
   protected readonly notes = inject(NotesStore);
   protected readonly kind = computed(() => LINK_KIND[this.link().type]);

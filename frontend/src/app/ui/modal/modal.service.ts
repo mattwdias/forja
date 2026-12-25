@@ -19,8 +19,15 @@ export class ModalService {
   private readonly openModal = signal<OpenModal | null>(null);
   readonly current = this.openModal.asReadonly();
 
-  open<T>(component: Type<T>, { inputs = {}, wide = false, sticky = false }: ModalOptions<T> = {}): void {
-    this.openModal.set({ id: this.nextId++, component, inputs, wide, sticky });
+  /** Devolve como fechar só esta janela: não faz nada se a pessoa já fechou ou abriu outra. Responde se ela ainda estava aberta. */
+  open<T>(component: Type<T>, { inputs = {}, wide = false, sticky = false }: ModalOptions<T> = {}): () => boolean {
+    const id = this.nextId++;
+    this.openModal.set({ id, component, inputs, wide, sticky });
+    return () => {
+      const open = this.openModal()?.id === id;
+      if (open) this.close();
+      return open;
+    };
   }
   close(): void { this.openModal.set(null); }
 
