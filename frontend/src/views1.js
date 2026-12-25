@@ -220,3 +220,38 @@ A.questNew = () => {
     act('POST', '/api/quests', { title, detail: fval(m, 'detail'), difficulty: DIFF_API[segVal(m, 'diff')], repeat: segVal(m, 'repeat'), steps: fval(m, 'steps').split('\n').map(s => s.trim()).filter(Boolean), due_day: fval(m, 'due') || undefined }, `Quest criada: <b>${esc(title)}</b>`).then(closeModal).catch(() => {});
   };
 };
+
+/* ---------- fotos guardadas no servidor (/media/…): brilho enquanto carregam, novas tentativas e aviso se falharem ---------- */
+// A Lambda às vezes recusa ou demora uma foto (muitas de uma vez). O navegador não tenta de novo sozinho:
+// aqui são até 3 tentativas (1,5 s, 4 s, 9 s), com ?r= no endereço para não reaproveitar a resposta ruim.
+const IMG_WAIT = [1500, 4000, 9000];
+// fila: a conta da AWS roda no máximo 10 Lambdas ao mesmo tempo, e cada foto ocupa uma. Telas com muitas fotos
+// (Vision board) põem o endereço em data-msrc, e só 4 carregam por vez, na ordem da tela.
+const MQ_MAX = 4;
+function mqPump() {
+  let busy = [...document.querySelectorAll('img')].filter(i => i._mq).length;
+  for (const el of document.querySelectorAll('img[data-msrc]')) {
+    if (busy >= MQ_MAX) break;
+    el._mq = true; el.src = el.dataset.msrc; el.removeAttribute('data-msrc'); busy++;
+  }
+}
+const mqDone = el => { if (el._mq) { el._mq = false; setTimeout(mqPump, 0); } };
+const isMediaImg = el => el && el.tagName === 'IMG' && /\/media\/[0-9a-f]+/.test(el.getAttribute('src') || '');
+document.addEventListener('load', e => { const el = e.target; if (isMediaImg(el)) { mqDone(el); el.classList.add('img-ok'); el.classList.remove('img-fail'); el.parentNode?.querySelector(':scope > .img-err')?.remove(); } }, true);
+document.addEventListener('error', e => {
+  const el = e.target; if (!isMediaImg(el)) return;
+  mqDone(el);
+  const n = +(el.dataset.try || 0);
+  if (n < IMG_WAIT.length) {
+    el.dataset.try = n + 1;
+    setTimeout(() => { if (el.isConnected) el.src = el.getAttribute('src').replace(/([?&])r=\d+&?/, '$1').replace(/[?&]$/, '') + (el.getAttribute('src').includes('?') ? '&' : '?') + 'r=' + (n + 1); }, IMG_WAIT[n]);
+    return;
+  }
+  el.classList.add('img-fail');
+  if (!el.parentNode.querySelector(':scope > .img-err')) el.insertAdjacentHTML('afterend', `<div class="img-err"><span>A imagem não carregou.</span><button class="btn sm" data-a="imgRetry">Tentar de novo</button></div>`);
+}, true);
+A.imgRetry = el => {
+  const box = el.closest('.img-err'), img = box && box.previousElementSibling; if (!isMediaImg(img)) return;
+  box.remove(); img.classList.remove('img-fail'); img.dataset.try = 0;
+  img.src = img.getAttribute('src').replace(/([?&])r=\d+/, '$1r=' + Date.now());
+};

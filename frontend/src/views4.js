@@ -166,7 +166,7 @@ ROUTES['vision-board'] = () => {
 function visCard(v) {
   const g = v.goal_id && goalById(v.goal_id), c = AREA_COLORS[v.area] || '#94a3b8';
   const foot = `<div class="vfoot">${areaTag(v.area)}${g ? `<span class="tag">${ic('target', 11)} ${esc(g.title)}</span>` : ''}</div>`;
-  if (v.kind === 'image') return `<div class="vcard" data-a="visEdit" data-id="${v.id}"><img src="${esc(mu(v.image))}" alt="${esc(v.title)}" loading="lazy"><div class="vcap">${v.title ? `<b>${esc(v.title)}</b>` : ''}${v.text ? `<p>${esc(v.text)}</p>` : ''}${foot}</div></div>`;
+  if (v.kind === 'image') return `<div class="vcard" data-a="visEdit" data-id="${v.id}"><img data-msrc="${esc(mu(v.image))}" alt="${esc(v.title)}"><div class="vcap">${v.title ? `<b>${esc(v.title)}</b>` : ''}${v.text ? `<p>${esc(v.text)}</p>` : ''}${foot}</div></div>`;
   if (v.kind === 'quote') return `<div class="vcard vq" data-a="visEdit" data-id="${v.id}" style="background:linear-gradient(160deg,${c}33,rgba(22,22,26,.85))"><div class="vcap"><p class="q">“${esc(v.text)}”</p>${v.author ? `<div class="small muted">${esc(v.author)}</div>` : ''}${foot}</div></div>`;
   return `<div class="vcard vt" data-a="visEdit" data-id="${v.id}" style="border-top:3px solid ${c}"><div class="vcap">${v.title ? `<b style="font-size:17px">${esc(v.title)}</b>` : ''}<p>${esc(v.text)}</p>${foot}</div></div>`;
 }
