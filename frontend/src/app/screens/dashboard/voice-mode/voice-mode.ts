@@ -1,6 +1,7 @@
 import { Component, ViewEncapsulation, computed, inject, signal } from '@angular/core';
 import { speakable } from '../../../../voice/browser-speech';
 import { Icon } from '../../../ui/icon/icon';
+import { Progress } from '../../../ui/progress/progress';
 import type { IconName } from '../../../ui/icon/icons';
 import { SYSTEM_VOICE } from '../../../../voice/settings';
 import { VoiceModeService, type VoiceState } from './voice-mode.service';
@@ -18,7 +19,7 @@ const MAX_REPLY = 600;
 /** Tela do modo voz: o círculo mostra o que está acontecendo, com o que a pessoa disse e a resposta embaixo. */
 @Component({
   selector: 'sigo-voice-mode',
-  imports: [Icon, VoiceCalibration, VoiceSettingsPanel],
+  imports: [Icon, Progress, VoiceCalibration, VoiceSettingsPanel],
   templateUrl: './voice-mode.html',
   styleUrl: './voice-mode.scss',
   encapsulation: ViewEncapsulation.None,
@@ -29,15 +30,15 @@ export class VoiceMode {
   protected readonly settingsOpen = signal(false);
 
   protected readonly label = computed(() => {
-    const state = this.voice.state(), { totalMb, percent } = this.voice.download();
-    if (state === 'loading' && totalMb) return `Preparando a voz · ${percent}%`;
+    const state = this.voice.state();
+    if (state === 'loading') return `Preparando a voz · ${this.voice.loading().percent}%`;
     if (this.voice.otherVoice() && (state === 'listening' || state === 'sleeping')) return 'Ouvi outra voz';
     return state === 'sleeping' && this.voice.stirring() ? 'Ouvi alguém…' : LABEL[state];
   });
   protected readonly detail = computed(() => {
-    const { totalMb, loadedMb } = this.voice.download();
+    const { totalMb, loadedMb, opening } = this.voice.loading();
     switch (this.voice.state()) {
-      case 'loading': return `Baixando os modelos uma vez só${totalMb ? ` (${loadedMb} de ${totalMb} MB)` : ''}. Depois abre na hora, mesmo sem internet no servidor.`;
+      case 'loading': return opening ? 'Tudo baixado. Abrindo no aparelho…' : `Baixando os modelos uma vez só (${loadedMb} de ${totalMb} MB). Depois abre na hora, mesmo sem internet no servidor.`;
       case 'sleeping': return 'Escutando no aparelho. Nada sai daqui até você chamar.';
       default: return '';
     }

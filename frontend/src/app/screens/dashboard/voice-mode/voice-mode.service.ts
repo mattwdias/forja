@@ -6,6 +6,7 @@ import { Ear, type EngineState } from '../../../../voice/ear';
 import { Mouth } from '../../../../voice/mouth';
 import type { SpokenSentence } from '../../../model/api.types';
 import type { VoiceSample } from '../../../../voice/enrollment';
+import { expectedMb, type Loading, loadingOf } from '../../../../voice/loading';
 import type { DownloadProgress } from '../../../../voice/protocol';
 import { canRunVoiceModels, lighter, loadVoiceSettings, saveVoiceSettings, SYSTEM_VOICE, voiceDevice, voiceFilter, voiceFor, type VoiceSettings } from '../../../../voice/settings';
 import { VoiceAudio } from '../../../../voice/voice-audio';
@@ -63,10 +64,10 @@ export class VoiceModeService {
   readonly settings = signal<VoiceSettings>(this.loadSettings());
   readonly engines = signal<{ ear: string; mouth: EngineState; direct: boolean }>({ ear: '', mouth: 'off', direct: true });
   private readonly downloads = signal<Record<string, DownloadProgress>>({});
-  readonly download = computed(() => {
-    const files = Object.values(this.downloads()).filter(file => file.total);
-    const total = files.reduce((sum, file) => sum + file.total, 0), loaded = files.reduce((sum, file) => sum + Math.min(file.loaded, file.total), 0);
-    return { percent: total ? Math.floor(loaded / total * 100) : 0, loadedMb: Math.round(loaded / 1048576), totalMb: Math.round(total / 1048576) };
+  /** o que falta para ouvir; com o ouvido já aberto, para calibrar */
+  readonly loading = computed<Loading>(() => {
+    const { stt, onlyMe } = this.settings(), parts: DownloadProgress['who'][] = this.state() !== 'loading' ? ['spk'] : onlyMe ? ['vad', 'stt', 'spk'] : ['vad', 'stt'];
+    return loadingOf(Object.values(this.downloads()), parts, expectedMb(parts, stt, LANGUAGE));
   });
 
   private audio: VoiceAudio | null = null;
@@ -180,6 +181,8 @@ export class VoiceModeService {
     if (this.state() !== 'loading') this.startCalibration(); // senão, começa quando o ouvido abrir (enter)
   }
   private startCalibration(): void { this.state.set('listening'); this.ear.enroll(true); }
+  /** Uma frase da calibragem foi aceita: o som sobe um degrau a cada uma. */
+  phraseAccepted(step: number): void { if (!this.muted()) this.audio?.climb(step); }
   endCalibration(): void {
     if (!this.calibrating()) return;
     this.calibrating.set(false);

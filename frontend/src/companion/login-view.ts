@@ -4,11 +4,12 @@ import { find } from './dom';
 import { ICON, MARK } from './icons';
 import { RequestError, type Session } from './session';
 import { TEXT } from './texts';
+import { THEME_BUTTON, wireThemeButton } from './theme';
 
 const REASONS: Record<string, string> = { invalid_credentials: TEXT.wrongPassword, email_not_verified: TEXT.verifyEmail, too_many_requests: TEXT.tooMany };
 
 export function showLogin(root: HTMLElement, session: Session, onSignedIn: () => void): void {
-  root.innerHTML = `<main class="login">
+  root.innerHTML = `<main class="login">${THEME_BUTTON}
     <div>${MARK}<h1>Sigo</h1><p>${TEXT.sub}</p></div>
     <form novalidate>
       <input name="email" type="email" autocomplete="username" placeholder="${TEXT.email}" required autofocus>
@@ -21,6 +22,7 @@ export function showLogin(root: HTMLElement, session: Session, onSignedIn: () =>
   </main>`;
   const form = find<HTMLFormElement>('form', root), button = find<HTMLButtonElement>('.go', form), biometrics = find<HTMLButtonElement>('.bio', form);
   const value = (name: string) => find<HTMLInputElement>(`[name=${name}]`, form).value;
+  wireThemeButton(root);
   find('#lang', root).onclick = () => setLanguage(EN ? 'pt' : 'en');
   void canUsePasskey().then(available => { biometrics.hidden = !available; });
 

@@ -140,6 +140,7 @@ Um app à parte, só para conversar com o Sigo: abre em `companion.html` (no men
 
 - **Chat:** escreva e o Sigo responde com os seus dados (o dia, o checklist, metas, lembretes…). A conversa continua quando você volta; **+** começa outra e a seta sai da conta.
 - **Voz:** com a caixa vazia, o botão é o **mic**. Tocou, a conversa vira voz e segue sozinha: você fala, ele responde falando e volta a ouvir, até você tocar em parar (ou 3 minutos sem ninguém falar). Falou por cima, ele para e escuta. Ouve com o mesmo motor do modo voz do app (no aparelho) e fala com a voz do Sigo: em inglês, uma voz masculina americana (Puck); em português, a Dora. Na primeira vez os modelos baixam (uns 170 MB, ou 70 MB no celular fraco, que fala com a própria voz dele; uma vez só) e, enquanto isso, ele ouve e fala com a voz do navegador. A tela fica acesa durante o modo voz. O atalho **Modo voz** do ícone já abre falando. O botão de pessoa ao lado do parar liga **Só a minha voz**: na primeira vez ele pede para ler 4 frases, e a calibragem do Companion instalado no iPhone é separada da do app.
+- **Claro ou escuro:** segue o aparelho. O sol ou a lua no topo troca, e a escolha fica guardada; se você voltar para o mesmo tema do aparelho, ele volta a seguir o aparelho.
 - Link para uma tela numa resposta abre o Sigo completo nessa tela.
 
 ## Regras de XP

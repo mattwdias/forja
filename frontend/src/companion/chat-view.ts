@@ -1,10 +1,11 @@
 import { escapeHtml, markdownToHtml } from '../app/core/markdown';
 import { revealWords } from '../app/core/reveal-words';
 import { openCalibration } from './calibration';
-import { find } from './dom';
+import { find, showLoading } from './dom';
 import { ICON, MARK } from './icons';
 import { RequestError, type Session } from './session';
 import { TEXT } from './texts';
+import { THEME_BUTTON, wireThemeButton } from './theme';
 import { VoiceConversation } from './voice-conversation';
 
 const MAX_INPUT_HEIGHT = 160;
@@ -19,22 +20,27 @@ export class ChatView {
   private readonly log: HTMLElement;
   private readonly bar: HTMLElement;
   private readonly statusLine: HTMLElement;
+  private readonly loadingBar: HTMLElement;
   private readonly voice = new VoiceConversation({
     onPhase: (phase, label) => { const orb = this.bar.querySelector<HTMLElement>('.voice'); if (orb) orb.dataset['s'] = phase; this.status(label); },
     onText: text => void this.send(text, true),
     onLevel: level => { const orb = this.bar.querySelector<HTMLElement>('.orb'); if (orb) orb.style.transform = `scale(${(0.92 + level * 0.18).toFixed(3)})`; },
+    onLoading: loading => showLoading(this.loadingBar, loading),
     onStop: reason => { this.closeCalibration?.(); this.showComposer(); this.status(reason); },
   }, text => this.session.phonemes(text));
 
   constructor(private readonly root: HTMLElement, private readonly session: Session, onSignOut: () => void) {
     root.innerHTML = `<header>${MARK}<b>Sigo</b>
         <button class="ib" id="fresh" title="${TEXT.newChat}" aria-label="${TEXT.newChat}">${ICON.plus}</button>
+        ${THEME_BUTTON}
         <button class="ib" id="out" title="${TEXT.leave}" aria-label="${TEXT.leave}">${ICON.leave}</button></header>
       <div id="log" aria-live="polite"></div>
-      <footer><div class="status"></div><div id="bar"></div></footer>`;
+      <footer><div class="status"></div><div class="load" role="progressbar" hidden><i></i></div><div id="bar"></div></footer>`;
     this.log = find('#log', root);
     this.bar = find('#bar', root);
     this.statusLine = find('.status', root);
+    this.loadingBar = find('.load', root);
+    wireThemeButton(root);
     find('#fresh', root).onclick = () => { this.voice.stop(); session.startNewChat(); this.greet(); };
     find('#out', root).onclick = () => { session.signOut(); onSignOut(); };
     this.showComposer();

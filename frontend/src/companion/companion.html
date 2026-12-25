@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <!-- endereço sem a barra final (.../prod): os caminhos relativos sairiam do /prod, então completa a barra antes de tudo -->
   <script>if(!/\/$|\.\w+$/.test(location.pathname))location.replace(location.pathname+"/"+location.search+location.hash)</script>
+  <!-- a cor escolhida no botão, antes de pintar a página (o resto está em theme.ts) -->
+  <script>try{var t=localStorage.getItem("sigo.tema")}catch(e){}document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")</script>
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
   <meta name="theme-color" content="#0b0b0d" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)">

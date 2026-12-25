@@ -20,8 +20,13 @@
   <div class="tiny muted">Frase {{ step() + 1 }} de {{ phrases.length }}</div>
   <div class="av-phrase" translate="no">{{ phrases[step()] }}</div>
   <div class="av-steps" aria-hidden="true">@for (phrase of phrases; track phrase; let i = $index) { <i [class.on]="i < step()"></i> }</div>
-  <div class="av-level" aria-hidden="true"><i [style.transform]="'scaleX(' + voice.level() + ')'"></i></div>
-  <div class="small av-problem" role="status">{{ voice.calibrationReady() ? message() : 'Preparando a calibragem…' }}</div>
+  @if (voice.calibrationReady()) {
+    <div class="av-level" aria-hidden="true"><i [style.transform]="'scaleX(' + voice.level() + ')'"></i></div>
+    <div class="small av-problem" role="status">{{ message() }}</div>
+  } @else {
+    <sigo-progress class="av-load" [percent]="voice.loading().percent" [busy]="voice.loading().opening" aria-label="Preparando a calibragem" />
+    <div class="small av-problem">Preparando a calibragem · {{ voice.loading().percent }}%</div>
+  }
 }
 <button class="btn sm" (click)="voice.endCalibration()">Cancelar</button>
 <p class="tiny muted av-detail">O que fica salvo é uma lista de números, só neste aparelho. O áudio não é guardado. Reconhecimento de voz: WeSpeaker (CC BY 4.0).</p>

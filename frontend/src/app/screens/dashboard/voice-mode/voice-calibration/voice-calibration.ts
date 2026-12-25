@@ -5,6 +5,7 @@ import { saveVoiceprint } from '../../../../../voice/voiceprint-store';
 import { LANGUAGE } from '../../../../core/i18n/language';
 import type { Option } from '../../../../model/labels';
 import { Icon } from '../../../../ui/icon/icon';
+import { Progress } from '../../../../ui/progress/progress';
 import { Segment } from '../../../../ui/segment/segment';
 import { VoiceModeService } from '../voice-mode.service';
 
@@ -20,7 +21,7 @@ const PROBLEMS: Record<SampleProblem, string> = {
 /** Calibragem de "Só a minha voz": a pessoa lê algumas frases, testa e liga. */
 @Component({
   selector: 'sigo-voice-calibration',
-  imports: [Icon, Segment],
+  imports: [Icon, Progress, Segment],
   templateUrl: './voice-calibration.html',
   host: { class: 'av-cal' },
 })
@@ -48,6 +49,7 @@ export class VoiceCalibration {
     if (this.print()) return this.tested.set(sample);
     this.problem.set(this.enrollment.add(sample));
     this.step.set(this.enrollment.count);
+    if (!this.problem()) this.voice.phraseAccepted(this.enrollment.count);
     if (this.enrollment.done) this.print.set(this.enrollment.voiceprint);
   }
   protected again(): void {

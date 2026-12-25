@@ -1,6 +1,6 @@
-/* Sigo Companion: só login, chat e voz. Sem fundo, sem enfeite. Claro ou escuro conforme o aparelho. */
+/* Sigo Companion: só login, chat e voz. Sem fundo, sem enfeite. Claro ou escuro conforme o aparelho ou o botão (theme.ts). */
 :root{--bg:#0b0b0d;--fg:#ececef;--dim:#8b8b93;--line:rgba(255,255,255,.09);--soft:rgba(255,255,255,.06);--me:#1c1c21;--acc:#ff8a4c;--acc2:#ffb26b;--bad:#ff6b6b;color-scheme:dark}
-@media (prefers-color-scheme:light){:root{--bg:#fbfbfa;--fg:#151517;--dim:#77777f;--line:rgba(0,0,0,.09);--soft:rgba(0,0,0,.045);--me:#efefec;color-scheme:light}}
+:root[data-theme=light]{--bg:#fbfbfa;--fg:#151517;--dim:#77777f;--line:rgba(0,0,0,.09);--soft:rgba(0,0,0,.045);--me:#efefec;color-scheme:light}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%}
 body{background:var(--bg);color:var(--fg);font:16px/1.55 ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
@@ -9,6 +9,8 @@ button{background:none;border:0;cursor:pointer;padding:0}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:10px}
 #cp{height:100dvh;display:flex;flex-direction:column;max-width:720px;margin:0 auto;padding:env(safe-area-inset-top) 0 0}
 .mark{display:block;width:22px;height:22px;flex:none}
+
+.login .theme{position:fixed;top:calc(14px + env(safe-area-inset-top));right:18px}
 
 /* login */
 .login{flex:1;display:flex;flex-direction:column;justify-content:center;gap:28px;padding:32px 28px max(32px,env(safe-area-inset-bottom));max-width:380px;width:100%;margin:0 auto}
@@ -61,6 +63,11 @@ header b{font-weight:600;letter-spacing:-.01em;flex:1}
 /* composer */
 footer{padding:6px 14px max(14px,env(safe-area-inset-bottom))}
 .status{font-size:13px;color:var(--dim);text-align:center;min-height:18px;margin-bottom:6px}
+.load{width:min(240px,70%);height:4px;margin:0 auto 8px;border-radius:4px;background:var(--line);overflow:hidden}
+.load[hidden]{display:none}
+.load i{display:block;height:100%;width:0;border-radius:4px;background:var(--acc);transition:width .3s}
+.load.busy i{animation:blink 1.2s infinite}
+.cal .load{margin:0}
 .box{display:flex;align-items:flex-end;gap:6px;background:var(--soft);border:1px solid var(--line);border-radius:26px;padding:6px 6px 6px 18px}
 .box textarea{flex:1;background:none;border:0;outline:none;resize:none;max-height:160px;padding:9px 0;line-height:1.45}
 .box textarea::placeholder{color:var(--dim)}

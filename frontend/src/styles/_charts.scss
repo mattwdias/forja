@@ -15,6 +15,26 @@
   transition: width .5s;
 }
 
+.prog.busy>i {
+  background: linear-gradient(90deg, var(--accent) 35%, var(--accent-2) 50%, var(--accent) 65%) 0 0 / 200% 100%;
+  animation: progBusy 1.2s linear infinite;
+}
+
+@keyframes progBusy {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prog.busy>i {
+    animation: none;
+  }
+}
+
 /* calendário */
 
 .cal {

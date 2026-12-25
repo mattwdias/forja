@@ -8,8 +8,9 @@
     </div>
   </div>
   @if (voice.calibrating()) { <sigo-voice-calibration /> } @else {
-  <button [class]="'av-orb ' + state" (click)="voice.tap()" [attr.aria-label]="label()" [style.--pct]="voice.download().percent" [style.--lv]="level()"><sigo-icon [name]="icon()" [size]="40" /></button>
+  <button [class]="'av-orb ' + state" (click)="voice.tap()" [attr.aria-label]="label()" [style.--pct]="voice.loading().percent" [style.--lv]="level()"><sigo-icon [name]="icon()" [size]="40" /></button>
   <div class="av-state">{{ label() }}</div>
+  @if (state === 'loading') { <sigo-progress class="av-load" [percent]="voice.loading().percent" [busy]="voice.loading().opening" aria-label="Preparando a voz" /> }
   @if (detail()) { <div class="small muted av-detail">{{ detail() }}</div> }
   <div class="av-heard" translate="no">{{ voice.heard() ? '“' + voice.heard() + '”' : '' }}</div>
   <div class="av-reply">
