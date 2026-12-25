@@ -15,6 +15,7 @@ const MODEL_REVISIONS: Record<string, string> = {
   'onnx-community/whisper-tiny': 'ff4177021cc41f7db950912b73ea4fdf7d01d8e7',
   'onnx-community/whisper-base': '27a07b4b52b3a4c5886134bb4320e93e1a4bbc7c',
   'onnx-community/whisper-small': '36050c46d777d46dc4b5f43f6d90574fc38f8732',
+  'onnx-community/wespeaker-voxceleb-resnet34-LM': '6a61a1833ff2583aabeba044f5c8221f00b67ceb',
   'onnx-community/Kokoro-82M-v1.0-ONNX': '1939ad2a8e416c0acfeecc08a694d14ef25f2231',
 };
 const RUNTIME_FILES = [

@@ -1,0 +1,27 @@
+@if (print(); as ready) {
+  <div class="av-state">Pronto. Agora fale qualquer coisa para testar.</div>
+  <div class="av-test" [class.ok]="recognized()" role="status">
+    @switch (recognized()) {
+      @case (true) { <sigo-icon name="check" [size]="18" /> Reconheci você }
+      @case (false) { <sigo-icon name="x" [size]="18" /> Não reconheci }
+      @default { <sigo-icon name="mic" [size]="18" /> Ouvindo… }
+    }
+  </div>
+  <div class="av-rigor">
+    <sigo-segment [options]="rigors" [(value)]="rigor" />
+    <p class="tiny muted mt8">Se ele não reconhecer você, use Flexível. Se responder a outras pessoas, use Rigoroso.</p>
+  </div>
+  <div class="row center">
+    <button class="btn" (click)="again()">Refazer</button>
+    <button class="btn pri" (click)="finish(ready)">Usar só a minha voz</button>
+  </div>
+} @else {
+  <div class="small muted">Leia em voz alta, do seu jeito normal, no lugar em que você costuma usar.</div>
+  <div class="tiny muted">Frase {{ step() + 1 }} de {{ phrases.length }}</div>
+  <div class="av-phrase" translate="no">{{ phrases[step()] }}</div>
+  <div class="av-steps" aria-hidden="true">@for (phrase of phrases; track phrase; let i = $index) { <i [class.on]="i < step()"></i> }</div>
+  <div class="av-level" aria-hidden="true"><i [style.transform]="'scaleX(' + voice.level() + ')'"></i></div>
+  <div class="small av-problem" role="status">{{ voice.calibrationReady() ? message() : 'Preparando a calibragem…' }}</div>
+}
+<button class="btn sm" (click)="voice.endCalibration()">Cancelar</button>
+<p class="tiny muted av-detail">O que fica salvo é uma lista de números, só neste aparelho. O áudio não é guardado. Reconhecimento de voz: WeSpeaker (CC BY 4.0).</p>

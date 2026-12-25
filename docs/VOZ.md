@@ -7,6 +7,7 @@ Como o modo voz ouve e fala sem chamar IA de fora, o que já foi medido e o que 
 | Tarefa | Onde roda |
 |---|---|
 | Ouvir (fala → texto) | no aparelho: Silero VAD + Whisper |
+| Saber quem fala ("Só a minha voz", opcional) | no aparelho: WeSpeaker ResNet34 |
 | Falar (texto → som) | no aparelho: Kokoro 82M. Os fonemas são feitos no servidor do Sigo |
 | Entender o pedido, usar ferramentas, ler PDFs, documentos e imagens | a IA (`backend/src/ai/brain.ts`). Por enquanto, Muse Glimmer 1.5 pelo OpenRouter, só para testar; depois, o servidor de IA próprio. Sem IA, ou se ela falhar, responde o cérebro local (`brain-local.js`). Veja "Ligar a IA" no [GUIA](GUIA.md#ligar-a-ia) |
 
@@ -16,11 +17,12 @@ Como o modo voz ouve e fala sem chamar IA de fora, o que já foi medido e o que 
 
 1. **Microfone.** `getUserMedia` com cancelamento de eco, redução de ruído e ganho automático. Uma AudioWorklet (`forja-mic`, em `voz-microfone.ts`) reduz o som para 16 kHz e manda quadros de 512 amostras (32 ms) por um `MessageChannel` direto ao worker do ouvido, sem passar pela página.
 2. **Detectar fala.** O Silero VAD dá a chance de cada quadro ser voz. A fala começa com 3 quadros seguidos acima de 0,5 e termina com 20 quadros (640 ms) abaixo de 0,35. Entram também os 320 ms antes do início. Menos de 256 ms de voz é tratado como barulho, e uma fala é cortada em ~27 s (o Whisper lê até 30 s).
-3. **Transcrever.** O Whisper transcreve na língua do app (português ou inglês). Frases que ele inventa no silêncio ("legendas pela comunidade amara.org", "inscreva-se", "obrigado por assistir") são descartadas.
-4. **Decidir.** A página (`voice-mode.service.ts`) olha o estado: dormindo, só segue se a fala começar com "Sigo"; acordada, manda o texto ao assistente (`POST /api/assistant/messages` com `voice: true`).
-5. **Responder.** O servidor devolve a resposta e, em `reply.speech`, as frases já prontas para falar, cada uma com o texto e os fonemas.
-6. **Falar.** O worker da fala gera cada frase com o Kokoro (24 kHz), e a página toca uma depois da outra. A primeira toca enquanto as outras são geradas.
-7. **Sem eco.** No Chrome, o cancelamento de eco do microfone só reconhece o som que sai por WebRTC. Por isso a voz do Sigo passa por uma conexão WebRTC local (as duas pontas no mesmo aparelho) antes de tocar. Assim dá para interromper falando, mesmo sem fone. Safari e Firefox já cancelam o eco de tudo que a página toca.
+3. **Conferir de quem é a voz**, se "Só a minha voz" estiver ligado. Fala de outra pessoa para aqui, sem virar texto (veja [Só a minha voz](#só-a-minha-voz)).
+4. **Transcrever.** O Whisper transcreve na língua do app (português ou inglês). Frases que ele inventa no silêncio ("legendas pela comunidade amara.org", "inscreva-se", "obrigado por assistir") são descartadas.
+5. **Decidir.** A página (`voice-mode.service.ts`) olha o estado: dormindo, só segue se a fala começar com "Sigo"; acordada, manda o texto ao assistente (`POST /api/assistant/messages` com `voice: true`).
+6. **Responder.** O servidor devolve a resposta e, em `reply.speech`, as frases já prontas para falar, cada uma com o texto e os fonemas.
+7. **Falar.** O worker da fala gera cada frase com o Kokoro (24 kHz), e a página toca uma depois da outra. A primeira toca enquanto as outras são geradas.
+8. **Sem eco.** No Chrome, o cancelamento de eco do microfone só reconhece o som que sai por WebRTC. Por isso a voz do Sigo passa por uma conexão WebRTC local (as duas pontas no mesmo aparelho) antes de tocar. Assim dá para interromper falando, mesmo sem fone. Safari e Firefox já cancelam o eco de tudo que a página toca.
 
 ## Quando algo falha, a voz não fica muda
 
@@ -38,8 +40,10 @@ Testado no Chromium sem tela, simulando cada falha: nos quatro casos a frase sai
 | Arquivo | O que faz |
 |---|---|
 | `frontend/src/app/screens/dashboard/voice-mode/` | o modo voz na tela: estados, interrupção e ajustes |
-| `frontend/src/voice/` | o que o app e o companion dividem: `ear.ts` (ouvido), `mouth.ts` (fala), `voice-audio.ts` (saída sem eco), `wake-word.ts` (palavra de ativação), `browser-speech.ts` (a reserva com a voz do navegador), `device.ts` (celular fraco ou forte), `settings.ts` (ajustes guardados no aparelho), `crash-guard.ts` (a página morreu com a voz ligada?) e `protocol.ts` (as mensagens dos workers) |
-| `frontend/src/workers/voz-ouvido.ts` | worker do ouvido: VAD + Whisper |
+| `frontend/src/voice/` | o que o app e o companion dividem: `ear.ts` (ouvido), `mouth.ts` (fala), `voice-audio.ts` (saída sem eco), `wake-word.ts` (palavra de ativação), `browser-speech.ts` (a reserva com a voz do navegador), `device.ts` (celular fraco ou forte), `settings.ts` (ajustes guardados no aparelho), `crash-guard.ts` (a página morreu com a voz ligada?), `voiceprint.ts` (a regra de "é a mesma voz?"), `enrollment.ts` (as frases da calibragem e o que é recusado), `voiceprint-store.ts` (a assinatura guardada no aparelho) e `protocol.ts` (as mensagens dos workers) |
+| `frontend/src/workers/voz-ouvido.ts` | worker do ouvido: abre os modelos e troca mensagens com a página |
+| `frontend/src/workers/listener.ts` | separa as falas, confere de quem é a voz e pede o texto |
+| `frontend/src/workers/speaker.ts` | o modelo que tira a assinatura da voz |
 | `frontend/src/workers/voz-fala.ts` | worker da fala: Kokoro e as vozes |
 | `frontend/src/workers/voz-microfone.ts` | AudioWorklet do microfone |
 | `frontend/src/workers/transformers.ts` e `model-fetch.ts` | carregam o Transformers.js e cuidam da rede dos modelos |
@@ -52,7 +56,7 @@ Mensagens entre a página e os workers:
 
 | Worker | Recebe | Manda |
 |---|---|---|
-| ouvido | `init {stt, device}`, `mic {port}`, `listen {on}`, `strict {on}` | `progress`, `ready {device, model}`, `warn`, `error {where}`, `start`, `end`, `misfire`, `text {text, ms, dur}`, `level {v, p}` |
+| ouvido | `init {stt, device, lang, filter}`, `mic {port}`, `listen {on}`, `strict {on}`, `filter {filter}`, `enroll {on}` | `progress`, `ready {device, model}`, `warn`, `error {where}`, `start`, `end`, `maybe`, `other`, `enrolling`, `sample {voiceprint, seconds, noise}`, `misfire`, `text {text, ms, dur}`, `level {v, p}` |
 | fala | `init {device, voice}`, `voice`, `say {id, i, ps, voice, speed}`, `cancel {id}` | `progress`, `ready {device}`, `warn`, `error`, `audio {id, i, audio, sr, ms}`, `sayError` |
 
 ## Modelos
@@ -64,6 +68,7 @@ Todos rodam pelo Transformers.js 4.3.2, que traz o ONNX Runtime Web. As revisõe
 | Silero VAD v5 | `onnx-community/silero-vad` | processador sempre, 2 MB | 2 MB |
 | Whisper tiny (padrão no celular fraco), base (padrão) ou small | `onnx-community/whisper-*` | encoder fp32 (small: fp16) + decoder q4 | encoder e decoder q8 (tiny: encoder fp32) |
 | Kokoro 82M v1.0 | `onnx-community/Kokoro-82M-v1.0-ONNX` | fp32, 326 MB | q8, 92 MB |
+| WeSpeaker ResNet34-LM (só com "Só a minha voz") | `onnx-community/wespeaker-voxceleb-resnet34-LM` | processador sempre, 7 MB | q8, 7 MB |
 
 - Vozes pt-BR: `pf_dora` (padrão), `pm_alex` e `pm_santa`. Em inglês (app em inglês): `am_michael` (padrão, masculina), `af_heart` e `af_bella`; os fonemas saem do eSpeak em `en-us`, com o mesmo ajuste do misaki para o inglês americano (`ENGLISH_FIXES` em `voice/phonemes.ts`). Trocou o idioma, a voz guardada passa para a padrão da língua nova. Cada voz é uma tabela de 510 × 256 números, e o estilo usado depende de quantos fonemas a frase tem.
 - No celular, ouvir e falar rodam no processador, a não ser que a pessoa escolha a placa de vídeo nos ajustes. Veja "Celular fraco".
@@ -127,6 +132,48 @@ O Kokoro precisa receber fonemas no mesmo formato em que foi treinado: a saída 
 - **Muletas no começo** ("espera,", "então,", "olha,", "por favor,"…) são ignoradas pelo cérebro local, então "espera, me lembra de…" cria o lembrete.
 - **Reserva:** se o aparelho não consegue rodar os modelos, usa o reconhecimento e a voz do navegador (que mandam o áudio ao Google ou à Apple).
 
+## Só a minha voz
+
+Opcional, desligado de fábrica. Com ele, o modo voz e o Companion só atendem quem fez a calibragem: a fala de outra pessoa ou da TV não interrompe o Sigo, não vira texto e não sai do aparelho.
+
+**Calibragem.** A pessoa lê 4 frases (`PHRASES`). De cada uma o modelo tira 256 números que descrevem o timbre, e a média das quatro é a assinatura. Uma frase é recusada se tiver menos de 1,6 s de fala, se o barulho na pausa depois dela passar de 40% da altura da voz, ou se não parecer com as anteriores (nota < 0,38). Duas recusas seguidas por não parecer recomeçam do zero, porque a errada pode ser a primeira. Com 4 frases o erro cai para 0,5%; com uma só seria 1,5%.
+
+**O que fica guardado.** Só a assinatura, em `localStorage` (`sigo.voz.assinatura`). O áudio não é guardado, e nada disso vai para o servidor. Cada aparelho tem a sua. No iPhone, um app na Tela de Início tem armazenamento próprio: o Sigo, o Companion e o Safari são calibrados separadamente.
+
+**A regra** (`isSameVoice`). A nota vai de -1 a 1. Pessoas diferentes ficam perto de 0. O corte da fala inteira é 0,30 (flexível), 0,36 (normal) ou 0,44 (rigoroso), e ele muda com o momento:
+
+| Momento | Nota exigida no normal |
+|---|---|
+| Começo da fala: 1 s de voz e depois a cada 768 ms, sobre o último 1,5 s | 0,42 numa conferida, ou 0,32 em duas seguidas |
+| A pessoa já foi reconhecida nesta fala | 0,29. Duas conferidas seguidas abaixo disso encerram a frase dela, mesmo com a TV ainda falando |
+| Fala que acabou sem ser reconhecida | 0,36. Com menos de 1,2 s, 0,29; com menos de 1 s, até 15 s depois de a pessoa falar, 0,21 |
+
+O detector avisa `maybe` quando ouve alguém. Só vira `start` (que cala o Sigo) quando a voz é reconhecida; se for de outra pessoa, sai `other` e a tela mostra "Ouvi outra voz".
+
+**Medido** com gravações reais do FLEURS pt-BR no Mac, rigor normal:
+
+| Situação | A pessoa não foi reconhecida | Outra pessoa foi aceita | Tempo até reconhecer |
+|---|---|---|---|
+| Silêncio | 0,2% | 1,9% | 1,1 s |
+| TV 10 dB mais baixa que a pessoa | 2,4% | 2,1% | 1,6 s |
+| Sala com eco | 2,4% | 0,8% | 1,9 s |
+
+- São 414 frases da própria pessoa e 6.979 de outras. Rigoroso aceita menos gente estranha e erra mais com o dono; flexível, o contrário (com um corte 0,01 mais baixo que o dele, 5 a 7% de estranhos aceitos).
+- TV sem parar, 66 testes: a pessoa foi ouvida em 93% com a TV 10 dB mais baixa e em 82% com ela 6 dB mais baixa. A TV sozinha foi aceita 0,11 vez a cada 16 s.
+- O worker de verdade no WebKit, 22 pessoas: frase do dono aceita em 22, frase curta dele em 17, frase de outra pessoa em 1, frase curta de outra em 1. TV, dono e TV de novo: ouviu o dono em 21.
+- Memória no WebKit do Mac, com o app aberto: 558 MB sem o filtro, 621 MB com ele. O pico não mudou (847 MB).
+
+**O que ele não faz:**
+
+- Não separa vozes ao mesmo tempo: se a TV fala junto com a pessoa, as palavras dela podem entrar no texto.
+- Não é senha. Uma gravação da voz ou alguém com voz parecida pode passar. Para trancar o app existe a biometria.
+- Voz rouca ou microfone muito diferente pedem **Refazer**.
+- Só funciona com o reconhecimento no aparelho. O do navegador ouve qualquer um; por isso, com o filtro ligado, o Companion não o usa enquanto os modelos abrem.
+- Interromper o Sigo falando por cima leva cerca de 1 s a mais, o tempo de saber quem é.
+- **Falta conferir num iPhone de verdade.**
+
+**Modelo:** [WeSpeaker](https://github.com/wenet-e2e/wespeaker) ResNet34-LM, treinado no VoxCeleb, na versão ONNX de `onnx-community`. Licença [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), que pede este crédito. Trocou o modelo? Mude `MODEL` em `voiceprint-store.ts`: a assinatura de um não serve no outro.
+
 ## Velocidade medida (13/12/2026)
 
 Chromium sem tela num Mac, tudo no processador (WebAssembly em um núcleo):
@@ -169,4 +216,6 @@ O processador usa um núcleo só porque a página não tem isolamento de origem 
 
 ## Na AWS
 
-Na nuvem não há servidor ligado para baixar e guardar os modelos. Eles ficam no S3, nos mesmos caminhos que o app pede (`/ai/hf/<repo>/resolve/main/<arquivo>` e `/ai/npm/<pacote>`), e o CloudFront entrega como se fosse o proxy: os aparelhos continuam sem falar com o Hugging Face nem com o jsDelivr. O `infra/bootstrap.sh` com `MODELS=1` envia o que está em `backend/data/ai` (as revisões fixadas em `voice/model-files.ts`). Modelo que nunca foi baixado no computador não existe na nuvem: use-o uma vez no `npm start` e rode o bootstrap de novo com `MODELS=1`. Os fonemas (eSpeak NG, GPL-3) rodam na Lambda `forja-backend-voice`, só no servidor, como antes.
+**Sem CloudFront (como está hoje)**, a Lambda responde `/ai` com um redirecionamento para o Hugging Face ou o jsDelivr, na revisão fixada, e o aparelho baixa de lá. Modelo novo só precisa estar em `MODEL_REVISIONS`.
+
+**Com CloudFront:** na nuvem não há servidor ligado para baixar e guardar os modelos. Eles ficam no S3, nos mesmos caminhos que o app pede (`/ai/hf/<repo>/resolve/main/<arquivo>` e `/ai/npm/<pacote>`), e o CloudFront entrega como se fosse o proxy: os aparelhos continuam sem falar com o Hugging Face nem com o jsDelivr. O `infra/bootstrap.sh` com `MODELS=1` envia o que está em `backend/data/ai` (as revisões fixadas em `voice/model-files.ts`). Modelo que nunca foi baixado no computador não existe na nuvem: use-o uma vez no `npm start` e rode o bootstrap de novo com `MODELS=1`. Os fonemas (eSpeak NG, GPL-3) rodam na Lambda `forja-backend-voice`, só no servidor, como antes.

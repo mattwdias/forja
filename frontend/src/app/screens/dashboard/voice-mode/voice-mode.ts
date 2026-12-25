@@ -4,6 +4,7 @@ import { Icon } from '../../../ui/icon/icon';
 import type { IconName } from '../../../ui/icon/icons';
 import { SYSTEM_VOICE } from '../../../../voice/settings';
 import { VoiceModeService, type VoiceState } from './voice-mode.service';
+import { VoiceCalibration } from './voice-calibration/voice-calibration';
 import { VoiceSettingsPanel } from './voice-settings/voice-settings';
 
 const LABEL: Record<VoiceState, string> = {
@@ -17,7 +18,7 @@ const MAX_REPLY = 600;
 /** Tela do modo voz: o círculo mostra o que está acontecendo, com o que a pessoa disse e a resposta embaixo. */
 @Component({
   selector: 'sigo-voice-mode',
-  imports: [Icon, VoiceSettingsPanel],
+  imports: [Icon, VoiceCalibration, VoiceSettingsPanel],
   templateUrl: './voice-mode.html',
   styleUrl: './voice-mode.scss',
   encapsulation: ViewEncapsulation.None,
@@ -30,6 +31,7 @@ export class VoiceMode {
   protected readonly label = computed(() => {
     const state = this.voice.state(), { totalMb, percent } = this.voice.download();
     if (state === 'loading' && totalMb) return `Preparando a voz · ${percent}%`;
+    if (this.voice.otherVoice() && (state === 'listening' || state === 'sleeping')) return 'Ouvi outra voz';
     return state === 'sleeping' && this.voice.stirring() ? 'Ouvi alguém…' : LABEL[state];
   });
   protected readonly detail = computed(() => {
@@ -48,8 +50,8 @@ export class VoiceMode {
     if (this.voice.engine() === 'browser') return 'reconhecimento do navegador';
     const { ear, mouth, mouthState, direct } = this.voice.engines(), device = (name: string) => DEVICE[name] ?? '…';
     const voice = this.voice.settings().voice === SYSTEM_VOICE ? 'do celular' : mouthState === 'ready' ? device(mouth) : mouthState === 'error' ? 'do navegador' : 'carregando';
-    return `no aparelho · ouvido: ${device(ear)} · voz: ${voice} · ${direct ? 'saída direta' : 'saída sem eco'}`;
+    return `no aparelho · ${this.voice.settings().onlyMe && !this.voice.filterFailed() ? 'só a sua voz · ' : ''}ouvido: ${device(ear)} · voz: ${voice} · ${direct ? 'saída direta' : 'saída sem eco'}`;
   });
 
-  protected onEscape(): void { if (this.settingsOpen()) this.settingsOpen.set(false); else this.voice.stop(); }
+  protected onEscape(): void { if (this.voice.calibrating()) this.voice.endCalibration(); else if (this.settingsOpen()) this.settingsOpen.set(false); else this.voice.stop(); }
 }

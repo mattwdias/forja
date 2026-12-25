@@ -1,5 +1,7 @@
 import { isLightDevice, isMobileDevice } from './device';
 import type { Device, SpeechModel, VoiceLanguage } from './protocol';
+import type { Rigor, VoiceFilter } from './voiceprint';
+import { loadVoiceprint } from './voiceprint-store';
 
 export interface VoiceSettings {
   engine: 'local' | 'browser';
@@ -8,13 +10,15 @@ export interface VoiceSettings {
   /** só presta atenção depois de ouvir "Sigo" */
   wake: boolean;
   stt: SpeechModel; device: Device;
+  /** ignora quem não é a pessoa que calibrou */
+  onlyMe: boolean; rigor: Rigor;
 }
 
 /** A voz do próprio celular: não baixa nada, quase não gasta memória e começa a falar na hora. */
 export const SYSTEM_VOICE = 'system';
 
 const STORAGE_KEY = 'forja.voz', VERSION = 2;
-const DEFAULTS: VoiceSettings = { engine: 'local', voice: 'pf_dora', speed: 1.05, wake: true, stt: 'base', device: 'auto' };
+const DEFAULTS: VoiceSettings = { engine: 'local', voice: 'pf_dora', speed: 1.05, wake: true, stt: 'base', device: 'auto', onlyMe: false, rigor: 'normal' };
 /** O que cabe num celular fraco: o Whisper leve e a voz do celular. */
 const LIGHT = { voice: SYSTEM_VOICE, stt: 'tiny', device: 'auto' } as const satisfies Partial<VoiceSettings>;
 
@@ -29,6 +33,12 @@ export function loadVoiceSettings(light = isLightDevice()): VoiceSettings {
 }
 export function saveVoiceSettings(settings: VoiceSettings): void {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...settings, v: VERSION })); } catch { /* navegação privada: vale até fechar */ }
+}
+
+/** O filtro de "Só a minha voz", se está ligado e a voz já foi calibrada neste aparelho. */
+export function voiceFilter({ onlyMe, rigor }: VoiceSettings): VoiceFilter | null {
+  const voiceprint = onlyMe ? loadVoiceprint() : null;
+  return voiceprint && { voiceprint, rigor };
 }
 
 /** Um degrau mais leve, para quando a página morreu com a voz ligada: primeiro os modelos leves, depois só o navegador. */

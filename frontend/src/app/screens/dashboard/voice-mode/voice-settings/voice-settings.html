@@ -5,6 +5,19 @@
   <div><div class="lbl small">Palavra de ativação “Sigo”</div><div class="tiny muted">Desligada: ouve tudo, como uma ligação.</div></div>
   <sigo-switch [on]="settings().wake" label="Palavra de ativação" (toggled)="voice.change({ wake: !settings().wake })" />
 </div>
+@if (canCalibrate()) {
+  <div class="row between mb12">
+    <div><div class="lbl small">Só a minha voz</div><div class="tiny muted">Ignora a TV e outras pessoas. Pede uma calibragem de uns 20 segundos.</div></div>
+    <sigo-switch [on]="settings().onlyMe" label="Só a minha voz" (toggled)="toggleOnlyMe()" />
+  </div>
+  @if (settings().onlyMe) {
+    <sigo-field label="Quanto precisa parecer com você">
+      <sigo-segment [options]="rigors" [value]="settings().rigor" (valueChange)="voice.change({ rigor: $event })" />
+      <div class="tiny muted">Se ele não reconhecer você, use Flexível. Se responder a outras pessoas, use Rigoroso.</div>
+      <button class="btn sm mt8" (click)="calibrate()"><sigo-icon name="mic" [size]="14" /> Refazer a calibragem</button>
+    </sigo-field>
+  }
+}
 <sigo-field label="Reconhecimento (Whisper)">
   <sigo-segment [options]="models" [value]="settings().stt" (valueChange)="voice.change({ stt: $event })" />
   @if (light) { <div class="tiny muted">O Ultra leve responde antes; o Rápido entende melhor.</div> }
@@ -13,6 +26,6 @@
 @if (!light) { <sigo-field label="Onde processar"><sigo-segment [options]="devices" [value]="settings().device" (valueChange)="voice.change({ device: $event })" /></sigo-field> }
 <sigo-field label="Motor">
   <sigo-segment [options]="engines" [value]="settings().engine" (valueChange)="voice.change({ engine: $event })" />
-  <div class="tiny muted">O do navegador manda o áudio para o Google ou a Apple.</div>
+  <div class="tiny muted">O do navegador manda o áudio para o Google ou a Apple e não separa a sua voz.</div>
 </sigo-field>
 <button class="btn sm block" (click)="voice.test()"><sigo-icon name="volume" [size]="14" /> Testar a voz</button>

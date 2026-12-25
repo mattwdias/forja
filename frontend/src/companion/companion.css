@@ -80,6 +80,18 @@ footer{padding:6px 14px max(14px,env(safe-area-inset-bottom))}
 .voice[data-s=speak] .orb{animation:talk .5s ease-in-out infinite alternate}
 .stop{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--fg)}
 .stop svg{width:18px;height:18px}
+.stop[hidden]{display:none}
+.only[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+
+/* calibragem de "Só a minha voz": por cima da conversa, com a barra da voz à vista */
+.cal{position:fixed;inset:0 0 calc(130px + env(safe-area-inset-bottom));z-index:5;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:28px;text-align:center}
+.cal h2{font-size:24px;font-weight:600;line-height:1.35;max-width:460px}
+.cal p{min-height:44px;color:var(--dim)}
+.cal small{color:var(--dim);font-size:13px;max-width:380px}
+.cal .row{display:flex;gap:10px}
+.cal .row button{border-radius:14px;padding:12px 20px;font-weight:600;background:var(--soft)}
+.cal .row .yes{background:var(--fg);color:var(--bg)}
+.cal .yes[hidden]{display:none}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes talk{from{transform:scale(.94)}to{transform:scale(1.04)}}
 @media (prefers-reduced-motion:reduce){.m,.orb,.typing i{animation:none!important}}

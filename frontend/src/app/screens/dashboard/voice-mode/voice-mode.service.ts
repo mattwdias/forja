@@ -5,8 +5,9 @@ import { isLightDevice, isMobileDevice } from '../../../../voice/device';
 import { Ear } from '../../../../voice/ear';
 import { Mouth } from '../../../../voice/mouth';
 import type { SpokenSentence } from '../../../model/api.types';
+import type { VoiceSample } from '../../../../voice/enrollment';
 import type { DownloadProgress } from '../../../../voice/protocol';
-import { canRunVoiceModels, lighter, loadVoiceSettings, saveVoiceSettings, SYSTEM_VOICE, voiceDevice, voiceFor, type VoiceSettings } from '../../../../voice/settings';
+import { canRunVoiceModels, lighter, loadVoiceSettings, saveVoiceSettings, SYSTEM_VOICE, voiceDevice, voiceFilter, voiceFor, type VoiceSettings } from '../../../../voice/settings';
 import { VoiceAudio } from '../../../../voice/voice-audio';
 import { afterWakeWord } from '../../../../voice/wake-word';
 import { BASE_PATH } from '../../../core/base-path';
@@ -21,6 +22,7 @@ import { HomeChatService } from '../home-chat/home-chat.service';
 export type VoiceState = 'loading' | 'sleeping' | 'listening' | 'hearing' | 'thinking' | 'speaking' | 'idle';
 
 const AWAKE_MS = 12_000; // depois de responder, dá para continuar sem repetir "Sigo"
+const OTHER_VOICE_MS = 2500;
 const MAX_SILENCES = 3;  // no reconhecimento do navegador, que ouve uma fala por vez
 const GOODBYE = /^(encerrar|encerra|parar|para tudo|tchau|sair|at[eé] mais|desligar|stop|exit|(good)?bye)[.!]?$/i;
 const REST = /^((pode )?(dormir|descansar)|obrigad[oa]|valeu|beleza|s[oó] isso|(go to )?sleep|thanks?( you)?|that'?s (it|all))[.!]?$/i;
@@ -48,6 +50,16 @@ export class VoiceModeService {
   readonly level = signal(0);
   /** dormindo, mas ouviu alguém falar */
   readonly stirring = signal(false);
+  /** "Só a minha voz": acabou de ignorar alguém */
+  readonly otherVoice = signal(false);
+  /** "Só a minha voz" está ligado, mas o modelo não abriu: por enquanto, qualquer voz passa */
+  readonly filterFailed = signal(false);
+  /** a calibragem está aberta: o que se fala vai para ela, não para a conversa */
+  readonly calibrating = signal(false);
+  /** o modelo da calibragem abriu: já dá para ler */
+  readonly calibrationReady = signal(false);
+  /** a última frase lida na calibragem */
+  readonly sample = signal<VoiceSample | null>(null);
   readonly settings = signal<VoiceSettings>(this.loadSettings());
   readonly engines = signal({ ear: '', mouth: '', mouthState: 'off', direct: true });
   private readonly downloads = signal<Record<string, DownloadProgress>>({});
@@ -62,6 +74,7 @@ export class VoiceModeService {
   private silences = 0;
   /** cada fala nova ganha um número: a resposta de uma fala antiga é descartada */
   private turn = 0;
+  private otherVoiceTimer: ReturnType<typeof setTimeout> | undefined;
   private sleepTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly phonemes = new Map<string, SpokenSentence[]>();
   private readonly browserVoice = new BrowserVoice(LOCALE);
@@ -71,12 +84,17 @@ export class VoiceModeService {
     onFailed: message => this.onEarFailed(message),
     onSpeechStart: () => this.onSpeechStart(),
     onMisfire: () => this.onNothingSaid(),
+    onMaybe: () => { if (this.on() && this.state() === 'listening') this.sleepLater(); }, // pode ser a pessoa: não dorme no meio da fala dela
+    onOtherVoice: () => this.onOtherVoice(),
+    onEnrolling: () => this.calibrationReady.set(this.calibrating()),
+    onSample: sample => this.sample.set(sample),
+    onFilterFailed: () => this.onFilterFailed(),
     onText: text => this.onText(text.trim()),
     onLevel: level => { if (this.on()) this.level.set(level); },
     onProgress: file => this.track(file),
   });
 
-  constructor() { inject(ReminderService).announce = text => { if (this.on()) void this.say(text); }; }
+  constructor() { inject(ReminderService).announce = text => { if (this.on() && !this.calibrating()) void this.say(text); }; }
 
   /* ---------- ligar e desligar ---------- */
 
@@ -112,6 +130,7 @@ export class VoiceModeService {
   stop(): void {
     if (!this.on()) return;
     this.on.set(false);
+    this.calibrating.set(false);
     voiceStopped();
     this.state.set('idle');
     this.turn++;
@@ -125,6 +144,7 @@ export class VoiceModeService {
 
   /** Toque no círculo: acorda, interrompe a fala ou volta a dormir. */
   tap(): void {
+    if (this.calibrating()) return;
     if (this.engine() === 'browser') return this.tapWithBrowser();
     switch (this.state()) {
       case 'sleeping': return this.wakeUp();
@@ -144,8 +164,28 @@ export class VoiceModeService {
     if (changes.voice) this.changeVoice(changes.voice);
     if (changes.stt || changes.device) this.restartEar();
     if (changes.device) { this.closeMouth(); this.startMouth(); }
+    if ('onlyMe' in changes || changes.rigor) { this.filterFailed.set(false); this.ear.only(voiceFilter(this.settings())); }
     if (changes.wake === false && this.state() === 'sleeping') this.wakeUp();
     if (changes.wake && this.state() === 'listening') this.sleepLater();
+  }
+  /** Para a conversa e manda o que se fala para a calibragem (tela em voice-calibration/). */
+  calibrate(): void {
+    this.turn++;
+    clearTimeout(this.sleepTimer);
+    this.silence();
+    this.heard.set('');
+    this.reply.set('');
+    this.sample.set(null);
+    this.calibrationReady.set(false);
+    this.calibrating.set(true);
+    if (this.state() !== 'loading') this.startCalibration(); // senão, começa quando o ouvido abrir (enter)
+  }
+  private startCalibration(): void { this.state.set('listening'); this.ear.enroll(true); }
+  endCalibration(): void {
+    if (!this.calibrating()) return;
+    this.calibrating.set(false);
+    this.ear.enroll(false);
+    if (this.on() && this.state() !== 'loading') this.wakeUp();
   }
   private changeVoice(voice: string): void {
     if (voice === SYSTEM_VOICE) this.closeMouth();
@@ -171,7 +211,11 @@ export class VoiceModeService {
 
   /* ---------- motores ---------- */
 
-  private startEar(): void { this.ear.start({ stt: this.settings().stt, device: voiceDevice(this.settings().device), lang: LANGUAGE }); this.syncEngines(); }
+  private startEar(): void {
+    if (this.ear.state !== 'ready') this.filterFailed.set(false);
+    this.ear.start({ stt: this.settings().stt, device: voiceDevice(this.settings().device), lang: LANGUAGE, filter: voiceFilter(this.settings()) });
+    this.syncEngines();
+  }
   private startMouth(): void {
     const { voice, device } = this.settings();
     if (voice !== SYSTEM_VOICE) this.mouth.start({ device: voiceDevice(device), voice });
@@ -190,6 +234,7 @@ export class VoiceModeService {
   private onEarFailed(message: string): void {
     console.warn('voz: ouvido local falhou:', message);
     if (!this.on()) return;
+    this.calibrating.set(false); // as frases lidas não podem virar conversa
     this.closeMicrophone();
     const fallback = canUseBrowserRecognition();
     this.toast.error(`Reconhecimento no aparelho falhou${message ? ': ' + message : ''}. ${fallback ? 'Usando o do navegador.' : ''}`);
@@ -205,6 +250,7 @@ export class VoiceModeService {
   private enter(): void {
     this.ear.listen(true);
     this.startMouth();
+    if (this.calibrating()) return this.startCalibration();
     if (this.settings().wake) this.state.set('sleeping'); else { this.chime('wake'); this.listen(); }
     void this.openDay();
   }
@@ -226,7 +272,7 @@ export class VoiceModeService {
   private chime(kind: 'wake' | 'sleep'): void { if (!this.muted()) this.audio?.chime(kind); }
 
   private onSpeechStart(): void {
-    if (!this.on()) return;
+    if (!this.on() || this.calibrating()) return;
     if (this.state() === 'sleeping') return this.stirring.set(true); // ainda não é com o Sigo: só um sinal discreto
     clearTimeout(this.sleepTimer);
     if (this.state() === 'speaking') this.silence(); // falou por cima: ele para
@@ -236,8 +282,21 @@ export class VoiceModeService {
     this.stirring.set(false);
     if (this.on() && this.state() === 'hearing') this.listen();
   }
-  private onText(text: string): void {
+  /** Era a TV ou outra pessoa: avisa, para não parecer travado, e continua como estava. */
+  private onOtherVoice(): void {
     if (!this.on()) return;
+    this.otherVoice.set(true);
+    clearTimeout(this.otherVoiceTimer);
+    this.otherVoiceTimer = setTimeout(() => this.otherVoice.set(false), OTHER_VOICE_MS);
+  }
+  private onFilterFailed(): void {
+    if (!this.on()) return;
+    if (this.calibrating()) { this.endCalibration(); return this.toast.error('Não deu para abrir a calibragem. Confira a internet e tente de novo.'); }
+    this.filterFailed.set(true);
+    this.toast.error('“Só a minha voz” não abriu. Por enquanto, ouço qualquer voz.');
+  }
+  private onText(text: string): void {
+    if (!this.on() || this.calibrating()) return;
     this.stirring.set(false);
     const command = text ? afterWakeWord(text) : null;
     if (this.state() === 'sleeping') { if (command === '') this.wakeUp(); else if (command) void this.take(command); return; }
