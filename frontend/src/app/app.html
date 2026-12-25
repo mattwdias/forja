@@ -3,7 +3,7 @@
 
 @switch (page()) {
   @case ('auth') { <sigo-auth /> }
-  @case ('loading') { <div class="splash"><sigo-loading /></div> }
+  @case ('loading') { <div class="splash">@if (store.failed()) { <sigo-load-error (again)="load()" /> } @else { <sigo-loading /> }</div> }
   @case ('onboarding') { <sigo-onboarding /> }
   @case ('shell') { <sigo-shell /> }
 }
@@ -12,4 +12,4 @@
 <sigo-modal-host />
 @if (tour.step()) { <sigo-tour /> }
 @if (prelude.visible() && page() === 'shell') { <sigo-prelude /> }
-<sigo-toasts />
+<sigo-toasts [offline]="connection.lost() && page() !== 'loading'" />

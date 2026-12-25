@@ -7,3 +7,6 @@
     </div>
   }
 </div>
+@if (offline()) {
+  <div class="toast error offline" role="status"><span class="spin"></span><span>Sem conexão. Tentando de novo…</span><button class="btn sm" [disabled]="connection.trying()" (click)="connection.tryNow()">Tentar agora</button></div>
+}

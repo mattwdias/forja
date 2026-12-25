@@ -292,6 +292,7 @@ export class VoiceModeService {
     if (this.dictation !== dictation || !this.on()) return;
     this.dictation = null;
     if (isMicrophoneDenied(error)) { this.toast.error('Permita o microfone para usar o modo voz.'); return this.state.set('idle'); }
+    if (error === 'network') { this.toast.error('Sem internet, o navegador não reconhece a fala.'); return this.state.set('idle'); }
     if (!text) return ++this.silences >= MAX_SILENCES ? this.state.set('idle') : this.listenWithBrowser();
     this.silences = 0;
     this.heard.set(text);

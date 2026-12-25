@@ -16,6 +16,8 @@ export class VideosStore {
   readonly query = signal('');
   /** null enquanto carrega uma lista nova */
   readonly list = signal<Video[] | null>(null);
+  /** não deu para carregar, e não há lista para mostrar */
+  readonly failed = signal(false);
   /** só o pedido mais novo vale */
   private listRequest = 0;
 
@@ -33,7 +35,8 @@ export class VideosStore {
     if (request === this.listRequest) this.list.set(list);
   }
   private async attempt(work: () => Promise<void>): Promise<void> {
-    try { await work(); } catch (error) { this.toast.error(error); this.list.update(list => list ?? []); }
+    this.failed.set(false);
+    try { await work(); } catch (error) { this.toast.error(error); this.failed.set(!this.list()); }
   }
 
   openTab(tab: string): Promise<void> { this.tab.set(tab); this.list.set(null); return this.attempt(() => this.loadList()); }

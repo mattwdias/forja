@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, model, resource, signal } from '@angular/core';
 import { plural, thousands } from '../../../core/format';
 import type { PersonaPreview, PersonaSource } from '../../../model/assistant.types';
+import { ConnectionService } from '../../../service/connection.service';
 import { NoteService, type NoteSummary } from '../../../service/note.service';
 import { PersonaService } from '../../../service/persona.service';
 import { StateService } from '../../../service/state.service';
@@ -48,6 +49,7 @@ export class KnowledgePicker {
   });
 
   constructor() {
+    inject(ConnectionService).reloadWhenBack(this.index, this.notes);
     effect(cleanup => {
       const query = this.query().trim();
       this.inBody.set(new Set());

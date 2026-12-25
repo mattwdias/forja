@@ -242,7 +242,7 @@
   align-items: center;
   gap: 10px;
   margin: 0 0 16px;
-  padding: 8px 8px 8px 14px;
+  padding: 8px;
   border-radius: 16px;
   background: rgba(22, 22, 26, .72);
   border: 1px solid var(--line-2);
@@ -255,10 +255,51 @@
   box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .12);
 }
 
-.askbar-ic {
+/* o botão do menu "Falar com" */
+.askbar-who {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  max-width: 180px;
+  height: 34px;
+  padding: 0 9px;
+  border: 1px solid var(--line-2);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, .04);
   color: var(--accent);
-  display: grid;
-  place-items: center;
+  font-size: 13px;
+  font-weight: 650;
+  transition: background .15s, border-color .15s;
+}
+
+.askbar-who:hover,
+.askbar-who[aria-expanded="true"] {
+  background: rgba(255, 255, 255, .09);
+}
+
+.askbar-who:disabled {
+  opacity: .6;
+}
+
+.askbar-who b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.askbar-who sigo-icon:last-child svg {
+  color: var(--muted);
+}
+
+@media (max-width: 760px) {
+  .askbar-who {
+    gap: 3px;
+    padding: 0 7px;
+  }
+  .askbar-who b {
+    display: none;
+  }
 }
 
 .askbar-in {
@@ -305,7 +346,7 @@
 
 @media (max-width: 760px) {
   .askbar {
-    padding: 6px 6px 6px 12px;
+    padding: 6px;
   }
   .askbar-in {
     font-size: 16px;
@@ -575,10 +616,6 @@ body.hc-max {
 
 .as-av span {
   font-size: 15px;
-}
-
-.askbar-ic span {
-  font-size: 16px;
 }
 
 .as-empty p {

@@ -1,7 +1,7 @@
 <div class="row between wrap nhead gap8">
   <sigo-tabs [options]="modes" [value]="draft() ? 'edit' : 'read'" (valueChange)="$event === 'edit' ? notes.edit() : notes.read()" [width]="220" />
   <div class="row">
-    <span class="tiny dim">{{ notes.dirty() ? 'salvando…' : 'salvo' }}</span>
+    <span class="tiny dim">{{ !notes.dirty() ? 'salvo' : connection.lost() ? 'por salvar' : 'salvando…' }}</span>
     <button class="iconbtn" (click)="toggleFull()" [title]="full() ? 'Sair da tela cheia (Esc)' : 'Tela cheia'" [attr.aria-label]="full() ? 'Sair da tela cheia' : 'Tela cheia'"><sigo-icon [name]="full() ? 'shrink' : 'expand'" [size]="16" /></button>
     <button class="iconbtn nf-hide" [class.acc]="note().pinned" (click)="notes.togglePin()" [title]="note().pinned ? 'Desafixar' : 'Fixar no topo'"><sigo-icon name="pin" [size]="16" /></button>
     <button class="iconbtn nf-hide" [class.acc]="note().hidden" (click)="notes.toggleHidden()" [title]="note().hidden ? 'Tirar do cofre' : 'Guardar no cofre (some do mapa, da busca e da IA)'" [attr.aria-label]="note().hidden ? 'Tirar do cofre' : 'Guardar no cofre'"><sigo-icon name="lock" [size]="16" /></button>

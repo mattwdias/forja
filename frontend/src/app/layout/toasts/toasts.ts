@@ -1,4 +1,5 @@
-import { Component, ViewEncapsulation, inject } from '@angular/core';
+import { Component, ViewEncapsulation, inject, input } from '@angular/core';
+import { ConnectionService } from '../../service/connection.service';
 import { ToastService } from '../../service/toast.service';
 import { Icon } from '../../ui/icon/icon';
 
@@ -9,4 +10,9 @@ import { Icon } from '../../ui/icon/icon';
   styleUrl: './toasts.scss',
   encapsulation: ViewEncapsulation.None,
 })
-export class Toasts { protected readonly toasts = inject(ToastService).toasts; }
+export class Toasts {
+  /** Mostra o aviso fixo de "sem conexão": um só, parado, no lugar de um aviso por pedido que falhou. */
+  readonly offline = input(false);
+  protected readonly connection = inject(ConnectionService);
+  protected readonly toasts = inject(ToastService).toasts;
+}

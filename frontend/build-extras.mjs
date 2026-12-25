@@ -14,10 +14,10 @@ const page = (await readFile('src/companion/companion.html', 'utf8'))
   .replace('<!-- programa -->', () => `<script>${output('.js').replace(/<\/script/g, '<\\/script')}</script>`);
 await writeFile('dist/companion.html', page);
 
-// cada versão do app tem o seu cache: o service worker guarda a página, o programa e o estilo dela, e apaga os antigos
-const files = await readdir('dist'), app = files.filter(file => /^(main|styles)-/.test(file));
+// cada versão do app tem o seu cache: o service worker guarda a página, o programa, o estilo e as telas dela, e apaga os antigos
+const files = await readdir('dist'), app = files.filter(file => /^(main|styles)-/.test(file)), screens = files.filter(file => /^chunk-.*\.js$/.test(file));
 const version = createHash('sha256').update(await readFile('dist/index.html')).update(page).digest('hex').slice(0, 12);
-const worker = await readFile('dist/sw.js', 'utf8'), stamped = worker.replace(/^const BUILD = .*$/m, `const BUILD = ${JSON.stringify({ version, files: app })};`);
+const worker = await readFile('dist/sw.js', 'utf8'), stamped = worker.replace(/^const BUILD = .*$/m, `const BUILD = ${JSON.stringify({ version, files: app, screens })};`);
 if (stamped === worker) throw new Error('sw.js: não achei a linha "const BUILD = …"');
 await writeFile('dist/sw.js', stamped);
 

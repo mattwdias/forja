@@ -188,20 +188,42 @@ def main(p):
         page.locator('.ps-card').filter(has=page.get_by_role('button', name='Editar')).get_by_role('button', name='Conversar').first.click()
         page.locator('.askbar-in').wait_for(); page.wait_for_timeout(400); shot('conversa-persona')
     step('conversar com a persona', 'personas', talk)
+    def pick_persona():
+        page.locator('.askbar-who').click(); page.locator('.pm').wait_for(); shot('menu-personas'); page.locator('.pm button').nth(1).click(); page.wait_for_timeout(500)
+        page.locator('.askbar-in').fill('oi, persona'); page.keyboard.press('Enter')
+    step('escolher a persona na barra', 'dashboard', pick_persona, lambda: any((item['persona'] or {}).get('id') == api('personas')[0]['id'] for item in api('assistant/conversations')))
+    step('voltar ao Sigo pela barra', 'dashboard', lambda: (page.locator('.askbar-who').click(), page.locator('.pm button').first.click(), page.locator('.askbar-who').filter(has_text='Sigo').wait_for()))
     def ask():
         page.locator('.askbar-in').click(); page.wait_for_timeout(400); button('Nova conversa').click(); page.locator('.askbar-in').fill('o que falta hoje?')
         page.keyboard.press('Enter'); page.wait_for_timeout(2500); shot('conversa')
     step('perguntar ao Sigo', 'dashboard', ask, lambda: api('assistant/conversations'))
 
+    def offline():
+        context.set_offline(True)
+        try:
+            page.locator('.askbar-in').fill('mensagem sem internet'); page.keyboard.press('Enter'); page.locator('.toast.offline').wait_for(); page.wait_for_timeout(500); shot('sem-conexao')
+            assert page.input_value('.askbar-in') == 'mensagem sem internet', 'a mensagem se perdeu'
+            requests = []; page.on('request', lambda request: requests.append(request.url)); go('notes'); go('videos'); page.wait_for_timeout(3000)
+            assert len(requests) < 40, f'{len(requests)} pedidos em 4 s sem internet'
+        finally: context.set_offline(False)
+    step('sem conexão: avisa, não perde o texto, não repete em loop e volta sozinho', 'dashboard', offline, lambda: not page.locator('.toast.offline').count())
+
     # ---------- inglês: conta com dados de exemplo em inglês, então o que sobra em português é texto do app ----------
     headers = {'x-lang': 'en'}
     account = context.request.post(f'{URL}/api/auth/register', headers=headers, data={'name': 'Test Person', 'email': f'en{int(time.time())}@x.com', 'password': 'secret123'}).json()
-    context.request.post(f'{URL}/api/demo', headers={**headers, 'Authorization': f"Bearer {account['token']}"})
     english = browser.new_context(viewport={'width': 1360, 'height': 900}, timezone_id='America/Sao_Paulo', locale='en-US', service_workers='block')
     english.add_init_script(f"localStorage.setItem('forja.lang', 'en'); localStorage.setItem('forja.token', '{account['token']}')")
-    en = english.new_page(); watch(en, 'inglês'); en.goto(URL); en.wait_for_timeout(1500); leave_prelude(en)
+    en = english.new_page(); watch(en, 'inglês'); en.goto(URL); en.wait_for_timeout(1500)
+    headers['Authorization'] = f"Bearer {account['token']}"
+    def welcome():
+        en.get_by_role('button', name='Start from scratch').click(); en.locator('.preset').last.click()
+        for chosen in range(2): en.locator('sigo-onboarding .btn.pri').click(); en.wait_for_timeout(400); en.locator('sigo-onboarding .chip').nth(chosen).click()
+        en.locator('sigo-onboarding .btn.pri').click(); en.locator('sigo-shell').wait_for()
+    step('boas-vindas em inglês', None, welcome, lambda: find(context.request.get(f'{URL}/api/habits', headers=headers).json(), label='Work out'))
+    untranslated = en.evaluate('[...sigoTranslator.missing]')
+    context.request.post(f'{URL}/api/demo', headers=headers); en.reload(); en.wait_for_timeout(1500); leave_prelude(en)
     for route in ROUTES: en.evaluate(f"location.hash = '#/{route}'"); en.wait_for_timeout(700)
-    missing = [text for text in en.evaluate('[...sigoTranslator.missing]') if re.search(r'[ãõçáéíóúâêô]| (de|da|do|para|com|sem|que) ', text, re.I)]
+    missing = [text for text in {*untranslated, *en.evaluate('[...sigoTranslator.missing]')} if re.search(r'[ãõçáéíóúâêô]| (de|da|do|para|com|sem|que) ', text, re.I)]
     print(f'Sem inglês: {len(missing)}', *missing, sep='\n  ')
 
     # ---------- celular ----------

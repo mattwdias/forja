@@ -3,11 +3,17 @@ import { BASE_PATH } from '../core/base-path';
 import { LANGUAGE } from '../core/i18n/language';
 import { readLines } from '../core/ndjson';
 import { NetworkActivity } from '../core/network-activity';
+import { ConnectionService } from './connection.service';
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 export class ApiError extends Error {
   constructor(message: string, readonly code = '', readonly status = 0) { super(message); }
+}
+
+/** O pedido não chegou ao servidor: sem internet, ou servidor fora do ar. O aviso fixo de "sem conexão" já está na tela. */
+export class ConnectionError extends ApiError {
+  constructor(readonly writing: boolean) { super(writing ? 'Sem conexão: não deu para enviar. Tente de novo quando ela voltar.' : 'Sem conexão com o servidor.', 'offline'); }
 }
 
 const TOKEN_KEY = 'forja.token';
@@ -16,6 +22,7 @@ const TOKEN_KEY = 'forja.token';
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private readonly activity = inject(NetworkActivity);
+  private readonly connection = inject(ConnectionService);
   private readonly tokenSignal = signal(readToken());
   readonly token = this.tokenSignal.asReadonly();
 
@@ -55,8 +62,11 @@ export class ApiService {
   private async fetch(method: HttpMethod, path: string, body?: unknown, extraHeaders: Record<string, string> = {}): Promise<Response> {
     const headers: Record<string, string> = { 'content-type': 'application/json', 'x-lang': LANGUAGE, ...extraHeaders };
     if (this.token()) headers['authorization'] = 'Bearer ' + this.token();
-    try { return await fetch(BASE_PATH + path, { method, headers, body: body == null ? undefined : body instanceof Blob ? body : JSON.stringify(body) }); }
-    catch { throw new ApiError('Sem conexão com o servidor.'); }
+    let response: Response;
+    try { response = await fetch(BASE_PATH + path, { method, headers, body: body == null ? undefined : body instanceof Blob ? body : JSON.stringify(body) }); }
+    catch { this.connection.fail(); throw new ConnectionError(method !== 'GET'); }
+    this.connection.reached();
+    return response;
   }
 
   private failure(status: number, error?: { message?: string; code?: string }): ApiError {

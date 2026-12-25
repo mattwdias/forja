@@ -20,9 +20,14 @@ export class StateService {
   readonly state = this.current.asReadonly();
   /** Para as telas, que só abrem com a pessoa dentro. */
   readonly life = computed(() => this.current()!);
+  /** A pessoa entrou, mas os dados ainda não vieram. */
+  readonly failed = signal(false);
 
   async refresh({ quiet = false } = {}): Promise<void> {
-    const dto = await this.api.request<StateDto>('GET', '/api/state', undefined, { quiet });
+    this.failed.set(false);
+    let dto: StateDto;
+    try { dto = await this.api.request<StateDto>('GET', '/api/state', undefined, { quiet }); }
+    catch (error) { this.failed.set(!this.current()); throw error; }
     setTimeZone(dto.settings.timezone);
     this.sound.enabled = dto.settings.sounds_enabled;
     this.current.set(new LifeState(dto));

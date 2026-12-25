@@ -3,6 +3,7 @@ import { today } from '../../../core/dates';
 import type { AttachmentDto, ConversationDto, MessageDto, PersonaBrief } from '../../../model/assistant.types';
 import { toolText } from '../../../model/assistant-labels';
 import { AssistantService, isTooBig } from '../../../service/assistant.service';
+import { ConnectionService } from '../../../service/connection.service';
 import { PersonaService } from '../../../service/persona.service';
 import { StateService } from '../../../service/state.service';
 import { ToastService } from '../../../service/toast.service';
@@ -22,6 +23,7 @@ const CHANGES_DATA = /complete_|append_|create_|^criar$|^marcar_feito$/;
 @Injectable({ providedIn: 'root' })
 export class HomeChatService {
   private readonly assistant = inject(AssistantService);
+  private readonly connection = inject(ConnectionService);
   private readonly personas = inject(PersonaService);
   private readonly store = inject(StateService);
   private readonly toast = inject(ToastService);
@@ -52,12 +54,17 @@ export class HomeChatService {
   /** até quando a resposta nova ainda está entrando na tela */
   animatingUntil = 0;
 
+  constructor() { this.connection.whenBack(() => { if (this.account) this.loadLists(); }); }
+
   /** Chamado ao abrir o Início. Outra conta começa do zero. */
   load(): void {
     const { id } = this.store.life().user;
     if (this.account === id) return;
     if (this.account) { this.startNew(); this.chosenPersona.set(null); this.files.set([]); this.personas.list.set([]); this.dayStart = null; }
     this.account = id;
+    this.loadLists();
+  }
+  private loadLists(): void {
     this.personas.load().catch(() => undefined);
     this.assistant.info().then(info => this.aiConnected.set(info.ai_connected)).catch(() => undefined);
     void this.loadConversations();
@@ -83,7 +90,7 @@ export class HomeChatService {
 
   /** Devolve a resposta, ou null se não deu (o motivo já apareceu num aviso). */
   async send(text: string, { voice = false } = {}): Promise<MessageDto | null> {
-    const content = text.trim(), attachments = voice ? [] : this.files().flatMap(file => file.uploaded ?? []);
+    const content = text.trim(), files = voice ? [] : this.files(), attachments = files.flatMap(file => file.uploaded ?? []);
     if (this.busy() || (!content && !attachments.length)) return null;
     if (!voice && this.files().some(file => file.status === 'uploading')) { this.toast.show('Espere os anexos terminarem de subir.'); return null; }
     if (!voice) this.files.set([]);
@@ -102,6 +109,7 @@ export class HomeChatService {
       return data.reply;
     } catch (error) {
       this.messages.set(before);
+      if (!voice) this.files.update(added => [...files, ...added]);
       this.toast.error(error);
       return null;
     } finally { this.busy.set(false); }
@@ -114,7 +122,7 @@ export class HomeChatService {
   openDay(): Promise<MessageDto | null> {
     const day = today();
     if (this.chosenPersona()) return Promise.resolve(null);
-    if (this.dayStart?.day !== day) this.dayStart = { day, opening: this.startDay().catch(() => null) };
+    if (this.dayStart?.day !== day) this.dayStart = { day, opening: this.startDay().catch(() => { this.dayStart = null; return null; }) };
     return this.dayStart.opening;
   }
   private async startDay(): Promise<MessageDto | null> {

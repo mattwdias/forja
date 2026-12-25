@@ -1,6 +1,7 @@
 import { Component, ViewEncapsulation, inject, resource } from '@angular/core';
 import { plural, thousands } from '../../core/format';
 import type { PersonaDto, PersonaKnowledge, PersonaTemplate } from '../../model/assistant.types';
+import { ConnectionService } from '../../service/connection.service';
 import { NavigationService } from '../../service/navigation.service';
 import { PersonaService } from '../../service/persona.service';
 import { StateService } from '../../service/state.service';
@@ -31,7 +32,13 @@ export class Personas {
   protected readonly life = inject(StateService).life;
   protected readonly templates = resource({ loader: () => this.personas.templates() });
 
-  constructor() { if (this.life().isOn('assistant')) this.personas.load().catch(error => this.toast.error(error)); }
+  constructor() {
+    const connection = inject(ConnectionService);
+    this.load();
+    connection.whenBack(() => this.load());
+    connection.reloadWhenBack(this.templates);
+  }
+  private load(): void { if (this.life().isOn('assistant')) this.personas.load().catch(error => this.toast.error(error)); }
 
   protected describe({ notes, tokens, mode, private_skipped }: PersonaKnowledge): string {
     if (!notes) return 'Sem notas ligadas';

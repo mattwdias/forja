@@ -40,7 +40,10 @@ export class Session {
   async history(): Promise<MessageDto[]> {
     if (!this.conversation) return [];
     try { return (await this.request<{ messages: MessageDto[] }>('GET', `/api/assistant/conversations/${encodeURIComponent(this.conversation)}`)).messages; }
-    catch { this.startNewChat(); return []; }
+    catch (error) {
+      if (!(error instanceof RequestError && error.code === 'network')) this.startNewChat(); // a conversa não existe mais; sem conexão, ela continua guardada
+      return [];
+    }
   }
 
   async ask(content: string, voice: boolean, onTool: () => void): Promise<MessageDto> {

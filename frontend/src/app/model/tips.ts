@@ -85,6 +85,6 @@ export const TIPS: Record<string, string[]> = {
     'Ligue uma pasta ou uma tag em vez de nota por nota: nota nova que entrar nela já vale para a persona.',
     'Notas com a tag <b>privada</b> nunca vão para a IA, nem ligadas a uma persona.',
     'As personas não veem nem mexem nos dados do app. Para lembretes, hábitos e metas, converse com o Sigo.',
-    'Para conversar, toque em Conversar aqui ou escolha a persona no começo de uma conversa nova, no Assistente.',
+    'Para conversar, toque em Conversar aqui ou no botão à esquerda da barra Fale com o Sigo, no Início.',
   ],
 };

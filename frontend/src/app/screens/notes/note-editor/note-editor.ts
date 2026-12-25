@@ -3,6 +3,7 @@ import { Fullscreen } from '../../../core/fullscreen';
 import { LOCALE } from '../../../core/i18n/language';
 import { t } from '../../../core/i18n/translator';
 import type { Option } from '../../../model/labels';
+import { ConnectionService } from '../../../service/connection.service';
 import type { Note, NoteLink } from '../../../service/note.service';
 import { Icon } from '../../../ui/icon/icon';
 import { Markdown } from '../../../ui/markdown/markdown';
@@ -34,6 +35,7 @@ export class NoteEditor {
   readonly note = input.required<Note>();
   readonly wiki = output<string>();
   protected readonly notes = inject(NotesStore);
+  protected readonly connection = inject(ConnectionService);
   private readonly modal = inject(ModalService);
   private readonly titleField = viewChild<ElementRef<HTMLInputElement>>('title');
   private readonly bodyField = viewChild<ElementRef<HTMLTextAreaElement>>('body');

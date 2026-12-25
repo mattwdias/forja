@@ -1,9 +1,11 @@
 import { Component, ViewEncapsulation, computed, inject, signal, viewChild } from '@angular/core';
 import { plural } from '../../core/format';
+import { ConnectionService } from '../../service/connection.service';
 import { StateService } from '../../service/state.service';
 import type { Video } from '../../service/video.service';
 import { Empty } from '../../ui/empty/empty';
 import { Icon } from '../../ui/icon/icon';
+import { LoadError } from '../../ui/load-error/load-error';
 import { Loading } from '../../ui/loading/loading';
 import { ModalService } from '../../ui/modal/modal.service';
 import { PageHead } from '../../ui/page-head/page-head';
@@ -17,7 +19,7 @@ import { FAVORITES, VideosStore } from './videos-store.service';
 /** Vídeos só dos canais que a pessoa escolheu, uma linha por canal, sem rolagem infinita. */
 @Component({
   selector: 'sigo-videos',
-  imports: [Empty, Icon, Loading, PageHead, SearchField, Shorts, VideoCard],
+  imports: [Empty, Icon, LoadError, Loading, PageHead, SearchField, Shorts, VideoCard],
   templateUrl: './videos.html',
   styleUrl: './videos.scss',
   encapsulation: ViewEncapsulation.None,
@@ -43,7 +45,10 @@ export class Videos {
     : this.videos.tab() === FAVORITES ? { heading: 'Nenhum favorito', text: 'Toque na estrela de um vídeo para guardar aqui.' }
     : { heading: 'Tudo visto por aqui', text: 'Você viu tudo desta categoria. Toque em Atualizar para buscar novos vídeos dos canais.' });
 
-  constructor() { void this.videos.refresh(); }
+  constructor() {
+    void this.videos.refresh();
+    inject(ConnectionService).whenBack(() => void this.videos.refresh());
+  }
 
   protected play(video: Video): void { this.modal.open(VideoDialog, { inputs: { video }, wide: true }); }
   protected manage(): void { this.modal.open(ChannelsDialog, { wide: true }); }

@@ -7,6 +7,7 @@ import { ToastService } from '../../service/toast.service';
 import { Empty } from '../../ui/empty/empty';
 import { FilePick } from '../../ui/file-pick/file-pick';
 import { Icon } from '../../ui/icon/icon';
+import { LoadError } from '../../ui/load-error/load-error';
 import { Loading } from '../../ui/loading/loading';
 import { ModalService } from '../../ui/modal/modal.service';
 import { describeFiles, WaitDialog } from '../../ui/modal/wait-dialog';
@@ -20,7 +21,7 @@ import { NotesStore } from './notes-store.service';
 /** Anotações em Markdown, ligadas entre si e ao resto do sistema, com lista, editor e mapa. */
 @Component({
   selector: 'sigo-notes',
-  imports: [Empty, FilePick, Icon, Loading, NoteEditor, NotesMap, NotesSide, PageHead, Tabs],
+  imports: [LoadError, Empty, FilePick, Icon, Loading, NoteEditor, NotesMap, NotesSide, PageHead, Tabs],
   templateUrl: './notes.html',
   styleUrl: './notes.scss',
   encapsulation: ViewEncapsulation.None,
@@ -34,7 +35,7 @@ export class Notes {
   protected readonly views: Option<'list' | 'map'>[] = [['list', 'Notas'], ['map', 'Mapa']];
 
   constructor() {
-    void this.notes.refresh();
+    void this.notes.enter();
     inject(DestroyRef).onDestroy(() => void this.notes.leave());
   }
 
