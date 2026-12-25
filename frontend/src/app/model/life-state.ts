@@ -1,5 +1,5 @@
 import type {
-  ChallengeDef, ChallengeDto, Day, DiaryEntry, EgoSide, GoalDto, HabitDto, HabitLog, RoutineBlockDto, StateDto, ViceDto, XpEvent,
+  ChallengeDef, ChallengeDto, Day, DiaryEntry, EgoSide, GoalDto, HabitDto, HabitLog, ReminderDto, RoutineBlockDto, StateDto, ViceDto, XpEvent,
 } from './api.types';
 import { addDays, dayOfTimestamp, daysBetween, daysSince, minutesOf, timeOf, today, weekdayOf, weekStart } from '../core/dates';
 import { sum } from '../core/format';
@@ -51,6 +51,8 @@ export class LifeState {
     this.logs = new Map(dto.habit_logs.map(log => [logKey(log), log.value]));
     this.xpByDay = groupByDay(dto.xp_events);
   }
+
+  withReminders(reminders: ReminderDto[]): LifeState { return new LifeState({ ...this.dto, reminders }); }
 
   /* ---------- pessoa e módulos ---------- */
   get firstName(): string { return (this.user.name || 'você').split(' ')[0]; }

@@ -1,4 +1,5 @@
-import { Component, effect, input, output, signal } from '@angular/core';
+import { Component, input, output } from '@angular/core';
+import { justTurnedOn } from '../../core/just-turned-on';
 import { Icon } from '../icon/icon';
 
 /** Caixa de marcar. Ao ser marcada, dá um pulinho e o traço se desenha. */
@@ -13,15 +14,6 @@ export class Check {
   readonly label = input('');
   readonly disabled = input(false);
   readonly size = input(17);
-  readonly pressed = output<MouseEvent>();
-  protected readonly pop = signal(false);
-  private before: boolean | null = null;
-
-  constructor() {
-    effect(() => {
-      const on = this.on();
-      this.pop.set(on && this.before === false);
-      this.before = on;
-    });
-  }
+  readonly pressed = output<Event>();
+  protected readonly pop = justTurnedOn(this.on);
 }

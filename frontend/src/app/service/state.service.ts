@@ -5,7 +5,7 @@ import { type Toast, ToastService } from './toast.service';
 import { NetworkActivity } from '../core/network-activity';
 import { setTimeZone } from '../core/dates';
 import { LifeState } from '../model/life-state';
-import type { Effects, StateDto, WriteResult } from '../model/api.types';
+import type { Effects, ReminderDto, StateDto, WriteResult } from '../model/api.types';
 
 /** Guarda o retrato dos dados da pessoa. Toda escrita passa por `write`: chama a API, mostra o XP e recarrega o retrato. */
 @Injectable({ providedIn: 'root' })
@@ -29,6 +29,7 @@ export class StateService {
   }
 
   clear(): void { this.current.set(null); }
+  updateReminders(reminders: ReminderDto[]): void { this.current.update(life => life?.withReminders(reminders) ?? null); }
 
   /** Devolve null se a API recusou (o motivo já apareceu num aviso). */
   async write<T = unknown>(method: HttpMethod, path: string, body?: unknown, done?: string | Toast): Promise<WriteResult<T> | null> {
@@ -46,7 +47,8 @@ export class StateService {
     } finally { finished(); }
   }
 
-  private celebrate(effects?: Effects): void {
+  /** Mostra o XP, as medalhas e o nível que vieram com uma escrita. */
+  celebrate(effects?: Effects): void {
     if (!effects) return;
     effects.xp_events.forEach(({ amount, reason }, i) =>
       setTimeout(() => this.toast.show({ lead: `${amount > 0 ? '+' : ''}${amount} XP`, tone: amount > 0 ? 'plus' : 'minus', text: reason }), i * 250));

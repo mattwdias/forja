@@ -5,7 +5,7 @@ import { t } from '../../core/i18n/translator';
 import { initial } from '../../core/format';
 import { Viewport } from '../../core/viewport';
 import { menuScreen, NAV_LADDER, NAV_SCREENS, screenTitle, TABS } from '../../model/navigation';
-import { mediaUrl } from '../../service/api.service';
+import { mediaUrl } from '../../core/base-path';
 import { NavigationService } from '../../service/navigation.service';
 import { StateService } from '../../service/state.service';
 import { TipsService } from '../../service/tips.service';

@@ -71,7 +71,9 @@ export interface RoutineBlockDto {
   id: string; name: string; start: string; end: string; category: BlockCategory; weekdays: number[];
   goal_id: string | null; action_id: string | null;
 }
-export interface ReminderDto { id: string; text: string; when: string; overdue: boolean; done_at: string | null; due_at?: string }
+export interface ReminderDto {
+  id: string; text: string; when: string; overdue: boolean; due_at: string | null; notified_at: string | null; done_at: string | null;
+}
 export interface ChallengeDto {
   id: string; slug: string; start_day: Day; status: 'active' | 'completed' | 'quit'; checks: Record<Day, boolean[]>;
 }

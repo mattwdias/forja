@@ -1,0 +1,94 @@
+<sigo-page-head [eyebrow]="isToday() ? dayTitle() : 'Checklist de ontem'" heading="O inegociável" tips="checklist">
+  <button class="btn pri" (click)="edit()"><sigo-icon name="plus" [size]="16" /> Novo hábito</button>
+</sigo-page-head>
+
+@if (!mobile()) { <ng-container [ngTemplateOutlet]="summary" /> }
+<sigo-tabs [options]="tabs" [(value)]="tab" [width]="320" />
+
+<div class="section-label first">{{ isToday() ? 'Para hoje' : dayTitle() }}</div>
+<div class="card">
+  @for (habit of status().due; track habit.id) { <sigo-habit-row [habit]="habit" [day]="day()" /> } @empty {
+    <sigo-empty icon="checksq" [heading]="'Nada que vença ' + dayName()" text="Os hábitos da semana estão logo abaixo, e marcar qualquer um conta." />
+  }
+</div>
+@if (mobile()) { <div class="mt16"><ng-container [ngTemplateOutlet]="summary" /></div> }
+
+@if (weekly().length) {
+  <div class="section-label">Na semana</div>
+  <div class="card">
+    @for (week of weekly(); track week.habit.id) {
+      <div class="item hb" [class.done]="week.done">
+        <sigo-check [on]="week.done" [label]="week.habit.label" [disabled]="!isToday()" (pressed)="actions.toggle(week.habit, $event)" />
+        <div class="hb-txt"><div class="lbl">{{ week.habit.label }}</div><div class="tiny muted">{{ week.text }}</div></div>
+        <span class="hb-pips">@for (on of week.pips; track $index) { <i [class.on]="on"></i> }</span>
+        <span class="tag" [class.good]="week.done">+{{ rules().habit_checked }}</span>
+      </div>
+    }
+  </div>
+}
+
+<div class="section-label">Seus hábitos</div>
+@if (life().habits.length) {
+  <div class="hb-mine">
+    @for (habit of life().habits; track habit.id) {
+      <div class="item">
+        <div class="hb-txt"><div class="lbl">{{ habit.label }}</div><div class="tiny muted">{{ describe(habit) }}</div></div>
+        <button class="iconbtn" (click)="edit(habit)" [attr.aria-label]="'Editar ' + habit.label"><sigo-icon name="edit" [size]="16" /></button>
+        <button class="iconbtn" (click)="remove(habit)" [attr.aria-label]="'Excluir ' + habit.label"><sigo-icon name="trash" [size]="16" /></button>
+      </div>
+    }
+  </div>
+} @else {
+  <div class="card">
+    <sigo-empty icon="checksq" heading="Nenhum hábito ainda" text="Crie o primeiro: pequeno e que dê para fazer todo dia.">
+      <button class="btn pri mt16" (click)="edit()"><sigo-icon name="plus" [size]="16" /> Novo hábito</button>
+    </sigo-empty>
+  </div>
+}
+
+<ng-template #summary>
+  <sigo-hero>
+    @if (status(); as s) {
+      @for (key of [day()]; track key) {
+        <sigo-hero-ring [value]="s.empty ? 1 : s.done / s.total">
+          @if (s.empty) {
+            <div class="hx-num rest"><sigo-icon name="moon" [size]="44" [stroke]="1.6" /></div><div class="hx-cap">dia livre</div>
+          } @else {
+            <div class="hx-num"><sigo-count [value]="s.done" /><small>/{{ s.total }}</small></div><div class="hx-cap">feitos {{ dayName() }}</div>
+          }
+        </sigo-hero-ring>
+      }
+      <div class="hx-body">
+        <div class="eyebrow">Combo do dia</div>
+        <div class="hx-title">
+          @if (s.empty) { Dia sem itens } @else if (combo()) { Combo <span class="acc">garantido</span> }
+          @else if (isToday()) { {{ plural(s.left, 'Falta', 'Faltam') }} <span class="acc">{{ s.left }}</span> para o combo }
+          @else { Ficaram <span class="bad">{{ s.left }}</span> de fora }
+        </div>
+        <div class="small muted mt8">
+          @if (s.empty) { Nada vence {{ dayName() }}. O que você marcar ainda vale +{{ rules().habit_checked }} XP. }
+          @else if (combo()) { Tudo feito: +{{ rules().daily_combo }} XP de combo e a sequência segue. }
+          @else if (isToday()) { Completar tudo dá +{{ rules().daily_combo }} XP e mantém a sequência. Dia incompleto tira {{ -rules().checklist_incomplete }}. }
+          @else { Ontem já fechou: aqui é só para conferir. }
+        </div>
+        <div class="row wrap mt12 gap6">
+          <span class="chip"><b class="acc">+{{ xp().gained }}</b> XP {{ dayName() }}</span>
+          <span class="chip">{{ scored() }} {{ plural(scored(), 'item pontuou', 'itens pontuaram') }}</span>
+          @if (xp().lost) { <span class="chip"><b class="bad">−{{ xp().lost }}</b> perdidos</span> }
+        </div>
+        <hr class="divider">
+        <div class="eyebrow mb8">Últimos <span class="ck-n14">14</span><span class="ck-n7">7</span> dias</div>
+        <sigo-day-dots [days]="days()" [mark]="mark()" [folds]="true" />
+        <div class="legend"><span><i class="cur"></i>Completo</span><span><i class="ok"></i>Em parte</span><span><i class="bad"></i>Zerado</span><span><i class="today"></i>Hoje</span></div>
+      </div>
+    }
+    <a class="hx-streak" routerLink="/calendar" title="Ver no calendário">
+      <span class="hx-flame" [class.on]="streak().current"><sigo-icon name="flame" [size]="34" [stroke]="1.7" /></span>
+      <div class="hx-num"><sigo-count [value]="streak().current" /></div>
+      <div class="hx-cap">{{ plural(streak().current, 'dia seguido', 'dias seguidos') }}</div>
+      <span class="chip mt12"><sigo-icon name="trophy" [size]="13" /> recorde {{ streak().best }}</span>
+      <div class="hx-shields mt12">@for (on of shields(); track $index) { <span [class.on]="on"><sigo-icon name="shield" [size]="18" /></span> }</div>
+      <div class="tiny muted">1 escudo a cada {{ rules().shield_every_days }} dias, até {{ rules().shield_max }}</div>
+    </a>
+  </sigo-hero>
+</ng-template>

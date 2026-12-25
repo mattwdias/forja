@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { BASE_PATH } from './api.service';
+import { BASE_PATH } from '../core/base-path';
 import { ToastService } from './toast.service';
 import { InstallGuide } from '../layout/install-guide/install-guide';
 import { ModalService } from '../ui/modal/modal.service';

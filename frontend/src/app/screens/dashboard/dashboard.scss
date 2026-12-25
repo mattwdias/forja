@@ -40,7 +40,12 @@
   gap: 16px;
   text-align: left;
   align-self: start;
-  background: radial-gradient(420px 200px at 0% 50%, rgba(var(--accent-rgb), .2), transparent 70%), var(--card);
+}
+
+@media (min-width: 761px) {
+  .hx-cta {
+    background: radial-gradient(420px 200px at 0% 50%, rgba(var(--accent-rgb), .2), transparent 70%), var(--card);
+  }
 }
 
 .hg {
@@ -61,4 +66,8 @@
 
 .hg .prog {
   margin-top: 8px;
+}
+
+.reminder {
+  padding: 4px 0;
 }

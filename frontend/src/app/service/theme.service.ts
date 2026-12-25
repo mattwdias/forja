@@ -1,5 +1,5 @@
 import { Injectable, computed, inject } from '@angular/core';
-import { mediaUrl } from './api.service';
+import { mediaUrl } from '../core/base-path';
 import { StateService } from './state.service';
 import { BACKGROUNDS, DEFAULT_BACKGROUND } from '../model/appearance';
 

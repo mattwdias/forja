@@ -1,0 +1,20 @@
+@let state = voice.state();
+<div id="asVoice">
+  <div class="av-top">
+    <span class="tiny muted">Modo voz · {{ engineText() }}</span>
+    <div class="row gap4">
+      @if (voice.engine() === 'local') { <button class="iconbtn" (click)="settingsOpen.set(!settingsOpen())" aria-label="Ajustes da voz" title="Ajustes da voz"><sigo-icon name="sliders" [size]="18" /></button> }
+      <button class="iconbtn" (click)="voice.toggleMuted()" [attr.aria-label]="voice.muted() ? 'Ligar som' : 'Silenciar'"><sigo-icon [name]="voice.muted() ? 'mute' : 'volume'" [size]="18" /></button>
+    </div>
+  </div>
+  <button [class]="'av-orb ' + state" (click)="voice.tap()" [attr.aria-label]="label()" [style.--pct]="voice.download().percent" [style.--lv]="level()"><sigo-icon [name]="icon()" [size]="40" /></button>
+  <div class="av-state">{{ label() }}</div>
+  @if (detail()) { <div class="small muted av-detail">{{ detail() }}</div> }
+  <div class="av-heard" translate="no">{{ voice.heard() ? '“' + voice.heard() + '”' : '' }}</div>
+  <div class="av-reply">
+    @if (reply()) { <span translate="no">{{ reply() }}</span> }
+    @else if (showHint()) { <span class="muted">Fale normalmente: "como está meu dia", "me lembra de…", "fiz o treino". Diga "pode dormir" para eu esperar o "Sigo" de novo.</span> }
+  </div>
+  <button class="btn av-stop" (click)="voice.stop()"><sigo-icon name="stop" [size]="14" /> Encerrar</button>
+  @if (settingsOpen()) { <sigo-voice-settings (closed)="settingsOpen.set(false)" /> }
+</div>

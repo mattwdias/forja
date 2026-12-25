@@ -1,0 +1,63 @@
+// Transformers.js, carregado do servidor do Sigo só quando a voz é usada. Os tipos cobrem só o que os workers usam:
+// o pacote do npm traria centenas de MB (o runtime do Node) para dentro do projeto.
+import type { DownloadProgress, UsedDevice } from '../voice/protocol';
+import { modelFetch } from './model-fetch';
+
+export interface Tensor { readonly data: Float32Array; readonly dims: number[] }
+type ModelInputs = Record<string, Tensor>;
+export interface Model<Output> { (inputs: ModelInputs): Promise<Output>; dispose?(): Promise<unknown> }
+export interface Transcriber {
+  (audio: Float32Array, options: { language: string; task: 'transcribe' }): Promise<{ text: string }>;
+  dispose(): Promise<unknown>;
+}
+export interface FileProgress { status: 'initiate' | 'download' | 'progress' | 'done' | 'ready'; file?: string; loaded?: number; total?: number }
+export interface LoadOptions {
+  device?: UsedDevice; dtype?: string | Record<string, string>; config?: { model_type: string };
+  progress_callback?(progress: FileProgress): void;
+}
+interface Loader<T> { from_pretrained(repository: string, options: LoadOptions): Promise<T> }
+export interface Transformers {
+  env: { allowLocalModels: boolean; remoteHost: string; backends?: { onnx?: { wasm?: { wasmPaths?: unknown } } } };
+  Tensor: new (type: 'float32' | 'int64', data: Float32Array | BigInt64Array, dims: number[]) => Tensor;
+  AutoModel: Loader<Model<{ output: Tensor; stateN: Tensor }>>;
+  AutoTokenizer: Loader<(text: string, options: { truncation: boolean }) => { input_ids: Tensor }>;
+  StyleTextToSpeech2Model: Loader<Model<{ waveform: Tensor }>>;
+  pipeline(task: 'automatic-speech-recognition', repository: string, options: LoadOptions): Promise<Transcriber>;
+}
+
+/** Endereço do app, com o prefixo /prod quando o site vem direto do API Gateway. */
+export const ROOT = location.origin + location.pathname.replace(/\/[^/]*$/, '');
+const LIBRARY = ROOT + '/ai/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js';
+const CDN = 'https://cdn.jsdelivr.net/npm/';
+
+// antes de carregar a biblioteca, para valer também para o runtime: sem isso o Safari bloqueia (o porquê está em model-fetch.ts)
+self.fetch = modelFetch(self.fetch.bind(self), ROOT);
+
+let library: Transformers | null = null;
+export async function loadTransformers(): Promise<Transformers> {
+  if (library) return library;
+  const loaded = await import(LIBRARY) as Transformers, { env } = loaded;
+  env.allowLocalModels = false;
+  env.remoteHost = ROOT + '/ai/hf/';
+  // o runtime WebAssembly também vem do servidor do Sigo (o padrão seria a CDN)
+  const paths = env.backends?.onnx?.wasm?.wasmPaths;
+  if (paths && typeof paths === 'object') {
+    const byName = paths as Record<string, string>;
+    for (const name of Object.keys(byName)) byName[name] = String(byName[name]).replace(CDN, ROOT + '/ai/npm/');
+  }
+  return library = loaded;
+}
+
+export async function hasWebGpu(): Promise<boolean> {
+  try {
+    const { gpu } = navigator as WorkerNavigator & { gpu?: { requestAdapter(): Promise<unknown> } };
+    return !!(await gpu?.requestAdapter());
+  } catch { return false; }
+}
+
+export const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+export function toProgress(who: DownloadProgress['who'], { status, file, loaded, total }: FileProgress): DownloadProgress | null {
+  if ((status !== 'progress' && status !== 'done') || !file) return null;
+  return { type: 'progress', who, file, loaded: loaded ?? total ?? 0, total: total ?? 0 };
+}

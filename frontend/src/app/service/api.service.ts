@@ -1,5 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
+import { BASE_PATH } from '../core/base-path';
 import { LANGUAGE } from '../core/i18n/language';
+import { readLines } from '../core/ndjson';
 import { NetworkActivity } from '../core/network-activity';
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -7,11 +9,6 @@ export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 export class ApiError extends Error {
   constructor(message: string, readonly code = '', readonly status = 0) { super(message); }
 }
-
-/** Prefixo do endereço do app: '' no computador e no CDN; '/prod' quando o site vem direto do API Gateway. */
-export const BASE_PATH = location.pathname.replace(/\/[^/]*$/, '');
-/** Endereço que a API devolve (/media/…) com o prefixo do app; links de fora ficam como estão. */
-export const mediaUrl = (url: string | null | undefined) => (url && /^\/(?!\/)/.test(url) ? BASE_PATH + url : url ?? '');
 
 const TOKEN_KEY = 'forja.token';
 
@@ -40,30 +37,26 @@ export class ApiService {
     return json as T;
   }
 
-  /** Resposta em pedaços (NDJSON): chama `onLine` a cada linha. */
-  async stream<T>(path: string, body: unknown, onLine: (line: T) => void, signal?: AbortSignal): Promise<void> {
-    const response = await this.fetch('POST', path, body, signal);
+  /** Resposta em pedaços: chama `onLine` a cada linha. */
+  async stream<T>(path: string, body: unknown, onLine: (line: T) => void): Promise<void> {
+    const response = await this.fetch('POST', path, body);
     if (!response.ok || !response.body) throw this.failure(response.status, (await response.json().catch(() => ({}))).error);
-    const reader = response.body.getReader(), decoder = new TextDecoder();
-    let pending = '';
-    for (;;) {
-      const { value, done } = await reader.read();
-      pending += decoder.decode(value, { stream: !done });
-      const parts = pending.split('\n');
-      pending = done ? '' : parts.pop()!;
-      for (const part of parts) if (part.trim()) onLine(JSON.parse(part) as T);
-      if (done) return;
-    }
+    await readLines(response.body, onLine);
   }
 
-  private async fetch(method: HttpMethod, path: string, body?: unknown, signal?: AbortSignal): Promise<Response> {
-    const headers: Record<string, string> = { 'content-type': 'application/json', 'x-lang': LANGUAGE };
+  /** Manda um arquivo como está (o nome vai num cabeçalho). */
+  async upload<T>(path: string, file: File, mime: string): Promise<T> {
+    const response = await this.fetch('POST', path, file, { 'content-type': mime, 'x-filename': encodeURIComponent(file.name || 'arquivo') });
+    const json = await response.json().catch(() => ({}));
+    if (!response.ok) throw this.failure(response.status, json.error);
+    return (json as { data: T }).data;
+  }
+
+  private async fetch(method: HttpMethod, path: string, body?: unknown, extraHeaders: Record<string, string> = {}): Promise<Response> {
+    const headers: Record<string, string> = { 'content-type': 'application/json', 'x-lang': LANGUAGE, ...extraHeaders };
     if (this.token()) headers['authorization'] = 'Bearer ' + this.token();
-    try { return await fetch(BASE_PATH + path, { method, headers, body: body == null ? undefined : JSON.stringify(body), signal }); }
-    catch (error) {
-      if (signal?.aborted) throw error;
-      throw new ApiError('Sem conexão com o servidor.');
-    }
+    try { return await fetch(BASE_PATH + path, { method, headers, body: body == null ? undefined : body instanceof Blob ? body : JSON.stringify(body) }); }
+    catch { throw new ApiError('Sem conexão com o servidor.'); }
   }
 
   private failure(status: number, error?: { message?: string; code?: string }): ApiError {

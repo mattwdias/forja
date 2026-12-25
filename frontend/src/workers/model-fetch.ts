@@ -10,27 +10,26 @@
 //
 // Vale com ou sem CDN: modelo público não precisa de cookie nem de cabeçalho. Os testes estão em frontend/test/.
 
-// cabeçalhos que um GET pode levar sem pré-checagem CORS
-export const SIMPLES = new Set(['accept', 'accept-language', 'content-language']);
+type Fetch = typeof globalThis.fetch;
 
-export function soSimples(headers) {
-  const out = new Headers();
-  for (const [k, v] of new Headers(headers || undefined)) if (SIMPLES.has(k.toLowerCase())) out.set(k, v);
-  return out;
+/** cabeçalhos que um GET pode levar sem pré-checagem CORS */
+const SIMPLE_HEADERS = new Set(['accept', 'accept-language', 'content-language']);
+
+export function simpleHeadersOnly(headers?: HeadersInit): Headers {
+  const simple = new Headers();
+  new Headers(headers).forEach((value, name) => { if (SIMPLE_HEADERS.has(name.toLowerCase())) simple.set(name, value); });
+  return simple;
 }
 
-// devolve um fetch que trata os pedidos de <root>/ai/ e deixa os outros como estão
-export function fetchModelos(fetch0, root) {
-  const base = String(root).replace(/\/+$/, '') + '/ai/';
+/** Um fetch que trata os pedidos de <root>/ai/ e deixa os outros como estão. */
+export function modelFetch(original: Fetch, root: string): Fetch {
+  const base = root.replace(/\/+$/, '') + '/ai/';
   return (input, init) => {
-    const isReq = typeof Request !== 'undefined' && input instanceof Request;
-    const url = new URL(isReq ? input.url : String(input), base).href;
-    if (!url.startsWith(base)) return fetch0(input, init);
-    const o = { ...(init || {}) };
-    if (isReq && !o.method) o.method = input.method;
-    o.headers = soSimples(o.headers || (isReq ? input.headers : undefined));
-    o.credentials = 'omit';
-    o.mode = 'cors';
-    return fetch0(url, o);
+    const request = input instanceof Request ? input : null, url = new URL(request?.url ?? String(input), base).href;
+    if (!url.startsWith(base)) return original(input, init);
+    return original(url, {
+      ...init, method: init?.method ?? request?.method ?? 'GET',
+      headers: simpleHeadersOnly(init?.headers ?? request?.headers), credentials: 'omit', mode: 'cors',
+    });
   };
 }

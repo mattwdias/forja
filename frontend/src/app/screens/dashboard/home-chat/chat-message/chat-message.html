@@ -1,0 +1,26 @@
+@if (mine()) {
+  <div class="col as-mine">
+    @if (attachments().length) {
+      <div class="as-atts">
+        @for (file of attachments(); track file.id) {
+          @switch (file.look) {
+            @case ('photo') { <a class="as-att img" [href]="file.url" target="_blank" rel="noopener" [title]="file.name"><img [src]="file.url" [alt]="file.name" loading="lazy"></a> }
+            @case ('audio') { <div class="as-att file"><audio controls preload="none" [src]="file.url"></audio></div> }
+            @default { <a class="as-att file" [href]="file.url + '?download=1'" [title]="'Baixar ' + file.name"><sigo-icon [name]="file.icon" [size]="16" /><span translate="no"><b>{{ file.name }}</b><small>{{ file.sizeText }}</small></span></a> }
+          }
+        }
+      </div>
+    }
+    @if (message().content) { <div class="as-b me">{{ message().content }}</div> }
+  </div>
+} @else {
+  <sigo-chat-avatar />
+  <div class="as-reply">
+    <sigo-markdown class="as-b" [text]="message().content" [sigoWordsIn]="!!message().fresh" />
+    @if (toolsUsed()) { <div class="tiny muted mt8"><sigo-icon name="search" [size]="11" /> {{ toolsUsed() }}</div> }
+    @if (message().context?.compacted) { <div class="tiny muted mt8">As mensagens mais antigas desta conversa viraram um resumo, para caber no limite da IA.</div> }
+    @if (message().suggestions?.length) {
+      <div class="row wrap mt8 gap6">@for (text of message().suggestions; track text) { <button class="chip" (click)="suggested.emit(text)">{{ text }}</button> }</div>
+    }
+  </div>
+}

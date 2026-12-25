@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <!-- endereço sem a barra final (.../prod): os caminhos relativos sairiam do /prod, então completa a barra antes de tudo -->
+  <script>if(!/\/$|\.\w+$/.test(location.pathname))location.replace(location.pathname+"/"+location.search+location.hash)</script>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+  <meta name="theme-color" content="#0b0b0d" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)">
+  <title>Faísca · Sigo</title>
+  <!-- navegador e app instalado guardam o ícone pelo endereço: trocou a imagem, suba o v (aqui, no index.html e nos manifests) -->
+  <link rel="manifest" href="companion.webmanifest">
+  <link rel="apple-touch-icon" href="companion-touch.png?v=2">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=2">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Faísca">
+  <!-- estilos -->
+</head>
+<body>
+  <div id="cp"></div>
+  <!-- programa -->
+</body>
+</html>

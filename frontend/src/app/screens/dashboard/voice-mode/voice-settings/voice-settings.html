@@ -1,0 +1,17 @@
+<div class="row between mb12"><b>Ajustes da voz</b><button class="iconbtn" (click)="closed.emit()" aria-label="Fechar"><sigo-icon name="x" [size]="16" /></button></div>
+<sigo-field [label]="voiceLabel"><sigo-segment [options]="voices" [value]="settings().voice" (valueChange)="voice.change({ voice: $event })" /></sigo-field>
+<sigo-field [label]="'Velocidade · ' + speedText()"><input type="range" min="0.8" max="1.4" step="0.05" [value]="settings().speed" (input)="voice.change({ speed: +$any($event.target).value })"></sigo-field>
+<div class="row between mb12">
+  <div><div class="lbl small">Palavra de ativação “Sigo”</div><div class="tiny muted">Desligada: ouve tudo, como uma ligação.</div></div>
+  <sigo-switch [on]="settings().wake" label="Palavra de ativação" (toggled)="voice.change({ wake: !settings().wake })" />
+</div>
+<sigo-field label="Reconhecimento (Whisper)">
+  <sigo-segment [options]="models" [value]="settings().stt" (valueChange)="voice.change({ stt: $event })" />
+  <div class="tiny muted">Ultra leve 39M · Rápido 74M · Preciso 244M (baixa mais na 1ª vez).</div>
+</sigo-field>
+<sigo-field label="Onde processar"><sigo-segment [options]="devices" [value]="settings().device" (valueChange)="voice.change({ device: $event })" /></sigo-field>
+<sigo-field label="Motor">
+  <sigo-segment [options]="engines" [value]="settings().engine" (valueChange)="voice.change({ engine: $event })" />
+  <div class="tiny muted">O do navegador manda o áudio para o Google ou a Apple.</div>
+</sigo-field>
+<button class="btn sm block" (click)="voice.test()"><sigo-icon name="volume" [size]="14" /> Testar a voz</button>

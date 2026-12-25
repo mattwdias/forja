@@ -186,20 +186,3 @@
 .mt4 {
   margin-top: 4px;
 }
-
-/* espaços e larguras usados nos modelos das telas */
-.gap4 { gap: 4px; }
-.gap6 { gap: 6px; }
-.gap8 { gap: 8px; }
-.gap12 { gap: 12px; }
-.gap16 { gap: 16px; }
-.end { justify-content: flex-end; }
-.center { justify-content: center; }
-.top { align-items: flex-start; }
-.fill { flex: 1; min-width: 0; }
-.ellipsis { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pre { white-space: pre-wrap; }
-.m0 { margin: 0; }
-.list { padding-left: 18px; }
-.lead-text { font-size: 16px; line-height: 1.55; }
-.center-text { text-align: center; }

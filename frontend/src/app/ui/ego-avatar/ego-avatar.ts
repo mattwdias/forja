@@ -1,6 +1,6 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { initial } from '../../core/format';
-import { mediaUrl } from '../../service/api.service';
+import { mediaUrl } from '../../core/base-path';
 import { StateService } from '../../service/state.service';
 import type { EgoSide } from '../../model/api.types';
 

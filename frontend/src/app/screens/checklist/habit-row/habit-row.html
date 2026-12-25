@@ -1,0 +1,19 @@
+<sigo-check [on]="done()" [label]="habit().label" [disabled]="!editable()" (pressed)="actions.toggle(habit(), $event)" />
+<div class="hb-txt">
+  <div class="lbl">{{ habit().label }}</div>
+  @if (details()) { <div class="tiny muted">{{ details() }}</div> }
+  @if (late()) { <div class="tiny bad">Passou do horário ({{ habit().due_time }})</div> }
+  @if (counts()) { <div class="bar"><i [style.width.%]="percent()"></i></div> }
+</div>
+@if (counts()) {
+  @if (editable()) {
+    <div class="hb-step">
+      <button class="iconbtn" (click)="actions.increment(habit(), -step(), $event)" aria-label="Menos">−</button>
+      <span><b>{{ amount() }}</b>/{{ habit().goal }} {{ unit() }}</span>
+      <button class="iconbtn" (click)="actions.increment(habit(), step(), $event)" aria-label="Mais">+</button>
+    </div>
+  } @else {
+    <span class="small muted">{{ amount() }}/{{ habit().goal }} {{ unit() }}</span>
+  }
+}
+@if (!compact()) { <span class="tag" [class.good]="done()">+{{ life().rules.habit_checked }}</span> }

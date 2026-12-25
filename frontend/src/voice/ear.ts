@@ -1,0 +1,53 @@
+import type { DownloadProgress, EarCommand, EarEvent, UsedDevice, Device, SpeechModel, VoiceLanguage } from './protocol';
+
+export type EngineState = 'off' | 'loading' | 'ready' | 'error';
+export interface EarHandlers {
+  onReady(): void;
+  onFailed(message: string): void;
+  /** começou a falar */
+  onSpeechStart(): void;
+  onText(text: string): void;
+  onMisfire?(): void;
+  /** volume do microfone, de 0 a 1 */
+  onLevel?(level: number): void;
+  onProgress?(progress: DownloadProgress): void;
+}
+
+/** Ouvido: escuta sem parar e devolve o texto de cada fala. Conversa com o worker voz-ouvido. */
+export class Ear {
+  state: EngineState = 'off';
+  device: UsedDevice | '' = '';
+  private worker: Worker | null = null;
+
+  constructor(private readonly basePath: string, private readonly handlers: EarHandlers) {}
+
+  start(options: { stt: SpeechModel; device: Device; lang: VoiceLanguage }): void {
+    if (this.worker) return;
+    this.state = 'loading';
+    this.worker = new Worker(this.basePath + '/voz-ouvido.js', { type: 'module' });
+    this.worker.onmessage = ({ data }: MessageEvent<EarEvent>) => this.receive(data);
+    this.worker.onerror = ({ message }) => this.fail(message || 'o worker não abriu');
+    this.send({ type: 'init', ...options });
+  }
+  stop(): void { this.worker?.terminate(); this.worker = null; this.state = 'off'; }
+
+  listen(on: boolean): void { this.send({ type: 'listen', on }); }
+  strict(on: boolean): void { this.send({ type: 'strict', on }); }
+  connect(port: MessagePort | null): void { if (port) this.send({ type: 'mic', port }, [port]); }
+
+  private send(command: EarCommand, transfer: Transferable[] = []): void { this.worker?.postMessage(command, transfer); }
+  private fail(message: string): void { this.state = 'error'; this.handlers.onFailed(message); }
+
+  private receive(event: EarEvent): void {
+    switch (event.type) {
+      case 'progress': return this.handlers.onProgress?.(event);
+      case 'warn': return console.warn('voz:', event.message);
+      case 'ready': this.state = 'ready'; this.device = event.device; return this.handlers.onReady();
+      case 'error': return event.where === 'load' ? this.fail(event.message) : console.warn('voz:', event.where, event.message);
+      case 'level': return this.handlers.onLevel?.(event.v);
+      case 'start': return this.handlers.onSpeechStart();
+      case 'misfire': return this.handlers.onMisfire?.();
+      case 'text': return this.handlers.onText(event.text);
+    }
+  }
+}
