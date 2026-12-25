@@ -130,8 +130,15 @@ require('./voz/arquivos').mount(app);
 // imagens enviadas (avatar, fundo, vision board): id aleatório e impossível de adivinhar
 app.get('/media/:id', async (req, res, next) => {
   req.forjaMedia = req.params.id;
-  let m; try { m = await withStore(req, async () => { await loadMedia([req.params.id]); return db.prepare('SELECT mime, data, name FROM media WHERE id = ?').get(req.params.id); }); } catch (e) { return next(e); }
-  if (!m) return res.status(404).end();
+  // erro ou resposta vazia não pode ficar no cache do navegador (o "immutable" de um ano vale só para os bytes certos)
+  const fail = (status, e) => { if (e) console.error('media', req.params.id, e.name || e.message); res.set('Cache-Control', 'no-store').status(status).end(); };
+  if (STORE && STORE.mediaFast && !req.query.download) {
+    try { const f = await STORE.mediaFast(req.params.id); if (f) return res.set('Content-Type', f.mime).set('Cache-Control', 'private, max-age=31536000, immutable').send(f.data); }
+    catch (e) { console.error('media rápido', req.params.id, e.name || e.message); } // segue pelo caminho normal
+  }
+  let m; try { m = await withStore(req, async () => { await loadMedia([req.params.id]); return db.prepare('SELECT mime, data, name FROM media WHERE id = ?').get(req.params.id); }); } catch (e) { return fail(503, e); }
+  if (!m) return fail(404);
+  if (!m.data || !m.data.length) return fail(503, new Error('bytes vazios'));
   if (m.name) res.set('Content-Disposition', `${req.query.download ? 'attachment' : 'inline'}; filename*=UTF-8''${encodeURIComponent(m.name)}`);
   if ((!/^(image|audio|video)\//.test(m.mime) && m.mime !== 'application/pdf') || /svg|xml|html/.test(m.mime)) res.set('X-Content-Type-Options', 'nosniff').set('Content-Security-Policy', "sandbox; default-src 'none'");
   res.set('Content-Type', m.mime).set('Cache-Control', 'private, max-age=31536000, immutable').send(m.data);

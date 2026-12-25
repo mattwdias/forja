@@ -1226,6 +1226,12 @@ a,button,[data-a],label,summary{-webkit-tap-highlight-color:transparent;touch-ac
 .fmap.done .fm-e path{transition:none;stroke-dashoffset:0;opacity:1}
 @keyframes fmIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.fmap .fm-n,.fmap .fm-e text,.fmap .fm-ai{animation:none!important;transition:none!important;opacity:1}.fmap .fm-e path{transition:none!important;stroke-dashoffset:0;opacity:1}.fm-p{display:none}}
+/* fotos do servidor: brilho enquanto carregam e aviso se não vierem (core.js) */
+.vcard img:not(.img-ok){min-height:180px;background:linear-gradient(100deg,rgba(255,255,255,.03) 30%,rgba(255,255,255,.09) 50%,rgba(255,255,255,.03) 70%) 0 0/300% 100%;animation:imgShim 1.4s linear infinite;color:transparent}
+.vcard img.img-fail{display:none}
+@keyframes imgShim{from{background-position:100% 0}to{background-position:0 0}}
+.img-err{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:180px;padding:16px;text-align:center;color:var(--muted);font-size:13px;background:rgba(255,255,255,.03)}
+@media (prefers-reduced-motion:reduce){.vcard img:not(.img-ok){animation:none}}
 </style></head><body>
 <div id="bgimg"></div><div id="bgshade"></div><div id="app"></div><div id="toasts" aria-live="polite"></div><div id="shorts"></div><div id="music" class="off"><div class="mu-ui"></div><div class="mu-hidden"><div id="muPlayer"></div></div></div>
 <script>
@@ -1900,6 +1906,41 @@ A.questNew = () => {
     UI.qTab = 'active';
     act('POST', '/api/quests', { title, detail: fval(m, 'detail'), difficulty: DIFF_API[segVal(m, 'diff')], repeat: segVal(m, 'repeat'), steps: fval(m, 'steps').split('\n').map(s => s.trim()).filter(Boolean), due_day: fval(m, 'due') || undefined }, `Quest criada: <b>${esc(title)}</b>`).then(closeModal).catch(() => {});
   };
+};
+
+/* ---------- fotos guardadas no servidor (/media/…): brilho enquanto carregam, novas tentativas e aviso se falharem ---------- */
+// A Lambda às vezes recusa ou demora uma foto (muitas de uma vez). O navegador não tenta de novo sozinho:
+// aqui são até 3 tentativas (1,5 s, 4 s, 9 s), com ?r= no endereço para não reaproveitar a resposta ruim.
+const IMG_WAIT = [1500, 4000, 9000];
+// fila: a conta da AWS roda no máximo 10 Lambdas ao mesmo tempo, e cada foto ocupa uma. Telas com muitas fotos
+// (Vision board) põem o endereço em data-msrc, e só 4 carregam por vez, na ordem da tela.
+const MQ_MAX = 4;
+function mqPump() {
+  let busy = [...document.querySelectorAll('img')].filter(i => i._mq).length;
+  for (const el of document.querySelectorAll('img[data-msrc]')) {
+    if (busy >= MQ_MAX) break;
+    el._mq = true; el.src = el.dataset.msrc; el.removeAttribute('data-msrc'); busy++;
+  }
+}
+const mqDone = el => { if (el._mq) { el._mq = false; setTimeout(mqPump, 0); } };
+const isMediaImg = el => el && el.tagName === 'IMG' && /\/media\/[0-9a-f]+/.test(el.getAttribute('src') || '');
+document.addEventListener('load', e => { const el = e.target; if (isMediaImg(el)) { mqDone(el); el.classList.add('img-ok'); el.classList.remove('img-fail'); el.parentNode?.querySelector(':scope > .img-err')?.remove(); } }, true);
+document.addEventListener('error', e => {
+  const el = e.target; if (!isMediaImg(el)) return;
+  mqDone(el);
+  const n = +(el.dataset.try || 0);
+  if (n < IMG_WAIT.length) {
+    el.dataset.try = n + 1;
+    setTimeout(() => { if (el.isConnected) el.src = el.getAttribute('src').replace(/([?&])r=\d+&?/, '$1').replace(/[?&]$/, '') + (el.getAttribute('src').includes('?') ? '&' : '?') + 'r=' + (n + 1); }, IMG_WAIT[n]);
+    return;
+  }
+  el.classList.add('img-fail');
+  if (!el.parentNode.querySelector(':scope > .img-err')) el.insertAdjacentHTML('afterend', `<div class="img-err"><span>A imagem não carregou.</span><button class="btn sm" data-a="imgRetry">Tentar de novo</button></div>`);
+}, true);
+A.imgRetry = el => {
+  const box = el.closest('.img-err'), img = box && box.previousElementSibling; if (!isMediaImg(img)) return;
+  box.remove(); img.classList.remove('img-fail'); img.dataset.try = 0;
+  img.src = img.getAttribute('src').replace(/([?&])r=\d+/, '$1r=' + Date.now());
 };
 /* ===================== telas · parte 2 ===================== */
 
@@ -2677,7 +2718,7 @@ ROUTES['vision-board'] = () => {
 function visCard(v) {
   const g = v.goal_id && goalById(v.goal_id), c = AREA_COLORS[v.area] || '#94a3b8';
   const foot = `<div class="vfoot">${areaTag(v.area)}${g ? `<span class="tag">${ic('target', 11)} ${esc(g.title)}</span>` : ''}</div>`;
-  if (v.kind === 'image') return `<div class="vcard" data-a="visEdit" data-id="${v.id}"><img src="${esc(mu(v.image))}" alt="${esc(v.title)}" loading="lazy"><div class="vcap">${v.title ? `<b>${esc(v.title)}</b>` : ''}${v.text ? `<p>${esc(v.text)}</p>` : ''}${foot}</div></div>`;
+  if (v.kind === 'image') return `<div class="vcard" data-a="visEdit" data-id="${v.id}"><img data-msrc="${esc(mu(v.image))}" alt="${esc(v.title)}"><div class="vcap">${v.title ? `<b>${esc(v.title)}</b>` : ''}${v.text ? `<p>${esc(v.text)}</p>` : ''}${foot}</div></div>`;
   if (v.kind === 'quote') return `<div class="vcard vq" data-a="visEdit" data-id="${v.id}" style="background:linear-gradient(160deg,${c}33,rgba(22,22,26,.85))"><div class="vcap"><p class="q">“${esc(v.text)}”</p>${v.author ? `<div class="small muted">${esc(v.author)}</div>` : ''}${foot}</div></div>`;
   return `<div class="vcard vt" data-a="visEdit" data-id="${v.id}" style="border-top:3px solid ${c}"><div class="vcap">${v.title ? `<b style="font-size:17px">${esc(v.title)}</b>` : ''}<p>${esc(v.text)}</p>${foot}</div></div>`;
 }
@@ -5288,6 +5329,7 @@ const _render13 = render;
 render = function () {
   _render13();
   vzFabDraw();
+  mqPump(); // fotos em fila (views1.js)
 };
 /* ===================== PERSONAS: assistentes com prompt próprio e notas como base de conhecimento ===================== */
 // A Forja (padrão) é o assistente do app. As personas (professor, personal, engenheiro…) têm um prompt e notas ligadas

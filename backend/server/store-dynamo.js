@@ -256,4 +256,31 @@ const end = c => {
   if (c.release) c.release();
 };
 
-module.exports = { begin, openUser, commit, abort, end, fill, Conflict, TABLE };
+// GET /media/:id de uma imagem, pelo caminho curto: dono pelo diretório (M#) e bytes direto das partes (B#),
+// sem trava e sem carregar os dados da pessoa. Uma tela com 15 fotos abria 15 Lambdas, cada uma lendo tudo:
+// estourava a cota de leitura e o tempo do API Gateway, e as fotos quebravam. Só serve o que tem cara de
+// imagem (PNG, JPEG, GIF, WebP); o resto (anexos com nome, imagens antigas guardadas na linha) volta null
+// e segue o caminho normal.
+function sniff(b) {
+  if (b.length > 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return 'image/png';
+  if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
+  if (b.length > 6 && b.toString('latin1', 0, 4) === 'GIF8') return 'image/gif';
+  if (b.length > 12 && b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP') return 'image/webp';
+  return null;
+}
+async function mediaFast(id) {
+  if (!/^[0-9a-f]{32}$/.test(String(id))) return null;
+  const uid = await lookup('M#' + id); if (!uid) return null;
+  const items = []; let start;
+  do {
+    const q = await doc.send(new QueryCommand({ TableName: TABLE, KeyConditionExpression: 'pk = :p', ExpressionAttributeValues: { ':p': blobPk(uid, id) }, ConsistentRead: true, ExclusiveStartKey: start })); // leitura forte: uma foto recém-enviada não sai pela metade
+    items.push(...q.Items); start = q.LastEvaluatedKey;
+  } while (start);
+  if (!items.length) return null;
+  items.sort((x, y) => x.sk.slice(1) - y.sk.slice(1));
+  if (items.some((it, i) => it.sk !== '#' + i)) return null; // faltou uma parte: o caminho normal decide
+  const data = Buffer.from(items.map(i => i.d).join(''), 'base64'), mime = sniff(data);
+  return mime ? { mime, data } : null;
+}
+
+module.exports = { begin, openUser, commit, abort, end, fill, mediaFast, Conflict, TABLE };
