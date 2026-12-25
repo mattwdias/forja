@@ -5,7 +5,7 @@ export interface ScreenGroup { name: string; screens: Screen[] }
 
 /**
  * A barra lateral é uma escada fixa, do porquê ao dia a dia. Telas de módulos desligados somem.
- * É a mesma ordem do Tour (layout/tour) e do guia da IA (backend/server/agent/guia.js): mudou aqui, mude lá.
+ * É a mesma ordem do Tour (layout/tour) e do guia da IA (backend/server/ai/guide.ts): mudou aqui, mude lá.
  */
 export const NAV_LADDER: ScreenGroup[] = [
   { name: '', screens: [{ id: 'dashboard', name: 'Início', icon: 'home' }] },

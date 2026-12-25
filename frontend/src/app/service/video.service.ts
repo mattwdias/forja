@@ -1,15 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { ApiService } from './api.service';
 import { StateService } from './state.service';
-import type { ShortsSettings } from '../model/api.types';
-
-export interface Video { youtube_id: string; title: string; channel: string; thumbnail: string; published_at: string; watched: boolean; favorite: boolean }
-export interface VideoChannel { id: string; name: string; videos: number; last_error: string | null }
-export interface VideoCategory { id: string; name: string; channels: VideoChannel[] }
-export interface Short { youtube_id: string; title: string; channel: string; seen: boolean }
-export interface ShortsSession {
-  enabled: boolean; locked: boolean; budget_minutes: number; unlock_in_minutes: number; cooldown_hours: number; remaining_seconds: number; deck?: Short[];
-}
+import type { ShortsSession, ShortsSettings, VideoCategoryDto, VideoDto } from '../model/api.types';
 
 /** Vídeos dos canais escolhidos e o baralho de Shorts, com o saldo de tempo guardado no servidor. */
 @Injectable({ providedIn: 'root' })
@@ -17,10 +9,10 @@ export class VideoService {
   private readonly api = inject(ApiService);
   private readonly store = inject(StateService);
 
-  categories() { return this.api.get<VideoCategory[]>('/api/videos/categories'); }
-  search(text: string) { return this.api.get<Video[]>('/api/videos/search?limit=60&q=' + encodeURIComponent(text)); }
-  favorites() { return this.api.get<Video[]>('/api/videos/favorites'); }
-  feed(categoryId: string) { return this.api.get<Video[]>('/api/videos/feed?category_id=' + categoryId); }
+  categories() { return this.api.get<VideoCategoryDto[]>('/api/videos/categories'); }
+  search(text: string) { return this.api.get<VideoDto[]>('/api/videos/search?limit=60&q=' + encodeURIComponent(text)); }
+  favorites() { return this.api.get<VideoDto[]>('/api/videos/favorites'); }
+  feed(categoryId: string) { return this.api.get<VideoDto[]>('/api/videos/feed?category_id=' + categoryId); }
   async refreshFeeds() { return (await this.api.request<{ data: { ok: number; failed: number } }>('POST', '/api/videos/refresh')).data; }
   setWatched(id: string, on: boolean) { return this.api.request(on ? 'PUT' : 'DELETE', `/api/videos/${id}/watched`); }
   setFavorite(id: string, on: boolean) { return this.api.request(on ? 'PUT' : 'DELETE', `/api/videos/${id}/favorite`); }

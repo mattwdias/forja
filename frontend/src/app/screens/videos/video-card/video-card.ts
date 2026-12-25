@@ -1,6 +1,6 @@
 import { booleanAttribute, Component, computed, input, output } from '@angular/core';
 import { timeAgo } from '../../../core/format';
-import type { Video } from '../../../service/video.service';
+import type { VideoDto } from '../../../model/api.types';
 import { Icon } from '../../../ui/icon/icon';
 
 /** Capa, título e estrela de um vídeo. Na linha do canal (`shelf`) o nome dele não se repete. */
@@ -16,7 +16,7 @@ import { Icon } from '../../../ui/icon/icon';
     </div>`,
 })
 export class VideoCard {
-  readonly video = input.required<Video>();
+  readonly video = input.required<VideoDto>();
   readonly shelf = input(false, { transform: booleanAttribute });
   readonly opened = output<void>();
   readonly starred = output<void>();

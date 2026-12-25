@@ -1,6 +1,6 @@
 import { Component, ElementRef, inject, input, linkedSignal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import type { PersonaSource } from '../../../model/assistant.types';
+import type { PersonaSource } from '../../../model/api.types';
 import { PersonaService } from '../../../service/persona.service';
 import { ToastService } from '../../../service/toast.service';
 import { Field } from '../../../ui/field/field';

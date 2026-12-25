@@ -1,0 +1,121 @@
+// Curadoria: só os vídeos mais recentes de canais escolhidos, sem recomendação e sem rolagem infinita.
+import type { VideoCategoryDto, VideoDto } from '../../../../shared/api.types.ts';
+import { all, countOf, exists, insert, one, owned, remove, rowsOf, run, transaction, update, value } from '../../db/db.ts';
+import type { VideoChannelRow, VideoRow } from '../../db/tables.ts';
+import type { User } from '../../game/user.ts';
+import { iso } from '../../lib/dates.ts';
+import { badRequest, conflict, notFound } from '../../lib/errors.ts';
+import { messageOf, plain, uid } from '../../lib/util.ts';
+import { channelIdIn, latestShorts, latestVideos } from './youtube.ts';
+
+export type FullVideo = VideoRow & { category_name?: string };
+export const videoDto = (row: FullVideo): VideoDto => ({
+  youtube_id: row.youtube_id, title: row.title, channel: row.channel_name, channel_id: row.channel_id, published_at: row.published_at,
+  url: `https://www.youtube.com/watch?v=${row.youtube_id}`, thumbnail: `https://i.ytimg.com/vi/${row.youtube_id}/mqdefault.jpg`,
+  is_short: !!row.is_short, watched: !!row.watched_at, watched_at: iso(row.watched_at), favorite: !!row.favorite_at, category: row.category_name,
+});
+
+const select = (user: User, isShort: 0 | 1, rest: string, ...args: (string | number)[]) => all<FullVideo>(
+  `SELECT v.*, c.name AS category_name FROM videos v JOIN video_channels ch ON ch.id=v.channel_id JOIN video_categories c ON c.id=ch.category_id
+   WHERE v.user_id=? AND v.is_short=? ${rest}`, user.id, isShort, ...args);
+export const shorts = (user: User, rest = '', ...args: number[]): FullVideo[] => select(user, 1, rest, ...args);
+
+/* ---------- categorias e canais ---------- */
+export const categories = (user: User): VideoCategoryDto[] => rowsOf('video_categories', user, 'ORDER BY position, name').map(({ id, name, position }) => ({
+  id, name, position,
+  channels: rowsOf('video_channels', user, 'AND category_id=? ORDER BY name', id).map(channel => ({
+    id: channel.id, name: channel.name, youtube_channel_id: channel.youtube_channel_id, url: `https://www.youtube.com/channel/${channel.youtube_channel_id}`,
+    last_fetched_at: iso(channel.last_fetched_at), last_error: channel.last_error, videos: countOf('videos', user, 'AND channel_id=?', channel.id),
+  })),
+}));
+
+export function createCategory(user: User, name: string) {
+  const id = uid(), position = value<number>('SELECT COALESCE(MAX(position),-1)+1 FROM video_categories WHERE user_id=?', user.id)!;
+  insert('video_categories', { id, user_id: user.id, name, position });
+  return { id, name, position };
+}
+export function editCategory(user: User, id: string, changes: { name?: string; position?: number }) {
+  update('video_categories', owned('video_categories', id, user).id, changes);
+  return owned('video_categories', id, user);
+}
+/** Apagar uma categoria leva os canais dela; apagar um canal leva os vídeos. */
+export function destroy(table: 'video_categories' | 'video_channels', user: User, id: string) {
+  remove(table, owned(table, id, user).id);
+  return { deleted: id };
+}
+
+export async function addChannel(user: User, { category_id, youtube_channel, name }: { category_id: string; youtube_channel: string; name?: string }) {
+  owned('video_categories', category_id, user);
+  const channelId = channelIdIn(youtube_channel);
+  if (!channelId) {
+    throw badRequest('youtube_channel must contain a channel id starting with UC (22 chars after). To find it from a @handle: open the channel page, view source and look for "channelId" or the canonical link youtube.com/channel/UC…');
+  }
+  if (exists('SELECT 1 FROM video_channels WHERE user_id=? AND youtube_channel_id=?', user.id, channelId)) throw conflict('channel_exists', 'This channel is already in your curation');
+  const id = uid();
+  insert('video_channels', { id, user_id: user.id, category_id, name: name || channelId, youtube_channel_id: channelId });
+  const result = await refreshChannel(user, owned('video_channels', id, user));
+  return { id, name: owned('video_channels', id, user).name, youtube_channel_id: channelId, ...result };
+}
+
+/** Busca o que há de novo num canal. Se o YouTube falhar, guarda o erro no canal e segue. */
+async function refreshChannel(user: User, channel: VideoChannelRow) {
+  try {
+    const videos = await latestVideos(channel.youtube_channel_id), shortVideos = await latestShorts(channel.youtube_channel_id).catch(() => []);
+    const save = `INSERT INTO videos (user_id,youtube_id,channel_id,title,channel_name,published_at,is_short) VALUES (?,?,?,?,?,?,?) ON CONFLICT(user_id,youtube_id)`;
+    transaction(() => {
+      for (const video of shortVideos) run(`${save} DO NOTHING`, user.id, video.id, channel.id, video.title, video.channel || channel.name, video.published, 1);
+      for (const video of videos) run(`${save} DO UPDATE SET title=excluded.title`, user.id, video.id, channel.id, video.title, video.channel || channel.name, video.published, 0);
+    });
+    const isUnnamed = channel.name === channel.youtube_channel_id;
+    update('video_channels', channel.id, { last_fetched_at: Date.now(), last_error: null, name: (isUnnamed && videos[0]?.channel) || channel.name });
+    return { fetched: videos.length, shorts: shortVideos.length, ok: true };
+  } catch (error) {
+    update('video_channels', channel.id, { last_error: messageOf(error) });
+    return { fetched: 0, ok: false, error: messageOf(error) };
+  }
+}
+export async function refreshAll(user: User) {
+  const results = [];
+  for (const channel of rowsOf('video_channels', user)) results.push({ channel: channel.name, ...await refreshChannel(user, channel) });
+  const ok = results.filter(result => result.ok).length;
+  return { channels: results.length, ok, failed: results.length - ok, results };
+}
+
+/* ---------- feed, busca e favoritos ---------- */
+const NEWEST = 'ORDER BY v.published_at DESC';
+
+export function feed(user: User, { category, perChannel, includeWatched }: { category?: string; perChannel: number; includeWatched: boolean }): VideoDto[] {
+  const rows = category ? select(user, 0, `AND c.id=? ${NEWEST}`, category) : select(user, 0, NEWEST), shown = new Map<string, number>();
+  return rows.filter(row => includeWatched || !row.watched_at).filter(({ channel_id }) => {
+    shown.set(channel_id, (shown.get(channel_id) ?? 0) + 1);
+    return shown.get(channel_id)! <= perChannel;
+  }).map(videoDto);
+}
+
+/** Tira a terminação, para "jejum" achar "jejuar". */
+const stem = (word: string): string => word.replace(/(mente|coes|cao|oes|ar|er|ir|ando|endo|indo|ado|ido|as|es|os|s|a|o|e)$/, '');
+/** Cada palavra precisa aparecer: no título vale mais, no canal ou na categoria vale menos, e só a raiz vale o mínimo. */
+function score(row: FullVideo, words: string[]): number {
+  const title = plain(row.title), about = plain(`${row.channel_name} ${row.category_name}`), stems = new Set(title.split(/\W+/).map(stem).filter(Boolean));
+  let total = 0;
+  for (const word of words) {
+    const points = title.includes(word) ? 3 : about.includes(word) ? 2 : stems.has(stem(word)) ? 1 : 0;
+    if (!points) return 0;
+    total += points;
+  }
+  return total;
+}
+export function search(user: User, text: string, limit: number): VideoDto[] {
+  const words = plain(text).split(/\s+/).filter(Boolean);
+  if (!words.length) throw badRequest('q is required');
+  return select(user, 0, NEWEST).map(row => ({ row, points: score(row, words) })).filter(({ points }) => points > 0)
+    .sort((a, b) => b.points - a.points || b.row.published_at.localeCompare(a.row.published_at)).slice(0, limit).map(({ row }) => videoDto(row));
+}
+export const favorites = (user: User): VideoDto[] => select(user, 0, 'AND v.favorite_at IS NOT NULL ORDER BY v.favorite_at DESC').map(videoDto);
+
+export function mark(user: User, youtubeId: string, what: 'watched_at' | 'favorite_at', on: boolean): VideoDto {
+  const video = () => one<VideoRow>('SELECT * FROM videos WHERE user_id=? AND youtube_id=?', user.id, youtubeId);
+  if (!video()) throw notFound('Video');
+  run(`UPDATE videos SET ${what}=? WHERE user_id=? AND youtube_id=?`, on ? Date.now() : null, user.id, youtubeId);
+  return videoDto(video()!);
+}

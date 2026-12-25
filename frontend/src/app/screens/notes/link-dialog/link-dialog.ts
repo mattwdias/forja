@@ -1,8 +1,8 @@
 import { Component, computed, inject, input, linkedSignal, resource, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import type { Note, NoteLink } from '../../../model/api.types';
 import { LINK_KIND, LINK_TYPES } from '../../../model/note-links';
 import { ConnectionService } from '../../../service/connection.service';
-import type { Note, NoteLink } from '../../../service/note.service';
 import { ToastService } from '../../../service/toast.service';
 import { Icon } from '../../../ui/icon/icon';
 import { LoadError } from '../../../ui/load-error/load-error';

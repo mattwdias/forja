@@ -1,0 +1,93 @@
+// Tela Vídeos: curadoria de canais, Shorts com tempo limitado e a música de fundo do app.
+import { moduleRoutes } from '../../http/router.ts';
+import { bool, int, limitOf, number, read, required, text } from '../../http/validate.ts';
+import * as music from './music.service.ts';
+import * as shorts from './shorts.service.ts';
+import * as videos from './videos.service.ts';
+
+const route = moduleRoutes('videos');
+
+/* ---------- categorias e canais ---------- */
+route('GET', '/api/videos/categories', { tag: 'Videos', summary: 'Categorias da curadoria com seus canais.' }, ({ user }) => videos.categories(user));
+
+route('POST', '/api/videos/categories', {
+  status: 201, tag: 'Videos', summary: 'Cria uma categoria (ex.: Vida, Inglês, Música).', body: { name: 'Inglês' },
+}, ({ user, body }) => videos.createCategory(user, read(body, { name: required(text) }).name));
+
+route('PATCH', '/api/videos/categories/:id', {
+  tag: 'Videos', summary: 'Renomeia ou reposiciona uma categoria.', body: { name: 'Idiomas' },
+}, ({ user, params, body }) => videos.editCategory(user, params.id, read(body, { name: text, position: int })));
+
+route('DELETE', '/api/videos/categories/:id', {
+  tag: 'Videos', summary: 'Apaga a categoria, seus canais e vídeos guardados (favoritos também).',
+}, ({ user, params }) => videos.destroy('video_categories', user, params.id));
+
+route('POST', '/api/videos/channels', {
+  status: 201, async: true, tag: 'Videos', summary: 'Adiciona um canal do YouTube a uma categoria e já busca os vídeos. Aceita o ID UC… ou um link youtube.com/channel/UC…',
+  body: { category_id: 'ID_DA_CATEGORIA', youtube_channel: 'UCiKhN0fi01tPKjK5tweGL2Q', name: 'Rafael Gratta' },
+}, ({ user, body }) => videos.addChannel(user, read(body, { category_id: required(text), youtube_channel: required(text), name: text })));
+
+route('DELETE', '/api/videos/channels/:id', { tag: 'Videos', summary: 'Remove um canal e os vídeos guardados dele.' }, ({ user, params }) => videos.destroy('video_channels', user, params.id));
+
+route('POST', '/api/videos/refresh', {
+  async: true, tag: 'Videos', summary: 'Busca os vídeos novos e os Shorts de todos os canais (RSS do YouTube, até 15 por canal por vez; o arquivo vai acumulando).',
+}, ({ user }) => videos.refreshAll(user));
+
+/* ---------- vídeos ---------- */
+route('GET', '/api/videos/feed', {
+  tag: 'Videos', summary: 'Os vídeos mais recentes de cada canal (padrão 15 por canal), sem os já vistos. Filtre por categoria.',
+  query: { category_id: 'opcional', per_channel: 'padrão 15', include_watched: 'true|false (padrão false)' },
+}, ({ user, query }) => videos.feed(user, { category: query.category_id, perChannel: limitOf(query.per_channel, 15, 100), includeWatched: query.include_watched === 'true' }));
+
+route('GET', '/api/videos/search', {
+  tag: 'Videos', summary: 'Busca em todos os vídeos guardados (ignora acento e caixa; "jejum" acha "jejuar").', query: { q: 'texto', limit: 'padrão 30' },
+}, ({ user, query }) => videos.search(user, query.q ?? '', limitOf(query.limit, 30, 200)));
+
+route('GET', '/api/videos/favorites', { tag: 'Videos', summary: 'Vídeos favoritos.' }, ({ user }) => videos.favorites(user));
+
+route('PUT', '/api/videos/:youtubeId/watched', { tag: 'Videos', summary: 'Marca como visto (some do feed).' }, ({ user, params }) => videos.mark(user, params.youtubeId, 'watched_at', true));
+route('DELETE', '/api/videos/:youtubeId/watched', { tag: 'Videos', summary: 'Desmarca como visto (volta ao feed).' }, ({ user, params }) => videos.mark(user, params.youtubeId, 'watched_at', false));
+route('PUT', '/api/videos/:youtubeId/favorite', { tag: 'Videos', summary: 'Favorita.' }, ({ user, params }) => videos.mark(user, params.youtubeId, 'favorite_at', true));
+route('DELETE', '/api/videos/:youtubeId/favorite', { tag: 'Videos', summary: 'Tira dos favoritos.' }, ({ user, params }) => videos.mark(user, params.youtubeId, 'favorite_at', false));
+
+/* ---------- Shorts ---------- */
+route('GET', '/api/shorts/session', {
+  tag: 'Shorts', summary: 'Sessão de Shorts: tempo que resta, bloqueio e o baralho (finito, canais intercalados, os não vistos primeiro).',
+}, ({ user }) => shorts.session(user));
+
+route('POST', '/api/shorts/session/consume', {
+  tag: 'Shorts', summary: 'Desconta segundos assistidos do orçamento (o app manda a cada poucos segundos de reprodução). Zerou = bloqueia por cooldown_hours.', body: { seconds: 5 },
+}, ({ user, body }) => shorts.consume(user, read(body, { seconds: required(number) }).seconds));
+
+route('PUT', '/api/shorts/:youtubeId/seen', {
+  tag: 'Shorts', summary: 'Marca um Short como visto (para o próximo baralho não repetir; guarda os últimos 300).',
+}, ({ user, params }) => shorts.markSeen(user, params.youtubeId));
+
+route('GET', '/api/shorts', {
+  tag: 'Shorts', summary: 'Todos os Shorts guardados, mais recentes primeiro.', query: { limit: 'padrão 100' },
+}, ({ user, query }) => videos.shorts(user, 'ORDER BY v.published_at DESC LIMIT ?', limitOf(query.limit, 100, 1000)).map(videos.videoDto));
+
+route('PATCH', '/api/shorts/settings', {
+  tag: 'Shorts', summary: 'Liga/desliga a aba e ajusta minutos por sessão, horas de espera e tamanho do baralho.', body: { enabled: true, minutes: 5, cooldown_hours: 1, deck_size: 200 },
+}, ({ user, body }) => shorts.configure(user, read(body, { enabled: bool, minutes: int, cooldown_hours: number, deck_size: int })));
+
+/* ---------- música de fundo ---------- */
+route('GET', '/api/music', {
+  tag: 'Music', summary: 'Música de fundo do app: lista de faixas do YouTube (tracks, tocadas em sequência), volume e se está ligada.',
+}, ({ user }) => user.settings.music);
+
+route('PATCH', '/api/music', {
+  tag: 'Music', summary: 'Muda o volume (0 a 100) ou liga/desliga o player. Para as faixas, use /api/music/tracks.', body: { volume: 40, enabled: true },
+}, ({ user, body }) => music.configure(user, read(body, { volume: int, enabled: bool })));
+
+route('POST', '/api/music/tracks', {
+  tag: 'Music', async: true, status: 201,
+  summary: 'Acrescenta uma faixa no fim da lista (link ou ID do YouTube; o vídeo precisa permitir tocar fora do site). Sem title/artist, vêm do YouTube. Faixa que já está na lista não se repete.',
+  body: { video: 'https://www.youtube.com/watch?v=iqr3khMncqM', title: '', artist: '' },
+}, ({ user, body }) => music.addTrack(user, read(body, { video: required(text), title: text, artist: text })));
+
+route('PATCH', '/api/music/tracks/:video_id', {
+  tag: 'Music', summary: 'Corrige o título ou o artista de uma faixa.', body: { title: 'Idea 25', artist: 'Gibran Alcocer' },
+}, ({ user, params, body }) => music.editTrack(user, params.video_id, read(body, { title: text, artist: text })));
+
+route('DELETE', '/api/music/tracks/:video_id', { tag: 'Music', summary: 'Tira uma faixa da lista.' }, ({ user, params }) => music.removeTrack(user, params.video_id));

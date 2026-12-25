@@ -1,6 +1,6 @@
 import { Component, ViewEncapsulation, inject, resource } from '@angular/core';
 import { plural, thousands } from '../../core/format';
-import type { PersonaDto, PersonaKnowledge, PersonaTemplate } from '../../model/assistant.types';
+import type { PersonaDto, PersonaKnowledge, PersonaTemplate } from '../../model/api.types';
 import { ConnectionService } from '../../service/connection.service';
 import { NavigationService } from '../../service/navigation.service';
 import { PersonaService } from '../../service/persona.service';

@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { today } from '../../../core/dates';
-import type { AttachmentDto, ConversationDto, MessageDto, PersonaBrief } from '../../../model/assistant.types';
+import type { AttachmentDto, ConversationDto, MessageDto, PersonaBrief } from '../../../model/api.types';
 import { toolText } from '../../../model/assistant-labels';
 import { AssistantService, isTooBig } from '../../../service/assistant.service';
 import { ConnectionService } from '../../../service/connection.service';

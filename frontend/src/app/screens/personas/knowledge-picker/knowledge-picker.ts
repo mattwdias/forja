@@ -1,8 +1,8 @@
 import { Component, computed, effect, inject, model, resource, signal } from '@angular/core';
 import { plural, thousands } from '../../../core/format';
-import type { PersonaPreview, PersonaSource } from '../../../model/assistant.types';
+import type { NoteSummary, PersonaPreview, PersonaSource } from '../../../model/api.types';
 import { ConnectionService } from '../../../service/connection.service';
-import { NoteService, type NoteSummary } from '../../../service/note.service';
+import { NoteService } from '../../../service/note.service';
 import { PersonaService } from '../../../service/persona.service';
 import { StateService } from '../../../service/state.service';
 import { ToastService } from '../../../service/toast.service';

@@ -2,11 +2,11 @@
 
 Sistema de vida gamificado: checklist de hábitos, **assistente por chat e voz com lembretes e anexos (a IA lê fotos e PDFs e usa as ferramentas do app; ouvir e falar rodam no aparelho: Whisper + Kokoro pt-BR, com palavra de ativação "Sigo")**, vícios, diário com emoções, **notas em Markdown**, quests (com **Gerar quest**: a IA sugere um desafio pela sua identidade e metas), **metas → planos de ação → rotina**, vision board, curadoria de vídeos com **Shorts de tempo limitado**, música de fundo, treinos, finanças (com **extrato do banco pelo print**: a IA lança tudo sem repetir), desafios, canalização e egos. Tudo com XP, níveis, escudos, prestígio e medalhas. O núcleo (Início, Checklist, Metas, Rotina, Perfil) fica sempre ligado; o resto são **módulos** que cada pessoa liga ou desliga em Perfil → Módulos. Instala no celular como app (PWA).
 
-O backend (Node.js + Express) guarda tudo num **SQLite** e expõe uma **API REST** com rotas autoexplicativas. O frontend é só uma interface em cima dessa API, então um agente de IA consegue fazer tudo que você faz pelo app, com curl.
+O backend (TypeScript, Node.js + Express) guarda tudo num **SQLite** e expõe uma **API REST** com rotas autoexplicativas. O frontend é só uma interface em cima dessa API, então um agente de IA consegue fazer tudo que você faz pelo app, com curl.
 
 ## Rodar
 
-Precisa do Node.js 18 ou mais novo. Na pasta raiz:
+Precisa do Node.js 22.22.3 ou mais novo. Na pasta raiz:
 
 ```bash
 npm install
@@ -41,7 +41,7 @@ Se o `npm install` reclamar ao compilar o `better-sqlite3` (acontece com versõe
 | `npm run start:rede` | Igual ao start, mas aberto para o celular no mesmo Wi-Fi (mostra o endereço) |
 | `npm run migrar` | Cria a conta preenchida com o vida-pessoal (`--email`, `--senha`, `--refazer`) |
 | `npm run dev` | Servidor reiniciando sozinho a cada mudança no backend |
-| `npm run build` | Confere os tipos e gera o app web em `frontend/dist` (Angular) e o companion em `frontend/dist/companion.html` |
+| `npm run build` | Confere os tipos (backend e frontend) e gera o app web em `frontend/dist` (Angular) e o companion em `frontend/dist/companion.html` |
 | `npm --prefix frontend start` | Só o frontend, recarregando a cada mudança, em http://localhost:4200 (com o servidor em :3000) |
 | `npm run docs` | Regera `docs/API.md` a partir das rotas do código |
 | `npm test` | Passa por todas as rotas da API (com o servidor rodando) |
@@ -75,34 +75,30 @@ As variáveis podem ficar num arquivo `.env` na raiz (`NOME=valor`, uma por linh
 ```
 forja/
 ├── Iniciar Sigo.command    dois cliques para rodar no Mac
-├── AGENTS.md                para agentes de código: rodar, testar, o que atualizar depois de mudar e regras
+├── AGENTS.md                para agentes de código: o mapa do sistema, da nuvem e das regras
 ├── .env                     chave da IA e outras variáveis (fora do git; crie se precisar)
-├── backend/                 servidor, banco e regras
-│   ├── server.js            inicia o servidor
-│   ├── lambda.js            entrada das Lambdas na AWS (sobe o Express e responde em streaming)
-│   ├── server/app.js        Express, autenticação por token, catálogo de rotas (GET /api) e banco por requisição
-│   ├── server/db.js         schema SQLite (uma tabela por recurso); modo arquivo ou dynamo
-│   ├── server/store-dynamo.js  na AWS: SQLite em memória por pessoa, guardado no DynamoDB
-│   ├── server/mailer.js     e-mails da conta (confirmar, esqueci a senha, trocar e-mail) pelo Amazon SES
-│   ├── server/passwords.js  hash das senhas (scrypt)
-│   ├── server/ratelimit.js  limite de tentativas (login, cadastro, e-mails)
-│   ├── server/engine.js     regras: XP, níveis, fechamento de dias, escudos, medalhas, egos
-│   ├── server/serialize.js  linhas do banco → JSON da API
-│   ├── server/modules/      um arquivo por tela, com o nome dela em inglês: finance.js atende #/finance e /api/finance
-│   ├── server/env.js        lê o .env da raiz (chave da IA)
-│   ├── server/agent/        assistente: tools.js (ferramentas do cérebro local em JSON Schema), essenciais.js (as 3 da IA: consultar, criar, marcar_feito), guia.js (como o app funciona e a situação da pessoa), contexto.js (limite de tokens e resumo da conversa), brain-ai.js (IA via OpenRouter ou servidor próprio), brain-local.js (sem IA), personas.js (personas: modelos prontos, notas como base de conhecimento e o prompt delas), gerar-quest.js (Gerar quest), transcrever.js (Escanear: foto de página vira texto), when.js (datas faladas)
-│   ├── server/voz/          fonemas.js (texto → fonemas pt-BR com eSpeak NG) e arquivos.js (baixa e serve os modelos de voz em /ai)
-│   ├── server/seed.js       dados de exemplo
-│   ├── server/quests-prontas.js as quests que Gerar quest sorteia sem IA
+├── shared/api.types.ts      os tipos da API, usados pelo backend e pelo frontend
+├── backend/                 servidor, banco e regras, em TypeScript (o Node roda os .ts direto)
+│   ├── src/server.ts        inicia o servidor no computador
+│   ├── src/lambda.ts        entrada das Lambdas na AWS (o mesmo app, com resposta em streaming)
+│   ├── src/config.ts        todas as variáveis de ambiente
+│   ├── src/modules/         uma pasta por tela, com o nome dela: finance/ atende #/finance e /api/finance (rotas separadas das regras)
+│   ├── src/http/            Express: registro das rotas e catálogo, conferência dos campos, sessão, limite de tentativas, e-mails
+│   ├── src/db/              esquema, tipos das tabelas, consultas e a gravação no DynamoDB
+│   ├── src/game/            as regras do jogo: XP, níveis, fechamento de dias, escudos, medalhas, egos
+│   ├── src/ai/              assistente: IA, ferramentas, guia, limite de contexto, papéis (Sigo e personas) e o cérebro sem IA
+│   ├── src/voice/           texto → fonemas (eSpeak NG) e os modelos de voz servidos em /ai
+│   ├── src/seed/            dados de exemplo
+│   ├── src/lib/             datas, datas faladas, idiomas, erros
 │   ├── import/vida-pessoal/ suas notas .md, prontas para importar pelo app
 │   ├── import/vida-pessoal-vision/ as 15 imagens do seu vision board
 │   ├── data/                o banco forja.db (criado na primeira execução) e ai/ (modelos de voz baixados)
-│   ├── scripts/docs.js      gera docs/API.md
-│   ├── scripts/nuvem.js     o app daqui com o backend da AWS (npm run nuvem)
-│   ├── scripts/migrar-vida-pessoal.js  cria a sua conta já preenchida
-│   ├── scripts/dynamo-imagens.js  AWS, uma vez: tira os bytes das imagens da carga de cada pessoa
-│   └── test/                smoke.js (API)
-├── infra/                   AWS: forja.yml (CloudFormation), bootstrap.sh (cria tudo), deploy.sh (publica), api.js (rotas do API Gateway)
+│   ├── scripts/docs.ts      gera docs/API.md
+│   ├── scripts/nuvem.ts     o app daqui com o backend da AWS (npm run nuvem)
+│   ├── scripts/migrar-vida-pessoal.ts  cria a sua conta já preenchida
+│   ├── scripts/dynamo-imagens.ts  AWS, uma vez: tira os bytes das imagens da carga de cada pessoa
+│   └── test/smoke.ts        passa pela API inteira
+├── infra/                   AWS: forja.yml (CloudFormation), bootstrap.sh (cria tudo), deploy.sh (publica), api.ts (rotas do API Gateway)
 ├── .github/workflows/deploy.yml  a cada push na main: testa e publica na AWS
 ├── frontend/                app web em Angular e TypeScript
 │   ├── src/app/screens/     uma pasta por tela, com .html, .ts e .scss
@@ -121,6 +117,7 @@ forja/
 │   └── dist/                o que o servidor entrega (gerado, fora do git)
 └── docs/
     ├── API.md               um curl para cada uma das rotas
+    ├── DETALHES.md          o que não dá para adivinhar no código, por assunto (marca, IA, backup, companion, idiomas)
     ├── GUIA.md              como o sistema funciona: módulos, assistente, celular, XP, metas, notas, vídeos
     ├── VOZ.md               a voz no aparelho por dentro: modelos, fonemas, downloads, medições e o que falta
     ├── ARQUITETURA.md       o Sigo na AWS por dentro: desenhos, divisão das peças e as decisões de custo zero

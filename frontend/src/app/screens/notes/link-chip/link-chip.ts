@@ -1,6 +1,6 @@
 import { booleanAttribute, Component, computed, inject, input, output } from '@angular/core';
+import type { NoteLink } from '../../../model/api.types';
 import { LINK_KIND } from '../../../model/note-links';
-import type { NoteLink } from '../../../service/note.service';
 import { Icon } from '../../../ui/icon/icon';
 import { NotesStore } from '../notes-store.service';
 

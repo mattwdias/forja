@@ -1,6 +1,7 @@
 import { inject, Injectable, signal } from '@angular/core';
+import type { VideoCategoryDto, VideoChannelDto, VideoDto } from '../../model/api.types';
 import { ToastService } from '../../service/toast.service';
-import { type Video, type VideoCategory, type VideoChannel, VideoService } from '../../service/video.service';
+import { VideoService } from '../../service/video.service';
 
 export const FAVORITES = 'fav';
 
@@ -10,12 +11,12 @@ export class VideosStore {
   private readonly api = inject(VideoService);
   private readonly toast = inject(ToastService);
 
-  readonly categories = signal<VideoCategory[] | null>(null);
+  readonly categories = signal<VideoCategoryDto[] | null>(null);
   /** id da categoria, ou FAVORITES */
   readonly tab = signal('');
   readonly query = signal('');
   /** null enquanto carrega uma lista nova */
-  readonly list = signal<Video[] | null>(null);
+  readonly list = signal<VideoDto[] | null>(null);
   /** não deu para carregar, e não há lista para mostrar */
   readonly failed = signal(false);
   /** só o pedido mais novo vale */
@@ -51,7 +52,7 @@ export class VideosStore {
       await this.refresh();
     });
   }
-  async toggleFavorite({ youtube_id, favorite }: Video): Promise<void> {
+  async toggleFavorite({ youtube_id, favorite }: VideoDto): Promise<void> {
     await this.attempt(async () => {
       await this.api.setFavorite(youtube_id, !favorite);
       this.list.update(list => list?.map(video => (video.youtube_id === youtube_id ? { ...video, favorite: !favorite } : video)) ?? null);
@@ -74,6 +75,6 @@ export class VideosStore {
     });
     return added;
   }
-  async removeChannel(channel: VideoChannel): Promise<void> { await this.attempt(async () => { await this.api.removeChannel(channel.id); await this.refresh(); }); }
-  async removeCategory(category: VideoCategory): Promise<void> { await this.attempt(async () => { await this.api.removeCategory(category.id); await this.refresh(); }); }
+  async removeChannel(channel: VideoChannelDto): Promise<void> { await this.attempt(async () => { await this.api.removeChannel(channel.id); await this.refresh(); }); }
+  async removeCategory(category: VideoCategoryDto): Promise<void> { await this.attempt(async () => { await this.api.removeCategory(category.id); await this.refresh(); }); }
 }

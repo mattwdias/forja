@@ -1,21 +1,7 @@
 import { Injectable, inject } from '@angular/core';
+import type { Note, NoteBundle, NoteFolders, NoteGraph, NoteImport, NoteLink, NoteSummary } from '../model/api.types';
 import { ApiService } from './api.service';
 
-export type NoteLinkType = 'goal' | 'goal_action' | 'habit' | 'routine_block' | 'quest' | 'vice' | 'note' | 'vision_item';
-export interface NoteLink { type: NoteLinkType; id: string; label: string; screen?: string }
-export interface NoteSummary { id: string; title: string; excerpt: string; folder: string; tags: string[]; pinned: boolean; links: number; updated_at: number | string }
-export interface Note extends Omit<NoteSummary, 'links'> {
-  body: string; hidden: boolean; words: number; linked_items: NoteLink[];
-  wiki_links: { title: string; note_id: string | null }[]; backlinks: { id: string; title: string }[];
-}
-export interface NoteFolders { total: number; folders: { name: string; count: number }[]; tags: { name: string; count: number }[] }
-/** Pasta de notas .md que veio com o servidor e pode entrar de uma vez. */
-export interface NoteBundle { name: string; files: number; imported: number }
-export interface NoteGraph {
-  nodes: { id: string; type: NoteLinkType; ref_id: string; label: string; screen?: string }[];
-  edges: { from: string; to: string; kind: 'wiki' | 'link' }[];
-}
-export interface ImportResult { created: number; updated: number; note_ids: string[] }
 export interface NoteFilter { q: string; folder: string | null; tag: string | null; vault: boolean }
 export interface NoteDraft { title: string; body: string; folder: string; tags: string }
 
@@ -44,8 +30,8 @@ export class NoteService {
   update(id: string, changes: Partial<NoteDraft> & { pinned?: boolean; hidden?: boolean }) { return this.write<Note>('PATCH', '/' + id, changes); }
   remove(id: string) { return this.api.request('DELETE', '/api/notes/' + id); }
   setLinks(id: string, links: Pick<NoteLink, 'type' | 'id'>[]) { return this.write<Note>('PUT', `/${id}/links`, { links }); }
-  importFiles(files: { path: string; content: string }[]) { return this.write<ImportResult>('POST', '/import', { files, source: 'upload' }); }
-  importBundle(name: string) { return this.write<ImportResult>('POST', `/bundles/${name}/import`); }
+  importFiles(files: { path: string; content: string }[]) { return this.write<NoteImport>('POST', '/import', { files, source: 'upload' }); }
+  importBundle(name: string) { return this.write<NoteImport>('POST', `/bundles/${name}/import`); }
 
   /** O cofre abre com a senha do login; o servidor tranca sozinho depois de 10 minutos sem uso. */
   unlockVault(password: string) { return this.api.request('POST', '/api/notes/vault/unlock', { password }); }

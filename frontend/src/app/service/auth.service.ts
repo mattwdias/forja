@@ -2,9 +2,9 @@ import { Injectable, inject } from '@angular/core';
 import { ApiService } from './api.service';
 import { StateService } from './state.service';
 import { deviceTimeZone } from '../core/dates';
+import type { ApiTokenDto } from '../model/api.types';
 
 export interface Credentials { email: string; password: string; name?: string }
-export interface ApiToken { id: string; name: string; kind: 'api' | 'session'; current: boolean; created_at: string; last_used_at: string | null }
 interface Session { token: string; verification_required?: boolean; email?: string }
 
 /** Entrar, criar conta, senha esquecida, links do e-mail e tokens de API. */
@@ -40,7 +40,7 @@ export class AuthService {
   async changeEmail(newEmail: string, password: string) { return (await this.post<{ data: { pending: boolean; email: string } }>('email', { new_email: newEmail, password })).data; }
   changePassword(current: string, next: string) { return this.post('password', { current_password: current, new_password: next }); }
 
-  tokens() { return this.api.get<ApiToken[]>('/api/auth/tokens'); }
+  tokens() { return this.api.get<ApiTokenDto[]>('/api/auth/tokens'); }
   async createToken(name: string) { return (await this.post<{ data: { token: string } }>('tokens', { name })).data.token; }
   revokeToken(id: string) { return this.api.request('DELETE', `/api/auth/tokens/${id}`); }
 

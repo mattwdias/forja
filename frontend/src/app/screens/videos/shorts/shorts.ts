@@ -2,8 +2,9 @@ import { Component, computed, DestroyRef, effect, ElementRef, inject, output, si
 import { clock } from '../../../core/format';
 import { createPlayer, playerVars, type YouTubePlayer, YouTubeState } from '../../../core/youtube';
 import { MusicPlayerService } from '../../../layout/music-player/music-player.service';
+import type { ShortDto, ShortsSession } from '../../../model/api.types';
 import { ConnectionService } from '../../../service/connection.service';
-import { type Short, type ShortsSession, VideoService } from '../../../service/video.service';
+import { VideoService } from '../../../service/video.service';
 import { Empty } from '../../../ui/empty/empty';
 import { Icon } from '../../../ui/icon/icon';
 import { Loading } from '../../../ui/loading/loading';
@@ -35,9 +36,9 @@ export class Shorts {
 
   protected readonly session = signal<ShortsSession | null>(null);
   protected readonly message = signal<{ heading: string; text: string } | null>(null);
-  protected readonly deck = signal<Short[]>([]);
+  protected readonly deck = signal<ShortDto[]>([]);
   protected readonly position = signal(0);
-  protected readonly short = computed<Short | undefined>(() => this.deck()[this.position()]);
+  protected readonly short = computed<ShortDto | undefined>(() => this.deck()[this.position()]);
   protected readonly secondsLeft = signal(0);
 
   private readonly screen = viewChild<ElementRef<HTMLElement>>('screen');
@@ -74,7 +75,7 @@ export class Shorts {
     } catch (error) { this.message.set({ heading: 'Não deu para abrir', text: error instanceof Error ? error.message : String(error) }); }
   }
 
-  private play(element: HTMLElement, short: Short): Promise<YouTubePlayer> {
+  private play(element: HTMLElement, short: ShortDto): Promise<YouTubePlayer> {
     return createPlayer(element, {
       videoId: short.youtube_id, playerVars: playerVars({ autoplay: 1, fs: 0 }),
       events: {
@@ -86,7 +87,7 @@ export class Shorts {
       },
     });
   }
-  private markSeen(short: Short): void {
+  private markSeen(short: ShortDto): void {
     if (short.seen) return;
     short.seen = true;
     void this.videos.markShortSeen(short.youtube_id).catch(() => undefined);

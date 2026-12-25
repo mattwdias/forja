@@ -9,7 +9,7 @@
 @else if (draft(); as quest) {
   <div class="card hl">
     <div class="row wrap gap6">
-      @if (categoryName()) { <span class="tag">{{ categoryName() }}</span> }
+      <span class="tag">{{ categoryName() }}</span>
       <span class="tag acc">{{ worth() }}</span>
       <span class="tag">até {{ shortDay(quest.due_day) }}</span>
     </div>

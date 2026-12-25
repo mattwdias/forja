@@ -1,10 +1,9 @@
 import { Injectable, inject } from '@angular/core';
-import type { SpokenSentence } from '../../voice/protocol';
 import { lightPhoto } from '../core/images';
-import type { Effects, WriteResult } from '../model/api.types';
 import type {
-  AnswerDto, AnswerEvent, AssistantInfo, AttachmentDto, ConversationDto, MessageDto, Question, RoteiroStart, ToolUse,
-} from '../model/assistant.types';
+  AnswerDto, AnswerEvent, AssistantInfo, AttachmentDto, ConversationDto, Effects, MessageDto, Question, RoteiroStart, SpokenSentence, ToolUse,
+  WriteResult,
+} from '../model/api.types';
 import { ApiError, ApiService } from './api.service';
 
 /** A AWS recebe até ~6 MB por chamada; as fotos são reduzidas antes, então podem ser maiores. */

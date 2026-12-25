@@ -16,15 +16,15 @@ navegador --HTTPS--> CloudFront --+--> S3 (site/)                    o app, íco
                                                                 +--> SSM Parameter Store (/forja/env/*: segredos e configuração)
 ```
 
-- **Um nome por tela em todas as peças.** A tela `#/finance` chama `/api/finance/...`, que no API Gateway é a rota `/api/finance` (ligada à Lambda do módulo), no código é `backend/server/modules/finance.js` e nos logs aparece como `[finance] POST /api/finance/entries 201 84ms`.
-- **As 3 Lambdas têm o mesmo código** (`backend/lambda.js`). O API Gateway decide qual atende cada rota (`infra/api.js`, gerado do catálogo `GET /api` a cada deploy). A divisão é por perfil: o assistente demora e responde em streaming, a voz é pesada para ligar, e o resto fica numa Lambda só para continuar "quente" enquanto você navega.
-- **O banco.** O app é relacional (40 chaves estrangeiras, JOINs, transações) e continua sendo: dentro da Lambda roda o mesmo SQLite, em memória, com os dados de uma pessoa. O DynamoDB é o disco onde esses dados ficam entre uma chamada e outra (`backend/server/store-dynamo.js`):
+- **Um nome por tela em todas as peças.** A tela `#/finance` chama `/api/finance/...`, que no API Gateway é a rota `/api/finance` (ligada à Lambda do módulo), no código é `backend/src/modules/finance/` e nos logs aparece como `[finance] POST /api/finance/entries 201 84ms`.
+- **As 3 Lambdas têm o mesmo código** (`backend/src/lambda.ts`). O API Gateway decide qual atende cada rota (`infra/api.ts`, gerado do catálogo `GET /api` a cada deploy). A divisão é por perfil: o assistente demora e responde em streaming, a voz é pesada para ligar, e o resto fica numa Lambda só para continuar "quente" enquanto você navega.
+- **O banco.** O app é relacional (40 chaves estrangeiras, JOINs, transações) e continua sendo: dentro da Lambda roda o mesmo SQLite, em memória, com os dados de uma pessoa. O DynamoDB é o disco onde esses dados ficam entre uma chamada e outra (`backend/src/db/dynamo.ts`):
   1. a chamada chega; pelo token (ou e-mail, ou link) descobre de quem é;
   2. lê no DynamoDB a versão dos dados da pessoa (1 leitura). Se a Lambda já tem essa versão em memória, usa; senão carrega tudo (os seus dados hoje: ~1.600 linhas, menos de 1 MB, menos de 1 s);
   3. roda o código de sempre;
   4. triggers anotaram as linhas que mudaram, e só elas são gravadas, numa transação que exige a versão lida. Se outra aba gravou no meio, a chamada recarrega e repete sozinha.
 
-  As imagens e anexos (avatar, fundo, vision board, fotos para a IA) ficam fora dessa carga: os bytes vão em itens próprios (`B#<pessoa>#<id>`) e só são lidos quando alguém abre aquela imagem (`fill()` / `loadMedia()`). Antes, com fotos dentro dos dados da pessoa, cada Lambda nova lia ~5 MB, gastava a cota grátis de leitura (25/s) e passava dos 30 s: o login ficava girando e caía em erro 500. Dados gravados antes dessa mudança passam para o formato novo com `AWS_REGION=sa-east-1 node backend/scripts/dynamo-imagens.js` (uma vez; rodar de novo não muda nada).
+  As imagens e anexos (avatar, fundo, vision board, fotos para a IA) ficam fora dessa carga: os bytes vão em itens próprios (`B#<pessoa>#<id>`) e só são lidos quando alguém abre aquela imagem (`fill()` / `loadMedia()`). Antes, com fotos dentro dos dados da pessoa, cada Lambda nova lia ~5 MB, gastava a cota grátis de leitura (25/s) e passava dos 30 s: o login ficava girando e caía em erro 500. Dados gravados antes dessa mudança passam para o formato novo com `AWS_REGION=sa-east-1 node backend/scripts/dynamo-imagens.ts` (uma vez; rodar de novo não muda nada).
 
   Funciona bem porque os dados de uma pessoa nunca se misturam com os de outra e são pequenos. Se um dia houver recursos entre pessoas (meta compartilhada, ranking) ou dados de dezenas de MB por pessoa, o caminho é um Postgres (RDS ou Aurora), que custa.
 
@@ -69,10 +69,10 @@ Ele cria a pilha `forja` (CloudFormation, `infra/forja.yml`), guarda a configura
 
 ### Depois: a cada push na main
 
-`.github/workflows/deploy.yml` roda o smoke (243 chamadas contra um banco de teste) e, se passar, `infra/deploy.sh`:
+`.github/workflows/deploy.yml` roda o smoke (300 chamadas contra um banco de teste) e, se passar, `infra/deploy.sh`:
 
 1. gera o frontend (`npm run build`: confere os tipos e monta o Angular, os workers de voz e o companion);
-2. empacota o backend para as Lambdas (o `better-sqlite3` já traz o binário pronto para Linux, nada é compilado) e troca o código das 3;
+2. junta o TypeScript do backend num arquivo só (`lambda.mjs`, com o esbuild), empacota para as Lambdas (o `better-sqlite3` já traz o binário pronto para Linux, nada é compilado) e troca o código das 3;
 3. gera as rotas do API Gateway a partir do catálogo e publica no estágio `prod`;
 4. envia o site para o S3 (o que tem hash no nome fica um ano em cache; as páginas são conferidas sempre) e limpa o cache do CloudFront;
 5. confere `/api/health`.
@@ -123,8 +123,8 @@ Com credenciais AWS no ambiente e uma tabela de teste (crie em modo on-demand e 
 aws dynamodb create-table --table-name forja-data-teste --billing-mode PAY_PER_REQUEST \
   --attribute-definitions AttributeName=pk,AttributeType=S AttributeName=sk,AttributeType=S \
   --key-schema AttributeName=pk,KeyType=HASH AttributeName=sk,KeyType=RANGE
-cd backend && PORT=3079 FORJA_STORE=dynamo FORJA_TABLE=forja-data-teste FORJA_LLM_KEY= node server.js
-node test/smoke.js http://127.0.0.1:3079
+cd backend && PORT=3079 FORJA_STORE=dynamo FORJA_TABLE=forja-data-teste FORJA_LLM_KEY= node src/server.ts
+node test/smoke.ts http://127.0.0.1:3079
 aws dynamodb delete-table --table-name forja-data-teste
 ```
 

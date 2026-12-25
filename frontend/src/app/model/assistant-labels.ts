@@ -1,5 +1,5 @@
 import { t } from '../core/i18n/translator';
-import type { ToolUse } from './assistant.types';
+import type { ToolUse } from './api.types';
 
 /** nomes das ferramentas da IA (consultar, criar, marcar_feito) em português de gente */
 const NOUNS: Record<string, string> = {
