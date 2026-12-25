@@ -43,7 +43,7 @@ for (const root of ['https://abc.execute-api.sa-east-1.amazonaws.com/prod', 'htt
     const calls: Call[] = [], load = modelFetch(safari(calls, root), root);
     await load(`${root}/ai/hf/onnx-community/whisper-base/resolve/main/onnx/decoder_model_merged_quantized.onnx`);
     await load(`${root}/ai/npm/onnxruntime-web@1.31.0/dist/ort-wasm-simd-threaded.asyncify.wasm`, { credentials: 'same-origin' });
-    await load(new Request(`${root}/ai/hf/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/voices/pf_dora.bin`, { headers: { 'X-Qualquer': '1' } }));
+    await load(new Request(`${root}/ai/hf/eraldohug/Paradee-8M-PtBr/resolve/main/onnx/paradee_dora_int8.onnx`, { headers: { 'X-Qualquer': '1' } }));
     assert.equal(calls.length, 3);
     for (const { init } of calls) { assert.equal(init.credentials, 'omit'); assert.deepEqual([...new Headers(init.headers)], []); }
   });

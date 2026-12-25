@@ -69,13 +69,13 @@ export class Listener {
   private lastMatchAt = -Infinity;
 
   private readonly detector: Detector;
-  private readonly whisper: Transcribes;
+  private readonly speechToText: Transcribes;
   private readonly post: (event: EarEvent) => void;
 
   // sem "private" no construtor: os testes rodam este arquivo direto no Node, que só tira os tipos
-  constructor(detector: Detector, whisper: Transcribes, post: (event: EarEvent) => void) {
+  constructor(detector: Detector, speechToText: Transcribes, post: (event: EarEvent) => void) {
     this.detector = detector;
-    this.whisper = whisper;
+    this.speechToText = speechToText;
     this.post = post;
   }
 
@@ -188,7 +188,7 @@ export class Listener {
     } catch (error) { return this.post({ type: 'error', where: 'speaker', message: messageOf(error) }); }
     const audio = join(frames), start = performance.now();
     try {
-      const text = await this.whisper.transcribe(audio);
+      const text = await this.speechToText.transcribe(audio);
       this.post({ type: 'text', text, ms: Math.round(performance.now() - start), dur: +(audio.length / SAMPLE_RATE).toFixed(2) });
     } catch (error) { this.post({ type: 'error', where: 'stt', message: messageOf(error) }); }
   }

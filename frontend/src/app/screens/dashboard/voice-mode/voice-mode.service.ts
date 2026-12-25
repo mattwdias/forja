@@ -2,7 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { BrowserVoice, canUseBrowserRecognition, type Dictation, hasBrowserRecognition, isMicrophoneDenied, recognizeOnce } from '../../../../voice/browser-speech';
 import { voiceCrashed, voiceStarted, voiceStopped } from '../../../../voice/crash-guard';
 import { isLightDevice, isMobileDevice } from '../../../../voice/device';
-import { Ear } from '../../../../voice/ear';
+import { Ear, type EngineState } from '../../../../voice/ear';
 import { Mouth } from '../../../../voice/mouth';
 import type { SpokenSentence } from '../../../model/api.types';
 import type { VoiceSample } from '../../../../voice/enrollment';
@@ -61,7 +61,7 @@ export class VoiceModeService {
   /** a última frase lida na calibragem */
   readonly sample = signal<VoiceSample | null>(null);
   readonly settings = signal<VoiceSettings>(this.loadSettings());
-  readonly engines = signal({ ear: '', mouth: '', mouthState: 'off', direct: true });
+  readonly engines = signal<{ ear: string; mouth: EngineState; direct: boolean }>({ ear: '', mouth: 'off', direct: true });
   private readonly downloads = signal<Record<string, DownloadProgress>>({});
   readonly download = computed(() => {
     const files = Object.values(this.downloads()).filter(file => file.total);
@@ -163,7 +163,6 @@ export class VoiceModeService {
     if (this.engine() === 'browser') return; // nenhum modelo aberto: vale quando voltar para o do aparelho
     if (changes.voice) this.changeVoice(changes.voice);
     if (changes.stt || changes.device) this.restartEar();
-    if (changes.device) { this.closeMouth(); this.startMouth(); }
     if ('onlyMe' in changes || changes.rigor) { this.filterFailed.set(false); this.ear.only(voiceFilter(this.settings())); }
     if (changes.wake === false && this.state() === 'sleeping') this.wakeUp();
     if (changes.wake && this.state() === 'listening') this.sleepLater();
@@ -217,8 +216,8 @@ export class VoiceModeService {
     this.syncEngines();
   }
   private startMouth(): void {
-    const { voice, device } = this.settings();
-    if (voice !== SYSTEM_VOICE) this.mouth.start({ device: voiceDevice(device), voice });
+    const { voice } = this.settings();
+    if (voice !== SYSTEM_VOICE) this.mouth.start(voice);
     this.syncEngines();
   }
   private closeMouth(): void { this.mouth.stop(); this.forgetDownloads('tts'); this.syncEngines(); }
@@ -241,7 +240,7 @@ export class VoiceModeService {
     if (fallback) void this.startWithBrowser(); else this.stop();
   }
   private closeMicrophone(): void { this.ear.listen(false); this.audio?.closeMicrophone(); }
-  private syncEngines(): void { this.engines.set({ ear: this.ear.device, mouth: this.mouth.device, mouthState: this.mouth.state, direct: this.audio?.direct ?? true }); }
+  private syncEngines(): void { this.engines.set({ ear: this.ear.device, mouth: this.mouth.state, direct: this.audio?.direct ?? true }); }
   private track(file: DownloadProgress): void { this.downloads.update(files => ({ ...files, [`${file.who}:${file.file}`]: file })); }
   private forgetDownloads(who: 'stt' | 'tts'): void { this.downloads.update(files => Object.fromEntries(Object.entries(files).filter(([key]) => !key.startsWith(who)))); }
 

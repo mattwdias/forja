@@ -48,8 +48,8 @@ export class VoiceMode {
   protected readonly showHint = computed(() => !['loading', 'sleeping'].includes(this.voice.state()));
   protected readonly engineText = computed(() => {
     if (this.voice.engine() === 'browser') return 'reconhecimento do navegador';
-    const { ear, mouth, mouthState, direct } = this.voice.engines(), device = (name: string) => DEVICE[name] ?? '…';
-    const voice = this.voice.settings().voice === SYSTEM_VOICE ? 'do celular' : mouthState === 'ready' ? device(mouth) : mouthState === 'error' ? 'do navegador' : 'carregando';
+    const { ear, mouth, direct } = this.voice.engines(), device = (name: string) => DEVICE[name] ?? '…';
+    const voice = this.voice.settings().voice === SYSTEM_VOICE ? 'do celular' : mouth === 'ready' ? device('wasm') : mouth === 'error' ? 'do navegador' : 'carregando';
     return `no aparelho · ${this.voice.settings().onlyMe && !this.voice.filterFailed() ? 'só a sua voz · ' : ''}ouvido: ${device(ear)} · voz: ${voice} · ${direct ? 'saída direta' : 'saída sem eco'}`;
   });
 

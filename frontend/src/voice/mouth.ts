@@ -1,6 +1,6 @@
 import type { EngineState } from './ear';
 import type { SpokenSentence } from '../app/model/api.types';
-import type { Device, DownloadProgress, MouthCommand, MouthEvent, UsedDevice } from './protocol';
+import type { DownloadProgress, MouthCommand, MouthEvent } from './protocol';
 import type { VoiceAudio } from './voice-audio';
 
 /** `failed`: nenhuma frase saiu, use a voz do navegador; `stopped`: alguém interrompeu. */
@@ -13,23 +13,22 @@ export interface MouthHandlers { onChange?(): void; onProgress?(progress: Downlo
 
 const TIMEOUT_MS = 25_000;
 
-/** Boca: fala frases já em fonemas com o Kokoro, emendando uma na outra. Conversa com o worker voz-fala. */
+/** Boca: fala frases já em fonemas com o Paradee, emendando uma na outra. Conversa com o worker voz-fala. */
 export class Mouth {
   state: EngineState = 'off';
-  device: UsedDevice | '' = '';
   private worker: Worker | null = null;
   private speech: Speech | null = null;
   private lastId = 0;
 
   constructor(private readonly basePath: string, private readonly handlers: MouthHandlers = {}) {}
 
-  start(options: { device: Device; voice: string }): void {
+  start(voice: string): void {
     if (this.worker) return;
     this.state = 'loading';
     this.worker = new Worker(this.basePath + '/voz-fala.js', { type: 'module' });
     this.worker.onmessage = ({ data }: MessageEvent<MouthEvent>) => this.receive(data);
     this.worker.onerror = ({ message }) => this.fail(message || 'o worker não abriu');
-    this.send({ type: 'init', ...options });
+    this.send({ type: 'init', voice });
   }
   stop(): void { this.silence(); this.worker?.terminate(); this.worker = null; this.state = 'off'; }
   preload(voice: string): void { this.send({ type: 'voice', voice }); }
@@ -41,7 +40,7 @@ export class Mouth {
     return new Promise(resolve => {
       const speech: Speech = {
         id, total: sentences.length, received: 0, playUntil: 0, sources: [],
-        timeout: setTimeout(() => { console.warn('voz: o Kokoro não respondeu em 25 s'); this.send({ type: 'cancel', id }); speech.finish('failed'); }, TIMEOUT_MS),
+        timeout: setTimeout(() => { console.warn('voz: o Paradee não respondeu em 25 s'); this.send({ type: 'cancel', id }); speech.finish('failed'); }, TIMEOUT_MS),
         finish: outcome => {
           if (this.speech !== speech) return;
           clearTimeout(speech.timeout);
@@ -78,9 +77,7 @@ export class Mouth {
   private receive(event: MouthEvent): void {
     switch (event.type) {
       case 'progress': return this.handlers.onProgress?.(event);
-      case 'warn': return console.warn('voz:', event.message);
-      case 'ready': this.device = event.device; return this.change('ready');
-      case 'device': this.device = event.device; return this.handlers.onChange?.();
+      case 'ready': return this.change('ready');
       case 'error': return this.fail(event.message);
       case 'audio': return this.play(event);
       case 'sayError':

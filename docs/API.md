@@ -2036,7 +2036,7 @@ curl -s -X DELETE "$BASE/api/personas/ID" \
 | Método | Rota | O que faz |
 |---|---|---|
 | `GET` | `/api/voice` | Como a voz funciona: modelos que rodam no aparelho (com tamanho do download), quanto já está guardado no servidor e se o conversor de fonemas está pronto. |
-| `POST` | `/api/voice/phonemize` | Texto (pode ser Markdown) → frases prontas para falar, com os fonemas de cada uma para a voz Kokoro em pt-BR. Ou "texts" para converter várias frases já separadas. |
+| `POST` | `/api/voice/phonemize` | Texto (pode ser Markdown) → frases prontas para falar, com os fonemas de cada uma na língua do app. Ou "texts" para converter várias frases já separadas. |
 
 **GET /api/voice** — Como a voz funciona: modelos que rodam no aparelho (com tamanho do download), quanto já está guardado no servidor e se o conversor de fonemas está pronto.
 
@@ -2045,7 +2045,7 @@ curl -s "$BASE/api/voice" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
-**POST /api/voice/phonemize** — Texto (pode ser Markdown) → frases prontas para falar, com os fonemas de cada uma para a voz Kokoro em pt-BR. Ou "texts" para converter várias frases já separadas.
+**POST /api/voice/phonemize** — Texto (pode ser Markdown) → frases prontas para falar, com os fonemas de cada uma na língua do app. Ou "texts" para converter várias frases já separadas.
 
 ```bash
 curl -s -X POST "$BASE/api/voice/phonemize" \

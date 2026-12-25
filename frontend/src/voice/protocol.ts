@@ -7,11 +7,13 @@ export type Device = 'auto' | 'webgpu' | 'wasm';
 export type UsedDevice = Exclude<Device, 'auto'>;
 export type SpeechModel = 'tiny' | 'base' | 'small';
 export type VoiceLanguage = 'pt' | 'en';
+/** Em inglês quem ouve é o Moonshine, a não ser que a pessoa peça o mais preciso (Whisper small). */
+export const usesMoonshine = (language: VoiceLanguage, model: SpeechModel) => language === 'en' && model !== 'small';
 
 export interface DownloadProgress { type: 'progress'; who: 'vad' | 'stt' | 'spk' | 'tts'; file: string; loaded: number; total: number }
 export interface Warning { type: 'warn'; message: string }
 
-/** Ouvido: detector de fala (Silero) + transcrição (Whisper) e, em "Só a minha voz", quem está falando (WeSpeaker). */
+/** Ouvido: detector de fala (Silero) + transcrição (Whisper, ou Moonshine em inglês) e, em "Só a minha voz", quem está falando (WeSpeaker). */
 export type EarCommand =
   | { type: 'init'; stt: SpeechModel; device: Device; lang: VoiceLanguage; filter: VoiceFilter | null }
   /** canal por onde chegam os quadros do microfone, direto da AudioWorklet */
@@ -38,16 +40,16 @@ export type EarEvent =
   | { type: 'misfire' }
   | { type: 'text'; text: string; ms: number; dur: number };
 
-/** Boca: Kokoro 82M. As frases chegam em fonemas e voltam em áudio, uma de cada vez. */
+/** Boca: Paradee 8M. As frases chegam em fonemas e voltam em áudio, uma de cada vez. */
 export type MouthCommand =
-  | { type: 'init'; device: Device; voice: string }
+  | { type: 'init'; voice: string }
   | { type: 'voice'; voice: string }
   | SayCommand
   | { type: 'cancel'; id: number };
 export interface SayCommand { type: 'say'; id: number; i: number; ps: string; voice: string; speed: number }
 export type MouthEvent =
-  | DownloadProgress | Warning
-  | { type: 'ready'; device: UsedDevice } | { type: 'device'; device: UsedDevice }
+  | DownloadProgress
+  | { type: 'ready' }
   | { type: 'error'; message: string }
   | { type: 'audio'; id: number; i: number; audio: Float32Array<ArrayBuffer>; sr: number; ms: number }
   | { type: 'sayError'; id: number; i: number; message: string };
