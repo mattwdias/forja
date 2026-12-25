@@ -16,7 +16,7 @@ Como o modo voz ouve e fala sem chamar IA de fora, o que já foi medido e o que 
 
 1. **Microfone.** `getUserMedia` com cancelamento de eco, redução de ruído e ganho automático. Uma AudioWorklet (`forja-mic`, em `voz.js`) reduz o som para 16 kHz e manda quadros de 512 amostras (32 ms) por um `MessageChannel` direto ao worker do ouvido, sem passar pela página.
 2. **Detectar fala.** O Silero VAD dá a chance de cada quadro ser voz. A fala começa com 3 quadros seguidos acima de 0,5 e termina com 20 quadros (640 ms) abaixo de 0,35. Entram também os 320 ms antes do início. Menos de 256 ms de voz é tratado como barulho, e uma fala é cortada em ~27 s (o Whisper lê até 30 s).
-3. **Transcrever.** O Whisper transcreve em português. Frases que ele inventa no silêncio ("legendas pela comunidade amara.org", "inscreva-se", "obrigado por assistir") são descartadas.
+3. **Transcrever.** O Whisper transcreve na língua do app (português ou inglês). Frases que ele inventa no silêncio ("legendas pela comunidade amara.org", "inscreva-se", "obrigado por assistir") são descartadas.
 4. **Decidir.** A página (`voz.js`) olha o estado: dormindo, só segue se a fala começar com "Sigo"; acordada, manda o texto ao assistente (`POST /api/assistant/messages` com `voice: true`).
 5. **Responder.** O servidor devolve a resposta e, em `reply.speech`, as frases já prontas para falar, cada uma com o texto e os fonemas.
 6. **Falar.** O worker da fala gera cada frase com o Kokoro (24 kHz), e a página toca uma depois da outra. A primeira toca enquanto as outras são geradas.
@@ -28,7 +28,7 @@ Como o modo voz ouve e fala sem chamar IA de fora, o que já foi medido e o que 
 |---|---|
 | Kokoro na placa de vídeo dá erro ou gera áudio mudo ou com NaN (conferido no aquecimento e em cada frase) | troca sozinho para o processador (q8) e avisa no console: "voz: A voz na placa de vídeo…" |
 | A conexão WebRTC local não abre em 4 s (rede, VPN, firewall) ou cai no meio | toca direto no alto-falante. O painel mostra "saída direta" em vez de "saída sem eco". No Chrome, aí falar por cima pode ser atrapalhado pelo eco |
-| Nenhuma frase sai do Kokoro, ou ele não responde em 25 s | fala com a voz pt-BR do navegador |
+| Nenhuma frase sai do Kokoro, ou ele não responde em 25 s | fala com a voz do navegador na língua do app (pt-BR ou en-US) |
 | iPhone | a voz do navegador é liberada já no toque que abre o modo voz, para a reserva também ter som |
 
 Testado no Chromium sem tela, simulando cada falha: nos quatro casos a frase saiu com som. O caso da placa de vídeo não dá para simular sem placa e ainda falta conferir num Chrome de verdade.
@@ -62,7 +62,7 @@ Todos rodam pelo Transformers.js 4.3.2, que traz o ONNX Runtime Web. As revisõe
 | Whisper tiny, base (padrão) ou small | `onnx-community/whisper-*` | encoder fp32 (small: fp16) + decoder q4 | encoder e decoder q8 |
 | Kokoro 82M v1.0 | `onnx-community/Kokoro-82M-v1.0-ONNX` | fp32, 326 MB | q8, 92 MB |
 
-- Vozes pt-BR: `pf_dora` (padrão), `pm_alex` e `pm_santa`. Cada voz é uma tabela de 510 × 256 números, e o estilo usado depende de quantos fonemas a frase tem.
+- Vozes pt-BR: `pf_dora` (padrão), `pm_alex` e `pm_santa`. Em inglês (app em inglês): `af_heart` (padrão), `af_bella` e `am_michael`; os fonemas saem do eSpeak em `en-us`, com o mesmo ajuste do misaki para o inglês americano (`EN_FIX` em `voz/fonemas.js`). Trocou o idioma, a voz guardada passa para a padrão da língua nova. Cada voz é uma tabela de 510 × 256 números, e o estilo usado depende de quantos fonemas a frase tem.
 - No celular a fala sempre roda no processador. O ouvido tenta a placa de vídeo e cai para o processador se ela falhar.
 - **Downloads de `/ai` sem credenciais e sem cabeçalhos extras** (`frontend/public/voz-rede.js`, instalado nos dois workers antes de carregar a biblioteca). Na AWS sem CDN, `/ai` redireciona para o Hugging Face e daí para a CDN dele, que responde `Access-Control-Allow-Origin: *`. O pedido começa no mesmo site e leva credenciais; o Safari mantém isso depois do redirecionamento e bloqueia ("Credentials flag is true" no Web Inspector; no app, "Reconhecimento no aparelho falhou: Load failed (baixando onnx/model.onnx)"). O Chrome tira as credenciais e não mostra o problema, e com CDN não há redirecionamento, então o bug some e volta conforme a infraestrutura. Cabeçalhos fora da lista simples do CORS (como o `Range: bytes=0-0` que o Transformers.js manda para saber o tamanho) também são tirados, porque pediriam pré-checagem em cada salto. Os testes em `frontend/test/voz-rede.test.mjs` simulam o Safari e rodam no deploy.
 - No Safari do Mac, os dois usam a placa de vídeo como nos outros navegadores. Pelo processador o Kokoro levava ~7,7 s por frase, contra ~1,2 s na placa (medido no WebKit, frase de 4 s de áudio). A troca para o processador no Safari (#26) partiu de uma hipótese errada: a falha era o CORS, não o tamanho do download.

@@ -1266,10 +1266,6 @@ body.hc-max .main.fade-in{animation:none} /* opacidade animada no .main prenderi
 .pl-sub{max-width:640px;margin:clamp(12px,2.5vh,22px) auto 0;color:var(--muted);font-size:14.5px;line-height:1.55;opacity:0;transition:opacity .6s 2.6s}
 .pl.on .pl-sub{opacity:1}
 .pl-go{margin-top:clamp(14px,3vh,26px)}
-.pl-skip{margin-top:10px}
-.pl-bar{position:fixed;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.06)}
-.pl-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent-2),var(--accent));box-shadow:0 0 10px rgba(var(--accent-rgb),.6);animation:plBar linear forwards}
-@keyframes plBar{to{width:100%}}
 @media (max-width:760px){
   .pl{place-items:start center}
   .pl .fm-m{height:min(54vh,600px);width:auto;max-width:100%}
@@ -1282,7 +1278,6 @@ body.hc-max .main.fade-in{animation:none} /* opacidade animada no .main prenderi
   .pl .fm-m{height:min(44vh,600px)}
   .pl-sub{font-size:12.5px;line-height:1.45;margin-top:10px}
   .pl-go{margin-top:12px;min-height:38px}
-  .pl-skip{display:none}
 }
 @media (prefers-reduced-motion:reduce){.pl,.pl .eyebrow,.pl-sub{transition:none}}
 

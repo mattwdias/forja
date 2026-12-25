@@ -104,11 +104,11 @@ forja/
 ├── infra/                   AWS: forja.yml (CloudFormation), bootstrap.sh (cria tudo), deploy.sh (publica), api.js (rotas do API Gateway)
 ├── .github/workflows/deploy.yml  a cada push na main: testa e publica na AWS
 ├── frontend/
-│   ├── src/                 código do app web (CSS + JS, sem framework); voz.js é o modo voz; companion.js é a casca do Faísca; i18n.js e i18n-en.js são o inglês (EUA)
+│   ├── src/                 código do app web (CSS + JS, sem framework); voz.js é o modo voz; cp/ é o Faísca (companion: só login, chat e voz); i18n.js e i18n-en.js são o inglês (EUA)
 │   ├── public/              ícones, manifests (Sigo e Faísca: companion.webmanifest, companion-*.png), service worker do PWA, workers de voz (voz-ouvido.js, voz-fala.js, voz-rede.js) e a foto de fundo padrão (fundo-estacao.jpg)
 │   ├── test/                testes unitários (npm run test:unit)
 │   ├── build.sh             junta tudo em dist/index.html e dist/companion.html
-│   ├── dist/index.html      o app que o servidor entrega (dist/companion.html: o Faísca, só chat e voz)
+│   ├── dist/index.html      o app que o servidor entrega (dist/companion.html: o Faísca, só login, chat e voz)
 │   └── offline/             a primeira versão, sem backend (localStorage)
 └── docs/
     ├── API.md               um curl para cada uma das rotas
