@@ -3,6 +3,7 @@ import { isChromium } from './device';
 interface Microphone { stream: MediaStream; source: MediaStreamAudioSourceNode; frames: AudioWorkletNode; mute: GainNode }
 
 const CONNECTION_TIMEOUT_MS = 4000;
+const LADDER = [523, 659, 784, 1047];
 
 /**
  * O som do modo voz: microfone → ouvido e voz → alto-falante. Crie dentro do toque da pessoa (exigência do iPhone).
@@ -62,13 +63,19 @@ export class VoiceAudio {
 
   /** Dois tons curtos: subindo, acordou; descendo, voltou a dormir. */
   chime(kind: 'wake' | 'sleep'): void {
-    const start = this.context.currentTime + 0.01, notes = kind === 'wake' ? [[660, 0], [990, 0.09]] : [[700, 0], [470, 0.1]];
+    this.play(kind === 'wake' ? [[660, 0], [990, 0.09]] : [[700, 0], [470, 0.1]], 0.12);
+  }
+  /** Um degrau vencido: a cada um, a escada de notas sobe mais (dó, mi, sol, dó). */
+  climb(step: number): void { this.play(LADDER.slice(0, step).map((frequency, i) => [frequency, i * 0.1]), 0.2); }
+
+  private play(notes: number[][], loudness: number): void {
+    const start = this.context.currentTime + 0.01;
     for (const [frequency, delay] of notes) {
       const tone = this.context.createOscillator(), volume = this.context.createGain(), at = start + delay;
       tone.type = 'sine';
       tone.frequency.value = frequency;
       volume.gain.setValueAtTime(0.0001, at);
-      volume.gain.exponentialRampToValueAtTime(0.12, at + 0.015);
+      volume.gain.exponentialRampToValueAtTime(loudness, at + 0.015);
       volume.gain.exponentialRampToValueAtTime(0.0001, at + 0.16);
       tone.connect(volume).connect(this.output);
       tone.start(at);

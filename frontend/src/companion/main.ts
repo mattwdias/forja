@@ -5,8 +5,10 @@ import { ChatView } from './chat-view';
 import { find } from './dom';
 import { showLogin } from './login-view';
 import { Session } from './session';
+import { startTheme } from './theme';
 
 document.documentElement.lang = LOCALE;
+startTheme();
 const root = find('#cp');
 let chat: ChatView | null = null;
 const session = new Session(openLogin);

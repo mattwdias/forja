@@ -189,6 +189,10 @@
   transition: transform .1s linear;
 }
 
+.av-load {
+  width: min(280px, 80%);
+}
+
 .av-problem {
   min-height: 40px;
 }

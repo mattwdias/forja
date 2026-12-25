@@ -1342,7 +1342,7 @@ Se ele não reconhecer você, use Flexível. Se responder a outras pessoas, use 
 Refazer a calibragem = Redo the calibration
 Leia em voz alta, do seu jeito normal, no lugar em que você costuma usar. = Read aloud, the way you normally talk, in the place where you usually use it.
 Frase # de # = Phrase # of #
-Preparando a calibragem… = Getting the calibration ready…
+Preparando a calibragem = Getting the calibration ready
 Ficou curta. Leia a frase inteira, sem pausas longas. = Too short. Read the whole phrase, without long pauses.
 Tem barulho demais. Abaixe a TV ou a música e leia de novo. = Too much noise. Turn the TV or music down and read it again.
 Não pareceu a mesma voz. Leia de novo, sem ninguém falando junto. = That didn't sound like the same voice. Read it again, with nobody talking over you.
@@ -1766,7 +1766,7 @@ Processador = Processor
 No aparelho = On the device
 Preparando a voz = Getting the voice ready
 Preparando a voz… = Getting the voice ready…
-Baixando os modelos uma vez só. Depois abre na hora, mesmo sem internet no servidor. = Downloading the models just once. After that it opens right away.
+Tudo baixado. Abrindo no aparelho… = All downloaded. Opening it on your device…
 Baixando os modelos uma vez só (# de # MB). Depois abre na hora, mesmo sem internet no servidor. = Downloading the models just once (# of # MB). After that it opens right away.
 Palavra de ativação = Wake word
 Ultra leve #M · Rápido #M · Preciso #M (baixa mais na #ª vez). = Ultra light #M · Fast #M · Accurate #M (downloads more the first time).

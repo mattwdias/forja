@@ -47,6 +47,7 @@ Testado no Chromium sem tela, simulando cada falha: nos quatro casos a frase sai
 | `frontend/src/workers/bem-te-vi.ts` | o Bem-te-vi: os três modelos e a escrita do texto |
 | `frontend/src/workers/speech-audio.ts` | o áudio preparado para ele: cortes nas pausas e espectro mel |
 | `frontend/src/voice/spoken-numbers.ts` | números por extenso → algarismos |
+| `frontend/src/voice/loading.ts` | quanto falta para a voz abrir (barra de progresso). Tem o tamanho mínimo de cada modelo: trocou um modelo, atualize ali |
 | `frontend/src/workers/paradee-file.ts` | corrige o arquivo da voz depois do download, para ele abrir no navegador |
 | `frontend/src/workers/voz-microfone.ts` | AudioWorklet do microfone |
 | `frontend/src/workers/transformers.ts` e `model-fetch.ts` | carregam o Transformers.js e cuidam da rede dos modelos |
@@ -160,7 +161,7 @@ O Paradee aprendeu com o Kokoro e precisa receber os fonemas no mesmo formato em
 
 Opcional, desligado de fábrica. Com ele, o modo voz e o Companion só atendem quem fez a calibragem: a fala de outra pessoa ou da TV não interrompe o Sigo, não vira texto e não sai do aparelho.
 
-**Calibragem.** A pessoa lê 4 frases (`PHRASES`). De cada uma o modelo tira 256 números que descrevem o timbre, e a média das quatro é a assinatura. Uma frase é recusada se tiver menos de 1,6 s de fala, se o barulho na pausa depois dela passar de 40% da altura da voz, ou se não parecer com as anteriores (nota < 0,38). Duas recusas seguidas por não parecer recomeçam do zero, porque a errada pode ser a primeira. Com 4 frases o erro cai para 0,5%; com uma só seria 1,5%.
+**Calibragem.** A pessoa lê 4 frases (`PHRASES`). De cada uma o modelo tira 256 números que descrevem o timbre, e a média das quatro é a assinatura. Uma frase é recusada se tiver menos de 1,6 s de fala, se o barulho na pausa depois dela passar de 40% da altura da voz, ou se não parecer com as anteriores (nota < 0,38). Duas recusas seguidas por não parecer recomeçam do zero, porque a errada pode ser a primeira. Com 4 frases o erro cai para 0,5%; com uma só seria 1,5%. A cada frase aceita toca um som, que sobe um degrau por vez (dó, mi, sol, dó: `climb` em `voice-audio.ts`). A assinatura é do timbre, não das palavras: vale nos dois idiomas, mas a mesma pessoa em inglês e em português ainda não foi medida.
 
 **O que fica guardado.** Só a assinatura, em `localStorage` (`sigo.voz.assinatura`). O áudio não é guardado, e nada disso vai para o servidor. Cada aparelho tem a sua. No iPhone, um app na Tela de Início tem armazenamento próprio: o Sigo, o Companion e o Safari são calibrados separadamente.
 
