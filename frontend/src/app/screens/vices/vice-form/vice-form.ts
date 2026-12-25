@@ -12,7 +12,7 @@ import { ModalService } from '../../../ui/modal/modal.service';
   template: `
     <sigo-modal-head heading="Rastrear novo vício" sub="Só o nome. O contador começa hoje e sobe sozinho." />
     <sigo-field label="Nome do vício"><input class="input" [(ngModel)]="name" placeholder="Ex: cafeína depois das 18h" autofocus></sigo-field>
-    <sigo-field label="Já está limpo há quantos dias?" note="(opcional)"><input class="input time" type="number" min="0" [(ngModel)]="cleanDays"></sigo-field>
+    <sigo-field label="Já está limpo há quantos dias?" note="(opcional)"><input class="input vc-days" type="number" min="0" [(ngModel)]="cleanDays"></sigo-field>
     <div class="row end"><button class="btn" (click)="modal.close()">Cancelar</button><button class="btn pri" (click)="save()"><sigo-icon name="plus" [size]="16" /> Adicionar</button></div>`,
 })
 export class ViceForm {

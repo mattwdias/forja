@@ -4,7 +4,7 @@
     <label>O que você viveu, o que sentiu</label>
     @if (reading()) { <span class="row small muted gap8"><i class="spin"></i> Lendo a página…</span> }
     @else if (canScan()) {
-      <label class="btn sm" title="Foto ou PDF de uma página: a IA transcreve o texto" sigoFile accept="image/*,application/pdf" multiple (picked)="read($event)"><sigo-icon name="image" [size]="16" /> Escanear página</label>
+      <span><label class="btn sm" title="Foto ou PDF de uma página: a IA transcreve o texto" sigoFile accept="image/*,application/pdf" multiple (picked)="read($event)"><sigo-icon name="image" [size]="16" /> Escanear página</label></span>
     }
   </div>
   <textarea #textField class="input" rows="7" placeholder="Descarregue aqui…" autofocus [(ngModel)]="text"></textarea>

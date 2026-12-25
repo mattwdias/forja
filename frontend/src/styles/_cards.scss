@@ -10,6 +10,11 @@
   position: relative;
 }
 
+.bar-accent {
+  border-left: 3px solid var(--accent);
+  padding-left: 10px;
+}
+
 .card.hl {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 20px 40px rgba(0, 0, 0, .25);
 }

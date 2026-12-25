@@ -112,9 +112,7 @@
 }
 
 .nbody {
-  min-height: 52vh;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  line-height: 1.65;
 }
 
 /* no celular os campos ficam com 16px: menos que isso o iPhone dá zoom ao tocar */
@@ -313,9 +311,14 @@ body:has(.nfull) {
 }
 
 .nfull .ntitle {
-  font-size: 32px;
   padding: 6px 0;
   margin-top: 14px;
+}
+
+@media (min-width: 761px) {
+  .nfull .ntitle {
+    font-size: 32px;
+  }
 }
 
 .nfull.editing .nbody {
@@ -334,9 +337,6 @@ body:has(.nfull) {
   }
   .nfull .ptitle {
     font-size: 27px;
-  }
-  .nfull .ntitle {
-    font-size: 25px;
   }
   .nfull .md {
     font-size: 17px;
