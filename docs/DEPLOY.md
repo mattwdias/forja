@@ -1,6 +1,6 @@
-# A Forja na AWS
+# O Sigo na AWS
 
-Como a Forja roda na nuvem, quanto custa (quase nada) e como publicar e investigar. O código é o mesmo do computador: só muda onde ficam os dados. Os desenhos de cada peça e o porquê de cada decisão de custo estão em [ARQUITETURA.md](ARQUITETURA.md).
+Como o Sigo roda na nuvem, quanto custa (quase nada) e como publicar e investigar. O código é o mesmo do computador: só muda onde ficam os dados. Os desenhos de cada peça e o porquê de cada decisão de custo estão em [ARQUITETURA.md](ARQUITETURA.md).
 
 ## O desenho
 
@@ -60,7 +60,7 @@ Proteções para não haver surpresa:
 Precisa de credenciais de administrador da conta só nesta etapa.
 
 ```bash
-MAIL_FROM='Forja <voce@email.com>' ALERT_EMAIL=voce@email.com MODELS=1 bash infra/bootstrap.sh
+MAIL_FROM='Sigo <voce@email.com>' ALERT_EMAIL=voce@email.com MODELS=1 bash infra/bootstrap.sh
 ```
 
 Ele cria a pilha `forja` (CloudFormation, `infra/forja.yml`), guarda a configuração no SSM, pede ao SES para verificar o remetente, envia os modelos de voz (`MODELS=1`, de `backend/data/ai`), grava no GitHub a variável `AWS_ROLE_ARN` e faz o primeiro deploy. Pode rodar de novo à vontade.

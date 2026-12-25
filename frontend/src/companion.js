@@ -1,9 +1,9 @@
-/* ===================== FAÍSCA: o companion da Forja (companion.html) ===================== */
+/* ===================== FAÍSCA: o companion do Sigo (companion.html) ===================== */
 // Um app à parte, instalável com nome e ícone próprios (companion.webmanifest), focado em conversar: o cartão de
 // hoje (nível, XP, checklist e o bloco da rotina) e o chat com o modo voz. Mesmo login (o token fica no mesmo
 // navegador), mesma API e mesmos dados. O código é o mesmo do app: build.sh monta companion.html com todos os
 // arquivos e este por último, antes do client.js. Aqui só muda a casca (shell) e a tela fica presa no chat.
-// Links para outras telas abrem a Forja completa (index.html) na mesma janela.
+// Links para outras telas abrem o Sigo completo (index.html) na mesma janela.
 const CP_NAME = 'Faísca';
 window.FORJA_CP = true; // o chat é a tela do Faísca: #/assistant não vira Início (views15.js)
 
@@ -12,8 +12,8 @@ function shell(content) {
   return `<div class="cp">
     <header class="cp-top">
       <span class="cp-logo" aria-hidden="true">${cpIcon(22)}</span>
-      <div class="cp-name"><b>${CP_NAME}</b><span>companion da Forja</span></div>
-      <a class="btn sm" href="./#/inicio" title="Abrir a Forja completa">${ic('expand', 14)} <span class="hide-sm">Abrir a </span>Forja</a>
+      <div class="cp-name"><b>${CP_NAME}</b><span>companion do Sigo</span></div>
+      <a class="btn sm" href="./#/inicio" title="Abrir o Sigo completo">${ic('expand', 14)} <span class="hide-sm">Abrir a </span>Sigo</a>
       <button class="iconbtn" data-a="logout" title="Sair da conta" aria-label="Sair da conta">${ic('logout', 17)}</button>
     </header>
     ${cpToday()}
@@ -48,7 +48,7 @@ render = function () {
   _renderCp();
   if (S && S.onboarded) document.title = CP_NAME;
 };
-// link para outra tela (resposta da IA, cartão de hoje): abre a Forja completa nessa tela
+// link para outra tela (resposta da IA, cartão de hoje): abre o Sigo completo nessa tela
 document.addEventListener('click', e => {
   const a = e.target.closest('a[href^="#/"]'); if (!a || e.defaultPrevented) return;
   const r = a.getAttribute('href').replace(/^#\/?/, '').split('?')[0];

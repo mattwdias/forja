@@ -1,6 +1,6 @@
 /* ===================== FORJA · núcleo ===================== */
 'use strict';
-const APP = 'Forja';
+const APP = 'Sigo';
 const KEY = 'forja.v1';
 // prefixo do endereço do app: '' no computador e no CDN; '/prod' quando o site vem direto do API Gateway
 const BASE = location.pathname.replace(/\/[^/]*$/, '');
@@ -55,6 +55,7 @@ const P = {
   grid: 'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z',
   dots: 'M5 12h.01M12 12h.01M19 12h.01',
   user: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+  sigo: 'M7.0 18.48H14.03A2.97 2.97 0 0 0 14.03 12.54H10.24A2.97 2.97 0 0 1 10.24 6.6H16.45M14.84 4.57L17.0 6.6L14.84 8.62M5.9 18.48a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0 -2.2 0', // a marca do app: ponto (ver) -> caminho em S -> seta (ir)
   flame: 'M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3.3.5 1 1.5 1.8 2.5 1.8z',
   bolt: 'M13 2 3 14h9l-1 8 10-12h-9z',
   rocket: 'M4.5 16.5c-1.5 1.3-2 5-2 5s3.7-.5 5-2c.7-.8.7-2.1-.1-2.9a2.2 2.2 0 0 0-2.9-.1zM12 15l-3-3a22 22 0 0 1 2-3.9A12.9 12.9 0 0 1 22 2c0 2.7-.8 7.5-6 11a22.4 22.4 0 0 1-4 2zM9 12H4s.6-3 2-4c1.6-1.1 5 0 5 0M12 15v5s3-.6 4-2c1.1-1.6 0-5 0-5',

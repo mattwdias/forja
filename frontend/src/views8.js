@@ -7,10 +7,10 @@ P.clip = 'M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5
 P.stop = 'M6 6h12v12H6z';
 P.volume = 'M11 5L6 9H2v6h4l5 4zM15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14';
 P.mute = 'M11 5L6 9H2v6h4l5 4zM23 9l-6 6M17 9l6 6';
-TIPS.assistant = ['Roteiro do dia: na primeira vez que você abre o chat ou o modo voz no dia, a Forja diz o que falta hoje em Checklist, Metas, Rotina e Diário. Diga "bora" e ela te guia um item por vez, marcando o que você fizer. Depois, é só pedir "me guia no dia". O chat abre pela barra Fale com o Forja ou pelo botão ao lado do mic, no Início.', 'Não sabe por onde começar? Pergunte "por onde eu começo?" ou "o que faço agora?": o assistente olha o que você já montou e sugere o próximo passo.', 'O assistente consulta seus dados, cria metas, hábitos, lembretes e o resto, e marca o que você fez. Editar e apagar ficam nas telas, e ele diz onde.', 'Peça lembretes do jeito que você fala: "me lembra de pagar a fatura dia 15 às 9h". Eles avisam com som e notificação enquanto o app está aberto.', 'Toque em <b>Modo voz</b> para conversar sem as mãos: ele ouve o tempo todo, para de falar quando você fala e, com a palavra de ativação ligada, acorda quando você diz "Forja". Ouvir e falar rodam no seu aparelho.', 'Anexe fotos, PDFs ou arquivos de texto pelo clipe, arrastando para o chat ou colando uma imagem. Com a IA ligada, ela lê o anexo e pode transformar em nota; sem IA, eles ficam guardados na conversa.', 'Conversas e Lembretes ficam nos botões dos cantos, de lado, para o chat ter a tela toda.'];
+TIPS.assistant = ['Roteiro do dia: na primeira vez que você abre o chat ou o modo voz no dia, o Sigo diz o que falta hoje em Checklist, Metas, Rotina e Diário. Diga "bora" e ele te guia um item por vez, marcando o que você fizer. Depois, é só pedir "me guia no dia". O chat abre pela barra Fale com o Sigo ou pelo botão ao lado do mic, no Início.', 'Não sabe por onde começar? Pergunte "por onde eu começo?" ou "o que faço agora?": o assistente olha o que você já montou e sugere o próximo passo.', 'O assistente consulta seus dados, cria metas, hábitos, lembretes e o resto, e marca o que você fez. Editar e apagar ficam nas telas, e ele diz onde.', 'Peça lembretes do jeito que você fala: "me lembra de pagar a fatura dia 15 às 9h". Eles avisam com som e notificação enquanto o app está aberto.', 'Toque em <b>Modo voz</b> para conversar sem as mãos: ele ouve o tempo todo, para de falar quando você fala e, com a palavra de ativação ligada, acorda quando você diz "Sigo". Ouvir e falar rodam no seu aparelho.', 'Anexe fotos, PDFs ou arquivos de texto pelo clipe, arrastando para o chat ou colando uma imagem. Com a IA ligada, ela lê o anexo e pode transformar em nota; sem IA, eles ficam guardados na conversa.', 'Conversas e Lembretes ficam nos botões dos cantos, de lado, para o chat ter a tela toda.'];
 
 const AS = { convs: null, cid: null, msgs: [], busy: false, loadedFor: null, files: [], ai: null, personas: null, persona: null, open: false, animEnd: 0 };
-// persona da conversa aberta (ou a escolhida para a próxima conversa nova); null = Forja
+// persona da conversa aberta (ou a escolhida para a próxima conversa nova); null = Sigo
 const asPersona = () => AS.cid ? ((AS.convs || []).find(c => c.id === AS.cid) || {}).persona || null : (AS.persona && (AS.personas || []).find(p => p.id === AS.persona)) || null;
 const asAv = () => { const p = asPersona(); return `<div class="as-av">${p && p.icon ? `<span style="font-size:15px">${esc(p.icon)}</span>` : ic('sparkle', 15)}</div>`; };
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -122,11 +122,11 @@ function msgHtml(m) {
     ${(m.suggestions || []).length ? `<div class="row wrap mt8" style="gap:6px">${m.suggestions.map(s => `<button class="chip" data-a="asSuggest" data-t="${esc(s)}">${esc(s)}</button>`).join('')}</div>` : ''}
   </div></div>`;
 }
-// conversa nova: escolher com quem falar (Forja ou uma persona)
+// conversa nova: escolher com quem falar (Sigo ou uma persona)
 function personaPicker() {
   const ps = AS.personas || [];
   return `<div class="as-pick" role="radiogroup" aria-label="Falar com"><span class="tiny muted">Falar com</span>
-    <button class="chip ${!AS.persona ? 'on' : ''}" data-a="asPersona" data-id="" role="radio" aria-checked="${!AS.persona}">${ic('sparkle', 13)} Forja</button>
+    <button class="chip ${!AS.persona ? 'on' : ''}" data-a="asPersona" data-id="" role="radio" aria-checked="${!AS.persona}">${ic('sparkle', 13)} Sigo</button>
     ${ps.map(p => `<button class="chip ${AS.persona === p.id ? 'on' : ''}" data-a="asPersona" data-id="${p.id}" role="radio" aria-checked="${AS.persona === p.id}">${p.icon ? esc(p.icon) + ' ' : ''}${esc(p.name)}</button>`).join('')}
     <a class="chip" href="#/personas" title="Criar e editar personas">${ps.length ? ic('edit', 13) : ic('plus', 13)} ${ps.length ? 'Personas' : 'Criar persona'}</a></div>`;
 }
@@ -135,7 +135,7 @@ function emptyChat() {
   if (p) {
     const full = (AS.personas || []).find(x => x.id === p.id) || {}, k = full.knowledge, ex = PS_STARTERS[full.template] || [];
     return `<div class="as-empty">${personaPicker()}<div class="as-orb" style="font-size:28px">${p.icon ? esc(p.icon) : ic('sparkle', 26)}</div><h2 style="font-size:22px">${esc(p.name)}</h2>
-      <p class="small muted mt8" style="max-width:440px;margin-inline:auto">${k && k.notes ? `Responde com base em ${k.notes} ${k.notes === 1 ? 'nota sua' : 'notas suas'}.` : 'Sem notas ligadas: responde só com o prompt dela.'} Não mexe nos dados do app: para isso, fale com a Forja.</p>
+      <p class="small muted mt8" style="max-width:440px;margin-inline:auto">${k && k.notes ? `Responde com base em ${k.notes} ${k.notes === 1 ? 'nota sua' : 'notas suas'}.` : 'Sem notas ligadas: responde só com o prompt dela.'} Não mexe nos dados do app: para isso, fale com o Sigo.</p>
       ${ex.length ? `<div class="row wrap mt16" style="gap:8px;justify-content:center">${ex.map(s => `<button class="chip" data-a="asSuggest" data-t="${esc(s)}">${esc(s)}</button>`).join('')}</div>` : ''}</div>`;
   }
   const ex = ['Me guia no dia', 'Por onde eu começo?', 'Como está meu dia?', 'O que falta no checklist?', 'Me lembra de beber água daqui a 30 minutos', 'Próximas ações', 'Minhas metas', modOn('notes') ? 'O que eu escrevi sobre carreira?' : 'Minha rotina de amanhã', 'Ajuda'];
@@ -250,7 +250,7 @@ async function asAddFiles(list) {
   }
 }
 
-/* ---------- o chat mora no Início: a barra "Fale com o Forja" é o campo de mensagem ----------
+/* ---------- o chat mora no Início: a barra "Fale com o Sigo" é o campo de mensagem ----------
    Ao mandar (ou tocar no botão de chat), o painel desliza para baixo e abre espaço para a conversa em cima da barra.
    Não há mais tela de chat: #/assistant abre o Início com o painel aberto (views15.js). O Faísca (companion.js)
    usa o mesmo painel, aberto e na altura toda (homeChat(true)). */
@@ -352,7 +352,7 @@ async function notifyDue() {
     sound('badge', true);
     toast(`${ic('bell', 16)} <span><b>Lembrete:</b> ${esc(r.text)}</span>`);
     if ('Notification' in window && Notification.permission === 'granted') {
-      try { const reg = await navigator.serviceWorker?.getRegistration(); reg ? reg.showNotification('Forja · Lembrete', { body: r.text, icon: '/icon-192.png', tag: r.id }) : new Notification('Forja · Lembrete', { body: r.text, icon: '/icon-192.png' }); } catch { }
+      try { const reg = await navigator.serviceWorker?.getRegistration(); reg ? reg.showNotification('Sigo · Lembrete', { body: r.text, icon: '/icon-192.png', tag: r.id }) : new Notification('Sigo · Lembrete', { body: r.text, icon: '/icon-192.png' }); } catch { }
     }
     if (VOICE.on) speak(`Lembrete: ${r.text}`);
     api('POST', `/api/reminders/${r.id}/notified`, null, { quiet: true }).catch(() => {});
@@ -364,7 +364,7 @@ setInterval(() => { if (S && modOn('assistant') && document.visibilityState === 
 /* ---------- voz: ouvir e falar ficam em voz.js ---------- */
 
 
-/* ---------- roteiro do dia: a Forja abre o dia sozinha, uma vez ----------
+/* ---------- roteiro do dia: o Sigo abre o dia sozinho, uma vez ----------
    Na primeira vez do dia que a pessoa abre o Assistente ou o modo voz, o servidor cria uma conversa que começa pelo
    roteiro (POST /api/assistant/roteiro/start; nas outras vezes do dia ele devolve started: false). Uma promessa por dia:
    o chat mostra a mensagem e o modo voz, se foi ele que abriu agora, fala. */

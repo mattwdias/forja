@@ -57,8 +57,8 @@ function fmapSvg(mobile) {
   }).join('');
   // a IA: um anel tracejado em volta de tudo, com o nome em cima
   const ring = ai ? `<g class="fm-ai" style="--t:7"><rect x="10" y="14" width="${W - 20}" height="${H - 26}" rx="24" pathLength="1"/>
-      <a href="#/assistant" aria-label="Assistente"><rect class="fm-ail" x="${W / 2 - (mobile ? 118 : 150)}" y="3" width="${mobile ? 236 : 300}" height="22" rx="11"/><text x="${W / 2}" y="18" text-anchor="middle">${mobile ? 'Forja IA · chat e voz em tudo' : 'Forja IA · lê e mexe em tudo, por chat e voz'}</text></a></g>` : '';
-  return `<svg class="fm-svg ${mobile ? 'fm-m' : 'fm-d'}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Como os módulos do Forja se conectam">
+      <a href="#/assistant" aria-label="Assistente"><rect class="fm-ail" x="${W / 2 - (mobile ? 118 : 150)}" y="3" width="${mobile ? 236 : 300}" height="22" rx="11"/><text x="${W / 2}" y="18" text-anchor="middle">${mobile ? 'Sigo IA · chat e voz em tudo' : 'Sigo IA · lê e mexe em tudo, por chat e voz'}</text></a></g>` : '';
+  return `<svg class="fm-svg ${mobile ? 'fm-m' : 'fm-d'}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Como os módulos do Sigo se conectam">
     <defs><marker id="fmArrow${mobile ? 'm' : 'd'}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9z" fill="currentColor"/></marker></defs>
     ${ring}${edges}${boxes}</svg>`;
 }
@@ -80,7 +80,7 @@ const fmapText = () => {
 
 /* ---------- prelúdio: logo depois de entrar na conta, o mapa ocupa a tela e se desenha; depois, o Início ----------
    Toque em qualquer lugar, Enter, Esc ou "Entrar" pulam; tocar numa caixa abre a tela dela. A barra de baixo mostra
-   quanto falta e, quando enche, o prelúdio sai sozinho. Mais → "Como o Forja se conecta" mostra de novo. */
+   quanto falta e, quando enche, o prelúdio sai sozinho. Mais → "Como o Sigo se conecta" mostra de novo. */
 const PL_MS = 6200;
 function preludeShow() {
   if (!S || !S.onboarded || window.FORJA_CP || $('#prelude')) return;

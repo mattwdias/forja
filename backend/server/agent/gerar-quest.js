@@ -51,7 +51,7 @@ function fromList(u, { cat, diff, avoid }) {
 
 /* ---------- com IA ---------- */
 const SYSTEM = [
-  'Você cria UMA quest da vida real para o Forja, um app de vida gamificado. Quest é um desafio fora da zona de conforto que faz a pessoa crescer: mais coragem, mais conexão com gente, mais saúde, mais responsabilidade.',
+  'Você cria UMA quest da vida real para o Sigo, um app de vida gamificado. Quest é um desafio fora da zona de conforto que faz a pessoa crescer: mais coragem, mais conexão com gente, mais saúde, mais responsabilidade.',
   'Regras:',
   '- Concreta e verificável: dá para dizer se fez ou não. O título começa com um verbo e tem até 60 caracteres.',
   '- Curta: o detail tem 1 ou 2 frases (até 220 caracteres) com o que conta como feito e por que isso faz crescer. De 2 a 4 passos, cada um com até 10 palavras, na ordem em que se faz.',

@@ -1217,7 +1217,7 @@ a,button,[data-a],label,summary{-webkit-tap-highlight-color:transparent;touch-ac
 @media (prefers-reduced-motion:reduce){.vb-sk i,.vb-spin{animation:none}.vb-wrap.vb-in .vboard{animation:none}}
 
 
-/* ===== chat do Início (views8.js): a barra "Fale com o Forja" vira a conversa ao mandar uma mensagem =====
+/* ===== chat do Início (views8.js): a barra "Fale com o Sigo" vira a conversa ao mandar uma mensagem =====
    Fechado, é só a barra de sempre. Aberto, a mesma superfície cresce para cima com as mensagens (grid 0fr → 1fr). */
 .hc{position:relative;margin:0 0 16px;border-radius:18px;border:1px solid transparent;transition:background .45s,border-color .45s,box-shadow .45s,padding .45s cubic-bezier(.2,.8,.2,1)}
 .hc .hc-bar{margin:0}
@@ -1258,7 +1258,7 @@ body.hc-max .main.fade-in{animation:none} /* opacidade animada no .main prenderi
 }
 @media (prefers-reduced-motion:reduce){.hc,.hc-body,.hc-inner{transition:none}}
 
-/* ===== prelúdio (views15.js): ao entrar na conta, "Como o Forja se conecta" na tela toda, antes do Início ===== */
+/* ===== prelúdio (views15.js): ao entrar na conta, "Como o Sigo se conecta" na tela toda, antes do Início ===== */
 .pl{position:fixed;inset:0;z-index:140;display:grid;place-items:center;overflow:auto;padding:max(24px,env(safe-area-inset-top)) 20px max(30px,env(safe-area-inset-bottom));background:radial-gradient(900px 520px at 50% 38%,rgba(var(--accent-rgb),.10),transparent 70%),#07070a;opacity:0;transition:opacity .45s ease,transform .5s cubic-bezier(.2,.8,.2,1);cursor:pointer}
 .pl.on{opacity:1}
 .pl.out{opacity:0;transform:scale(1.04);pointer-events:none}
@@ -1327,7 +1327,7 @@ body.hc-max .main.fade-in{animation:none} /* opacidade animada no .main prenderi
 <script>
 /* ===================== FORJA · núcleo ===================== */
 'use strict';
-const APP = 'Forja';
+const APP = 'Sigo';
 const KEY = 'forja.v1';
 // prefixo do endereço do app: '' no computador e no CDN; '/prod' quando o site vem direto do API Gateway
 const BASE = location.pathname.replace(/\/[^/]*$/, '');
@@ -1382,6 +1382,7 @@ const P = {
   grid: 'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z',
   dots: 'M5 12h.01M12 12h.01M19 12h.01',
   user: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+  sigo: 'M7.0 18.48H14.03A2.97 2.97 0 0 0 14.03 12.54H10.24A2.97 2.97 0 0 1 10.24 6.6H16.45M14.84 4.57L17.0 6.6L14.84 8.62M5.9 18.48a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0 -2.2 0', // a marca do app: ponto (ver) -> caminho em S -> seta (ir)
   flame: 'M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3.3.5 1 1.5 1.8 2.5 1.8z',
   bolt: 'M13 2 3 14h9l-1 8 10-12h-9z',
   rocket: 'M4.5 16.5c-1.5 1.3-2 5-2 5s3.7-.5 5-2c.7-.8.7-2.1-.1-2.9a2.2 2.2 0 0 0-2.9-.1zM12 15l-3-3a22 22 0 0 1 2-3.9A12.9 12.9 0 0 1 22 2c0 2.7-.8 7.5-6 11a22.4 22.4 0 0 1-4 2zM9 12H4s.6-3 2-4c1.6-1.1 5 0 5 0M12 15v5s3-.6 4-2c1.1-1.6 0-5 0-5',
@@ -2548,7 +2549,7 @@ function notesMd(rows) {
     return { name, data: fm.filter(Boolean).join('\n') + '\n\n' + (n.body || '') + '\n' };
   });
 }
-const ZIP_README = d => `Backup da ${APP} · ${new Date(d.exported_at).toLocaleString('pt-BR')}
+const ZIP_README = d => `Backup do ${APP} · ${new Date(d.exported_at).toLocaleString('pt-BR')}
 
 backup.json   todos os seus dados (hábitos, metas, rotina, diário, notas, fotos e o resto). Para restaurar,
               use Perfil → Importar backup e escolha este .zip (ou só o backup.json). Importar SUBSTITUI tudo.
@@ -2567,7 +2568,7 @@ A.export = async () => {
   }
   const notes = notesMd(d.tables.notes || []);
   const b = await zipMake([{ name: 'backup.json', data: JSON.stringify(d, null, 2) }, ...notes, { name: 'LEIA-ME.txt', data: ZIP_README(d) }]);
-  const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `forja-backup-${today()}.zip`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `sigo-backup-${today()}.zip`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   toast(`Backup salvo: todos os dados${notes.length ? ` e ${notes.length} ${notes.length === 1 ? 'nota' : 'notas'} em .md` : ''}`);
 };
 // lê o backup de um .zip (o backup.json de dentro) ou de um .json; pede confirmação, porque importar substitui tudo
@@ -2592,8 +2593,8 @@ function onboarding() {
   const O = UI.ob || (UI.ob = { step: 0, name: '', vices: [], habits: [] });
   const pillars = [['checksq', 'Base', 'Checklist e vícios'], ['book', 'Mente', 'Diário e gratidão'], ['sword', 'Quests', 'Metas e desafios'], ['rocket', 'Canalização', 'Transformar o impulso'], ['mask', 'Egos', 'Seu lado forte contra o fraco']];
   let body;
-  if (O.step === 0) body = `<div class="logo" style="width:64px;height:64px;border-radius:20px;display:grid;place-items:center;background:linear-gradient(145deg,var(--accent-2),var(--accent));color:#1a0d05;margin:0 auto 18px">${ic('flame', 32)}</div>
-    <h1 style="font-size:30px;letter-spacing:-.02em">Bem-vindo à ${APP}</h1><p class="muted mt8">Seu sistema para construir disciplina, um dia de cada vez.</p>
+  if (O.step === 0) body = `<div class="logo" style="width:64px;height:64px;border-radius:20px;display:grid;place-items:center;background:linear-gradient(145deg,var(--accent-2),var(--accent));color:#1a0d05;margin:0 auto 18px">${ic('sigo', 34, 2.4)}</div>
+    <h1 style="font-size:30px;letter-spacing:-.02em">Bem-vindo ao ${APP}</h1><p class="muted mt8">Seu sistema para construir disciplina, um dia de cada vez.</p>
     <div class="grid mt24" style="gap:8px;text-align:left">${pillars.map(([i, a, b]) => `<div class="item"><span class="acc">${ic(i, 18)}</span><div><div class="lbl">${a}</div><div class="tiny muted">${b}</div></div></div>`).join('')}</div>
     <div class="field mt24" style="text-align:left"><label>Como você quer ser chamado?</label><input class="input" id="obn" value="${esc(O.name)}" placeholder="Seu nome" autofocus></div>
     <div class="col"><button class="btn pri block" data-a="obDemo">${ic('sparkle', 16)} Explorar com dados de exemplo</button><button class="btn block" data-a="obNext">Começar do zero</button></div>
@@ -3050,7 +3051,7 @@ A.passChange = () => {
 
 /* ============ ACESSO POR API (perfil) ============ */
 function apiCard() {
-  return `<div class="card"><div class="ctitle"><span>Acesso por API</span>${ic('key', 16)}</div><p class="small muted mb12">Para um agente de IA ou script usar a Forja: crie um token sem validade e envie como <code>Authorization: Bearer …</code>. A lista de rotas está em <a class="acc" href="api" target="_blank">/api</a>.</p><div class="row wrap"><button class="btn sm pri" data-a="tokenNew">${ic('plus', 13)} Criar token de API</button><button class="btn sm" data-a="tokenList">Ver tokens</button></div></div>`;
+  return `<div class="card"><div class="ctitle"><span>Acesso por API</span>${ic('key', 16)}</div><p class="small muted mb12">Para um agente de IA ou script usar o Sigo: crie um token sem validade e envie como <code>Authorization: Bearer …</code>. A lista de rotas está em <a class="acc" href="api" target="_blank">/api</a>.</p><div class="row wrap"><button class="btn sm pri" data-a="tokenNew">${ic('plus', 13)} Criar token de API</button><button class="btn sm" data-a="tokenList">Ver tokens</button></div></div>`;
 }
 A.tokenNew = () => {
   const m = openModal(`${mhead('Novo token de API', 'Dê um nome para lembrar quem usa.')}<div class="field"><input class="input" name="n" placeholder="Ex: meu-agente" autofocus></div><div class="row" style="justify-content:flex-end"><button class="btn" data-a="close">Cancelar</button><button class="btn pri" id="sv">Criar</button></div>`);
@@ -3703,10 +3704,10 @@ P.clip = 'M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5
 P.stop = 'M6 6h12v12H6z';
 P.volume = 'M11 5L6 9H2v6h4l5 4zM15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14';
 P.mute = 'M11 5L6 9H2v6h4l5 4zM23 9l-6 6M17 9l6 6';
-TIPS.assistant = ['Roteiro do dia: na primeira vez que você abre o chat ou o modo voz no dia, a Forja diz o que falta hoje em Checklist, Metas, Rotina e Diário. Diga "bora" e ela te guia um item por vez, marcando o que você fizer. Depois, é só pedir "me guia no dia". O chat abre pela barra Fale com o Forja ou pelo botão ao lado do mic, no Início.', 'Não sabe por onde começar? Pergunte "por onde eu começo?" ou "o que faço agora?": o assistente olha o que você já montou e sugere o próximo passo.', 'O assistente consulta seus dados, cria metas, hábitos, lembretes e o resto, e marca o que você fez. Editar e apagar ficam nas telas, e ele diz onde.', 'Peça lembretes do jeito que você fala: "me lembra de pagar a fatura dia 15 às 9h". Eles avisam com som e notificação enquanto o app está aberto.', 'Toque em <b>Modo voz</b> para conversar sem as mãos: ele ouve o tempo todo, para de falar quando você fala e, com a palavra de ativação ligada, acorda quando você diz "Forja". Ouvir e falar rodam no seu aparelho.', 'Anexe fotos, PDFs ou arquivos de texto pelo clipe, arrastando para o chat ou colando uma imagem. Com a IA ligada, ela lê o anexo e pode transformar em nota; sem IA, eles ficam guardados na conversa.', 'Conversas e Lembretes ficam nos botões dos cantos, de lado, para o chat ter a tela toda.'];
+TIPS.assistant = ['Roteiro do dia: na primeira vez que você abre o chat ou o modo voz no dia, o Sigo diz o que falta hoje em Checklist, Metas, Rotina e Diário. Diga "bora" e ele te guia um item por vez, marcando o que você fizer. Depois, é só pedir "me guia no dia". O chat abre pela barra Fale com o Sigo ou pelo botão ao lado do mic, no Início.', 'Não sabe por onde começar? Pergunte "por onde eu começo?" ou "o que faço agora?": o assistente olha o que você já montou e sugere o próximo passo.', 'O assistente consulta seus dados, cria metas, hábitos, lembretes e o resto, e marca o que você fez. Editar e apagar ficam nas telas, e ele diz onde.', 'Peça lembretes do jeito que você fala: "me lembra de pagar a fatura dia 15 às 9h". Eles avisam com som e notificação enquanto o app está aberto.', 'Toque em <b>Modo voz</b> para conversar sem as mãos: ele ouve o tempo todo, para de falar quando você fala e, com a palavra de ativação ligada, acorda quando você diz "Sigo". Ouvir e falar rodam no seu aparelho.', 'Anexe fotos, PDFs ou arquivos de texto pelo clipe, arrastando para o chat ou colando uma imagem. Com a IA ligada, ela lê o anexo e pode transformar em nota; sem IA, eles ficam guardados na conversa.', 'Conversas e Lembretes ficam nos botões dos cantos, de lado, para o chat ter a tela toda.'];
 
 const AS = { convs: null, cid: null, msgs: [], busy: false, loadedFor: null, files: [], ai: null, personas: null, persona: null, open: false, animEnd: 0 };
-// persona da conversa aberta (ou a escolhida para a próxima conversa nova); null = Forja
+// persona da conversa aberta (ou a escolhida para a próxima conversa nova); null = Sigo
 const asPersona = () => AS.cid ? ((AS.convs || []).find(c => c.id === AS.cid) || {}).persona || null : (AS.persona && (AS.personas || []).find(p => p.id === AS.persona)) || null;
 const asAv = () => { const p = asPersona(); return `<div class="as-av">${p && p.icon ? `<span style="font-size:15px">${esc(p.icon)}</span>` : ic('sparkle', 15)}</div>`; };
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -3818,11 +3819,11 @@ function msgHtml(m) {
     ${(m.suggestions || []).length ? `<div class="row wrap mt8" style="gap:6px">${m.suggestions.map(s => `<button class="chip" data-a="asSuggest" data-t="${esc(s)}">${esc(s)}</button>`).join('')}</div>` : ''}
   </div></div>`;
 }
-// conversa nova: escolher com quem falar (Forja ou uma persona)
+// conversa nova: escolher com quem falar (Sigo ou uma persona)
 function personaPicker() {
   const ps = AS.personas || [];
   return `<div class="as-pick" role="radiogroup" aria-label="Falar com"><span class="tiny muted">Falar com</span>
-    <button class="chip ${!AS.persona ? 'on' : ''}" data-a="asPersona" data-id="" role="radio" aria-checked="${!AS.persona}">${ic('sparkle', 13)} Forja</button>
+    <button class="chip ${!AS.persona ? 'on' : ''}" data-a="asPersona" data-id="" role="radio" aria-checked="${!AS.persona}">${ic('sparkle', 13)} Sigo</button>
     ${ps.map(p => `<button class="chip ${AS.persona === p.id ? 'on' : ''}" data-a="asPersona" data-id="${p.id}" role="radio" aria-checked="${AS.persona === p.id}">${p.icon ? esc(p.icon) + ' ' : ''}${esc(p.name)}</button>`).join('')}
     <a class="chip" href="#/personas" title="Criar e editar personas">${ps.length ? ic('edit', 13) : ic('plus', 13)} ${ps.length ? 'Personas' : 'Criar persona'}</a></div>`;
 }
@@ -3831,7 +3832,7 @@ function emptyChat() {
   if (p) {
     const full = (AS.personas || []).find(x => x.id === p.id) || {}, k = full.knowledge, ex = PS_STARTERS[full.template] || [];
     return `<div class="as-empty">${personaPicker()}<div class="as-orb" style="font-size:28px">${p.icon ? esc(p.icon) : ic('sparkle', 26)}</div><h2 style="font-size:22px">${esc(p.name)}</h2>
-      <p class="small muted mt8" style="max-width:440px;margin-inline:auto">${k && k.notes ? `Responde com base em ${k.notes} ${k.notes === 1 ? 'nota sua' : 'notas suas'}.` : 'Sem notas ligadas: responde só com o prompt dela.'} Não mexe nos dados do app: para isso, fale com a Forja.</p>
+      <p class="small muted mt8" style="max-width:440px;margin-inline:auto">${k && k.notes ? `Responde com base em ${k.notes} ${k.notes === 1 ? 'nota sua' : 'notas suas'}.` : 'Sem notas ligadas: responde só com o prompt dela.'} Não mexe nos dados do app: para isso, fale com o Sigo.</p>
       ${ex.length ? `<div class="row wrap mt16" style="gap:8px;justify-content:center">${ex.map(s => `<button class="chip" data-a="asSuggest" data-t="${esc(s)}">${esc(s)}</button>`).join('')}</div>` : ''}</div>`;
   }
   const ex = ['Me guia no dia', 'Por onde eu começo?', 'Como está meu dia?', 'O que falta no checklist?', 'Me lembra de beber água daqui a 30 minutos', 'Próximas ações', 'Minhas metas', modOn('notes') ? 'O que eu escrevi sobre carreira?' : 'Minha rotina de amanhã', 'Ajuda'];
@@ -3946,7 +3947,7 @@ async function asAddFiles(list) {
   }
 }
 
-/* ---------- o chat mora no Início: a barra "Fale com o Forja" é o campo de mensagem ----------
+/* ---------- o chat mora no Início: a barra "Fale com o Sigo" é o campo de mensagem ----------
    Ao mandar (ou tocar no botão de chat), o painel desliza para baixo e abre espaço para a conversa em cima da barra.
    Não há mais tela de chat: #/assistant abre o Início com o painel aberto (views15.js). O Faísca (companion.js)
    usa o mesmo painel, aberto e na altura toda (homeChat(true)). */
@@ -4048,7 +4049,7 @@ async function notifyDue() {
     sound('badge', true);
     toast(`${ic('bell', 16)} <span><b>Lembrete:</b> ${esc(r.text)}</span>`);
     if ('Notification' in window && Notification.permission === 'granted') {
-      try { const reg = await navigator.serviceWorker?.getRegistration(); reg ? reg.showNotification('Forja · Lembrete', { body: r.text, icon: '/icon-192.png', tag: r.id }) : new Notification('Forja · Lembrete', { body: r.text, icon: '/icon-192.png' }); } catch { }
+      try { const reg = await navigator.serviceWorker?.getRegistration(); reg ? reg.showNotification('Sigo · Lembrete', { body: r.text, icon: '/icon-192.png', tag: r.id }) : new Notification('Sigo · Lembrete', { body: r.text, icon: '/icon-192.png' }); } catch { }
     }
     if (VOICE.on) speak(`Lembrete: ${r.text}`);
     api('POST', `/api/reminders/${r.id}/notified`, null, { quiet: true }).catch(() => {});
@@ -4060,7 +4061,7 @@ setInterval(() => { if (S && modOn('assistant') && document.visibilityState === 
 /* ---------- voz: ouvir e falar ficam em voz.js ---------- */
 
 
-/* ---------- roteiro do dia: a Forja abre o dia sozinha, uma vez ----------
+/* ---------- roteiro do dia: o Sigo abre o dia sozinho, uma vez ----------
    Na primeira vez do dia que a pessoa abre o Assistente ou o modo voz, o servidor cria uma conversa que começa pelo
    roteiro (POST /api/assistant/roteiro/start; nas outras vezes do dia ele devolve started: false). Uma promessa por dia:
    o chat mostra a mensagem e o modo voz, se foi ele que abriu agora, fala. */
@@ -4086,7 +4087,7 @@ function rtKick() {
 P.map = P.map || 'M1 6v16l7-4 8 4 7-4V2l-7 4-8-4zM8 2v16M16 6v16';
 const TOUR_FLOW = [
   ['dashboard', 'Início', 'Seu painel do dia: XP, checklist, rotina e o que vem a seguir. É por aqui que o dia começa. Na aba Histórico, o mês inteiro: toque num dia para ver tudo o que aconteceu nele.'],
-  ['assistant', 'Assistente', 'Não é uma tela: é a barra Fale com o Forja, aqui no Início. Mande uma mensagem e a conversa abre ali mesmo, embaixo do cabeçalho (o botão de chat ao lado do mic também abre). Pergunte sobre seus dados, marque hábitos e crie lembretes. O Modo voz é para usar andando, só falando.', '[data-a=asVoice]'],
+  ['assistant', 'Assistente', 'Não é uma tela: é a barra Fale com o Sigo, aqui no Início. Mande uma mensagem e a conversa abre ali mesmo, embaixo do cabeçalho (o botão de chat ao lado do mic também abre). Pergunte sobre seus dados, marque hábitos e crie lembretes. O Modo voz é para usar andando, só falando.', '[data-a=asVoice]'],
   ['vision-board', 'Vision board', 'O primeiro degrau da escada: imagens e frases do que você quer viver, cada uma ligada a uma meta. O porquê antes do como.'],
   ['goals', 'Metas', 'Quem você quer ser, suas metas e, para cada uma, o plano de ação: o que fazer, como e quando. Toda semana, até 3 prioridades e uma revisão.'],
   ['routine', 'Rotina', 'As ações das metas viram blocos do dia. É aqui que o plano vira agenda.'],
@@ -4111,7 +4112,7 @@ function tourSteps() {
   const flow = TOUR_FLOW.filter(([r]) => modOn(r));
   return [
     { intro: true, title: 'Tour pelo app', text: `Modo <b>${esc(pName)}</b>${extras.length ? ` + ${esc(extras.join(', '))}` : ''}. São ${flow.length} paradas, na ordem em que o sistema funciona: do porquê (metas) ao dia a dia (rotina, checklist, diário).${mobileNav() ? "" : " Use as setas ← → do teclado, se preferir."}` },
-    // o Assistente não tem tela no menu: a parada fica no Início, apontando a barra Fale com o Forja
+    // o Assistente não tem tela no menu: a parada fica no Início, apontando a barra Fale com o Sigo
     ...flow.map(([route, title, text, inner]) => route === 'assistant' ? { route: 'dashboard', title, text, inner: '#askf' } : { route, title, text, inner }),
     { outro: true, title: 'Pronto', text: 'Esse é o mapa do app. Para refazer o tour ou ver as dicas de uma tela, use este menu.' },
   ];
@@ -4188,7 +4189,7 @@ function placeCard(card, r) {
 // Falar: Kokoro 82M em pt-BR no worker /voz-fala.js; os fonemas vêm prontos do servidor.
 // Tudo roda no navegador (WebGPU, ou WebAssembly no processador): a sua IA só recebe e devolve texto.
 // Modo voz como no ChatGPT: escuta o tempo todo, para de falar quando você fala e, com a palavra de
-// ativação ligada, só presta atenção depois de ouvir "Forja" (e fica acordado alguns segundos depois de cada resposta).
+// ativação ligada, só presta atenção depois de ouvir "Sigo" (e fica acordado alguns segundos depois de cada resposta).
 P.sliders = 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6';
 
 const VZ_KEY = 'forja.voz';
@@ -4197,7 +4198,7 @@ let VZC = { ...VZ_DEF }; try { Object.assign(VZC, JSON.parse(localStorage.getIte
 const vzSave = () => { try { localStorage.setItem(VZ_KEY, JSON.stringify(VZC)); } catch { } };
 const VZ_VOICES = [['pf_dora', 'Dora'], ['pm_alex', 'Alex'], ['pm_santa', 'Santa']];
 const VZ_STT = [['tiny', 'Ultra leve'], ['base', 'Rápido'], ['small', 'Preciso']];
-const VZ_FOLLOW_MS = 12000; // acordado depois de responder: dá para continuar sem repetir "Forja"
+const VZ_FOLLOW_MS = 12000; // acordado depois de responder: dá para continuar sem repetir "Sigo"
 
 const VOICE = { on: false, state: 'idle', heard: '', reply: '', muted: false, misses: 0, rec: null, cfg: false, lv: 0 };
 const VZ = { ear: null, earState: 'off', earDev: '', earErr: '', mouth: null, mouthState: 'off', mouthDev: '', prog: {}, au: null, say: { id: 0, srcs: [], next: 0, pending: null }, ps: new Map(), turn: 0, followT: 0, dict: null, uiT: 0 };
@@ -4301,7 +4302,7 @@ async function vzAudio() {
   return au;
 }
 // No Chrome, o cancelamento de eco do microfone só "enxerga" o som que sai por WebRTC.
-// Passamos a voz da Forja por uma conexão WebRTC local (uma ponta fala com a outra, no mesmo aparelho):
+// Passamos a voz do Sigo por uma conexão WebRTC local (uma ponta fala com a outra, no mesmo aparelho):
 // assim o eco dela some do microfone e dá para interromper falando, mesmo sem fone.
 // Safari e Firefox já cancelam o eco de tudo que a página toca.
 async function vzEchoSafeOut(ctx) {
@@ -4440,7 +4441,7 @@ function vzEnter() {
 function rtVoice() {
   if (AS.persona || typeof rtKick !== 'function') return;
   rtKick().then(async m => {
-    if (!m || RT.spoken || Date.now() - RT.at > 60000 || !VOICE.on || !['listening', 'sleeping'].includes(VOICE.state)) return; // dormindo (esperando "Forja") também: a abertura acorda
+    if (!m || RT.spoken || Date.now() - RT.at > 60000 || !VOICE.on || !['listening', 'sleeping'].includes(VOICE.state)) return; // dormindo (esperando "Sigo") também: a abertura acorda
     RT.spoken = true; const my = ++VZ.turn; clearTimeout(VZ.followT);
     VOICE.heard = ''; VOICE.reply = m.content; VOICE.state = 'speaking'; vzUI(); vzStrict(true);
     await vzSay(m.content);
@@ -4452,17 +4453,16 @@ function vzFollow() { clearTimeout(VZ.followT); if (!VZC.wake) return; VZ.follow
 function vzSleep() { clearTimeout(VZ.followT); VOICE.state = 'sleeping'; VOICE.heard = ''; vzUI(); vzTone('sleep'); }
 function vzWakeUp() { VOICE.state = 'listening'; VOICE.heard = ''; VOICE.reply = ''; vzUI(); vzTone('wake'); vzFollow(); }
 
-// "Forja" no começo da frase (aceita "ei/ok/oi Forja" e o que o Whisper costuma ouvir no lugar: força, forge…)
+// "Sigo" no começo da frase (aceita "ei/ok/oi Sigo" e o que o Whisper costuma ouvir no lugar: cigo, sego, "see go"…)
 const vzNorm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
-function vzLev(a, b) { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; }
+const VZ_WAKE = new Set(['sigo', 'sigu', 'cigo', 'sego', 'segu', 'sigou', 'seego', 'seago']), VZ_WAKE2 = new Set(['see', 'si', 'ci', 'sea']);
 const VZ_FILLER = new Set(['ei', 'ey', 'hey', 'oi', 'ok', 'okay', 'ola', 'e', 'ai', 'fala', 'alo', 'o', 'a']);
 function vzWake(text) {
   const toks = String(text).split(/\s+/).filter(Boolean);
   for (let i = 0; i < Math.min(toks.length, 3); i++) {
     const n = vzNorm(toks[i]);
-    if (n === 'forge' || n === 'forja' || n === 'forjas' || (n.length >= 4 && n.length <= 6 && vzLev(n, 'forja') <= 1)) {
-      return { rest: toks.slice(i + 1).join(' ').replace(/^[\s,.:;!?-]+/, '').trim() };
-    }
+    const two = VZ_WAKE2.has(n) && vzNorm(toks[i + 1] || '') === 'go'; // "see go", "si go"
+    if (VZ_WAKE.has(n) || two) return { rest: toks.slice(i + (two ? 2 : 1)).join(' ').replace(/^[\s,.:;!?-]+/, '').trim() };
     if (!VZ_FILLER.has(n)) return null;
   }
   return null;
@@ -4471,7 +4471,7 @@ function vzWake(text) {
 function vzOnStart() {
   if (VZ.dict) { VZ.dict.heard = true; const i = $('#asInput'); if (i && !i.value) i.placeholder = 'Ouvindo…'; return; }
   if (!VOICE.on) return;
-  if (VOICE.state === 'sleeping') { VOICE.sleepHear = true; return vzUI(); } // ainda não é com a Forja: só um sinal discreto
+  if (VOICE.state === 'sleeping') { VOICE.sleepHear = true; return vzUI(); } // ainda não é com o Sigo: só um sinal discreto
   clearTimeout(VZ.followT);
   if (VOICE.state === 'speaking') vzStopSpeaking(); // interrompe: você falou por cima
   VOICE.state = 'hearing'; vzUI();
@@ -4558,7 +4558,7 @@ function vzUI() {
   const st = VOICE.state, pr = vzPct();
   const label = {
     loading: `Preparando a voz${pr.total ? ` · ${pr.pct}%` : '…'}`,
-    sleeping: VOICE.sleepHear ? 'Ouvi alguém…' : 'Diga “Forja” para me chamar',
+    sleeping: VOICE.sleepHear ? 'Ouvi alguém…' : 'Diga “Sigo” para me chamar',
     listening: 'Pode falar', hearing: 'Ouvindo…', thinking: 'Pensando…',
     speaking: 'Falando · fale para interromper', idle: 'Toque no círculo para falar',
   }[st] || '';
@@ -4574,7 +4574,7 @@ function vzUI() {
     <div class="av-state">${esc(label)}</div>
     ${sub ? `<div class="small muted" style="max-width:440px">${esc(sub)}</div>` : ''}
     <div class="av-heard">${VOICE.heard ? `“${esc(VOICE.heard)}”` : ''}</div>
-    <div class="av-reply">${VOICE.reply ? esc(plain(VOICE.reply)).slice(0, 600) : st === 'loading' || st === 'sleeping' ? '' : '<span class="muted">Fale normalmente: "como está meu dia", "me lembra de…", "fiz o treino". Diga "pode dormir" para eu esperar o "Forja" de novo.</span>'}</div>
+    <div class="av-reply">${VOICE.reply ? esc(plain(VOICE.reply)).slice(0, 600) : st === 'loading' || st === 'sleeping' ? '' : '<span class="muted">Fale normalmente: "como está meu dia", "me lembra de…", "fiz o treino". Diga "pode dormir" para eu esperar o "Sigo" de novo.</span>'}</div>
     <button class="btn av-stop" data-a="asVoiceStop">${ic('stop', 14)} Encerrar</button>
     ${VOICE.cfg ? vzCfgHtml() : ''}`;
   if (VOICE.cfg) { const r = $('#vzSpeed'); if (r) r.oninput = () => { VZC.speed = +r.value; vzSave(); const l = $('#vzSpeedL'); if (l) l.textContent = VZC.speed.toFixed(2).replace('.', ',') + '×'; }; }
@@ -4585,7 +4585,7 @@ function vzCfgHtml() {
     <div class="row between mb12"><b>Ajustes da voz</b><button class="iconbtn" data-a="vzCfg" aria-label="Fechar">${ic('x', 16)}</button></div>
     <div class="field"><label>Voz (Kokoro, pt-BR)</label>${opt('voice', VZ_VOICES)}</div>
     <div class="field"><label>Velocidade · <span id="vzSpeedL">${VZC.speed.toFixed(2).replace('.', ',')}×</span></label><input type="range" id="vzSpeed" min="0.8" max="1.4" step="0.05" value="${VZC.speed}"></div>
-    <div class="row between field" style="flex-direction:row;align-items:center"><div><div class="lbl small">Palavra de ativação “Forja”</div><div class="tiny muted">Desligada: ouve tudo, como uma ligação.</div></div>${sw(VZC.wake, 'vzWake')}</div>
+    <div class="row between field" style="flex-direction:row;align-items:center"><div><div class="lbl small">Palavra de ativação “Sigo”</div><div class="tiny muted">Desligada: ouve tudo, como uma ligação.</div></div>${sw(VZC.wake, 'vzWake')}</div>
     <div class="field"><label>Reconhecimento (Whisper)</label>${opt('stt', VZ_STT)}<div class="tiny muted">Ultra leve 39M · Rápido 74M · Preciso 244M (baixa mais na 1ª vez).</div></div>
     <div class="field"><label>Onde processar</label>${opt('device', [['auto', 'Automático'], ['webgpu', 'Placa de vídeo'], ['wasm', 'Processador']])}</div>
     <div class="field"><label>Motor</label>${opt('engine', [['local', 'No aparelho'], ['browser', 'Do navegador']])}<div class="tiny muted">O do navegador manda o áudio para o Google ou a Apple.</div></div>
@@ -4603,7 +4603,7 @@ A.vzSet = el => {
   else if (k === 'engine') { const on = VOICE.on; if (on) { A.asVoiceStop(); setTimeout(() => A.asVoice(), 100); return; } }
   vzUI();
 };
-A.vzTest = () => { const was = VOICE.state; if (was !== 'listening' && was !== 'sleeping') return; vzStrict(true); vzSay('Oi! Eu sou a voz da Forja. É assim que eu falo.').then(() => vzStrict(false)); };
+A.vzTest = () => { const was = VOICE.state; if (was !== 'listening' && was !== 'sleeping') return; vzStrict(true); vzSay('Oi! Eu sou a voz do Sigo. É assim que eu falo.').then(() => vzStrict(false)); };
 
 /* ---------- ditado no campo do chat ---------- */
 A.asDictate = async el => {
@@ -5444,7 +5444,7 @@ A.more = el => {
   const items = mobile ? NAV_ALL().filter(x => navOn(x) && !bottomKeys().includes(x[0])).concat([['profile', 'Perfil', 'user']]) : sideNav().rest;
   const d = document.createElement('div'); d.className = 'moremenu' + (mobile ? ' sheet' : ''); d.id = 'more';
   const r0 = route(), nk = navKeyOf(r0);
-  const acts = `<a href="companion.html" title="App só de chat e voz, instalável à parte">${ic('chat', 17)} Abrir o Faísca (companion)</a><button data-a="prelude">${ic('flame', 17)} Como o Forja se conecta</button><button data-a="tour">${ic('compass', 17)} Tour pelo app</button>${TIPS[r0] ? `<button data-a="tips" data-k="${r0}">${ic('help', 17)} Dicas desta tela</button>` : ''}<button data-a="about">${ic('compass', 17)} Sobre o app</button>${pwaInstalled() ? '' : `<button data-a="installApp">${ic('download', 17)} Instalar como app</button>`}<button data-a="logout">${ic('logout', 17)} Sair da conta</button>`;
+  const acts = `<a href="companion.html" title="App só de chat e voz, instalável à parte">${ic('chat', 17)} Abrir o Faísca (companion)</a><button data-a="prelude">${ic('sigo', 17)} Como o Sigo se conecta</button><button data-a="tour">${ic('compass', 17)} Tour pelo app</button>${TIPS[r0] ? `<button data-a="tips" data-k="${r0}">${ic('help', 17)} Dicas desta tela</button>` : ''}<button data-a="about">${ic('compass', 17)} Sobre o app</button>${pwaInstalled() ? '' : `<button data-a="installApp">${ic('download', 17)} Instalar como app</button>`}<button data-a="logout">${ic('logout', 17)} Sair da conta</button>`;
   if (mobile) {
     // celular: folha que sobe de baixo, telas em grade de 4 (cabe tudo sem rolar no iPhone SE)
     d.innerHTML = `<div class="mm-grab"></div><div class="mm-grid">${items.map(([k, l, i]) => `<a href="#/${k}" class="${nk === k ? 'on' : ''}">${ic(i, 22)}<span>${l}</span></a>`).join('')}</div><hr><div class="mm-acts">${acts}</div>`;
@@ -5476,7 +5476,7 @@ addEventListener('hashchange', () => { document.body.classList.remove('scroll-do
 /* ---------- o chat e o mic moram na barra do Início (views8.js): sem botões flutuantes ---------- */
 A.asChat = () => { if (route() !== 'dashboard') { AS.open = true; return go('dashboard'); } hcOpen(true); $('#asInput')?.focus(); }; // abre o chat do Início
 
-/* ---------- barra "Fale com o Forja" no Início: mandar abre o painel da conversa ali mesmo (views8.js) ---------- */
+/* ---------- barra "Fale com o Sigo" no Início: mandar abre o painel da conversa ali mesmo (views8.js) ---------- */
 document.addEventListener('submit', e => { if (e.target.id !== 'askf') return; e.preventDefault(); A.asSendBtn(); });
 
 /* ---------- depois de cada render: os botões flutuantes ---------- */
@@ -5486,9 +5486,9 @@ render = function () {
   mqPump(); // fotos em fila (views1.js)
 };
 /* ===================== PERSONAS: assistentes com prompt próprio e notas como base de conhecimento ===================== */
-// A Forja (padrão) é o assistente do app. As personas (professor, personal, engenheiro…) têm um prompt e notas ligadas
+// O Sigo (padrão) é o assistente do app. As personas (professor, personal, engenheiro…) têm um prompt e notas ligadas
 // (por nota, pasta ou tag); a conversa escolhe a persona ao começar, no Assistente. API: /api/personas.
-TIPS.personas = ['Uma persona é um assistente com um papel seu: professor, personal trainer, mentor técnico… Ela segue o prompt que você escreve e usa as notas ligadas como base de conhecimento.', 'Ligue uma pasta ou uma tag em vez de nota por nota: nota nova que entrar nela já vale para a persona.', 'Notas com a tag <b>privada</b> nunca vão para a IA, nem ligadas a uma persona.', 'As personas não veem nem mexem nos dados do app. Para lembretes, hábitos e metas, converse com a Forja.', 'Para conversar, toque em Conversar aqui ou escolha a persona no começo de uma conversa nova, no Assistente.'];
+TIPS.personas = ['Uma persona é um assistente com um papel seu: professor, personal trainer, mentor técnico… Ela segue o prompt que você escreve e usa as notas ligadas como base de conhecimento.', 'Ligue uma pasta ou uma tag em vez de nota por nota: nota nova que entrar nela já vale para a persona.', 'Notas com a tag <b>privada</b> nunca vão para a IA, nem ligadas a uma persona.', 'As personas não veem nem mexem nos dados do app. Para lembretes, hábitos e metas, converse com o Sigo.', 'Para conversar, toque em Conversar aqui ou escolha a persona no começo de uma conversa nova, no Assistente.'];
 const PS = { list: null, templates: null, folders: null, ed: null, loadedFor: null };
 const PS_STARTERS = {
   professor: ['Roadmap de LLMs', 'Quero aprender RAG do zero', 'Me testa em Python'],
@@ -5513,7 +5513,7 @@ ROUTES.personas = () => {
   return `${head('Assistente', 'Personas', `<a class="btn" href="#/assistant">${ic('chat', 15)} Assistente</a><button class="btn pri" data-a="psNew">${ic('plus', 16)} Nova persona</button>`, 'personas')}
   ${ai ? '<div class="card mb12 small muted">A IA está desligada neste servidor: as personas só respondem com ela ligada.</div>' : ''}
   <div class="ps-grid">
-    <div class="card ps-card"><div class="row" style="gap:12px">${`<span class="ps-ic forja">${ic('sparkle', 18)}</span>`}<div style="flex:1;min-width:0"><b>Forja</b> <span class="chip" style="padding:2px 8px">padrão</span><div class="small muted mt4">O assistente do app: guia você, consulta seus dados, cria e marca como feito.</div></div></div>
+    <div class="card ps-card"><div class="row" style="gap:12px">${`<span class="ps-ic forja">${ic('sparkle', 18)}</span>`}<div style="flex:1;min-width:0"><b>Sigo</b> <span class="chip" style="padding:2px 8px">padrão</span><div class="small muted mt4">O assistente do app: guia você, consulta seus dados, cria e marca como feito.</div></div></div>
       <div class="row mt12" style="justify-content:flex-end"><button class="btn sm" data-a="psChat" data-id="">${ic('chat', 14)} Conversar</button></div></div>
     ${PS.list.map(p => `<div class="card ps-card"><div class="row" style="gap:12px">${pIcon(p)}<div style="flex:1;min-width:0"><b>${esc(p.name)}</b><div class="small muted mt4 ps-prev">${esc(p.prompt_preview || 'Sem prompt')}</div></div></div>
       <div class="tiny muted mt12">${ic('note', 12)} ${esc(kbLine(p.knowledge))}</div>
@@ -5619,7 +5619,7 @@ A.psSave = async () => {
   } catch (e) { toast(esc(e.message), 'bad'); }
 };
 A.psDel = el => { const p = PS.list.find(x => x.id === el.dataset.id); confirmBox('Apagar persona?', `"${esc(p ? p.name : '')}" some. As notas não mudam, e as conversas com ela ficam no histórico, só para leitura.`, 'Apagar', async () => { await api('DELETE', '/api/personas/' + el.dataset.id); toast('Persona apagada'); await psLoad(); }); };
-// abre o Assistente numa conversa nova com a persona (vazio = Forja)
+// abre o Assistente numa conversa nova com a persona (vazio = Sigo)
 A.psChat = el => { Object.assign(AS, { cid: null, msgs: [], persona: el.dataset.id || null, open: true }); go('dashboard'); setTimeout(() => $('#asInput')?.focus(), 60); };
 /* ===================== MAPA DO SISTEMA: o fim do Início mostra como os módulos se conectam ===================== */
 // Um diagrama da escada: Vision board → Metas → Rotina → Checklist → XP e nível; Notas e Diário ajustam as metas;
@@ -5680,8 +5680,8 @@ function fmapSvg(mobile) {
   }).join('');
   // a IA: um anel tracejado em volta de tudo, com o nome em cima
   const ring = ai ? `<g class="fm-ai" style="--t:7"><rect x="10" y="14" width="${W - 20}" height="${H - 26}" rx="24" pathLength="1"/>
-      <a href="#/assistant" aria-label="Assistente"><rect class="fm-ail" x="${W / 2 - (mobile ? 118 : 150)}" y="3" width="${mobile ? 236 : 300}" height="22" rx="11"/><text x="${W / 2}" y="18" text-anchor="middle">${mobile ? 'Forja IA · chat e voz em tudo' : 'Forja IA · lê e mexe em tudo, por chat e voz'}</text></a></g>` : '';
-  return `<svg class="fm-svg ${mobile ? 'fm-m' : 'fm-d'}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Como os módulos do Forja se conectam">
+      <a href="#/assistant" aria-label="Assistente"><rect class="fm-ail" x="${W / 2 - (mobile ? 118 : 150)}" y="3" width="${mobile ? 236 : 300}" height="22" rx="11"/><text x="${W / 2}" y="18" text-anchor="middle">${mobile ? 'Sigo IA · chat e voz em tudo' : 'Sigo IA · lê e mexe em tudo, por chat e voz'}</text></a></g>` : '';
+  return `<svg class="fm-svg ${mobile ? 'fm-m' : 'fm-d'}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Como os módulos do Sigo se conectam">
     <defs><marker id="fmArrow${mobile ? 'm' : 'd'}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9z" fill="currentColor"/></marker></defs>
     ${ring}${edges}${boxes}</svg>`;
 }
@@ -5703,7 +5703,7 @@ const fmapText = () => {
 
 /* ---------- prelúdio: logo depois de entrar na conta, o mapa ocupa a tela e se desenha; depois, o Início ----------
    Toque em qualquer lugar, Enter, Esc ou "Entrar" pulam; tocar numa caixa abre a tela dela. A barra de baixo mostra
-   quanto falta e, quando enche, o prelúdio sai sozinho. Mais → "Como o Forja se conecta" mostra de novo. */
+   quanto falta e, quando enche, o prelúdio sai sozinho. Mais → "Como o Sigo se conecta" mostra de novo. */
 const PL_MS = 6200;
 function preludeShow() {
   if (!S || !S.onboarded || window.FORJA_CP || $('#prelude')) return;
@@ -5744,12 +5744,12 @@ render = function () {
   }
   _render16();
 };
-/* ===================== FAÍSCA: o companion da Forja (companion.html) ===================== */
+/* ===================== FAÍSCA: o companion do Sigo (companion.html) ===================== */
 // Um app à parte, instalável com nome e ícone próprios (companion.webmanifest), focado em conversar: o cartão de
 // hoje (nível, XP, checklist e o bloco da rotina) e o chat com o modo voz. Mesmo login (o token fica no mesmo
 // navegador), mesma API e mesmos dados. O código é o mesmo do app: build.sh monta companion.html com todos os
 // arquivos e este por último, antes do client.js. Aqui só muda a casca (shell) e a tela fica presa no chat.
-// Links para outras telas abrem a Forja completa (index.html) na mesma janela.
+// Links para outras telas abrem o Sigo completo (index.html) na mesma janela.
 const CP_NAME = 'Faísca';
 window.FORJA_CP = true; // o chat é a tela do Faísca: #/assistant não vira Início (views15.js)
 
@@ -5758,8 +5758,8 @@ function shell(content) {
   return `<div class="cp">
     <header class="cp-top">
       <span class="cp-logo" aria-hidden="true">${cpIcon(22)}</span>
-      <div class="cp-name"><b>${CP_NAME}</b><span>companion da Forja</span></div>
-      <a class="btn sm" href="./#/inicio" title="Abrir a Forja completa">${ic('expand', 14)} <span class="hide-sm">Abrir a </span>Forja</a>
+      <div class="cp-name"><b>${CP_NAME}</b><span>companion do Sigo</span></div>
+      <a class="btn sm" href="./#/inicio" title="Abrir o Sigo completo">${ic('expand', 14)} <span class="hide-sm">Abrir a </span>Sigo</a>
       <button class="iconbtn" data-a="logout" title="Sair da conta" aria-label="Sair da conta">${ic('logout', 17)}</button>
     </header>
     ${cpToday()}
@@ -5794,7 +5794,7 @@ render = function () {
   _renderCp();
   if (S && S.onboarded) document.title = CP_NAME;
 };
-// link para outra tela (resposta da IA, cartão de hoje): abre a Forja completa nessa tela
+// link para outra tela (resposta da IA, cartão de hoje): abre o Sigo completo nessa tela
 document.addEventListener('click', e => {
   const a = e.target.closest('a[href^="#/"]'); if (!a || e.defaultPrevented) return;
   const r = a.getAttribute('href').replace(/^#\/?/, '').split('?')[0];
@@ -5928,7 +5928,7 @@ function authView() {
   if (m === 'reset') return { t: 'Nova senha', sub: 'Escolha uma senha com pelo menos ' + AUTH_MIN_PW + ' caracteres.',
     body: '<form id="authf" class="mt24">' + pw('Nova senha', 'new-password') + '<button class="btn pri block" type="submit">Salvar e entrar</button></form>' };
   const reg = m === 'register';
-  return { t: reg ? 'Criar conta' : 'Entrar na ' + APP, sub: reg ? 'Você vai receber um e-mail para confirmar o endereço.' : 'Use o email e a senha da sua conta.',
+  return { t: reg ? 'Criar conta' : 'Entrar no ' + APP, sub: reg ? 'Você vai receber um e-mail para confirmar o endereço.' : 'Use o email e a senha da sua conta.',
     body: '<form id="authf" class="mt24">' + (reg ? '<div class="field"><label>Nome</label><input class="input" name="name" autocomplete="name" placeholder="Como quer ser chamado"></div>' : '') + mail + pw('Senha', reg ? 'new-password' : 'current-password')
       + '<button class="btn pri block" type="submit">' + (reg ? 'Criar conta' : 'Entrar') + '</button></form>'
       + (reg ? '' : '<p class="small muted mt16" style="text-align:center"><a href="#" data-a="authMode" data-m="forgot" class="acc">Esqueci a senha</a></p>')
@@ -5937,7 +5937,7 @@ function authView() {
 function authScreen() {
   const v = authView();
   return `<div style="min-height:100vh;display:grid;place-items:center;padding:20px"><div class="card hl fade-in" style="max-width:420px;width:100%;padding:30px">
-    <div class="logo" style="width:56px;height:56px;border-radius:18px;display:grid;place-items:center;background:linear-gradient(145deg,var(--accent-2),var(--accent));color:#1a0d05;margin:0 auto 16px">${ic('flame', 28)}</div>
+    <div class="logo" style="width:56px;height:56px;border-radius:18px;display:grid;place-items:center;background:linear-gradient(145deg,var(--accent-2),var(--accent));color:#1a0d05;margin:0 auto 16px">${ic('sigo', 30, 2.4)}</div>
     <h1 style="font-size:26px;text-align:center">${v.t}</h1>
     ${v.sub ? `<p class="muted small mt8" style="text-align:center">${v.sub}</p>` : ''}
     ${v.body}
@@ -5967,7 +5967,7 @@ document.addEventListener('submit', async e => {
     const r = await api('POST', m === 'register' ? '/api/auth/register' : '/api/auth/login', body);
     if (r.verification_required) { UI.auth = { mode: 'sent', email: r.email }; return render(); }
     setToken(r.token); await refresh();
-    if (typeof preludeShow === 'function') preludeShow(); // ao entrar: o prelúdio "Como o Forja se conecta" (views15.js)
+    if (typeof preludeShow === 'function') preludeShow(); // ao entrar: o prelúdio "Como o Sigo se conecta" (views15.js)
   } catch (err) {
     if (err.code === 'email_not_verified') { UI.auth = { mode: 'sent', email: body.email }; render(); return toast('Confirme seu e-mail para entrar.', 'bad'); }
     toast(esc(err.message), 'bad');

@@ -1211,7 +1211,7 @@ a,button,[data-a],label,summary{-webkit-tap-highlight-color:transparent;touch-ac
 @media (prefers-reduced-motion:reduce){.vb-sk i,.vb-spin{animation:none}.vb-wrap.vb-in .vboard{animation:none}}
 
 
-/* ===== chat do Início (views8.js): a barra "Fale com o Forja" vira a conversa ao mandar uma mensagem =====
+/* ===== chat do Início (views8.js): a barra "Fale com o Sigo" vira a conversa ao mandar uma mensagem =====
    Fechado, é só a barra de sempre. Aberto, a mesma superfície cresce para cima com as mensagens (grid 0fr → 1fr). */
 .hc{position:relative;margin:0 0 16px;border-radius:18px;border:1px solid transparent;transition:background .45s,border-color .45s,box-shadow .45s,padding .45s cubic-bezier(.2,.8,.2,1)}
 .hc .hc-bar{margin:0}
@@ -1252,7 +1252,7 @@ body.hc-max .main.fade-in{animation:none} /* opacidade animada no .main prenderi
 }
 @media (prefers-reduced-motion:reduce){.hc,.hc-body,.hc-inner{transition:none}}
 
-/* ===== prelúdio (views15.js): ao entrar na conta, "Como o Forja se conecta" na tela toda, antes do Início ===== */
+/* ===== prelúdio (views15.js): ao entrar na conta, "Como o Sigo se conecta" na tela toda, antes do Início ===== */
 .pl{position:fixed;inset:0;z-index:140;display:grid;place-items:center;overflow:auto;padding:max(24px,env(safe-area-inset-top)) 20px max(30px,env(safe-area-inset-bottom));background:radial-gradient(900px 520px at 50% 38%,rgba(var(--accent-rgb),.10),transparent 70%),#07070a;opacity:0;transition:opacity .45s ease,transform .5s cubic-bezier(.2,.8,.2,1);cursor:pointer}
 .pl.on{opacity:1}
 .pl.out{opacity:0;transform:scale(1.04);pointer-events:none}

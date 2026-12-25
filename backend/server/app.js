@@ -110,7 +110,7 @@ module.exports = { app, router, route, moduleRoute, CATALOG, issueToken, hashTok
 for (const m of MODULES) require('./modules/' + m);
 
 route('GET', '/api', { auth: false, tag: 'Meta', summary: 'Catálogo de todas as rotas da API, com corpo de exemplo. Comece por aqui.' }, () => ({
-  name: 'Forja API', version: '1.0',
+  name: 'Sigo API', version: '1.0',
   auth: 'POST /api/auth/login (ou /register) devolve um token. Envie em todas as outras rotas: "Authorization: Bearer <token>". Para agentes, crie um token sem validade em POST /api/auth/tokens.',
   conventions: {
     dates: 'Dias no formato YYYY-MM-DD, sempre no fuso do usuário (settings.timezone). Horários HH:MM.',

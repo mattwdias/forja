@@ -11,7 +11,7 @@ const { nowHM, weekStart, weekday } = require('../util');
 
 const TELAS = [
   ['dashboard', 'Início', 'painel do dia: XP, checklist, rotina e o que vem a seguir. O dia começa aqui. Na aba Histórico, o mês inteiro: o XP de cada dia e, tocando num dia, tudo o que aconteceu nele.'],
-  ['assistant', 'Assistente', 'não é uma tela: é a barra Fale com o Forja, no Início; ao mandar uma mensagem, a conversa abre ali mesmo (o botão de chat ao lado do mic também abre, e dá para pôr em tela cheia). Tem este chat e o Modo voz (o mic). Lembretes pendentes aparecem num cartão do Início. Personas (no começo de uma conversa nova, em Falar com, ou na tela Personas): assistentes com um papel (professor, personal trainer, engenheiro de IA…), um prompt próprio e notas ligadas como base de conhecimento; não mexem nos dados do app.'],
+  ['assistant', 'Assistente', 'não é uma tela: é a barra Fale com o Sigo, no Início; ao mandar uma mensagem, a conversa abre ali mesmo (o botão de chat ao lado do mic também abre, e dá para pôr em tela cheia). Tem este chat e o Modo voz (o mic). Lembretes pendentes aparecem num cartão do Início. Personas (no começo de uma conversa nova, em Falar com, ou na tela Personas): assistentes com um papel (professor, personal trainer, engenheiro de IA…), um prompt próprio e notas ligadas como base de conhecimento; não mexem nos dados do app.'],
   ['vision-board', 'Vision board', 'imagens e frases do que a pessoa quer viver, ligadas às metas. É o primeiro degrau da escada: o porquê antes do como.'],
   ['goals', 'Metas', 'identidade (quem quer ser), metas e, em cada meta, o plano de ação com as ações (botão Ação). Também a semana: prioridades e revisão. Nova meta no botão Nova meta.'],
   ['routine', 'Rotina', 'os blocos de horário da semana. Novo bloco no botão Novo bloco; toque num bloco para editar.'],
@@ -31,7 +31,7 @@ function text(u) {
   const noite = [on('diary') && 'escrever o Diário (+10 XP; dia sem diário tira 5)', on('egos') && 'fazer a reflexão dos Egos (+10)', 'conferir se o checklist fechou (dia incompleto tira 15; 7 dias seguidos completos dão 1 escudo, que protege a sequência)'].filter(Boolean);
   const durante = ['seguir os blocos da Rotina', 'marcar no Checklist cada hábito feito (+5 XP; o dia todo completo dá +10 de combo)', 'concluir ações das metas (+10)', on('workouts') && 'registrar o treino (+15)', on('finance') && 'lançar os gastos', on('quests') && 'avançar uma quest', on('channelings') && 'se bater um impulso ruim, usar a Canalização (+20 na primeira do dia)'].filter(Boolean);
   return [
-    '# Como o Forja funciona (use para guiar a pessoa)',
+    '# Como o Sigo funciona (use para guiar a pessoa)',
     'A cadeia: Identidade (quem a pessoa quer ser) → Metas (área, porquê, prazo) → Plano de ação de cada meta → Ações, que viram blocos na Rotina, e Hábitos, que viram o Checklist do dia. Toda semana: até 3 metas prioritárias e uma revisão.',
     '',
     '## Por onde começar (pessoa nova ou perdida)',
@@ -187,7 +187,7 @@ function roteiroTexto(r) {
     r.routine.now || r.routine.next ? `  Rotina: ${r.routine.now ? `agora ${r.routine.now.name} até ${r.routine.now.end}` : ''}${r.routine.now && r.routine.next ? '; ' : ''}${r.routine.next ? `próximo às ${r.routine.next.start}: ${r.routine.next.name}` : ''}.` : null,
   ].filter(Boolean).join('\n');
 }
-// a frase com que a Forja abre o dia (uma vez por dia, sem chamar a IA: rápido, de graça e exato)
+// a frase com que o Sigo abre o dia (uma vez por dia, sem chamar a IA: rápido, de graça e exato)
 function abertura(u) {
   const r = roteiro(u), now = hm(u), nome = (u.name || '').split(' ')[0];
   const oi = `${now < '12:00' ? 'Bom dia' : now < '18:00' ? 'Boa tarde' : 'Boa noite'}${nome ? `, ${nome}` : ''}!`;

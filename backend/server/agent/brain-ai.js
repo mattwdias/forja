@@ -4,7 +4,7 @@
 // Tudo o que vai para a IA cabe em FORJA_LLM_CONTEXT tokens (padrão 32 mil); a conversa longa vira resumo (agent/contexto.js).
 // Se a IA falhar, quem responde é o cérebro local.
 // Conversa com uma persona (agent/personas.js): o prompt e as notas dela no lugar do guia, sem as ferramentas do app
-// (só consultar_notas, quando as notas não cabem inteiras) e sem cérebro local (ele só sabe ser a Forja).
+// (só consultar_notas, quando as notas não cabem inteiras) e sem cérebro local (ele só sabe ser o Sigo).
 const { db } = require('../db');
 const E = require('../engine');
 const ess = require('./essenciais');
@@ -37,7 +37,7 @@ function system(u, voice, summary) {
   const tz = u.settings.timezone || 'America/Sao_Paulo';
   const now = new Date().toLocaleString('pt-BR', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   return [
-    'Você é o assistente e guia do Forja, um app de vida gamificado. A pessoa fala com você por texto ou por voz. Responda em português do Brasil, de um jeito direto e caloroso.',
+    'Você é o assistente e guia do Sigo, um app de vida gamificado. A pessoa fala com você por texto ou por voz. Responda em português do Brasil, de um jeito direto e caloroso.',
     'O que você faz:',
     '- Consulta os dados da pessoa (consultar), cria coisas no app (criar) e marca como feito (marcar_feito).',
     '- Guia a pessoa: explica como o app funciona, o que dá para fazer, o que fazer agora e por onde começar (veja "Como guiar" e a "Situação").',
@@ -83,7 +83,7 @@ function userContent(u, text, atts, cfg = config()) {
 async function chat(cfg, body, voice, timeout) {
   const res = await fetch(cfg.url + '/chat/completions', {
     method: 'POST', signal: AbortSignal.timeout(timeout || (voice ? 30000 : 90000)),
-    headers: { 'content-type': 'application/json', ...(cfg.key ? { authorization: `Bearer ${cfg.key}` } : {}), ...(cfg.openrouter ? { 'x-title': 'Forja' } : {}) },
+    headers: { 'content-type': 'application/json', ...(cfg.key ? { authorization: `Bearer ${cfg.key}` } : {}), ...(cfg.openrouter ? { 'x-title': 'Sigo' } : {}) },
     body: JSON.stringify({
       model: cfg.model, temperature: 0.4, ...body,
       max_tokens: (body.max_tokens || (voice ? OUT_VOICE : OUT)) + (cfg.openrouter && REASONING !== 'off' ? REASON_ROOM : 0),
@@ -120,9 +120,9 @@ function fit(messages, defsT, max, from) {
 
 async function respond(args) {
   const cfg = config(), P = args.persona;
-  if (!cfg.on) return P ? { intent: 'persona', text: `A persona ${P.name} precisa da IA, que está desligada neste servidor. Para falar com o app sem IA, abra uma conversa com a Forja.`, tools: [], created: [], suggestions: [], links: [], brain: 'local' } : local.respond(args);
+  if (!cfg.on) return P ? { intent: 'persona', text: `A persona ${P.name} precisa da IA, que está desligada neste servidor. Para falar com o app sem IA, abra uma conversa com o Sigo.`, tools: [], created: [], suggestions: [], links: [], brain: 'local' } : local.respond(args);
   const { u, ctx, voice, source, attachments = [] } = args, text = String(args.text || '');
-  // Forja: guia + 3 ferramentas do app. Persona: prompt e notas dela, e só consultar_notas (quando as notas não cabem)
+  // Sigo: guia + 3 ferramentas do app. Persona: prompt e notas dela, e só consultar_notas (quando as notas não cabem)
   const sys = summary => P ? personas.system(u, P, voice, summary) : system(u, voice, summary);
   const runTool = (name, a) => P ? personas.run(P, name, a) : ess.run({ u, ctx, source, api: args.api }, name, a);
   const trimOut = P ? personas.trim : ess.trim;

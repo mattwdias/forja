@@ -25,7 +25,7 @@ const TYPES = { '.wasm': 'application/wasm', '.mjs': 'text/javascript', '.js': '
 const typeOf = f => TYPES[path.extname(f)] || 'application/octet-stream';
 const IMMUTABLE = 'public, max-age=31536000, immutable';
 // sem compressão: o fetch do Node descompactaria sozinho e o content-length (compactado) não bateria
-const RAW = { 'accept-encoding': 'identity', 'user-agent': 'forja-server' };
+const RAW = { 'accept-encoding': 'identity', 'user-agent': 'sigo-server' };
 const lengthOf = up => (up.headers.get('content-encoding') ? 0 : +up.headers.get('content-length') || 0);
 
 const inflight = new Map(); // arquivo → download em andamento

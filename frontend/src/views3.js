@@ -243,7 +243,7 @@ function notesMd(rows) {
     return { name, data: fm.filter(Boolean).join('\n') + '\n\n' + (n.body || '') + '\n' };
   });
 }
-const ZIP_README = d => `Backup da ${APP} · ${new Date(d.exported_at).toLocaleString('pt-BR')}
+const ZIP_README = d => `Backup do ${APP} · ${new Date(d.exported_at).toLocaleString('pt-BR')}
 
 backup.json   todos os seus dados (hábitos, metas, rotina, diário, notas, fotos e o resto). Para restaurar,
               use Perfil → Importar backup e escolha este .zip (ou só o backup.json). Importar SUBSTITUI tudo.
@@ -262,7 +262,7 @@ A.export = async () => {
   }
   const notes = notesMd(d.tables.notes || []);
   const b = await zipMake([{ name: 'backup.json', data: JSON.stringify(d, null, 2) }, ...notes, { name: 'LEIA-ME.txt', data: ZIP_README(d) }]);
-  const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `forja-backup-${today()}.zip`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `sigo-backup-${today()}.zip`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   toast(`Backup salvo: todos os dados${notes.length ? ` e ${notes.length} ${notes.length === 1 ? 'nota' : 'notas'} em .md` : ''}`);
 };
 // lê o backup de um .zip (o backup.json de dentro) ou de um .json; pede confirmação, porque importar substitui tudo
@@ -287,8 +287,8 @@ function onboarding() {
   const O = UI.ob || (UI.ob = { step: 0, name: '', vices: [], habits: [] });
   const pillars = [['checksq', 'Base', 'Checklist e vícios'], ['book', 'Mente', 'Diário e gratidão'], ['sword', 'Quests', 'Metas e desafios'], ['rocket', 'Canalização', 'Transformar o impulso'], ['mask', 'Egos', 'Seu lado forte contra o fraco']];
   let body;
-  if (O.step === 0) body = `<div class="logo" style="width:64px;height:64px;border-radius:20px;display:grid;place-items:center;background:linear-gradient(145deg,var(--accent-2),var(--accent));color:#1a0d05;margin:0 auto 18px">${ic('flame', 32)}</div>
-    <h1 style="font-size:30px;letter-spacing:-.02em">Bem-vindo à ${APP}</h1><p class="muted mt8">Seu sistema para construir disciplina, um dia de cada vez.</p>
+  if (O.step === 0) body = `<div class="logo" style="width:64px;height:64px;border-radius:20px;display:grid;place-items:center;background:linear-gradient(145deg,var(--accent-2),var(--accent));color:#1a0d05;margin:0 auto 18px">${ic('sigo', 34, 2.4)}</div>
+    <h1 style="font-size:30px;letter-spacing:-.02em">Bem-vindo ao ${APP}</h1><p class="muted mt8">Seu sistema para construir disciplina, um dia de cada vez.</p>
     <div class="grid mt24" style="gap:8px;text-align:left">${pillars.map(([i, a, b]) => `<div class="item"><span class="acc">${ic(i, 18)}</span><div><div class="lbl">${a}</div><div class="tiny muted">${b}</div></div></div>`).join('')}</div>
     <div class="field mt24" style="text-align:left"><label>Como você quer ser chamado?</label><input class="input" id="obn" value="${esc(O.name)}" placeholder="Seu nome" autofocus></div>
     <div class="col"><button class="btn pri block" data-a="obDemo">${ic('sparkle', 16)} Explorar com dados de exemplo</button><button class="btn block" data-a="obNext">Começar do zero</button></div>

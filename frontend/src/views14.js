@@ -1,7 +1,7 @@
 /* ===================== PERSONAS: assistentes com prompt próprio e notas como base de conhecimento ===================== */
-// A Forja (padrão) é o assistente do app. As personas (professor, personal, engenheiro…) têm um prompt e notas ligadas
+// O Sigo (padrão) é o assistente do app. As personas (professor, personal, engenheiro…) têm um prompt e notas ligadas
 // (por nota, pasta ou tag); a conversa escolhe a persona ao começar, no Assistente. API: /api/personas.
-TIPS.personas = ['Uma persona é um assistente com um papel seu: professor, personal trainer, mentor técnico… Ela segue o prompt que você escreve e usa as notas ligadas como base de conhecimento.', 'Ligue uma pasta ou uma tag em vez de nota por nota: nota nova que entrar nela já vale para a persona.', 'Notas com a tag <b>privada</b> nunca vão para a IA, nem ligadas a uma persona.', 'As personas não veem nem mexem nos dados do app. Para lembretes, hábitos e metas, converse com a Forja.', 'Para conversar, toque em Conversar aqui ou escolha a persona no começo de uma conversa nova, no Assistente.'];
+TIPS.personas = ['Uma persona é um assistente com um papel seu: professor, personal trainer, mentor técnico… Ela segue o prompt que você escreve e usa as notas ligadas como base de conhecimento.', 'Ligue uma pasta ou uma tag em vez de nota por nota: nota nova que entrar nela já vale para a persona.', 'Notas com a tag <b>privada</b> nunca vão para a IA, nem ligadas a uma persona.', 'As personas não veem nem mexem nos dados do app. Para lembretes, hábitos e metas, converse com o Sigo.', 'Para conversar, toque em Conversar aqui ou escolha a persona no começo de uma conversa nova, no Assistente.'];
 const PS = { list: null, templates: null, folders: null, ed: null, loadedFor: null };
 const PS_STARTERS = {
   professor: ['Roadmap de LLMs', 'Quero aprender RAG do zero', 'Me testa em Python'],
@@ -26,7 +26,7 @@ ROUTES.personas = () => {
   return `${head('Assistente', 'Personas', `<a class="btn" href="#/assistant">${ic('chat', 15)} Assistente</a><button class="btn pri" data-a="psNew">${ic('plus', 16)} Nova persona</button>`, 'personas')}
   ${ai ? '<div class="card mb12 small muted">A IA está desligada neste servidor: as personas só respondem com ela ligada.</div>' : ''}
   <div class="ps-grid">
-    <div class="card ps-card"><div class="row" style="gap:12px">${`<span class="ps-ic forja">${ic('sparkle', 18)}</span>`}<div style="flex:1;min-width:0"><b>Forja</b> <span class="chip" style="padding:2px 8px">padrão</span><div class="small muted mt4">O assistente do app: guia você, consulta seus dados, cria e marca como feito.</div></div></div>
+    <div class="card ps-card"><div class="row" style="gap:12px">${`<span class="ps-ic forja">${ic('sparkle', 18)}</span>`}<div style="flex:1;min-width:0"><b>Sigo</b> <span class="chip" style="padding:2px 8px">padrão</span><div class="small muted mt4">O assistente do app: guia você, consulta seus dados, cria e marca como feito.</div></div></div>
       <div class="row mt12" style="justify-content:flex-end"><button class="btn sm" data-a="psChat" data-id="">${ic('chat', 14)} Conversar</button></div></div>
     ${PS.list.map(p => `<div class="card ps-card"><div class="row" style="gap:12px">${pIcon(p)}<div style="flex:1;min-width:0"><b>${esc(p.name)}</b><div class="small muted mt4 ps-prev">${esc(p.prompt_preview || 'Sem prompt')}</div></div></div>
       <div class="tiny muted mt12">${ic('note', 12)} ${esc(kbLine(p.knowledge))}</div>
@@ -132,5 +132,5 @@ A.psSave = async () => {
   } catch (e) { toast(esc(e.message), 'bad'); }
 };
 A.psDel = el => { const p = PS.list.find(x => x.id === el.dataset.id); confirmBox('Apagar persona?', `"${esc(p ? p.name : '')}" some. As notas não mudam, e as conversas com ela ficam no histórico, só para leitura.`, 'Apagar', async () => { await api('DELETE', '/api/personas/' + el.dataset.id); toast('Persona apagada'); await psLoad(); }); };
-// abre o Assistente numa conversa nova com a persona (vazio = Forja)
+// abre o Assistente numa conversa nova com a persona (vazio = Sigo)
 A.psChat = el => { Object.assign(AS, { cid: null, msgs: [], persona: el.dataset.id || null, open: true }); go('dashboard'); setTimeout(() => $('#asInput')?.focus(), 60); };

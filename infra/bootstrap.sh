@@ -1,7 +1,7 @@
 #!/bin/bash
-# Cria (ou atualiza) toda a infraestrutura da Forja na AWS e faz o primeiro deploy. Pode rodar de novo à vontade.
+# Cria (ou atualiza) toda a infraestrutura do Sigo na AWS e faz o primeiro deploy. Pode rodar de novo à vontade.
 # Uso, com credenciais de administrador no ambiente:
-#   MAIL_FROM='Forja <voce@email.com>' ALERT_EMAIL=voce@email.com bash infra/bootstrap.sh
+#   MAIL_FROM='Sigo <voce@email.com>' ALERT_EMAIL=voce@email.com bash infra/bootstrap.sh
 # Variáveis opcionais:
 #   AWS_REGION (sa-east-1)  GITHUB_REPO (dono/repo do git remote)  MAIL_FROM (remetente dos e-mails, verificado no SES)
 #   SES_VERIFY="a@x.com b@y.com" (enquanto o SES está em sandbox, só envia para endereços verificados)

@@ -1,6 +1,6 @@
-# Forja
+# Sigo
 
-Sistema de vida gamificado: checklist de hábitos, **assistente por chat e voz com lembretes e anexos (a IA lê fotos e PDFs e usa as ferramentas do app; ouvir e falar rodam no aparelho: Whisper + Kokoro pt-BR, com palavra de ativação "Forja")**, vícios, diário com emoções, **notas em Markdown**, quests (com **Gerar quest**: a IA sugere um desafio pela sua identidade e metas), **metas → planos de ação → rotina**, vision board, curadoria de vídeos com **Shorts de tempo limitado**, música de fundo, treinos, finanças (com **extrato do banco pelo print**: a IA lança tudo sem repetir), desafios, canalização e egos. Tudo com XP, níveis, escudos, prestígio e medalhas. O núcleo (Início, Checklist, Metas, Rotina, Perfil) fica sempre ligado; o resto são **módulos** que cada pessoa liga ou desliga em Perfil → Módulos. Instala no celular como app (PWA).
+Sistema de vida gamificado: checklist de hábitos, **assistente por chat e voz com lembretes e anexos (a IA lê fotos e PDFs e usa as ferramentas do app; ouvir e falar rodam no aparelho: Whisper + Kokoro pt-BR, com palavra de ativação "Sigo")**, vícios, diário com emoções, **notas em Markdown**, quests (com **Gerar quest**: a IA sugere um desafio pela sua identidade e metas), **metas → planos de ação → rotina**, vision board, curadoria de vídeos com **Shorts de tempo limitado**, música de fundo, treinos, finanças (com **extrato do banco pelo print**: a IA lança tudo sem repetir), desafios, canalização e egos. Tudo com XP, níveis, escudos, prestígio e medalhas. O núcleo (Início, Checklist, Metas, Rotina, Perfil) fica sempre ligado; o resto são **módulos** que cada pessoa liga ou desliga em Perfil → Módulos. Instala no celular como app (PWA).
 
 O backend (Node.js + Express) guarda tudo num **SQLite** e expõe uma **API REST** com rotas autoexplicativas. O frontend é só uma interface em cima dessa API, então um agente de IA consegue fazer tudo que você faz pelo app, com curl.
 
@@ -13,7 +13,7 @@ npm install
 npm start
 ```
 
-Abra http://localhost:3000 e crie a conta. Em "Explorar com dados de exemplo" o app já vem cheio. No Mac, dá para fazer tudo isso com dois cliques em `Iniciar Forja.command`: ele instala o que falta, sobe o servidor e abre o navegador.
+Abra http://localhost:3000 e crie a conta. Em "Explorar com dados de exemplo" o app já vem cheio. No Mac, dá para fazer tudo isso com dois cliques em `Iniciar Sigo.command`: ele instala o que falta, sobe o servidor e abre o navegador.
 
 Para conhecer as telas, use **Mais → Tour pelo app**.
 
@@ -57,7 +57,7 @@ Se o `npm install` reclamar ao compilar o `better-sqlite3` (acontece com versõe
 | `FORJA_LLM_REASONING` | `minimal` | Quanto a IA "pensa" antes de responder, no OpenRouter: `off`, `minimal`, `low`, `medium` ou `high`. O Muse Glimmer não aceita `off` |
 | `FORJA_LLM_URL` | `https://openrouter.ai/api/v1` | Outro servidor de IA com API no formato OpenAI (o servidor próprio, por exemplo) |
 | `FORJA_LLM_CONTEXT` | `32000` | Tokens que cabem numa mensagem para a IA (instruções, conversa e resposta). Passou disso, as mensagens antigas viram resumo |
-| `FORJA_MAIL_FROM` | (vazia) | Remetente dos e-mails da conta (`Forja <voce@dominio.com>`, verificado no Amazon SES). Vazia: sem confirmação de e-mail nem "esqueci a senha". `console` imprime os e-mails no terminal (para testar) |
+| `FORJA_MAIL_FROM` | (vazia) | Remetente dos e-mails da conta (`Sigo <voce@dominio.com>`, verificado no Amazon SES). Vazia: sem confirmação de e-mail nem "esqueci a senha". `console` imprime os e-mails no terminal (para testar) |
 | `FORJA_PUBLIC_URL` | `http://localhost:<PORT>` | Endereço do app usado nos links dos e-mails |
 | `FORJA_STORE` | `file` | `dynamo` guarda os dados no DynamoDB (na AWS; veja [docs/DEPLOY.md](docs/DEPLOY.md)) |
 | `FORJA_TABLE` | `forja-data` | Tabela do DynamoDB (modo `dynamo`) |
@@ -73,7 +73,7 @@ As variáveis podem ficar num arquivo `.env` na raiz (`NOME=valor`, uma por linh
 
 ```
 forja/
-├── Iniciar Forja.command    dois cliques para rodar no Mac
+├── Iniciar Sigo.command    dois cliques para rodar no Mac
 ├── AGENTS.md                para agentes de código: rodar, testar, o que atualizar depois de mudar e regras
 ├── .env                     chave da IA e outras variáveis (fora do git; crie se precisar)
 ├── backend/                 servidor, banco e regras
@@ -105,7 +105,7 @@ forja/
 ├── .github/workflows/deploy.yml  a cada push na main: testa e publica na AWS
 ├── frontend/
 │   ├── src/                 código do app web (CSS + JS, sem framework); voz.js é o modo voz; companion.js é a casca do Faísca
-│   ├── public/              ícones, manifests (Forja e Faísca: companion.webmanifest, companion-*.png), service worker do PWA, workers de voz (voz-ouvido.js, voz-fala.js, voz-rede.js) e a foto de fundo padrão (fundo-estacao.jpg)
+│   ├── public/              ícones, manifests (Sigo e Faísca: companion.webmanifest, companion-*.png), service worker do PWA, workers de voz (voz-ouvido.js, voz-fala.js, voz-rede.js) e a foto de fundo padrão (fundo-estacao.jpg)
 │   ├── test/                testes unitários (npm run test:unit)
 │   ├── build.sh             junta tudo em dist/index.html e dist/companion.html
 │   ├── dist/index.html      o app que o servidor entrega (dist/companion.html: o Faísca, só chat e voz)
@@ -114,8 +114,8 @@ forja/
     ├── API.md               um curl para cada uma das rotas
     ├── GUIA.md              como o sistema funciona: módulos, assistente, celular, XP, metas, notas, vídeos
     ├── VOZ.md               a voz no aparelho por dentro: modelos, fonemas, downloads, medições e o que falta
-    ├── ARQUITETURA.md       a Forja na AWS por dentro: desenhos, divisão das peças e as decisões de custo zero
-    ├── DEPLOY.md            a Forja na AWS: desenho, custos, como publicar e como investigar
+    ├── ARQUITETURA.md       o Sigo na AWS por dentro: desenhos, divisão das peças e as decisões de custo zero
+    ├── DEPLOY.md            o Sigo na AWS: desenho, custos, como publicar e como investigar
     └── mapa-mbcplanner.md   o mapa do app que serviu de referência
 ```
 

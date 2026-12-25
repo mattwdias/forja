@@ -1,5 +1,5 @@
 // Personas do assistente: um prompt próprio e notas da pessoa como base de conhecimento.
-// A Forja (padrão, persona_id NULL) continua sendo o assistente do app, com guia e ferramentas (brain-ai.js).
+// O Sigo (padrão, persona_id NULL) continua sendo o assistente do app, com guia e ferramentas (brain-ai.js).
 // As outras personas não veem os dados do app nem têm ferramentas do app: só o prompt delas e as notas ligadas.
 // As notas ligadas (por nota, pasta ou tag) vão inteiras no prompt quando cabem em NOTES_SHARE do limite;
 // se passarem, vai só a lista de títulos e a IA lê com a ferramenta consultar_notas (busca só nessas notas).
@@ -154,7 +154,7 @@ function system(u, p, voice, summary) {
     p.prompt.trim().slice(0, PROMPT_MAX) || `Você é ${p.name}.`,
     '',
     '# Como esta conversa funciona',
-    `- Você é "${p.name}", uma persona dentro do app Forja. Você não vê os dados do app (metas, hábitos, rotina, finanças…) nem cria nada nele. Se a pessoa pedir algo do app (lembrete, hábito, meta), diga que é com a Forja: uma conversa nova com a persona Forja, no Assistente.`,
+    `- Você é "${p.name}", uma persona dentro do app Sigo. Você não vê os dados do app (metas, hábitos, rotina, finanças…) nem cria nada nele. Se a pessoa pedir algo do app (lembrete, hábito, meta), diga que é com o Sigo: uma conversa nova com a persona Sigo, no Assistente.`,
     '- Responda em português do Brasil, a não ser que a pessoa escreva em outra língua ou peça outra.',
     has ? '- A base de conhecimento são notas da própria pessoa. Use-as como fonte principal sobre ela (o que pensa, faz, já decidiu). Quando usar uma nota, cite o título. Se a resposta não estiver nas notas, diga isso e responda com conhecimento geral, deixando claro que é geral. Nunca invente o que está numa nota.' : '- Não há notas ligadas a esta persona: responda com o seu conhecimento.',
     '- Se vier foto, PDF ou documento, leia e responda sobre ele.',

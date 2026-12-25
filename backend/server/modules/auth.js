@@ -122,7 +122,7 @@ route('POST', '/api/auth/login', { auth: false, tag: 'Auth', summary: 'Troca ema
   limit(`login:${req.ip}:${b.email.toLowerCase()}`, 10, 15 * 60e3);
   const u = db.prepare('SELECT * FROM users WHERE email = ?').get(b.email);
   if (!u || !checkPassword(b.password, u.password_hash)) throw new HttpError(401, 'invalid_credentials', 'Wrong email or password');
-  if (mailer.enabled && !u.email_verified_at) throw new HttpError(403, 'email_not_verified', 'Confirme seu e-mail antes de entrar. Procure a mensagem da Forja na caixa de entrada (ou no spam).');
+  if (mailer.enabled && !u.email_verified_at) throw new HttpError(403, 'email_not_verified', 'Confirme seu e-mail antes de entrar. Procure a mensagem do Sigo na caixa de entrada (ou no spam).');
   return { ...issueToken(u.id), user: X.userPublic(u) };
 });
 route('POST', '/api/auth/logout', { tag: 'Auth', summary: 'Invalida o token usado nesta requisição.' }, ({ u }) => { db.prepare('DELETE FROM api_tokens WHERE id = ?').run(u.token.id); return { logged_out: true }; });

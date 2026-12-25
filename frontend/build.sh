@@ -19,7 +19,7 @@ echo '<script>'; cat $JS $5 src/client.js; echo '</script></body></html>'
 } > "$1"
 echo "ok: $1 ($(wc -c < "$1") bytes)"
 }
-page dist/index.html manifest.webmanifest apple-touch-icon.png Forja ""
+page dist/index.html manifest.webmanifest apple-touch-icon.png Sigo ""
 # o companion (Faísca): o mesmo app com a casca de chat (src/companion.js), manifest e ícone próprios
 page dist/companion.html companion.webmanifest companion-touch.png Faísca src/companion.js
 cp public/* dist/

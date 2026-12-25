@@ -16,7 +16,7 @@ const parseFeed = xml => [...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)].map(([
 async function fetchChannel(ch) {
   const RSS = 'https://www.youtube.com/feeds/videos.xml?';
   for (const url of [RSS + 'playlist_id=UULF' + ch.youtube_channel_id.slice(2), RSS + 'channel_id=' + ch.youtube_channel_id]) { // UULF = só vídeos longos (sem Shorts)
-    try { const r = await fetch(url, { headers: { 'user-agent': 'forja-feed' }, signal: AbortSignal.timeout(10000) }); if (r.ok) return parseFeed(await r.text()); } catch { }
+    try { const r = await fetch(url, { headers: { 'user-agent': 'sigo-feed' }, signal: AbortSignal.timeout(10000) }); if (r.ok) return parseFeed(await r.text()); } catch { }
   }
   throw new Error('YouTube feed unreachable (404/blocked). Run the server on your own machine.');
 }
@@ -40,7 +40,7 @@ route('POST', '/api/videos/channels', { status: 201, async: true, tag: 'Videos',
 route('DELETE', '/api/videos/channels/:id', { tag: 'Videos', summary: 'Remove um canal e os vídeos guardados dele.' }, ({ u, params }) => { own('video_channels', params.id, u, 'Channel'); db.prepare('DELETE FROM video_channels WHERE id=?').run(params.id); return { deleted: params.id }; });
 // Shorts pelo mesmo RSS, sem chave e sem raspar HTML (mesma estratégia do foco):
 // 1) playlist UUSH (shorts do canal); 2) eliminação: feed do canal − UULF (longos) − UULV (lives).
-async function feedUrl(url) { const r = await fetch(url, { headers: { 'user-agent': 'forja-feed' }, signal: AbortSignal.timeout(10000) }); if (!r.ok) throw new Error(url + ' -> ' + r.status); return parseFeed(await r.text()); }
+async function feedUrl(url) { const r = await fetch(url, { headers: { 'user-agent': 'sigo-feed' }, signal: AbortSignal.timeout(10000) }); if (!r.ok) throw new Error(url + ' -> ' + r.status); return parseFeed(await r.text()); }
 async function fetchShorts(ch) {
   const RSS = 'https://www.youtube.com/feeds/videos.xml?', tail = ch.youtube_channel_id.slice(2);
   const direct = await feedUrl(RSS + 'playlist_id=UUSH' + tail).catch(() => null);

@@ -4,7 +4,7 @@
 P.map = P.map || 'M1 6v16l7-4 8 4 7-4V2l-7 4-8-4zM8 2v16M16 6v16';
 const TOUR_FLOW = [
   ['dashboard', 'Início', 'Seu painel do dia: XP, checklist, rotina e o que vem a seguir. É por aqui que o dia começa. Na aba Histórico, o mês inteiro: toque num dia para ver tudo o que aconteceu nele.'],
-  ['assistant', 'Assistente', 'Não é uma tela: é a barra Fale com o Forja, aqui no Início. Mande uma mensagem e a conversa abre ali mesmo, embaixo do cabeçalho (o botão de chat ao lado do mic também abre). Pergunte sobre seus dados, marque hábitos e crie lembretes. O Modo voz é para usar andando, só falando.', '[data-a=asVoice]'],
+  ['assistant', 'Assistente', 'Não é uma tela: é a barra Fale com o Sigo, aqui no Início. Mande uma mensagem e a conversa abre ali mesmo, embaixo do cabeçalho (o botão de chat ao lado do mic também abre). Pergunte sobre seus dados, marque hábitos e crie lembretes. O Modo voz é para usar andando, só falando.', '[data-a=asVoice]'],
   ['vision-board', 'Vision board', 'O primeiro degrau da escada: imagens e frases do que você quer viver, cada uma ligada a uma meta. O porquê antes do como.'],
   ['goals', 'Metas', 'Quem você quer ser, suas metas e, para cada uma, o plano de ação: o que fazer, como e quando. Toda semana, até 3 prioridades e uma revisão.'],
   ['routine', 'Rotina', 'As ações das metas viram blocos do dia. É aqui que o plano vira agenda.'],
@@ -29,7 +29,7 @@ function tourSteps() {
   const flow = TOUR_FLOW.filter(([r]) => modOn(r));
   return [
     { intro: true, title: 'Tour pelo app', text: `Modo <b>${esc(pName)}</b>${extras.length ? ` + ${esc(extras.join(', '))}` : ''}. São ${flow.length} paradas, na ordem em que o sistema funciona: do porquê (metas) ao dia a dia (rotina, checklist, diário).${mobileNav() ? "" : " Use as setas ← → do teclado, se preferir."}` },
-    // o Assistente não tem tela no menu: a parada fica no Início, apontando a barra Fale com o Forja
+    // o Assistente não tem tela no menu: a parada fica no Início, apontando a barra Fale com o Sigo
     ...flow.map(([route, title, text, inner]) => route === 'assistant' ? { route: 'dashboard', title, text, inner: '#askf' } : { route, title, text, inner }),
     { outro: true, title: 'Pronto', text: 'Esse é o mapa do app. Para refazer o tour ou ver as dicas de uma tela, use este menu.' },
   ];
