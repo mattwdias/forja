@@ -325,6 +325,9 @@ details summary::-webkit-details-marker{color:var(--muted)}
 .gn:hover circle{filter:brightness(1.3)}
 .ngraph{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}.ngraph.drag{cursor:grabbing}
 .ngraph.hl .gn:not(.on),.ngraph.hl .nge line:not(.on){opacity:.12}.ngraph.hl .gn.on,.ngraph.hl .gn.on text,.ngraph .gn:hover text{opacity:1}
+.ngraph .gn.dim,.ngraph.hl .gn.dim,.ngraph.hl .gn.dim.on{opacity:.08;pointer-events:none}.ngraph .gn.dim text{display:none}
+.ngraph .nge line.dim,.ngraph.hl .nge line.dim,.ngraph.hl .nge line.dim.on{opacity:.05}
+.nleg{display:inline-flex;align-items:center;gap:6px;background:none;border:0;padding:3px 7px;margin:-3px -7px;border-radius:8px;color:inherit;font:inherit;cursor:pointer;transition:opacity .15s,background .15s}.nleg:hover{background:rgba(255,255,255,.07)}.nleg.off{opacity:.4;text-decoration:line-through}
 /* nota em tela cheia: o próprio cartão cobre a tela, em Ler e em Editar */
 body:has(.nfull){overflow:hidden}
 body:has(.nfull) .main.fade-in{animation:none} /* opacidade animada no .main prenderia o cartão abaixo da barra lateral e do player */
