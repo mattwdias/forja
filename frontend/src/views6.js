@@ -48,24 +48,24 @@ function mdToHtml(src) {
 }
 
 /* ---------- estado da tela ---------- */
-UI.n = UI.n || { list: null, folders: null, bundles: null, sel: null, note: null, q: '', folder: null, tag: null, mode: 'read', view: 'list', focus: false, fs: false, graph: null, dirty: false, saveT: 0, key: '' };
+UI.n = UI.n || { list: null, folders: null, bundles: null, sel: null, note: null, q: '', folder: null, tag: null, mode: 'read', view: 'list', focus: false, fs: false, graph: null, dirty: false, saveT: 0, key: '', vault: false };
 async function notesLoad(force) {
   const N = UI.n;
-  const key = JSON.stringify([N.q, N.folder, N.tag]);
+  const key = JSON.stringify([N.q, N.folder, N.tag, N.vault]);
   try {
     if (force || !N.folders) [N.folders, N.bundles] = await Promise.all([api('GET', '/api/notes/folders'), api('GET', '/api/notes/bundles')]);
     if (force || N.key !== key || !N.list) {
-      const qs = new URLSearchParams(); if (N.q) qs.set('q', N.q); if (N.folder !== null) qs.set('folder', N.folder); if (N.tag) qs.set('tag', N.tag);
+      const qs = new URLSearchParams(); if (N.vault) qs.set('vault', 'true'); if (N.q) qs.set('q', N.q); if (!N.vault && N.folder !== null) qs.set('folder', N.folder); if (!N.vault && N.tag) qs.set('tag', N.tag);
       N.list = await api('GET', '/api/notes?' + qs); N.key = key;
     }
     if (N.sel && (force || !N.note || N.note.id !== N.sel)) N.note = await api('GET', '/api/notes/' + N.sel);
     if (N.view === 'map' && (force || !N.graph)) N.graph = await api('GET', '/api/notes/graph');
-  } catch (e) { toast(esc(e.message), 'bad'); }
+  } catch (e) { if (e.code === 'vault_locked') { Object.assign(N, { vault: false, sel: null, note: null, list: null }); toast('O cofre trancou. Abra de novo com a senha do login.'); return notesLoad(); } toast(esc(e.message), 'bad'); }
   if (route() === 'notes') render();
 }
 ROUTES.notes = () => {
   const N = UI.n;
-  if (!N.list || N.key !== JSON.stringify([N.q, N.folder, N.tag]) || (N.sel && (!N.note || N.note.id !== N.sel)) || (N.view === 'map' && !N.graph)) setTimeout(() => notesLoad(), 0);
+  if (!N.list || N.key !== JSON.stringify([N.q, N.folder, N.tag, N.vault]) || (N.sel && (!N.note || N.note.id !== N.sel)) || (N.view === 'map' && !N.graph)) setTimeout(() => notesLoad(), 0);
   const pend = (N.bundles || []).filter(b => b.imported < b.files);
   const banner = pend.map(b => `<div class="card mb12" style="border-color:rgba(var(--accent-rgb),.45);display:flex;align-items:center;gap:14px;flex-wrap:wrap"><span class="acc">${ic('download', 20)}</span><div style="flex:1;min-width:200px"><b>Suas notas do ${esc(b.name)} estão prontas para entrar</b><div class="small muted">${b.files} arquivos .md, com pastas, e os links entre elas viram ligações.</div></div><button class="btn pri" data-a="noteBundle" data-n="${esc(b.name)}">Importar agora</button></div>`).join('');
   return `
@@ -74,7 +74,8 @@ ROUTES.notes = () => {
   ${N.view === 'map' ? notesMap() : `<div class="notes-wrap">
     <aside class="notes-side card">
       <div style="position:relative"><span style="position:absolute;left:11px;top:11px" class="dim">${ic('search', 15)}</span><input class="input" id="nq" placeholder="Buscar em todas as notas" value="${esc(N.q)}" style="padding-left:34px"></div>
-      <div class="nfolders mt12">${['__all', ...((N.folders || {}).folders || []).map(f => f.name)].map(f => { const all = f === '__all', on = all ? N.folder === null : N.folder === f, c = all ? (N.folders || {}).total : N.folders.folders.find(x => x.name === f).count; return `<button class="nf ${on ? 'on' : ''}" data-a="noteFolder" data-f="${esc(f)}">${ic(all ? 'grid' : 'book', 14)}<span>${all ? 'Todas' : f ? esc(f) : 'Sem pasta'}</span><i>${c ?? ''}</i></button>`; }).join('')}</div>
+      <div class="nfolders mt12">${['__all', ...((N.folders || {}).folders || []).map(f => f.name)].map(f => { const all = f === '__all', on = !N.vault && (all ? N.folder === null : N.folder === f), c = all ? (N.folders || {}).total : N.folders.folders.find(x => x.name === f).count; return `<button class="nf ${on ? 'on' : ''}" data-a="noteFolder" data-f="${esc(f)}">${ic(all ? 'grid' : 'book', 14)}<span>${all ? 'Todas' : f ? esc(f) : 'Sem pasta'}</span><i>${c ?? ''}</i></button>`; }).join('')}<button class="nf ${N.vault ? 'on' : ''}" data-a="noteVault">${ic('lock', 14)}<span>Cofre</span><i></i></button></div>
+      ${N.vault ? `<div class="nvault mt12"><div class="row between" style="gap:8px"><b class="small">${ic('lock', 13)} Cofre aberto</b><button class="btn sm" data-a="noteVaultLock">Trancar</button></div><div class="tiny muted mt8">Fica fora do mapa, da busca e da IA. Tranca sozinho depois de 10 minutos sem uso.</div></div>` : ''}
       ${((N.folders || {}).tags || []).length ? `<div class="row wrap mt12" style="gap:5px">${N.folders.tags.slice(0, 16).map(t => `<button class="chip ${N.tag === t.name ? 'on' : ''}" data-a="noteTag" data-t="${esc(t.name)}">#${esc(t.name)}</button>`).join('')}</div>` : ''}
       <div class="nlist mt12">${N.list ? N.list.length ? N.list.map(n => `<button class="nitem ${N.sel === n.id ? 'on' : ''}" data-a="noteSel" data-id="${n.id}"><div class="row between" style="gap:6px"><b>${n.pinned ? `<span class="acc">${ic('pin', 12)}</span> ` : ''}${esc(n.title)}</b>${n.links ? `<span class="tiny dim">${ic('link', 11)} ${n.links}</span>` : ''}</div><span>${esc(n.excerpt)}</span><small>${n.folder ? esc(n.folder) + ' · ' : ''}${new Date(n.updated_at).toLocaleDateString('pt-BR')}</small></button>`).join('') : '<div class="small muted" style="padding:10px">Nenhuma nota aqui.</div>' : loadingBox()}</div>
       <label class="btn sm block mt12">${ic('upload', 13)} Importar arquivos .md<input type="file" accept=".md,text/markdown" multiple data-c="noteUpload" hidden></label>
@@ -89,7 +90,7 @@ function noteEditor(n) {
   return `<div class="card hl note-card${full ? ' nfull' : ''}${edit ? ' editing' : ''}"${full ? ` role="dialog" aria-modal="true" aria-label="${esc(n.title)}" data-keep="nota-${n.id}-${N.mode}"` : ''}>
     <div class="row between wrap nhead" style="gap:8px">
       <div class="tabs" style="margin:0;max-width:220px"><button class="${!edit ? 'on' : ''}" data-a="noteMode" data-v="read">Ler</button><button class="${edit ? 'on' : ''}" data-a="noteMode" data-v="edit">Editar</button></div>
-      <div class="row"><span class="tiny dim" id="nsave">${N.dirty ? 'salvando…' : 'salvo'}</span><button class="iconbtn" data-a="noteFocus" title="${full ? 'Sair da tela cheia (Esc)' : 'Tela cheia'}" aria-label="${full ? 'Sair da tela cheia' : 'Tela cheia'}">${ic(full ? 'shrink' : 'expand', 16)}</button><button class="iconbtn nf-hide ${n.pinned ? 'acc' : ''}" data-a="notePin" title="${n.pinned ? 'Desafixar' : 'Fixar no topo'}">${ic('pin', 16)}</button><button class="iconbtn nf-hide" data-a="noteDel" title="Apagar">${ic('trash', 16)}</button></div>
+      <div class="row"><span class="tiny dim" id="nsave">${N.dirty ? 'salvando…' : 'salvo'}</span><button class="iconbtn" data-a="noteFocus" title="${full ? 'Sair da tela cheia (Esc)' : 'Tela cheia'}" aria-label="${full ? 'Sair da tela cheia' : 'Tela cheia'}">${ic(full ? 'shrink' : 'expand', 16)}</button><button class="iconbtn nf-hide ${n.pinned ? 'acc' : ''}" data-a="notePin" title="${n.pinned ? 'Desafixar' : 'Fixar no topo'}">${ic('pin', 16)}</button><button class="iconbtn nf-hide ${n.hidden ? 'acc' : ''}" data-a="noteHide" title="${n.hidden ? 'Tirar do cofre' : 'Guardar no cofre (some do mapa, da busca e da IA)'}" aria-label="${n.hidden ? 'Tirar do cofre' : 'Guardar no cofre'}">${ic('lock', 16)}</button><button class="iconbtn nf-hide" data-a="noteDel" title="Apagar">${ic('trash', 16)}</button></div>
     </div>
     ${edit ? `<input class="input ntitle mt12" id="ntitle" value="${esc(n.title)}" placeholder="Título">
       <div class="grid g2 mt8 nf-hide"><input class="input" id="nfolder" value="${esc(n.folder)}" placeholder="Pasta (ex: Trabalho)" list="nfl"><input class="input" id="ntags" value="${esc(n.tags.join(', '))}" placeholder="Tags, separadas por vírgula"></div>
@@ -149,12 +150,12 @@ document.addEventListener('keydown', e => {
   if ((e.metaKey || e.ctrlKey) && e.key === 's' && $('#nbody')) { e.preventDefault(); noteSaveNow(); }
 });
 const noteFlushThen = async fn => { if (UI.n.dirty) await noteSaveNow(); return fn(); };
-A.noteView = el => noteFlushThen(() => { UI.n.view = el.dataset.v; UI.n.graph = null; render(); });
-A.noteFolder = el => { UI.n.folder = el.dataset.f === '__all' ? null : el.dataset.f; UI.n.tag = null; UI.n.list = null; render(); };
-A.noteTag = el => { UI.n.tag = UI.n.tag === el.dataset.t ? null : el.dataset.t; UI.n.list = null; render(); };
+A.noteView = el => noteFlushThen(() => { if (el.dataset.v === 'map') vaultExit(); UI.n.view = el.dataset.v; UI.n.graph = null; render(); });
+A.noteFolder = el => { vaultExit(); UI.n.folder = el.dataset.f === '__all' ? null : el.dataset.f; UI.n.tag = null; UI.n.list = null; render(); };
+A.noteTag = el => { vaultExit(); UI.n.tag = UI.n.tag === el.dataset.t ? null : el.dataset.t; UI.n.list = null; render(); };
 A.noteSel = el => noteFlushThen(() => { UI.n.sel = el.dataset.id; UI.n.note = null; UI.n.mode = 'read'; render(); });
 A.noteMode = el => noteFlushThen(async () => { UI.n.mode = el.dataset.v; if (el.dataset.v === 'read') { UI.n.list = null; await notesLoad(true); } else { render(); const b = $('#nbody'); if (b) b.focus(); } });
-A.noteNew = async (el, ev, title) => { try { const r = await api('POST', '/api/notes', { title: title || 'Nova nota', folder: UI.n.folder || '' }); Object.assign(UI.n, { sel: r.data.id, note: r.data, mode: 'edit', view: 'list', list: null }); await notesLoad(true); go('notes'); setTimeout(() => { const t = $('#ntitle'); if (t && !title) { t.focus(); t.select(); } }, 50); } catch (e) { toast(esc(e.message), 'bad'); } };
+A.noteNew = async (el, ev, title) => { try { const r = await api('POST', '/api/notes', { title: title || 'Nova nota', folder: UI.n.vault ? '' : UI.n.folder || '', ...(UI.n.vault ? { hidden: true } : {}) }); Object.assign(UI.n, { sel: r.data.id, note: r.data, mode: 'edit', view: 'list', list: null }); await notesLoad(true); go('notes'); setTimeout(() => { const t = $('#ntitle'); if (t && !title) { t.focus(); t.select(); } }, 50); } catch (e) { toast(esc(e.message), 'bad'); } };
 A.noteCreateTitle = el => A.noteNew(el, null, el.dataset.t);
 A.noteOpenTitle = async el => { const t = el.dataset.t.toLowerCase(); const all = await api('GET', '/api/notes?limit=1000'); const n = all.find(x => x.title.toLowerCase() === t); if (n) { await noteFlushThen(() => {}); Object.assign(UI.n, { sel: n.id, note: null, mode: 'read', view: 'list' }); go('notes'); render(); } else if (confirm(`Criar a nota "${el.dataset.t}"?`)) A.noteNew(el, null, el.dataset.t); };
 A.notePin = () => act('PATCH', '/api/notes/' + UI.n.note.id, { pinned: !UI.n.note.pinned }).then(() => notesLoad(true));
@@ -184,6 +185,38 @@ document.addEventListener('change', async e => {
   const files = await Promise.all([...e.target.files].map(async f => ({ path: (UI.n.folder ? UI.n.folder + '/' : '') + f.name, content: await f.text() })));
   try { const r = await api('POST', '/api/notes/import', { files, source: 'upload' }); toast(`${r.data.created} notas importadas${r.data.updated ? `, ${r.data.updated} atualizadas` : ''}`); UI.n.list = null; await notesLoad(true); } catch (err) { toast(esc(err.message), 'bad'); }
 });
+
+/* ---------- cofre: notas ocultas, abertas com a senha do login ----------
+   O servidor é quem guarda o segredo: com o cofre trancado ele nem devolve essas notas. Sair do cofre (pasta, tag,
+   mapa ou outra tela) já tranca; o servidor também tranca sozinho depois de 10 minutos sem uso. */
+function vaultExit() { const N = UI.n; if (!N.vault) return; Object.assign(N, { vault: false, sel: null, note: null, list: null }); api('POST', '/api/notes/vault/lock', null, { quiet: true }).catch(() => {}); }
+const vaultEnter = () => { Object.assign(UI.n, { vault: true, q: '', folder: null, tag: null, sel: null, note: null, list: null, view: 'list', mode: 'read' }); render(); };
+// pede a senha do login e abre o cofre no servidor; resolve true se abriu
+function vaultAsk(sub) {
+  return new Promise(res => {
+    let done = false; const fin = v => { if (!done) { done = true; res(v); } };
+    const m = openModal(`${mhead('Cofre', sub)}<form id="vf"><input class="input" type="password" id="vpw" autocomplete="current-password" placeholder="Senha do login"><div class="row mt16" style="justify-content:flex-end;gap:8px"><button type="button" class="btn" data-a="close">Cancelar</button><button class="btn pri" type="submit">${ic('lock', 14)} Abrir</button></div></form>`);
+    setTimeout(() => { const i = $('#vpw'); if (i) i.focus(); }, 50);
+    const gone = new MutationObserver(() => { if (!m.isConnected) { gone.disconnect(); fin(false); } }); gone.observe(document.body, { childList: true, subtree: true }); // fechou sem abrir
+    m.querySelector('#vf').onsubmit = async e => {
+      e.preventDefault();
+      try { await api('POST', '/api/notes/vault/unlock', { password: $('#vpw').value }); fin(true); closeModal(); }
+      catch (err) { toast(esc(err.message), 'bad'); const i = $('#vpw'); if (i) { i.value = ''; i.focus(); } }
+    };
+  });
+}
+A.noteVault = () => noteFlushThen(async () => {
+  if (UI.n.vault) return; // entrar sempre pede a senha, mesmo que o servidor ainda esteja com o cofre aberto
+  if (await vaultAsk('Digite a senha do login para abrir as notas ocultas.')) vaultEnter();
+});
+A.noteVaultLock = () => noteFlushThen(() => { vaultExit(); render(); toast('Cofre trancado'); });
+A.noteHide = () => noteFlushThen(async () => {
+  const n = UI.n.note, to = !n.hidden;
+  try { await api('PATCH', '/api/notes/' + n.id, { hidden: to }); } catch (e) { return toast(esc(e.message), 'bad'); }
+  Object.assign(UI.n, { sel: null, note: null, list: null, graph: null }); await notesLoad(true);
+  toast(to ? 'Nota guardada no cofre. Ela some da lista, da busca, do mapa e da IA.' : 'Nota tirada do cofre. Ela volta para a lista e para o mapa.');
+});
+window.addEventListener('hashchange', () => { if (route() !== 'notes') vaultExit(); });
 
 /* ---------- mapa de relações: grafo de força em SVG; arrastar gira em 3D ---------- */
 // O layout 2D é o de sempre. O 3D parte dele e roda a mesma força em três eixos; ao arrastar, o grafo "infla"

@@ -97,7 +97,7 @@ const template = key => TEMPLATES.find(t => t.key === key) || null;
 const folderMatch = (folder, f) => folder === f || folder.startsWith(f + '/');
 // as notas que entram, a partir das fontes (nota, pasta, tag); privadas ficam de fora e são contadas
 function resolve(u, sources) {
-  const all = db.prepare('SELECT id, title, folder, tags, body, updated_at FROM notes WHERE user_id=? ORDER BY folder, title').all(u.id);
+  const all = db.prepare('SELECT id, title, folder, tags, body, updated_at FROM notes WHERE user_id=? AND hidden=0 ORDER BY folder, title').all(u.id);
   const ids = new Set(sources.filter(s => s.kind === 'note').map(s => s.value));
   const folders = sources.filter(s => s.kind === 'folder').map(s => s.value), tags = sources.filter(s => s.kind === 'tag').map(s => s.value);
   const hit = all.filter(n => ids.has(n.id) || folders.some(f => folderMatch(n.folder, f)) || (tags.length && (J(n.tags) || []).some(t => tags.includes(t))));
@@ -113,7 +113,7 @@ const budget = () => Math.floor(contexto.limit() * NOTES_SHARE);
 function suggested(u, t) {
   if (!t || !t.suggest.length) return [];
   const words = t.suggest;
-  return db.prepare('SELECT id, title, folder, tags FROM notes WHERE user_id=? ORDER BY folder, title').all(u.id)
+  return db.prepare('SELECT id, title, folder, tags FROM notes WHERE user_id=? AND hidden=0 ORDER BY folder, title').all(u.id)
     .filter(n => !isPrivate(n) && norm(`${n.title} ${n.folder} ${(J(n.tags) || []).join(' ')}`).split(/[^a-z0-9]+/).some(w => words.includes(w)))
     .map(n => ({ kind: 'note', value: n.id, label: n.title, folder: n.folder }));
 }
@@ -130,8 +130,8 @@ function load(u, id) {
 // nome legível de cada fonte (a nota pode ter sido apagada)
 function label(u, s) {
   if (s.kind !== 'note') return { ...s, label: s.value };
-  const n = db.prepare('SELECT title, folder FROM notes WHERE id=? AND user_id=?').get(s.value, u.id);
-  return { ...s, label: n ? n.title : '(nota apagada)', folder: n ? n.folder : null, missing: !n };
+  const n = db.prepare('SELECT title, folder FROM notes WHERE id=? AND user_id=? AND hidden=0').get(s.value, u.id);
+  return { ...s, label: n ? n.title : '(nota apagada ou no cofre)', folder: n ? n.folder : null, missing: !n };
 }
 const kbOut = kb => ({ notes: kb.notes.length, tokens: kb.tokens, budget: kb.budget, mode: kb.mode, private_skipped: kb.private_skipped });
 function serialize(u, r, full) {

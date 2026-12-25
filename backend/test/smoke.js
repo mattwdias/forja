@@ -180,6 +180,37 @@ async function call(method, path, body, expect = [200, 201]) {
   await call('POST', '/api/notes/import', { files: [{ path: 'Pasta/Arquivo.md', content: '---\napple-note-id: zz\n---\nCorpo' }] });
   await call('POST', '/api/notes/bundles/..%2Fetc/import', null, [400, 404]);
   await call('DELETE', `/api/notes/${n2.id}`);
+  // cofre: nota guardada some da lista, da busca, do mapa, das ligações, das metas e da IA; abre com a senha do login, só em sessão
+  const vnote = await call('POST', '/api/notes', { title: 'Segredo do cofre', body: 'texto zebrafino [[Nota A]]', links: [{ type: 'goal', id: st.goals[0].id }] }, 201);
+  const cvId = vnote.data ? vnote.data.id : vnote.id;
+  const hid = await call('PATCH', `/api/notes/${cvId}`, { hidden: true });
+  if ((hid.data || hid).body !== undefined) { fails++; console.log('FAIL vault hide devolveu o conteúdo'); }
+  const vaultSeen = async () => {
+    const l = await call('GET', '/api/notes?limit=1000'), q = await call('GET', '/api/notes?q=zebrafino'), g = await call('GET', '/api/notes/graph'), t = await call('GET', '/api/notes/link-targets'), a = await call('GET', `/api/notes/${n1.id}`), go = await call('GET', `/api/goals/${st.goals[0].id}`), ai = await call('POST', '/api/assistant/tools/search_notes', { query: 'zebrafino' });
+    return { list: l.some(x => x.id === cvId), search: q.length > 0, graph: g.nodes.some(x => x.ref_id === cvId), targets: t.some(x => x.id === cvId), backlinks: a.backlinks.some(b => b.id === cvId), goal: (go.notes || []).some(x => x.id === cvId), ai: JSON.stringify(ai).includes('zebrafino') };
+  };
+  let seen = await vaultSeen(); if (Object.values(seen).some(Boolean)) { fails++; console.log('FAIL vault trancado aparece', JSON.stringify(seen)); }
+  await call('GET', `/api/notes/${cvId}`, null, 403);
+  await call('GET', '/api/notes?vault=true', null, 403);
+  await call('GET', '/api/export', null, 403); // o backup leva o cofre: trancado, não sai
+  T = api; await call('GET', '/api/export', null, 403); T = sess;
+  await call('PATCH', `/api/notes/${cvId}`, { hidden: false }, 403);
+  if ((await call('GET', '/api/notes/vault')).open !== false) { fails++; console.log('FAIL vault estado'); }
+  await call('POST', '/api/notes/vault/unlock', { password: 'errada99' }, 403);
+  T = api; await call('POST', '/api/notes/vault/unlock', { password: 'segredo1' }, 403); T = sess; // token de API não abre
+  const vu = await call('POST', '/api/notes/vault/unlock', { password: 'segredo1' }); if (!(vu.data || vu).open || (vu.data || vu).count !== 1) { fails++; console.log('FAIL vault unlock', JSON.stringify(vu)); }
+  const vl = await call('GET', '/api/notes?vault=true'); if (vl.length !== 1 || vl[0].id !== cvId || !vl[0].hidden) { fails++; console.log('FAIL vault lista', JSON.stringify(vl).slice(0, 200)); }
+  if ((await call('GET', `/api/notes/${cvId}`)).body !== 'texto zebrafino [[Nota A]]') { fails++; console.log('FAIL vault ler'); }
+  const exv = await call('GET', '/api/export'); if (!exv.tables.notes.some(x => x.id === cvId && x.hidden === 1)) { fails++; console.log('FAIL vault export aberto'); }
+  seen = await vaultSeen(); if (seen.list || seen.search || seen.graph || seen.ai) { fails++; console.log('FAIL vault aberto vaza fora do cofre', JSON.stringify(seen)); }
+  T = api; await call('GET', `/api/notes/${cvId}`, null, 403); T = sess; // aberto vale só para a sessão que abriu
+  await call('POST', '/api/notes/vault/lock');
+  await call('GET', `/api/notes/${cvId}`, null, 403);
+  await call('POST', '/api/notes/vault/unlock', { password: 'segredo1' });
+  await call('PATCH', `/api/notes/${cvId}`, { hidden: false });
+  await call('POST', '/api/notes/vault/lock');
+  if (!(await call('GET', '/api/notes?q=zebrafino')).some(x => x.id === cvId)) { fails++; console.log('FAIL vault tirar do cofre'); }
+  await call('DELETE', `/api/notes/${cvId}`);
   // personas: prompt próprio e notas como base de conhecimento; a nota privada nunca entra
   const pn = await call('POST', '/api/notes', { title: 'Treino da semana', folder: 'Academia/Fichas', tags: ['treino'], body: 'Supino 4x8' });
   await call('POST', '/api/notes', { title: 'Particular', folder: 'Academia', tags: ['privada'], body: 'não vai para a IA' });

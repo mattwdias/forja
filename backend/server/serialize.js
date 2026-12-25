@@ -43,7 +43,7 @@ function goal(r, withChildren = true) {
     metric: { unit: r.metric_unit, start: r.metric_start, target: r.metric_target, current: r.metric_current, percent: metricPct },
     action_plan: { obstacles: r.obstacles, short_term_benefits: r.short_term_benefits, mid_term_benefits: r.mid_term_benefits, if_then_plan: r.if_then_plan, expected_feeling: r.expected_feeling },
     progress_percent: progress, actions_done: done, actions_total: acts.length,
-    ...(withChildren ? { actions: acts, habits, routine_blocks: blocks, notes: db.prepare("SELECT n.id, n.title FROM note_links l JOIN notes n ON n.id=l.note_id WHERE l.target_type='goal' AND l.target_id=?").all(r.id) } : {}), created_at: iso(r.created_at), achieved_at: iso(r.achieved_at) };
+    ...(withChildren ? { actions: acts, habits, routine_blocks: blocks, notes: db.prepare("SELECT n.id, n.title FROM note_links l JOIN notes n ON n.id=l.note_id WHERE l.target_type='goal' AND l.target_id=? AND n.hidden=0").all(r.id) } : {}), created_at: iso(r.created_at), achieved_at: iso(r.achieved_at) };
 }
 const vision = r => ({ id: r.id, kind: r.kind, year: r.year, title: r.title, text: r.text, author: r.author, image: r.media_id ? mediaUrl(r.media_id) : r.image_url || null, area: r.area, goal_id: r.goal_id, position: r.position, created_at: iso(r.created_at) });
 const video = r => ({ youtube_id: r.youtube_id, title: r.title, channel: r.channel_name, channel_id: r.channel_id, published_at: r.published_at, url: `https://www.youtube.com/watch?v=${r.youtube_id}`, thumbnail: `https://i.ytimg.com/vi/${r.youtube_id}/mqdefault.jpg`, is_short: !!r.is_short, watched: !!r.watched_at, watched_at: iso(r.watched_at), favorite: !!r.favorite_at, category: r.category_name || undefined });

@@ -57,6 +57,7 @@ npm run test:unit             # testes unitários (frontend/test/), sem servidor
 - **Segredos:** a chave da IA fica em `.env` na raiz (no `.gitignore`), lida por `backend/server/env.js`. Nunca coloque chave em código, docs, testes ou commit.
 - **Dados pessoais:** `backend/import/vida-pessoal/` e `backend/import/vida-pessoal-vision/` têm notas e fotos pessoais. Ficam fora do git, e não publique nem mande para serviços de fora. `backend/data/` (banco e modelos baixados) também fica fora do git.
 - Notas com a tag `privada` não podem aparecer em buscas do assistente. Mantenha o filtro `PUBLIC_NOTES` em `tools.js`.
+- Notas no cofre (`notes.hidden = 1`) não aparecem em lista, busca, mapa, ligações, metas, personas nem no assistente. Toda consulta nova à tabela `notes` fora de `modules/notes.js` precisa de `AND hidden=0`; dentro dele, use `own()` (exige o cofre aberto) e `vaultOpen(u)`. O cofre abre com a senha do login, só em sessão de login (`api_tokens.vault_until`), nunca por token de API.
 - O eSpeak NG (`@echogarden/espeak-ng-emscripten`) é GPL-3 e roda só no servidor. Não o mande para o navegador.
 - Trabalhe numa branch e abra PR para `main`. Não faça commit direto na `main`: cada push nela publica na AWS.
 - **Custo zero na AWS:** o DynamoDB fica em modo provisionado (25/25, o grátis permanente) e numa tabela só; não troque para on-demand nem crie tabelas. Nada de EC2, RDS, NAT ou API Gateway HTTP. Chaves AWS nunca no repositório: o GitHub entra por OIDC.

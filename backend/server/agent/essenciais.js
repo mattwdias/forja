@@ -42,7 +42,7 @@ const CONSULTAS = [
   ['habitos', 'checklist', 'hábitos e se foram feitos hoje', c => local(c, 'list_habits', {})],
   ['rotina', 'routine', 'blocos da rotina de um dia (dia opcional)', (c, a) => local(c, 'get_routine', a.dia ? { day: a.dia } : {})],
   ['lembretes', 'assistant', 'lembretes pendentes', c => local(c, 'list_reminders', {})],
-  ['notas', 'notes', 'procura nas notas (busca); sem busca, as últimas', (c, a) => a.busca ? local(c, 'search_notes', { query: a.busca }) : db.prepare(`SELECT title, folder FROM notes WHERE user_id=? AND tags NOT LIKE '%"privada"%' ORDER BY pinned DESC, updated_at DESC LIMIT 15`).all(c.u.id)],
+  ['notas', 'notes', 'procura nas notas (busca); sem busca, as últimas', (c, a) => a.busca ? local(c, 'search_notes', { query: a.busca }) : db.prepare(`SELECT title, folder FROM notes WHERE user_id=? AND hidden=0 AND tags NOT LIKE '%"privada"%' ORDER BY pinned DESC, updated_at DESC LIMIT 15`).all(c.u.id)],
   ['nota', 'notes', 'lê uma nota inteira (busca = título)', (c, a) => local(c, 'read_note', { title: a.busca || '' })],
   ['diario', 'diary', 'o diário de um dia (dia opcional, padrão hoje)', (c, a) => { const d = /^\d{4}-\d{2}-\d{2}$/.test(a.dia || '') ? a.dia : E.today(c.u); const r = db.prepare('SELECT * FROM diary_entries WHERE user_id=? AND day=?').get(c.u.id, d); return r ? X.diary(r) : { day: d, written: false }; }],
   ['quests', 'quests', 'quests ativas', c => db.prepare("SELECT * FROM quests WHERE user_id=? AND status='active' ORDER BY created_at").all(c.u.id).map(X.quest).map(q => ({ title: q.title, difficulty: q.difficulty, xp: q.xp_reward, steps: q.steps, due_day: q.due_day }))],
