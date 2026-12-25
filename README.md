@@ -114,8 +114,8 @@ forja/
 │   ├── src/styles/          cores, medidas e estilos comuns
 │   ├── src/voice/           ouvir e falar no aparelho, para o app e para o companion
 │   ├── src/workers/         workers de voz (voz-ouvido, voz-fala, voz-microfone) e a rede deles
-│   ├── src/companion/       o Faísca: só login, chat e voz, em TypeScript puro
-│   ├── public/              ícones, manifests (Sigo e Faísca), service worker e a foto de fundo padrão
+│   ├── src/companion/       o Sigo Companion: só login, chat e voz, em TypeScript puro
+│   ├── public/              ícones, manifests (Sigo e Sigo Companion), service worker e a foto de fundo padrão
 │   ├── test/                testes unitários (npm run test:unit) e ui.py (o app no navegador, como uma pessoa)
 │   ├── build-extras.mjs     depois do Angular: workers, companion e a versão do service worker
 │   └── dist/                o que o servidor entrega (gerado, fora do git)

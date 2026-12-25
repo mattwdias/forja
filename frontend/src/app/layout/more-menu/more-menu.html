@@ -12,7 +12,10 @@
   }
   @if (items().length) { <hr> }
   <div class="mm-acts">
-    <a href="companion.html" title="App só de chat e voz, instalável à parte"><sigo-icon name="chat" [size]="17" /> Abrir o Faísca (companion)</a>
+    <a class="mm-companion" href="companion.html" title="App só de chat e voz, instalável à parte">
+      <sigo-icon name="chat" [size]="17" />
+      <span>Sigo Companion<small>Sigo com você em qualquer lugar</small></span>
+    </a>
     <button (click)="prelude.show()"><sigo-icon name="sigo" [size]="17" /> Como o Sigo se conecta</button>
     <button (click)="tour.start()"><sigo-icon name="compass" [size]="17" /> Tour pelo app</button>
     @if (tips.has(screen())) { <button (click)="tips.open(screen())"><sigo-icon name="help" [size]="17" /> Dicas desta tela</button> }

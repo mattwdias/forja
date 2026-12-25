@@ -25,6 +25,10 @@
   font-weight: 550;
 }
 
+.menu svg {
+  flex: none;
+}
+
 .menu a:hover,
 .menu button:hover {
   background: rgba(255, 255, 255, .06);

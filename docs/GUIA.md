@@ -127,9 +127,9 @@ O que muda com **https**: o iPhone instala mesmo em http, mas o Android só ofer
 
 O app funciona em **português (Brasil)** e em **inglês (EUA)**. Na primeira vez, segue a língua do aparelho; para trocar, use **Idioma** em Perfil ou os botões embaixo da tela de login (a página recarrega na língua escolhida). Mudam os textos do app, as datas, os nomes de meses e dias e a moeda (real em português, dólar em inglês). Em inglês, também: os dados de exemplo, os e-mails, as mensagens do servidor, as respostas do assistente (com ou sem IA), o roteiro do dia, as quests sugeridas, os lembretes falados ("remind me to call mom tomorrow at 6pm") e a voz (vozes americanas, e o microfone ouve inglês). Conversas, notas, diário e o que você escreveu ficam como estão.
 
-## Faísca, o companion
+## Sigo Companion
 
-Um app à parte, só para conversar com o Sigo: abre em `companion.html` (no menu **…** do Sigo, **Abrir o Faísca**) e instala com nome e ícone próprios (no iPhone, Safari → Compartilhar → Adicionar à Tela de Início; no Android, Chrome → Instalar app). Usa o mesmo login, a mesma conta e os mesmos dados.
+Um app à parte, só para conversar com o Sigo: abre em `companion.html` (no menu **…** do Sigo, **Sigo Companion**) e instala com nome e ícone próprios (no iPhone, Safari → Compartilhar → Adicionar à Tela de Início; no Android, Chrome → Instalar app). Usa o mesmo login, a mesma conta e os mesmos dados.
 
 É de propósito mínimo: **login, chat e voz**, mais nada. Sem fundo, sem cartões, sem abas; claro ou escuro conforme o aparelho, em português ou inglês (o mesmo idioma do app).
 
@@ -166,7 +166,7 @@ O painel do dia, com a saudação pela hora no seu fuso (bom dia até 12h, boa t
 
 Embaixo: o checklist do dia, a rotina como linha do tempo (o bloco atual aceso, com quanto falta), metas com a próxima ação de cada uma, quests, lembretes pendentes (com o Assistente ligado), os últimos 7 dias de XP e o Canalizar. Logo abaixo da saudação fica a barra **Fale com o Sigo**, que vira a conversa com o Assistente (veja Módulos).
 
-**Prelúdio:** logo depois de entrar na conta (login), antes do Início, **Como o Sigo se conecta** ocupa a tela, com a saudação, e se desenha: Vision board → Metas → Rotina → Checklist → XP e nível; Notas e Diário ajustam as metas; Treinos, Desafios e Autocontrole (pelo Canalizar) também somam XP; e a IA é o anel em volta de tudo. Só aparecem os módulos ligados. As caixas surgem, as linhas se desenham e uma luz corre por elas (com **reduzir movimento** ligado no aparelho, o desenho já aparece completo). Uma barra embaixo mostra quanto falta e, quando enche (uns 6 s), ele sai sozinho para o Início. Toque em qualquer lugar, Enter, Esc ou **Entrar** pulam; tocar numa caixa abre a tela dela. Abrir o app já logado vai direto ao Início; para ver de novo, **Mais → Como o Sigo se conecta**. O Faísca não tem prelúdio.
+**Prelúdio:** logo depois de entrar na conta (login), antes do Início, **Como o Sigo se conecta** ocupa a tela, com a saudação, e se desenha: Vision board → Metas → Rotina → Checklist → XP e nível; Notas e Diário ajustam as metas; Treinos, Desafios e Autocontrole (pelo Canalizar) também somam XP; e a IA é o anel em volta de tudo. Só aparecem os módulos ligados. As caixas surgem, as linhas se desenham e uma luz corre por elas (com **reduzir movimento** ligado no aparelho, o desenho já aparece completo). Uma barra embaixo mostra quanto falta e, quando enche (uns 6 s), ele sai sozinho para o Início. Toque em qualquer lugar, Enter, Esc ou **Entrar** pulam; tocar numa caixa abre a tela dela. Abrir o app já logado vai direto ao Início; para ver de novo, **Mais → Como o Sigo se conecta**. O Sigo Companion não tem prelúdio.
 
 ### Histórico
 
