@@ -130,6 +130,6 @@ Referência completa: [docs/API.md](docs/API.md). Como tudo se encaixa: [docs/GU
 
 ## Backup
 
-No seu computador, o banco é o arquivo `backend/data/forja.db`: copie-o com o servidor parado. Na AWS, os dados ficam no DynamoDB ([docs/DEPLOY.md](docs/DEPLOY.md#backup)). Ou use Perfil → Exportar (`GET /api/export`) e Importar (`POST /api/import`).
+No seu computador, o banco é o arquivo `backend/data/forja.db`: copie-o com o servidor parado. Na AWS, os dados ficam no DynamoDB ([docs/DEPLOY.md](docs/DEPLOY.md#backup)). Ou use Perfil → **Exportar tudo (.zip)**: o arquivo leva `backup.json` (o JSON de `GET /api/export`) e as notas em `.md`, por pasta. **Importar** aceita o `.zip` ou o `.json` (`POST /api/import`); numa conta nova, a tela de boas-vindas também tem "Restaurar um backup".
 
 **Atenção:** `backend/import/vida-pessoal/` e `backend/import/vida-pessoal-vision/` contêm as suas notas e fotos pessoais. Não publique essas pastas.

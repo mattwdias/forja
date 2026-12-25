@@ -182,6 +182,9 @@ O anel mostra quantas horas estão planejadas hoje e quanto delas já passou. Ao
 
 O anel do nível fica em volta da foto (tocar nela troca a foto). Ao lado, a trilha dos níveis (Bronze, Prata, Ouro, Platina) e o XP da semana.
 
+- **Backup (Seus dados):** **Exportar tudo (.zip)** baixa `forja-backup-AAAA-MM-DD.zip` com `backup.json` (todos os dados, inclusive fotos), as notas em `.md` na pasta `notas/`, uma subpasta por pasta do app (as do cofre em `notas/Cofre/`), cada uma com cabeçalho YAML (título, pasta, tags, datas), e um `LEIA-ME.txt`. Com notas no cofre, pede a senha do login antes, porque o backup leva o texto delas. As `.md` abrem em qualquer editor (Obsidian, VS Code) e servem de cópia legível; quem restaura é o `backup.json`.
+- **Restaurar:** **Importar backup** aceita o `.zip` (mesmo descompactado e comprimido de novo, com uma pasta por fora) ou só o `backup.json`. Mostra a data e quantas notas o backup tem e pede confirmação, porque **substitui tudo**. Numa conta nova, a tela de boas-vindas tem o link **Restaurar um backup (.zip)**, que pula o primeiro acesso.
+
 ## Desafios
 
 Duas abas: **30 dias** (`#/challenges`) e **Quests** (`#/quests`).

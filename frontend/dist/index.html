@@ -2357,7 +2357,7 @@ ${modOn('diary') ? `<div class="card"><div class="row between"><div><div class="
       <div class="card"><div class="ctitle">Fuso horário</div><p class="small muted mb12">É o fuso que decide o que é "hoje": quando o checklist zera e quando o XP entra e sai. Agora são ${nowHM()}.</p><div class="row"><select class="input" data-c="tz">${TZS.map(([v, l]) => `<option value="${v}" ${S.user.tz === v ? 'selected' : ''}>${l}</option>`).join('')}${TZS.some(z => z[0] === S.user.tz) ? '' : `<option selected value="${S.user.tz}">${S.user.tz}</option>`}</select><button class="btn sm" data-a="tzDevice">Usar o do aparelho</button></div></div>
       <div class="card"><div class="ctitle">Sua cidade</div><p class="small muted mb12">Usada em Gerar quest, para sugerir eventos e lugares perto de você.</p><input class="input" data-c="city" value="${esc(S.user.city)}" placeholder="Ex.: São Paulo" maxlength="80"></div>
       ${apiCard()}
-      <div class="card"><div class="ctitle">Seus dados</div><p class="small muted mb12">Tudo fica no banco SQLite do servidor (arquivo data/forja.db). Exportar gera um backup em JSON.</p><div class="col"><button class="btn block" data-a="export">${ic('download', 15)} Exportar tudo (JSON)</button><label class="btn block">${ic('upload', 15)} Importar backup<input type="file" accept="application/json" data-c="import" hidden></label><button class="btn block" data-a="demo">${ic('sparkle', 15)} Recarregar dados de exemplo</button><button class="btn block" data-a="logout">${ic('logout', 15)} Sair da conta</button><button class="btn danger block" data-a="wipe">${ic('trash', 15)} Apagar tudo e começar do zero</button></div></div>
+      <div class="card"><div class="ctitle">Seus dados</div><p class="small muted mb12">Tudo fica no banco SQLite do servidor (arquivo data/forja.db). Exportar gera um .zip com todos os dados (backup.json) e as notas em .md, por pasta.</p><div class="col"><button class="btn block" data-a="export">${ic('download', 15)} Exportar tudo (.zip)</button><label class="btn block">${ic('upload', 15)} Importar backup (.zip ou .json)<input type="file" accept=".zip,.json,application/zip,application/json" data-c="import" hidden></label><button class="btn block" data-a="demo">${ic('sparkle', 15)} Recarregar dados de exemplo</button><button class="btn block" data-a="logout">${ic('logout', 15)} Sair da conta</button><button class="btn danger block" data-a="wipe">${ic('trash', 15)} Apagar tudo e começar do zero</button></div></div>
     </div>
   </div>
   <div class="section-label">Conquistas · ${earned} de ${BL.length} medalhas</div>
@@ -2400,6 +2400,71 @@ A.hear = el => sound(el.dataset.k, true);
 A.tzDevice = () => act('PATCH', '/api/profile', { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }, 'Fuso atualizado');
 A.prestige = () => confirmBox('Fazer prestígio?', 'Você volta ao nível 1 com uma estrela. É irreversível. Medalhas, histórico e sequências continuam.', 'Fazer prestígio', () => act('POST', '/api/progress/prestige', null, '<b class="plus">Prestígio!</b> Nível 1 com uma estrela.').then(() => sound('prestige', true)), false);
 A.share = () => { const L = levelInfo(); const txt = `${APP}: nível ${L.level}, ${L.total} XP, ${S.streak.cur} dias de sequência e ${S.badgeList.filter(b => b.earned).length} medalhas.`; (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('Resumo copiado')).catch(() => openModal(`${mhead('Copie o resumo')}<textarea class="input">${esc(txt)}</textarea>`)); };
+/* ---------- backup em .zip: backup.json (restaura tudo) + notas em .md (para ler e usar em outros apps) ---------- */
+// O zip é montado no navegador, a partir do mesmo JSON de GET /api/export (sem biblioteca: deflate pelo CompressionStream,
+// ou sem compressão onde ele não existe). Importar aceita o .zip ou o .json; a restauração sai sempre do backup.json.
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+const zStream = (u8, s) => new Response(new Blob([u8]).stream().pipeThrough(s)).arrayBuffer().then(b => new Uint8Array(b));
+async function zDeflate(u8) { if (typeof CompressionStream === 'undefined') return null; try { return await zStream(u8, new CompressionStream('deflate-raw')); } catch { return null; } }
+async function zipMake(files) { // [{ name, data: texto ou Uint8Array }] -> Blob
+  const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+  const d = new Date(), tm = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), dt = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  for (const f of files) {
+    const name = enc.encode(f.name), raw = typeof f.data === 'string' ? enc.encode(f.data) : f.data, crc = crc32(raw);
+    const def = raw.length > 64 ? await zDeflate(raw) : null, z = !!def && def.length < raw.length, body = z ? def : raw;
+    const h = new DataView(new ArrayBuffer(30)), c = new DataView(new ArrayBuffer(46));
+    [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [8, z ? 8 : 0, 2], [10, tm, 2], [12, dt, 2], [14, crc, 4], [18, body.length, 4], [22, raw.length, 4], [26, name.length, 2]].forEach(([o, v, n]) => n === 4 ? h.setUint32(o, v, true) : h.setUint16(o, v, true));
+    [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x0800, 2], [10, z ? 8 : 0, 2], [12, tm, 2], [14, dt, 2], [16, crc, 4], [20, body.length, 4], [24, raw.length, 4], [28, name.length, 2], [42, off, 4]].forEach(([o, v, n]) => n === 4 ? c.setUint32(o, v, true) : c.setUint16(o, v, true));
+    parts.push(new Uint8Array(h.buffer), name, body); central.push(new Uint8Array(c.buffer), name);
+    off += 30 + name.length + body.length;
+  }
+  const size = central.reduce((n, p) => n + p.length, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...central, new Uint8Array(e.buffer)], { type: 'application/zip' });
+}
+async function zipRead(buf, want) { // conteúdo do arquivo `want` (na raiz ou numa pasta do zip), ou null
+  const u = new Uint8Array(buf), v = new DataView(buf), dec = new TextDecoder();
+  let e = -1; for (let i = u.length - 22; i >= Math.max(0, u.length - 65557); i--) if (v.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw new Error('não é um .zip');
+  for (let k = 0, n = v.getUint16(e + 10, true), p = v.getUint32(e + 16, true); k < n; k++) {
+    if (v.getUint32(p, true) !== 0x02014b50) throw new Error('zip corrompido');
+    const method = v.getUint16(p + 10, true), size = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true), lo = v.getUint32(p + 42, true);
+    const name = dec.decode(u.subarray(p + 46, p + 46 + nl));
+    if ((name === want || name.endsWith('/' + want)) && !name.startsWith('__MACOSX/')) {
+      const at = lo + 30 + v.getUint16(lo + 26, true) + v.getUint16(lo + 28, true), body = u.subarray(at, at + size);
+      if (method === 0) return body;
+      if (method === 8) return zStream(body, new DecompressionStream('deflate-raw'));
+      throw new Error('compressão do zip não suportada');
+    }
+    p += 46 + nl + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+  }
+  return null;
+}
+// nome de arquivo seguro em Windows, Mac e Linux (sem / \ : * ? " < > |, sem começar com ponto)
+const fsName = s => String(s || '').replace(/[\/\\:*?"<>|\x00-\x1f]/g, '-').replace(/^[.\s]+/, '').replace(/\s+/g, ' ').trim().slice(0, 80);
+// cada nota vira notas/<pasta>/<título>.md com front-matter (título, id, pasta, tags, fixada, datas); as do cofre vão em notas/Cofre/
+function notesMd(rows) {
+  const used = new Set(), y = s => JSON.stringify(String(s));
+  return rows.map(n => {
+    const dir = ['notas', ...(n.hidden ? ['Cofre'] : []), ...String(n.folder || '').split('/').map(fsName).filter(Boolean)].join('/');
+    const base = fsName(n.title) || 'Sem título'; let name = `${dir}/${base}.md`;
+    for (let i = 2; used.has(name.toLowerCase()); i++) name = `${dir}/${base} (${i}).md`;
+    used.add(name.toLowerCase());
+    let tags = []; try { tags = JSON.parse(n.tags || '[]'); } catch { }
+    const fm = ['---', `title: ${y(n.title)}`, `id: ${y(n.id)}`, n.folder ? `folder: ${y(n.folder)}` : '', tags.length ? `tags: [${tags.map(y).join(', ')}]` : '', n.pinned ? 'pinned: true' : '', n.hidden ? 'cofre: true' : '', `created: ${new Date(n.created_at).toISOString()}`, `updated: ${new Date(n.updated_at).toISOString()}`, '---'];
+    return { name, data: fm.filter(Boolean).join('\n') + '\n\n' + (n.body || '') + '\n' };
+  });
+}
+const ZIP_README = d => `Backup da ${APP} · ${new Date(d.exported_at).toLocaleString('pt-BR')}
+
+backup.json   todos os seus dados (hábitos, metas, rotina, diário, notas, fotos e o resto). Para restaurar,
+              use Perfil → Importar backup e escolha este .zip (ou só o backup.json). Importar SUBSTITUI tudo.
+notas/        cada nota em Markdown, por pasta, com título, tags e datas no topo (front-matter).
+              Abrem em qualquer editor e no Obsidian. As do cofre ficam em notas/Cofre/.
+              Mudar um .md aqui não muda o backup: a restauração sai do backup.json.
+              Para trazer notas soltas, use Notas → Importar arquivos .md.
+`;
 A.export = async () => {
   let d;
   try { d = await api('GET', '/api/export'); }
@@ -2408,7 +2473,23 @@ A.export = async () => {
     if (!(await vaultAsk('O backup leva as notas do cofre. Digite a senha do login para exportar.'))) return;
     try { d = await api('GET', '/api/export'); } catch (e2) { return toast(esc(e2.message), 'bad'); } finally { if (!UI.n.vault) api('POST', '/api/notes/vault/lock', null, { quiet: true }).catch(() => {}); }
   }
-  const b = new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `forja-backup-${today()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+  const notes = notesMd(d.tables.notes || []);
+  const b = await zipMake([{ name: 'backup.json', data: JSON.stringify(d, null, 2) }, ...notes, { name: 'LEIA-ME.txt', data: ZIP_README(d) }]);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `forja-backup-${today()}.zip`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast(`Backup salvo: todos os dados${notes.length ? ` e ${notes.length} ${notes.length === 1 ? 'nota' : 'notas'} em .md` : ''}`);
+};
+// lê o backup de um .zip (o backup.json de dentro) ou de um .json; pede confirmação, porque importar substitui tudo
+async function importBackup(f) {
+  let d;
+  try {
+    const zip = /\.zip$/i.test(f.name) || /zip/.test(f.type);
+    const txt = zip ? new TextDecoder().decode(await zipRead(await f.arrayBuffer(), 'backup.json') || new Uint8Array()) : await f.text();
+    d = JSON.parse(txt); if (!d || !d.tables) throw 0;
+  } catch { return toast('Arquivo inválido: escolha o .zip ou o .json gerado por Exportar', 'bad'); }
+  const n = (d.tables.notes || []).length, when = d.exported_at ? new Date(d.exported_at).toLocaleString('pt-BR') : 'data desconhecida';
+  confirmBox('Importar este backup?', `Backup de ${esc(when)}${n ? `, com ${n} ${n === 1 ? 'nota' : 'notas'}` : ''}. Ele substitui todos os seus dados atuais. Exporte antes se quiser guardar o que tem agora.`, 'Importar e substituir', () => act('POST', '/api/import', d, 'Backup importado'));
+}
+
 A.demo = () => confirmBox('Recarregar dados de exemplo?', 'Seus dados atuais serão substituídos por dados fictícios. Exporte antes se quiser guardar.', 'Recarregar', () => act('POST', '/api/demo', null, 'Dados de exemplo carregados').then(() => go('dashboard')));
 A.wipe = () => confirmBox('Apagar tudo?', 'Todos os seus registros somem do banco. A conta continua. Não tem volta.', 'Apagar tudo', () => act('DELETE', '/api/data').then(() => go('dashboard')));
 
@@ -2423,7 +2504,8 @@ function onboarding() {
     <h1 style="font-size:30px;letter-spacing:-.02em">Bem-vindo à ${APP}</h1><p class="muted mt8">Seu sistema para construir disciplina, um dia de cada vez.</p>
     <div class="grid mt24" style="gap:8px;text-align:left">${pillars.map(([i, a, b]) => `<div class="item"><span class="acc">${ic(i, 18)}</span><div><div class="lbl">${a}</div><div class="tiny muted">${b}</div></div></div>`).join('')}</div>
     <div class="field mt24" style="text-align:left"><label>Como você quer ser chamado?</label><input class="input" id="obn" value="${esc(O.name)}" placeholder="Seu nome" autofocus></div>
-    <div class="col"><button class="btn pri block" data-a="obDemo">${ic('sparkle', 16)} Explorar com dados de exemplo</button><button class="btn block" data-a="obNext">Começar do zero</button></div>`;
+    <div class="col"><button class="btn pri block" data-a="obDemo">${ic('sparkle', 16)} Explorar com dados de exemplo</button><button class="btn block" data-a="obNext">Começar do zero</button></div>
+    <label class="small muted" style="display:inline-flex;gap:6px;align-items:center;margin-top:16px;cursor:pointer">${ic('upload', 14)} Já usa a ${APP}? <u>Restaurar um backup (.zip)</u><input type="file" accept=".zip,.json,application/zip,application/json" data-c="import" hidden></label>`;
   if (O.step === 1) body = `<h1 style="font-size:24px">O que você quer vencer?</h1><p class="muted mt8">Escolha os vícios que quer rastrear. Dá para mudar depois.</p><div class="row wrap mt16" style="justify-content:center">${SUG_VICES.map(v => `<button class="chip ${O.vices.includes(v) ? 'on' : ''}" data-a="obVice" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div><div class="row mt24" style="justify-content:space-between"><button class="btn" data-a="obBack">Voltar</button><button class="btn pri" data-a="obNext">Continuar</button></div>`;
   if (O.step === 2) body = `<h1 style="font-size:24px">O que você quer construir?</h1><p class="muted mt8">Escolha alguns hábitos para começar. Poucos e certeiros.</p><div class="row wrap mt16" style="justify-content:center">${SUG_HABITS.map(([h]) => `<button class="chip ${O.habits.includes(h) ? 'on' : ''}" data-a="obHabit" data-v="${esc(h)}">${esc(h)}</button>`).join('')}</div><div class="row mt24" style="justify-content:space-between"><button class="btn" data-a="obBack">Voltar</button><button class="btn pri" data-a="obFinish">Configurar meu sistema</button></div>`;
   return `<div style="min-height:100vh;display:grid;place-items:center;padding:20px"><div class="card hl fade-in" style="max-width:480px;width:100%;text-align:center;padding:30px">${body}</div></div>`;
@@ -2537,7 +2619,7 @@ document.addEventListener('change', async e => {
   if (c === 'avatarUp' && el.files[0]) act('PUT', '/api/profile/avatar', { data_url: await readImage(el.files[0], 320, .85) }, 'Foto de perfil atualizada');
   if (c === 'bgDim') act('PATCH', '/api/profile', { background_dim: +el.value });
   if (c === 'bgUp' && el.files[0]) act('PUT', '/api/profile/background', { data_url: await readImage(el.files[0], 1600, .78) }, 'Fundo atualizado');
-  if (c === 'import' && el.files[0]) { try { const d = JSON.parse(await el.files[0].text()); if (!d.tables) throw 0; act('POST', '/api/import', d, 'Backup importado'); } catch { toast('Arquivo inválido', 'bad'); } }
+  if (c === 'import' && el.files[0]) { const f = el.files[0]; el.value = ''; importBackup(f); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#more')) $('#more').remove(); else if ($('#overlay')) closeModal(); } });
 window.addEventListener('hashchange', () => { closeModal(); render(); });
