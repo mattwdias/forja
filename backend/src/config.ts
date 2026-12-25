@@ -39,6 +39,8 @@ export const config = {
     reasoning: (env.FORJA_LLM_REASONING || 'minimal').trim().toLowerCase(),
     /** quem lê os PDFs anexados no OpenRouter (pdf-text é grátis) */
     pdfEngine: env.FORJA_LLM_PDF || 'pdf-text',
+    /** a IA pode pesquisar na web (só pelo OpenRouter, que cobra por pesquisa); 'off' desliga */
+    webSearch: env.FORJA_LLM_WEB !== 'off',
     /** a partir de quantos tokens a conversa vira resumo */
     contextTokens: Math.max(4000, Number(env.FORJA_LLM_CONTEXT) || 32000),
   },

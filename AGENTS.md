@@ -124,7 +124,7 @@ route('POST', '/api/vices', { status: 201, tag: 'Vices', summary: 'O que faz…'
 
 `brain.ts` responde: monta o papel (`roles/sigo-role.ts` ou `persona-role.ts`), chama o modelo (`llm.ts`, API no formato OpenAI; hoje Muse Glimmer pelo OpenRouter) e roda as ferramentas. Sem chave, ou se a IA falhar, responde o cérebro local (`local/`, só regras).
 
-- **Só três ferramentas, por decisão do dono:** `consultar`, `criar`, `marcar_feito` (`app-tools.ts`). Editar e apagar ficam nas telas. As de `tools.ts` são do cérebro local e de `POST /api/assistant/tools/:name`.
+- **Só três ferramentas do app, por decisão do dono:** `consultar`, `criar`, `marcar_feito` (`app-tools.ts`), mais `pesquisar_web` (`web-search.ts`), que ele pediu porque a IA chutava fatos do mundo. Para a web vai só a frase da pesquisa, limpa por `personal-data.ts`. Editar e apagar ficam nas telas. As de `tools.ts` são do cérebro local e de `POST /api/assistant/tools/:name`.
 - `guide.ts` diz à IA como o app funciona, a situação da pessoa e os próximos passos; `day-plan.ts` faz o roteiro do dia. As listas saem do código, nunca do modelo.
 - `context.ts` mantém tudo em `FORJA_LLM_CONTEXT` tokens (o excesso vira resumo) e põe data e hora nas falas antigas; sem isso a IA repetia a hora de ontem.
 - Persona = prompt próprio + notas ligadas, presa à conversa, sem as ferramentas do app.

@@ -1,7 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { today } from '../../../core/dates';
 import type { AttachmentDto, ConversationDto, MessageDto, PersonaBrief } from '../../../model/api.types';
-import { toolText } from '../../../model/assistant-labels';
+import { toolStatus } from '../../../model/assistant-labels';
 import { AssistantService, isTooBig } from '../../../service/assistant.service';
 import { ConnectionService } from '../../../service/connection.service';
 import { PersonaService } from '../../../service/persona.service';
@@ -100,7 +100,7 @@ export class HomeChatService {
     this.messages.set([...before, { id: 'sending', role: 'user', content, attachments }]);
     try {
       const question = { content, conversation_id: conversation, voice, attachment_ids: attachments.map(({ id }) => id), persona_id: conversation ? undefined : this.chosenPersona() ?? undefined };
-      const { data, effects } = await this.assistant.ask(question, tool => this.status.set(`${toolText(tool)}…`));
+      const { data, effects } = await this.assistant.ask(question, tool => this.status.set(toolStatus(tool)));
       this.store.celebrate(effects);
       this.conversationId.set(data.conversation_id);
       this.messages.set([...before, data.message, { ...data.reply, fresh: !voice }]);

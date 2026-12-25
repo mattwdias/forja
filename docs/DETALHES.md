@@ -24,6 +24,7 @@ Endereços e ids antigos em português (`#/financas`, módulo `financas`) contin
 - Para testar o resumo sem gastar muito, suba o servidor com `FORJA_LLM_CONTEXT=10000`; a resposta traz `context.prompt_tokens` e `context.compacted`.
 - O roteiro do dia (`ai/day-plan.ts`) sai dos dados de Checklist, Metas, Rotina e Diário. `POST /api/assistant/roteiro/start` abre o dia uma vez, sem chamar a IA.
 - Fotos e PDFs vão direto para a IA: o app não faz OCR.
+- `web-search.ts` pesquisa numa chamada à parte, só com a frase da busca, e usa os trechos das páginas (`annotations`), não a resposta. Com a ferramenta do OpenRouter direto na conversa, o texto vinha com "Vou pesquisar na web…" na frente, e no modo voz isso seria falado. O plugin `web` do OpenRouter está marcado para sair: não use.
 
 ## Personas
 
