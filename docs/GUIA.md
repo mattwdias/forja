@@ -123,6 +123,10 @@ O que muda com **https**: o iPhone instala mesmo em http, mas o Android só ofer
 - Botões pequenos no desenho (chaves de ligar, checkbox, ajuda) têm área de toque maior em volta.
 - Nas Notas, as pastas e as tags viram faixas que rolam para o lado.
 
+## Idioma
+
+O app funciona em **português (Brasil)** e em **inglês (EUA)**. Na primeira vez, segue a língua do aparelho; para trocar, use **Idioma** em Perfil ou os botões embaixo da tela de login (a página recarrega na língua escolhida). Mudam os textos do app, as datas e os nomes de meses e dias. Conversas, notas, diário e o que você escreveu ficam como estão. Ainda em português nesta etapa: os dados de exemplo, as mensagens que vêm do servidor, os e-mails e as respostas da IA e da voz.
+
 ## Faísca, o companion
 
 Um app à parte, só para conversar: abre em `companion.html` (no menu **…** do Sigo, **Abrir o Faísca**) e instala com nome e ícone próprios (no iPhone, Safari → Compartilhar → Adicionar à Tela de Início; no Android, Chrome → Instalar app). Usa o mesmo login, a mesma conta e os mesmos dados: o que você marca num aparece no outro.

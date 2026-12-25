@@ -216,7 +216,7 @@ function lineChart(data, unit) {
 function barChart(data) {
   if (!data.length) return '<div class="muted small">Sem dados.</div>';
   const W = 460, H = 180, p = 24, mx = Math.max(...data.map(d => d[1])) || 1, bw = (W - p * 2) / data.length;
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" width="100%">${data.map((d, i) => { const h = d[1] / mx * (H - p * 2 - 10); return `<rect x="${p + i * bw + 6}" y="${H - p - h}" width="${bw - 12}" height="${h}" rx="5" fill="var(--accent)" opacity="${.45 + .55 * d[1] / mx}"><title>${d[0]}: ${d[1].toLocaleString('pt-BR')}</title></rect><text x="${p + i * bw + bw / 2}" y="${H - 8}" text-anchor="middle">${d[0]}</text>`; }).join('')}</svg>`;
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" width="100%">${data.map((d, i) => { const h = d[1] / mx * (H - p * 2 - 10); return `<rect x="${p + i * bw + 6}" y="${H - p - h}" width="${bw - 12}" height="${h}" rx="5" fill="var(--accent)" opacity="${.45 + .55 * d[1] / mx}"><title>${d[0]}: ${d[1].toLocaleString(LOCALE)}</title></rect><text x="${p + i * bw + bw / 2}" y="${H - 8}" text-anchor="middle">${d[0]}</text>`; }).join('')}</svg>`;
 }
 A.sheetNew = () => sheetForm();
 A.sheetEdit = el => sheetForm(S.workouts.sheets.find(s => s.id === el.dataset.id));

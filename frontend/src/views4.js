@@ -340,7 +340,7 @@ A.tokenNew = () => {
 };
 A.tokenList = async () => {
   const list = await api('GET', '/api/auth/tokens');
-  const m = openModal(`${mhead('Tokens ativos')}${list.map(t => `<div class="item"><div style="flex:1"><div class="lbl small">${esc(t.name)} ${t.current ? '<span class="tag acc">este navegador</span>' : ''}</div><div class="tiny muted">${t.kind === 'api' ? 'API, sem validade' : 'sessão'} · criado ${new Date(t.created_at).toLocaleDateString('pt-BR')}${t.last_used_at ? ' · usado ' + new Date(t.last_used_at).toLocaleString('pt-BR') : ''}</div></div>${t.current ? '' : `<button class="btn sm danger" data-rev="${t.id}">Revogar</button>`}</div>`).join('')}`);
+  const m = openModal(`${mhead('Tokens ativos')}${list.map(t => `<div class="item"><div style="flex:1"><div class="lbl small">${esc(t.name)} ${t.current ? '<span class="tag acc">este navegador</span>' : ''}</div><div class="tiny muted">${t.kind === 'api' ? 'API, sem validade' : 'sessão'} · criado ${new Date(t.created_at).toLocaleDateString(LOCALE)}${t.last_used_at ? ' · usado ' + new Date(t.last_used_at).toLocaleString(LOCALE) : ''}</div></div>${t.current ? '' : `<button class="btn sm danger" data-rev="${t.id}">Revogar</button>`}</div>`).join('')}`);
   m.querySelectorAll('[data-rev]').forEach(b => b.onclick = async () => { await api('DELETE', `/api/auth/tokens/${b.dataset.rev}`); toast('Token revogado'); A.tokenList(); });
 };
 

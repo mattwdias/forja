@@ -138,8 +138,12 @@ function authScreen() {
     <h1 style="font-size:26px;text-align:center">${v.t}</h1>
     ${v.sub ? `<p class="muted small mt8" style="text-align:center">${v.sub}</p>` : ''}
     ${v.body}
+    ${langSwitch()}
   </div></div>`;
 }
+// seletor de idioma (login e Perfil): os nomes das línguas ficam sempre na própria língua
+const langSwitch = (cls = 'mt16') => `<div class="lang-sw ${cls}" role="radiogroup" aria-label="${EN ? 'Language' : 'Idioma'}" translate="no">${[['pt', 'Português (Brasil)'], ['en', 'English (US)']].map(([l, n]) => `<button type="button" class="chip ${LANG === l ? 'on' : ''}" role="radio" aria-checked="${LANG === l}" data-a="setLang" data-l="${l}">${n}</button>`).join('')}</div>`;
+A.setLang = el => { if (el.dataset.l !== LANG) setLang(el.dataset.l); };
 A.authMode = el => { const m = el && el.dataset && el.dataset.m; UI.auth = { mode: m || (UI.auth.mode === 'login' ? 'register' : 'login'), email: UI.auth.email }; render(); };
 A.authResend = async () => {
   try { await api('POST', '/api/auth/resend-verification', { email: UI.auth.email }); toast('E-mail reenviado. Pode levar um minuto.'); }
@@ -205,6 +209,7 @@ async function finishOnboarding(O) {
 
 /* ---------- início ---------- */
 async function boot() {
+  if (EN) for (const k in TIPS) TIPS[k] = TIPS[k].map(x => t(x)); // dicas com HTML: traduzidas inteiras (i18n.js)
   applyThemeSafe();
   const lk = authLink();
   if (lk && lk.kind !== 'confirm-new-email') { await authLinkRun(lk); return; }
