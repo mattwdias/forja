@@ -2,6 +2,7 @@ import { Component, ViewEncapsulation, computed, inject, signal } from '@angular
 import { speakable } from '../../../../voice/browser-speech';
 import { Icon } from '../../../ui/icon/icon';
 import type { IconName } from '../../../ui/icon/icons';
+import { SYSTEM_VOICE } from '../../../../voice/settings';
 import { VoiceModeService, type VoiceState } from './voice-mode.service';
 import { VoiceSettingsPanel } from './voice-settings/voice-settings';
 
@@ -46,7 +47,7 @@ export class VoiceMode {
   protected readonly engineText = computed(() => {
     if (this.voice.engine() === 'browser') return 'reconhecimento do navegador';
     const { ear, mouth, mouthState, direct } = this.voice.engines(), device = (name: string) => DEVICE[name] ?? '…';
-    const voice = mouthState === 'ready' ? device(mouth) : mouthState === 'error' ? 'do navegador' : 'carregando';
+    const voice = this.voice.settings().voice === SYSTEM_VOICE ? 'do celular' : mouthState === 'ready' ? device(mouth) : mouthState === 'error' ? 'do navegador' : 'carregando';
     return `no aparelho · ouvido: ${device(ear)} · voz: ${voice} · ${direct ? 'saída direta' : 'saída sem eco'}`;
   });
 

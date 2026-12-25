@@ -57,7 +57,7 @@ export class BrowserVoice {
     this.synth.speak(silent);
   }
   /** false: não falou ou foi interrompida. */
-  say(text: string): Promise<boolean> {
+  say(text: string, speed = 1.05): Promise<boolean> {
     const { synth } = this;
     if (!synth || !text) return Promise.resolve(false);
     this.cancel();
@@ -65,7 +65,7 @@ export class BrowserVoice {
       const speech = new SpeechSynthesisUtterance(speakable(text)), end = () => this.end(true);
       speech.lang = this.locale;
       speech.voice = this.pick(synth.getVoices());
-      speech.rate = 1.05;
+      speech.rate = speed;
       this.finish = resolve;
       speech.onend = speech.onerror = () => { if (this.finish === resolve) end(); };
       synth.speak(speech);

@@ -1,10 +1,12 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { BrowserVoice, canUseBrowserRecognition, type Dictation, hasBrowserRecognition, isMicrophoneDenied, recognizeOnce } from '../../../../voice/browser-speech';
+import { voiceCrashed, voiceStarted, voiceStopped } from '../../../../voice/crash-guard';
+import { isLightDevice, isMobileDevice } from '../../../../voice/device';
 import { Ear } from '../../../../voice/ear';
 import { Mouth } from '../../../../voice/mouth';
 import type { SpokenSentence } from '../../../model/api.types';
 import type { DownloadProgress } from '../../../../voice/protocol';
-import { canRunVoiceModels, loadVoiceSettings, mouthDevice, saveVoiceSettings, voiceFor, type VoiceSettings } from '../../../../voice/settings';
+import { canRunVoiceModels, lighter, loadVoiceSettings, saveVoiceSettings, SYSTEM_VOICE, voiceDevice, voiceFor, type VoiceSettings } from '../../../../voice/settings';
 import { VoiceAudio } from '../../../../voice/voice-audio';
 import { afterWakeWord } from '../../../../voice/wake-word';
 import { BASE_PATH } from '../../../core/base-path';
@@ -85,15 +87,17 @@ export class VoiceModeService {
     this.heard.set('');
     this.reply.set('');
     this.silences = 0;
+    if (isMobileDevice() && voiceCrashed()) this.goLighter();
     if (this.settings().engine === 'browser' || !canRunVoiceModels()) return this.startWithBrowser();
     this.engine.set('local');
+    voiceStarted();
     this.audio ??= new VoiceAudio(BASE_PATH, () => this.syncEngines());
     void this.audio.resume();
     this.browserVoice.unlock();
     this.state.set('loading');
     try {
       this.startEar();
-      this.startMouth();
+      if (!isMobileDevice()) this.startMouth(); // no celular, um modelo de cada vez: a voz só abre depois do ouvido
       await this.audio.ready;
       await this.audio.openMicrophone();
     } catch (error) {
@@ -108,12 +112,14 @@ export class VoiceModeService {
   stop(): void {
     if (!this.on()) return;
     this.on.set(false);
+    voiceStopped();
     this.state.set('idle');
     this.turn++;
     clearTimeout(this.sleepTimer);
     this.silence();
     this.dropDictation();
     this.closeMicrophone();
+    if (isLightDevice()) this.unload();
     if (this.chat.messages().length) this.chat.open.set(true); // a conversa falada fica no painel do Início
   }
 
@@ -133,12 +139,27 @@ export class VoiceModeService {
   change(changes: Partial<VoiceSettings>): void {
     this.settings.update(settings => ({ ...settings, ...changes }));
     saveVoiceSettings(this.settings());
-    if (changes.voice) { this.mouth.preload(changes.voice); void this.test(); }
+    if (changes.engine) { this.stop(); setTimeout(() => this.start(), 100); return; }
+    if (this.engine() === 'browser') return; // nenhum modelo aberto: vale quando voltar para o do aparelho
+    if (changes.voice) this.changeVoice(changes.voice);
     if (changes.stt || changes.device) this.restartEar();
-    if (changes.device) { this.mouth.stop(); this.forgetDownloads('tts'); this.startMouth(); }
-    if (changes.engine) { this.stop(); setTimeout(() => this.start(), 100); }
+    if (changes.device) { this.closeMouth(); this.startMouth(); }
     if (changes.wake === false && this.state() === 'sleeping') this.wakeUp();
     if (changes.wake && this.state() === 'listening') this.sleepLater();
+  }
+  private changeVoice(voice: string): void {
+    if (voice === SYSTEM_VOICE) this.closeMouth();
+    else if (this.mouth.state !== 'ready') return this.startMouth(); // ainda vai baixar: sem amostra, para não falar com outra voz
+    else this.mouth.preload(voice);
+    void this.test();
+  }
+  /** Da última vez a página morreu com a voz ligada: abre com menos. A escolha fica nos ajustes, e a pessoa pode voltar. */
+  private goLighter(): void {
+    this.settings.update(settings => lighter(settings, canUseBrowserRecognition()));
+    saveVoiceSettings(this.settings());
+    this.toast.show(this.settings().engine === 'browser'
+      ? 'A voz pesou demais para este celular. Agora quem reconhece a fala é o navegador, que manda o áudio para o Google ou a Apple.'
+      : 'A voz pesou demais para este celular da última vez. Abri uma versão mais leve.');
   }
   async test(): Promise<void> {
     if (this.state() !== 'listening' && this.state() !== 'sleeping') return;
@@ -150,8 +171,15 @@ export class VoiceModeService {
 
   /* ---------- motores ---------- */
 
-  private startEar(): void { this.ear.start({ stt: this.settings().stt, device: this.settings().device, lang: LANGUAGE }); this.syncEngines(); }
-  private startMouth(): void { this.mouth.start({ device: mouthDevice(this.settings().device), voice: this.settings().voice }); this.syncEngines(); }
+  private startEar(): void { this.ear.start({ stt: this.settings().stt, device: voiceDevice(this.settings().device), lang: LANGUAGE }); this.syncEngines(); }
+  private startMouth(): void {
+    const { voice, device } = this.settings();
+    if (voice !== SYSTEM_VOICE) this.mouth.start({ device: voiceDevice(device), voice });
+    this.syncEngines();
+  }
+  private closeMouth(): void { this.mouth.stop(); this.forgetDownloads('tts'); this.syncEngines(); }
+  /** Celular fraco: devolve a memória ao fechar a voz. Senão o Safari fecha a página quando a pessoa troca de app. */
+  private unload(): void { this.ear.stop(); this.forgetDownloads('stt'); this.closeMouth(); }
   private restartEar(): void {
     this.ear.stop();
     this.forgetDownloads('stt');
@@ -176,6 +204,7 @@ export class VoiceModeService {
 
   private enter(): void {
     this.ear.listen(true);
+    this.startMouth();
     if (this.settings().wake) this.state.set('sleeping'); else { this.chime('wake'); this.listen(); }
     void this.openDay();
   }
@@ -259,7 +288,7 @@ export class VoiceModeService {
         if (await this.mouth.say(this.audio, sentences.filter(isReady), voice, speed) !== 'failed') return;
       }
     }
-    if (!this.muted()) await this.browserVoice.say(text);
+    if (!this.muted()) await this.browserVoice.say(text, this.settings().speed);
   }
   private async phonemesOf(text: string): Promise<SpokenSentence[]> {
     const key = text.slice(0, 2000), known = this.phonemes.get(key);

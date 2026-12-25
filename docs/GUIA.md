@@ -50,8 +50,8 @@ Ouvir e falar rodam **no seu aparelho**, dentro do navegador, sem gastar chamada
 | Parte | Modelo | Tamanho | Onde roda |
 |---|---|---|---|
 | Detectar fala | Silero VAD | 2 MB | processador |
-| Ouvir (transcrever) | Whisper tiny, base (padrão) ou small | 41 a 410 MB | placa de vídeo (WebGPU) ou processador (WebAssembly) |
-| Falar | Kokoro 82M, vozes pt-BR Dora, Alex e Santa | 92 MB no processador, 326 MB na placa de vídeo | no celular, processador; no computador, placa de vídeo se houver |
+| Ouvir (transcrever) | Whisper tiny (padrão no celular fraco), base (padrão) ou small | 66 a 410 MB | placa de vídeo (WebGPU) ou processador (WebAssembly) |
+| Falar | Kokoro 82M, vozes pt-BR Dora, Alex e Santa | 92 MB no processador, 326 MB na placa de vídeo | no celular, processador; no computador, placa de vídeo se houver. Celular fraco fala com a própria voz dele |
 | Texto → fonemas | eSpeak NG (pt-br) | fica no servidor | servidor do Sigo (~1 ms por frase) |
 
 Como o modo voz se comporta:
@@ -63,7 +63,9 @@ Como o modo voz se comporta:
 - Muletas no começo da fala não atrapalham: "espera, me lembra de beber água daqui a 10 minutos" cria o lembrete.
 - Em **Ajustes da voz** (ícone no topo do modo voz): voz, velocidade, palavra de ativação, tamanho do reconhecimento, onde processar e motor. "Do navegador" volta ao reconhecimento do Chrome/Safari, que manda o áudio para o Google ou a Apple. Ele também é usado sozinho se o aparelho não conseguir rodar os modelos.
 
-Na primeira vez, o modo voz baixa os modelos (cerca de 170 MB no celular). O **servidor do Sigo** baixa cada arquivo uma vez do Hugging Face e do jsDelivr, guarda em `backend/data/ai` e entrega aos aparelhos. Os aparelhos não falam com serviços de fora, e o download pela rede de casa é rápido. Depois disso cada aparelho guarda os modelos no próprio cache do navegador e abre na hora. O ditado (microfone no campo do chat) usa o mesmo reconhecimento, depois que o modo voz foi aberto uma vez. O microfone precisa de https ou localhost (veja "No celular").
+**Celular fraco** (iPhone SE, 11, 13 e parecidos, iPad, Android com menos de 8 GB): o Sigo usa o Whisper mais leve e a voz do próprio celular, para o Safari não fechar a página por falta de memória. Ele entende um pouco menos; se quiser, troque **Ultra leve** por **Rápido** em Ajustes da voz. Se a página fechar sozinha com a voz ligada, na próxima vez ele abre uma versão mais leve e avisa.
+
+Na primeira vez, o modo voz baixa os modelos (cerca de 170 MB no celular, ou 70 MB no celular fraco). O **servidor do Sigo** baixa cada arquivo uma vez do Hugging Face e do jsDelivr, guarda em `backend/data/ai` e entrega aos aparelhos. Os aparelhos não falam com serviços de fora, e o download pela rede de casa é rápido. Depois disso cada aparelho guarda os modelos no próprio cache do navegador e abre na hora. O ditado (microfone no campo do chat) usa o mesmo reconhecimento, depois que o modo voz foi aberto uma vez. O microfone precisa de https ou localhost (veja "No celular").
 
 **Velocidade:** no processador, ouvir uma frase de 2 a 3 s leva ~2,2 s, e a resposta chega ~3 s depois que você para de falar. A voz ainda demora mais um pouco, porque o Kokoro no processador gera o som 1,5 vez mais devagar que o tempo real. Com a placa de vídeo deve ser bem mais rápido, mas isso ainda não foi medido: nos testes, a placa de vídeo não chegou a ser usada (a causa está sendo investigada). O painel do modo voz mostra onde cada parte está rodando ("ouvido: placa de vídeo" ou "processador"); se a placa de vídeo falhar, o motivo aparece no console do navegador.
 
@@ -134,7 +136,7 @@ Um app à parte, só para conversar com o Sigo: abre em `companion.html` (no men
 É de propósito mínimo: **login, chat e voz**, mais nada. Sem fundo, sem cartões, sem abas; claro ou escuro conforme o aparelho, em português ou inglês (o mesmo idioma do app).
 
 - **Chat:** escreva e o Sigo responde com os seus dados (o dia, o checklist, metas, lembretes…). A conversa continua quando você volta; **+** começa outra e a seta sai da conta.
-- **Voz:** com a caixa vazia, o botão é o **mic**. Tocou, a conversa vira voz e segue sozinha: você fala, ele responde falando e volta a ouvir, até você tocar em parar (ou 3 minutos sem ninguém falar). Falou por cima, ele para e escuta. Ouve com o mesmo motor do modo voz do app (Whisper, no aparelho) e fala com a voz do Kokoro: em inglês, uma voz masculina americana (Michael); em português, a Dora. Na primeira vez os modelos baixam (uns 170 MB, uma vez só) e, enquanto isso, ele ouve e fala com a voz do navegador. A tela fica acesa durante o modo voz. O atalho **Modo voz** do ícone já abre falando.
+- **Voz:** com a caixa vazia, o botão é o **mic**. Tocou, a conversa vira voz e segue sozinha: você fala, ele responde falando e volta a ouvir, até você tocar em parar (ou 3 minutos sem ninguém falar). Falou por cima, ele para e escuta. Ouve com o mesmo motor do modo voz do app (Whisper, no aparelho) e fala com a voz do Kokoro: em inglês, uma voz masculina americana (Michael); em português, a Dora. Na primeira vez os modelos baixam (uns 170 MB, ou 70 MB no celular fraco, que fala com a própria voz dele; uma vez só) e, enquanto isso, ele ouve e fala com a voz do navegador. A tela fica acesa durante o modo voz. O atalho **Modo voz** do ícone já abre falando.
 - Link para uma tela numa resposta abre o Sigo completo nessa tela.
 
 ## Regras de XP

@@ -1,5 +1,5 @@
 /** "Sigo" no começo da frase: aceita "ei/ok/oi Sigo" e o que o Whisper costuma ouvir no lugar (cigo, sego, "see go"…). */
-const WAKE = new Set(['sigo', 'sigu', 'cigo', 'sego', 'segu', 'sigou', 'seego', 'seago']);
+const WAKE = new Set(['sigo', 'sigu', 'cigo', 'sego', 'segu', 'sigou', 'seego', 'seago', 'tigo', 'cico', 'seigo', 'seguu', 'isigu', 'shigou', 'siguco']);
 const FIRST_HALF = new Set(['see', 'si', 'ci', 'sea']);
 const FILLERS = new Set(['ei', 'ey', 'hey', 'oi', 'ok', 'okay', 'ola', 'e', 'ai', 'fala', 'alo', 'o', 'a']);
 

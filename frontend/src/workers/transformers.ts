@@ -1,6 +1,6 @@
 // Transformers.js, carregado do servidor do Sigo só quando a voz é usada. Os tipos cobrem só o que os workers usam:
 // o pacote do npm traria centenas de MB (o runtime do Node) para dentro do projeto.
-import type { DownloadProgress, UsedDevice } from '../voice/protocol';
+import type { Device, DownloadProgress, UsedDevice } from '../voice/protocol';
 import { modelFetch } from './model-fetch';
 
 export interface Tensor { readonly data: Float32Array; readonly dims: number[] }
@@ -34,7 +34,8 @@ const CDN = 'https://cdn.jsdelivr.net/npm/';
 self.fetch = modelFetch(self.fetch.bind(self), ROOT);
 
 let library: Transformers | null = null;
-export async function loadTransformers(): Promise<Transformers> {
+/** Para o processador basta o runtime sem a parte da placa de vídeo: metade do tamanho e metade da memória (o Safari compila tudo). */
+export async function loadTransformers(device: UsedDevice): Promise<Transformers> {
   if (library) return library;
   const loaded = await import(LIBRARY) as Transformers, { env } = loaded;
   env.allowLocalModels = false;
@@ -43,12 +44,15 @@ export async function loadTransformers(): Promise<Transformers> {
   const paths = env.backends?.onnx?.wasm?.wasmPaths;
   if (paths && typeof paths === 'object') {
     const byName = paths as Record<string, string>;
-    for (const name of Object.keys(byName)) byName[name] = String(byName[name]).replace(CDN, ROOT + '/ai/npm/');
+    for (const name of Object.keys(byName)) byName[name] = String(byName[name]).replace(CDN, ROOT + '/ai/npm/').replace('.asyncify.', device === 'wasm' ? '.' : '.asyncify.');
   }
   return library = loaded;
 }
 
-export async function hasWebGpu(): Promise<boolean> {
+/** Onde rodar de verdade: na placa de vídeo só se deixaram e se houver uma. */
+export const pickDevice = async (wanted: Device): Promise<UsedDevice> => (wanted !== 'wasm' && await hasWebGpu() ? 'webgpu' : 'wasm');
+
+async function hasWebGpu(): Promise<boolean> {
   try {
     const { gpu } = navigator as WorkerNavigator & { gpu?: { requestAdapter(): Promise<unknown> } };
     return !!(await gpu?.requestAdapter());

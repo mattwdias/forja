@@ -1,6 +1,7 @@
 import { Component, computed, inject, output } from '@angular/core';
 import type { Device, SpeechModel } from '../../../../../voice/protocol';
-import { VOICES, type VoiceSettings } from '../../../../../voice/settings';
+import { isLightDevice, isMobileDevice } from '../../../../../voice/device';
+import { SYSTEM_VOICE, VOICES, type VoiceSettings } from '../../../../../voice/settings';
 import { LANGUAGE, LOCALE } from '../../../../core/i18n/language';
 import type { Option } from '../../../../model/labels';
 import { Field } from '../../../../ui/field/field';
@@ -22,8 +23,10 @@ export class VoiceSettingsPanel {
   protected readonly settings = this.voice.settings;
 
   protected readonly voiceLabel = `Voz (Kokoro, ${LOCALE})`;
-  protected readonly voices: Option<string>[] = VOICES[LANGUAGE];
-  protected readonly models: Option<SpeechModel>[] = [['tiny', 'Ultra leve'], ['base', 'Rápido'], ['small', 'Preciso']];
+  protected readonly voices: Option<string>[] = isMobileDevice() ? [[SYSTEM_VOICE, 'Do celular'], ...VOICES[LANGUAGE]] : VOICES[LANGUAGE];
+  /** celular fraco: sem as opções que fazem a página fechar sozinha */
+  protected readonly light = isLightDevice();
+  protected readonly models: Option<SpeechModel>[] = [['tiny', 'Ultra leve'], ['base', 'Rápido'], ...(this.light ? [] : [['small', 'Preciso'] satisfies Option<SpeechModel>])];
   protected readonly devices: Option<Device>[] = [['auto', 'Automático'], ['webgpu', 'Placa de vídeo'], ['wasm', 'Processador']];
   protected readonly engines: Option<VoiceSettings['engine']>[] = [['local', 'No aparelho'], ['browser', 'Do navegador']];
   protected readonly speedText = computed(() => `${this.settings().speed.toLocaleString(LOCALE, { minimumFractionDigits: 2 })}×`);

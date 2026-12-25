@@ -36,7 +36,8 @@ export class Ear {
   connect(port: MessagePort | null): void { if (port) this.send({ type: 'mic', port }, [port]); }
 
   private send(command: EarCommand, transfer: Transferable[] = []): void { this.worker?.postMessage(command, transfer); }
-  private fail(message: string): void { this.state = 'error'; this.handlers.onFailed(message); }
+  /** Solta o worker, para liberar a memória e poder tentar de novo na próxima vez. */
+  private fail(message: string): void { this.stop(); this.state = 'error'; this.handlers.onFailed(message); }
 
   private receive(event: EarEvent): void {
     switch (event.type) {

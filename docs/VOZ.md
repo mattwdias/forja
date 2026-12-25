@@ -38,7 +38,7 @@ Testado no Chromium sem tela, simulando cada falha: nos quatro casos a frase sai
 | Arquivo | O que faz |
 |---|---|
 | `frontend/src/app/screens/dashboard/voice-mode/` | o modo voz na tela: estados, interrupção e ajustes |
-| `frontend/src/voice/` | o que o app e o companion dividem: `ear.ts` (ouvido), `mouth.ts` (fala), `voice-audio.ts` (saída sem eco), `wake-word.ts` (palavra de ativação), `browser-speech.ts` (a reserva com a voz do navegador) e `protocol.ts` (as mensagens dos workers) |
+| `frontend/src/voice/` | o que o app e o companion dividem: `ear.ts` (ouvido), `mouth.ts` (fala), `voice-audio.ts` (saída sem eco), `wake-word.ts` (palavra de ativação), `browser-speech.ts` (a reserva com a voz do navegador), `device.ts` (celular fraco ou forte), `settings.ts` (ajustes guardados no aparelho), `crash-guard.ts` (a página morreu com a voz ligada?) e `protocol.ts` (as mensagens dos workers) |
 | `frontend/src/workers/voz-ouvido.ts` | worker do ouvido: VAD + Whisper |
 | `frontend/src/workers/voz-fala.ts` | worker da fala: Kokoro e as vozes |
 | `frontend/src/workers/voz-microfone.ts` | AudioWorklet do microfone |
@@ -62,16 +62,41 @@ Todos rodam pelo Transformers.js 4.3.2, que traz o ONNX Runtime Web. As revisõe
 | Modelo | Repositório | Placa de vídeo (WebGPU) | Processador (WebAssembly) |
 |---|---|---|---|
 | Silero VAD v5 | `onnx-community/silero-vad` | processador sempre, 2 MB | 2 MB |
-| Whisper tiny, base (padrão) ou small | `onnx-community/whisper-*` | encoder fp32 (small: fp16) + decoder q4 | encoder e decoder q8 |
+| Whisper tiny (padrão no celular fraco), base (padrão) ou small | `onnx-community/whisper-*` | encoder fp32 (small: fp16) + decoder q4 | encoder e decoder q8 (tiny: encoder fp32) |
 | Kokoro 82M v1.0 | `onnx-community/Kokoro-82M-v1.0-ONNX` | fp32, 326 MB | q8, 92 MB |
 
 - Vozes pt-BR: `pf_dora` (padrão), `pm_alex` e `pm_santa`. Em inglês (app em inglês): `am_michael` (padrão, masculina), `af_heart` e `af_bella`; os fonemas saem do eSpeak em `en-us`, com o mesmo ajuste do misaki para o inglês americano (`ENGLISH_FIXES` em `voice/phonemes.ts`). Trocou o idioma, a voz guardada passa para a padrão da língua nova. Cada voz é uma tabela de 510 × 256 números, e o estilo usado depende de quantos fonemas a frase tem.
-- No celular a fala sempre roda no processador. O ouvido tenta a placa de vídeo e cai para o processador se ela falhar.
+- No celular, ouvir e falar rodam no processador, a não ser que a pessoa escolha a placa de vídeo nos ajustes. Veja "Celular fraco".
+- **O encoder do tiny não vai compactado.** Em q8 ele erra 160% das palavras em português (inventa texto); inteiro, 25%, por 23 MB a mais. O base em q8 erra 13%. Medido em 30 gravações reais do FLEURS pt-BR. O encoder em q4 é lento demais no processador.
 - **Downloads de `/ai` sem credenciais e sem cabeçalhos extras** (`frontend/src/workers/model-fetch.ts`, instalado pelo `transformers.ts` antes de carregar a biblioteca). Na AWS sem CDN, `/ai` redireciona para o Hugging Face e daí para a CDN dele, que responde `Access-Control-Allow-Origin: *`. O pedido começa no mesmo site e leva credenciais; o Safari mantém isso depois do redirecionamento e bloqueia ("Credentials flag is true" no Web Inspector; no app, "Reconhecimento no aparelho falhou: Load failed (baixando onnx/model.onnx)"). O Chrome tira as credenciais e não mostra o problema, e com CDN não há redirecionamento, então o bug some e volta conforme a infraestrutura. Cabeçalhos fora da lista simples do CORS (como o `Range: bytes=0-0` que o Transformers.js manda para saber o tamanho) também são tirados, porque pediriam pré-checagem em cada salto. Os testes em `frontend/test/model-fetch.test.mts` simulam o Safari e rodam no deploy.
 - No Safari do Mac, os dois usam a placa de vídeo como nos outros navegadores. Pelo processador o Kokoro levava ~7,7 s por frase, contra ~1,2 s na placa (medido no WebKit, frase de 4 s de áudio). A troca para o processador no Safari (#26) partiu de uma hipótese errada: a falha era o CORS, não o tamanho do download.
 - Quando a fala cai para a voz do navegador, o console diz o porquê ("voz: usando a voz do navegador: …"): Kokoro carregando ou com erro, fonemas que não vieram, áudio não liberado ou Kokoro que não respondeu em 25 s.
 - Download que cai no meio é tentado de novo até 3 vezes (o que já baixou fica no cache do Transformers.js). Se falhar de vez, a mensagem diz qual arquivo estava baixando.
-- O primeiro download fica em cerca de 170 MB no processador e cerca de 530 MB com a placa de vídeo. Depois cada aparelho guarda os modelos no cache do navegador (`transformers-cache`; as vozes em `forja-voz`).
+- O primeiro download fica em cerca de 70 MB no celular fraco, 170 MB no processador e 530 MB com a placa de vídeo. Depois cada aparelho guarda os modelos no cache do navegador (`transformers-cache`; as vozes em `forja-voz`).
+
+## Celular fraco
+
+O iPhone encerra a página que passa de ~1,5 GB de memória, e um pouco antes nos modelos com menos memória ([WebKit 277848](https://bugs.webkit.org/show_bug.cgi?id=277848)). Não há erro para tratar: a página some e recarrega. Até dezembro de 2026, o modo voz do app abria no iPhone os modelos da placa de vídeo, e um iPhone SE 3 (4 GB) travava. Pico de memória da página no WebKit do Mac, app incluído nas duas linhas em negrito:
+
+| Combinação | Pico |
+|---|---|
+| base na placa de vídeo + Kokoro (o app, antes) | 2,8 GB + 0,9 GB no processo da placa de vídeo |
+| base + Kokoro no processador, abrindo juntos (o companion, antes) | 2,0 GB |
+| **base + Kokoro, runtime menor, um de cada vez (celular forte)** | **1,1 GB** |
+| **tiny + voz do celular (celular fraco)** | **0,84 GB** |
+
+O que segura a memória, em ordem de efeito:
+
+1. **Runtime sem a placa de vídeo.** O Safari compila o runtime inteiro em cada worker. Para o processador basta o `ort-wasm-simd-threaded.wasm` (14 MB) no lugar do `asyncify` (27 MB): metade do pico, e abre mais rápido. Quem troca é o `loadTransformers`.
+2. **Sem Kokoro no celular fraco.** Fala com a voz do próprio celular, que também começa na hora (o Kokoro no processador leva ~1,5 vez a duração da frase). Dora, Alex e Santa continuam nos ajustes.
+3. **Um modelo de cada vez** em todo celular: o Kokoro só abre depois do ouvido.
+4. **Fechou a voz, fecham os workers** no celular fraco. Reabrir leva 1 a 2 s no Mac.
+
+**Quem é fraco** (`voice/device.ts`): Android com menos de 8 GB ou que não diz a memória; iPhone com tela de menos de 393 pontos de largura ou de 414 (o Safari não diz a memória, e são essas as larguras em que existem modelos de 4 GB ou menos); iPad. Na dúvida, é fraco. Nele, os ajustes não mostram o Whisper small nem a placa de vídeo.
+
+**Se mesmo assim a página morrer** (`voice/crash-guard.ts`): uma marca fica no aparelho enquanto a voz está ligada. Se ela ainda está lá na próxima abertura, a voz desce um degrau: primeiro os modelos leves, depois o reconhecimento do navegador. A troca aparece nos ajustes, e a pessoa pode voltar.
+
+Para medir de novo: abra o app no WebKit do Playwright e leia `footprint -p <pid do WebContent>` (`phys_footprint_peak`). **Falta conferir num iPhone de verdade**: os números são do Mac.
 
 ## Fonemas no servidor
 
@@ -124,7 +149,7 @@ O processador usa um núcleo só porque a página não tem isolamento de origem 
 
 1. **A placa de vídeo não foi usada nos testes.** No Chromium sem tela, a página tinha WebGPU, mas os dois workers caíram para o processador, e a causa ainda não foi encontrada. Agora os workers avisam o motivo no console ("voz: WebGPU falhou…"), e o painel do modo voz mostra onde cada parte roda ("ouvido: placa de vídeo" ou "processador"). Próximo passo: abrir num Chrome de verdade e ler esse aviso.
 2. **Vários núcleos no processador.** Ligar `Cross-Origin-Embedder-Policy: credentialless` e abrir os vídeos do YouTube em iframes `credentialless` (sem cookies). O ganho esperado é de 2 a 4 vezes, mas não foi medido, e o suporte varia entre navegadores.
-3. **Processar no servidor** como opção para celulares fracos: o aparelho manda o áudio, e o servidor do Sigo roda o Whisper e o Kokoro. Ainda não existe.
+3. **Processar no servidor** como opção para celulares fracos: o aparelho manda o áudio, e o servidor do Sigo roda o Whisper e o Kokoro. Ainda não existe. Entenderia melhor que o Whisper tiny, mas o áudio sairia do aparelho.
 4. O microfone só funciona em https ou localhost (veja "No celular" no GUIA).
 
 ## Como testar sem falar

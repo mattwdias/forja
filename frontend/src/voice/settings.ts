@@ -1,21 +1,40 @@
+import { isLightDevice, isMobileDevice } from './device';
 import type { Device, SpeechModel, VoiceLanguage } from './protocol';
 
 export interface VoiceSettings {
-  engine: 'local' | 'browser'; voice: string; speed: number;
+  engine: 'local' | 'browser';
+  /** uma voz do Kokoro ou SYSTEM_VOICE */
+  voice: string; speed: number;
   /** só presta atenção depois de ouvir "Sigo" */
   wake: boolean;
   stt: SpeechModel; device: Device;
 }
 
-const STORAGE_KEY = 'forja.voz';
+/** A voz do próprio celular: não baixa nada, quase não gasta memória e começa a falar na hora. */
+export const SYSTEM_VOICE = 'system';
+
+const STORAGE_KEY = 'forja.voz', VERSION = 2;
 const DEFAULTS: VoiceSettings = { engine: 'local', voice: 'pf_dora', speed: 1.05, wake: true, stt: 'base', device: 'auto' };
+/** O que cabe num celular fraco: o Whisper leve e a voz do celular. */
+const LIGHT = { voice: SYSTEM_VOICE, stt: 'tiny', device: 'auto' } as const satisfies Partial<VoiceSettings>;
 
 /** Ficam no aparelho (cada um tem a sua placa de vídeo e o seu microfone); o app e o companion usam as mesmas. */
-export function loadVoiceSettings(): VoiceSettings {
-  try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') as Partial<VoiceSettings> }; } catch { return { ...DEFAULTS }; }
+export function loadVoiceSettings(light = isLightDevice()): VoiceSettings {
+  const defaults = light ? { ...DEFAULTS, ...LIGHT } : DEFAULTS;
+  try {
+    const { v, ...saved } = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') as Partial<VoiceSettings> & { v?: number };
+    // os ajustes de antes da versão 2 não sabiam o que é um celular fraco: os modelos guardados ali derrubariam a página
+    return { ...defaults, ...saved, ...(light && !v ? LIGHT : {}) };
+  } catch { return { ...defaults }; }
 }
 export function saveVoiceSettings(settings: VoiceSettings): void {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)); } catch { /* navegação privada: vale até fechar */ }
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...settings, v: VERSION })); } catch { /* navegação privada: vale até fechar */ }
+}
+
+/** Um degrau mais leve, para quando a página morreu com a voz ligada: primeiro os modelos leves, depois só o navegador. */
+export function lighter(settings: VoiceSettings, browserCanListen: boolean): VoiceSettings {
+  const isLight = settings.voice === LIGHT.voice && settings.stt === LIGHT.stt && settings.device !== 'webgpu';
+  return isLight && browserCanListen ? { ...settings, engine: 'browser' } : { ...settings, ...LIGHT };
 }
 
 export const VOICES: Record<VoiceLanguage, [id: string, name: string][]> = {
@@ -24,16 +43,10 @@ export const VOICES: Record<VoiceLanguage, [id: string, name: string][]> = {
 };
 /** A voz guardada tem de ser da língua do app: quem troca de língua não fica com a voz da outra. */
 export const voiceFor = (language: VoiceLanguage, saved: string) =>
-  VOICES[language].some(([id]) => id === saved) ? saved : VOICES[language][0][0];
-
-type UserAgentData = { mobile?: boolean; brands?: { brand: string }[] };
-const userAgentData = (navigator as Navigator & { userAgentData?: UserAgentData }).userAgentData;
-export const isMobileDevice = () =>
-  userAgentData?.mobile ?? (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform)));
-export const isChromium = () => !!userAgentData?.brands?.some(({ brand }) => /Chromium/i.test(brand));
+  saved === SYSTEM_VOICE || VOICES[language].some(([id]) => id === saved) ? saved : VOICES[language][0][0];
 
 /** Os modelos de voz rodam neste aparelho? */
 export const canRunVoiceModels = () =>
   isSecureContext && typeof WebAssembly === 'object' && 'AudioWorkletNode' in window && !!navigator.mediaDevices?.getUserMedia && typeof Worker !== 'undefined';
-/** No celular a voz roda no processador (92 MB); no computador, na placa de vídeo, se houver. */
-export const mouthDevice = (device: Device): Device => (device === 'auto' && isMobileDevice() ? 'wasm' : device);
+/** No celular, ouvir e falar rodam no processador: a placa de vídeo pede os modelos sem compactar, várias vezes maiores. */
+export const voiceDevice = (device: Device): Device => (device === 'auto' && isMobileDevice() ? 'wasm' : device);

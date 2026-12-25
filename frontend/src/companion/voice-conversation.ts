@@ -1,10 +1,12 @@
 import { BASE_PATH } from '../app/core/base-path';
 import { EN, LANGUAGE, LOCALE } from '../app/core/i18n/language';
 import type { MessageDto, SpokenSentence } from '../app/model/api.types';
-import { BrowserVoice, type Dictation, hasBrowserRecognition, isMicrophoneDenied, recognizeOnce } from '../voice/browser-speech';
+import { BrowserVoice, canUseBrowserRecognition, type Dictation, hasBrowserRecognition, isMicrophoneDenied, recognizeOnce } from '../voice/browser-speech';
+import { voiceCrashed, voiceStarted, voiceStopped } from '../voice/crash-guard';
+import { isLightDevice, isMobileDevice } from '../voice/device';
 import { Ear } from '../voice/ear';
 import { Mouth } from '../voice/mouth';
-import { isMobileDevice, loadVoiceSettings } from '../voice/settings';
+import { lighter, loadVoiceSettings, saveVoiceSettings, SYSTEM_VOICE, voiceDevice } from '../voice/settings';
 import { VoiceAudio } from '../voice/voice-audio';
 import { TEXT } from './texts';
 
@@ -37,12 +39,11 @@ export class VoiceConversation {
   /** quantas vezes seguidas o reconhecimento do navegador acabou logo ao começar */
   private quickEnds = 0;
   private wakeLock: WakeLockSentinel | null = null;
-  private readonly settings = loadVoiceSettings();
-  private readonly device = this.settings.device === 'auto' && isMobileDevice() ? 'wasm' : this.settings.device;
+  private settings = loadVoiceSettings();
   private readonly browserVoice = new BrowserVoice(LOCALE);
   private readonly mouth = new Mouth(BASE_PATH);
   private readonly ear = new Ear(BASE_PATH, {
-    onReady: () => void this.useEar(),
+    onReady: () => { void this.useEar(); if (this.on) this.startMouth(); },
     onFailed: message => { console.warn('voz: ouvido local falhou:', message); this.audio?.closeMicrophone(); this.listenWithBrowser(); },
     onSpeechStart: () => { if (this.on && this.phase === 'speak') this.silence(); if (this.on && this.phase !== 'think') this.enter('listen'); },
     onText: text => { if (this.on && text && this.phase === 'listen') this.events.onText(text); },
@@ -63,23 +64,28 @@ export class VoiceConversation {
   /** Chame dentro do toque: é o que libera o som no iPhone. */
   start(): void {
     this.on = true;
+    if (isMobileDevice() && voiceCrashed()) saveVoiceSettings(this.settings = lighter(this.settings, canUseBrowserRecognition()));
     this.audio ??= new VoiceAudio(BASE_PATH);
     void this.audio.resume();
     this.browserVoice.unlock();
     this.enter('listen');
     void this.keepAwake();
-    if (this.ear.state === 'off') this.ear.start({ stt: this.settings.stt, device: this.device, lang: LANGUAGE });
-    if (this.mouth.state === 'off') this.mouth.start({ device: this.device, voice: VOICE });
+    if (this.settings.engine === 'browser') return this.listenWithBrowser();
+    voiceStarted();
+    if (this.ear.state === 'off') this.ear.start({ stt: this.settings.stt, device: voiceDevice(this.settings.device), lang: LANGUAGE });
+    if (!isMobileDevice() || this.ear.state === 'ready') this.startMouth(); // no celular, um modelo de cada vez: a voz só abre depois do ouvido
     if (this.ear.state === 'ready') void this.useEar(); else this.listenWithBrowser();
   }
   stop(reason = ''): void {
     if (!this.on) return;
     this.on = false;
+    voiceStopped();
     clearTimeout(this.idle);
     this.dropDictation();
     this.silence();
     this.ear.listen(false);
     this.audio?.closeMicrophone();
+    if (isLightDevice()) { this.ear.stop(); this.mouth.stop(); } // devolve a memória: senão o Safari fecha a página em segundo plano
     void this.wakeLock?.release().catch(() => undefined);
     this.events.onStop(reason);
   }
@@ -102,6 +108,9 @@ export class VoiceConversation {
     this.events.onPhase(phase, label);
   }
 
+  private startMouth(): void {
+    if (this.settings.voice !== SYSTEM_VOICE && this.mouth.state === 'off') this.mouth.start({ device: voiceDevice(this.settings.device), voice: VOICE });
+  }
   private async speak(text: string, speech?: SpokenSentence[]): Promise<void> {
     if (this.mouth.state === 'ready' && this.audio) {
       const sentences = speech?.length && speech.every(isReady) ? speech : (await this.phonemes(text)).filter(isReady);
@@ -109,7 +118,7 @@ export class VoiceConversation {
       if (this.phase !== 'speak') return;
       if (sentences.length && this.audio.running && await this.mouth.say(this.audio, sentences.filter(isReady), VOICE, this.settings.speed) !== 'failed') return;
     }
-    if (this.on && this.phase === 'speak') await this.browserVoice.say(text);
+    if (this.on && this.phase === 'speak') await this.browserVoice.say(text, this.settings.speed);
   }
   private silence(): void { this.mouth.silence(); this.browserVoice.cancel(); }
 

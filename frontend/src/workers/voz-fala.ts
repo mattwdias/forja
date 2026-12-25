@@ -2,7 +2,7 @@
 // Recebe frases já em fonemas (o servidor converte com o eSpeak NG) e devolve o áudio a 24 kHz, uma frase de cada vez:
 // a página começa a tocar a primeira enquanto as próximas são geradas.
 import type { Device, MouthCommand, MouthEvent, SayCommand, UsedDevice } from '../voice/protocol';
-import { type FileProgress, hasWebGpu, loadTransformers, messageOf, type Model, ROOT, type Tensor, toProgress, type Transformers } from './transformers';
+import { type FileProgress, loadTransformers, messageOf, type Model, pickDevice, ROOT, type Tensor, toProgress, type Transformers } from './transformers';
 
 const REPOSITORY = 'onnx-community/Kokoro-82M-v1.0-ONNX';
 const OUTPUT_RATE = 24000;
@@ -20,9 +20,9 @@ class Kokoro {
 
   /** Carrega, aquece e confere se sai som de verdade; na dúvida, troca a placa de vídeo pelo processador. */
   static async load(wanted: Device, voice: string): Promise<Kokoro> {
-    const library = await loadTransformers(), useGpu = wanted !== 'wasm' && await hasWebGpu();
+    const device = await pickDevice(wanted), library = await loadTransformers(device);
     const kokoro = new Kokoro(library, await library.AutoTokenizer.from_pretrained(REPOSITORY, { progress_callback }));
-    if (useGpu) try { await kokoro.loadModel('webgpu'); } catch (error) { await kokoro.useProcessor(`não carregou (${messageOf(error)})`); }
+    if (device === 'webgpu') try { await kokoro.loadModel('webgpu'); } catch (error) { await kokoro.useProcessor(`não carregou (${messageOf(error)})`); }
     else await kokoro.loadModel('wasm');
     await kokoro.voice(voice);
     await kokoro.speak('olˈa, tˈudʊ bˈAŋ.', voice, 1);
