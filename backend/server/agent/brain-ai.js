@@ -45,8 +45,6 @@ const EN_RULES = [
   '',
 ].join('\n');
 function system(u, voice, summary) {
-  const tz = u.settings.timezone || 'America/Sao_Paulo';
-  const now = new Date().toLocaleString(isEn() ? 'en-US' : 'pt-BR', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   return [
     ...(isEn() ? [EN_RULES] : []),
     `Você é o assistente e guia do Sigo, um app de vida gamificado. A pessoa fala com você por texto ou por voz. ${isEn() ? 'Responda em inglês americano (veja o topo)' : 'Responda em português do Brasil'}, de um jeito direto e caloroso.`,
@@ -70,7 +68,7 @@ function system(u, voice, summary) {
     '', guia.text(u), '',
     ...(summary ? ['# Resumo da conversa até aqui', 'As mensagens antigas viraram este resumo. É só a memória do que foi conversado, não os dados do app: para responder sobre dados, consulte de novo; para criar ou marcar, chame a ferramenta.', summary, ''] : []),
     guia.situacao(u),
-    `Agora: ${now} (fuso ${tz}). Hoje na API: ${E.today(u)}.`,
+    contexto.now(u),
   ].join('\n');
 }
 
@@ -88,7 +86,7 @@ function userContent(u, text, atts, cfg = config()) {
     else if (/^text\/|json|xml|csv|markdown/.test(mime) || /\.(md|txt|csv|json)$/i.test(name)) parts.push({ type: 'text', text: `Arquivo ${name}:\n${r.data.toString('utf8').slice(0, TEXT_FILE)}` });
     else parts.push({ type: 'text', text: `[Anexo ${name} (${mime}): este tipo de arquivo ainda não dá para ler.]` });
   }
-  parts.push({ type: 'text', text: text.trim() || 'O que tem neste anexo?' });
+  parts.push({ type: 'text', text });
   return parts;
 }
 
@@ -110,7 +108,7 @@ async function chat(cfg, body, voice, timeout) {
   m.cut = j.choices[0].finish_reason === 'length'; // passou de max_tokens: a última chamada de ferramenta pode ter vindo pela metade
   return m;
 }
-const clean = s => String(s || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+const clean = s => contexto.unstamp(String(s || '').replace(/<think>[\s\S]*?<\/think>/g, '')).trim();
 // pedido de ação + resposta dizendo que fez, sem nenhuma ferramenta que muda dados nesta mensagem = resposta inventada
 const ASKED = /\b(cri[ae]r?|adicion[ae]r?|p[oõ]e|coloc[ae]r?|registr[ae]r?|anot[ae]r?|marc[ae]r?|desmarc[ae]r?|apag[ae]r?|remov[ae]r?|delet[ae]r?|tir[ae]r?|deslig[ae]r?|lig[ae]r?|mud[ae]r?|troc[ae]r?|alter[ae]r?|atualiz[ae]r?|edit[ae]r?|renomei[ae]|renomear|mov[ae]r?|agend[ae]r?|lembr[ae]r?|conclu[ií]r?|complet[ae]r?|arquiv[ae]r?|paus[ae]r?|come[cç][ae]r?|inici[ae]r?|termin[ae]r?|salv[ae]r?|faz|fa[cç]a|fazer|sim|pode|confirm[oa])\b/i;
 const CLAIMED = /\b(criei|criad[oa]s?|adicionei|adicionad[oa]s?|registrei|registrad[oa]s?|anotei|anotad[oa]s?|marquei|marcad[oa]s?|desmarquei|apaguei|apagad[oa]s?|removi|removid[oa]s?|deletei|deletad[oa]s?|desliguei|desligad[oa]s?|liguei|mudei|troquei|trocad[oa]s?|alterei|alterad[oa]s?|atualizei|atualizad[oa]s?|editei|renomeei|movi|agendei|agendad[oa]s?|conclu[ií]d[oa]s?|arquivei|arquivad[oa]s?|salvei|salv[oa]s?|coloquei|lancei|lan[cç]ad[oa]s?|inclu[ií]|inclu[ií]d[oa]s?|guardei|guardad[oa]s?|defini|definid[oa]s?|pronto|feito)\b/i;
@@ -140,14 +138,14 @@ async function respond(args) {
   const trimOut = P ? personas.trim : ess.trim;
   const defs = (P ? personas.definitions(P) : ess.definitions(u)).map(asFunction), defsT = contexto.tokens(JSON.stringify(defs));
   const out = attachments.length ? OUT_FILES : voice ? OUT_VOICE : OUT, LIMIT = contexto.limit();
-  const cur = { role: 'user', content: userContent(u, text, attachments, cfg) };
+  const cur = { role: 'user', content: userContent(u, contexto.stamp(u, Date.now()) + (text.trim() || (attachments.length ? 'O que tem neste anexo?' : '')), attachments, cfg) };
   const used = [], created = [], t0 = Date.now(); let nudged = false, peak = 0, compacted = false;
   // o histórico fica com o que sobra do limite depois das instruções, das ferramentas, da mensagem e da resposta
   const fixed = contexto.tokens(sys('')) + defsT + contexto.tokens(cur) + out + TURN;
   const summarize = async (prev, convo) => clean((await chat(cfg, { messages: [{ role: 'system', content: P ? personas.SUMMARY_PROMPT : contexto.SUMMARY_PROMPT }, { role: 'user', content: `${prev ? `Resumo anterior:\n${prev}\n\n` : ''}Conversa para resumir:\n${convo}` }], max_tokens: 700, temperature: 0.2 }, false)).content);
   const done = m => ({ intent: P ? 'persona' : 'ai', text: clean(m.content) || 'Pronto.', tools: used, created, suggestions: [], links: [], brain: 'ai', model: cfg.model, ms: Date.now() - t0, context: { limit: LIMIT, prompt_tokens: peak || undefined, compacted } });
   try {
-    const h = await contexto.history({ cid: args.conversation_id, skipId: args.message_id, budget: Math.max(0, LIMIT - fixed), summarize });
+    const h = await contexto.history({ u, cid: args.conversation_id, skipId: args.message_id, budget: Math.max(0, LIMIT - fixed), summarize });
     compacted = h.compacted;
     // sem ferramentas nesta chamada (persona com as notas inteiras), o histórico vai sem as chamadas antigas: há provedor que recusa
     const past = defs.length ? h.messages : h.messages.filter(m => m.role !== 'tool' && !m.tool_calls);

@@ -148,8 +148,6 @@ const brief = r => r ? { id: r.id, name: r.name, icon: r.icon } : null;
 /* ---------- conversa com a persona ---------- */
 // o prompt: a parte fixa primeiro (persona e notas), para servidores com cache de prefixo
 function system(u, p, voice, summary) {
-  const tz = u.settings.timezone || 'America/Sao_Paulo';
-  const now = new Date().toLocaleString(isEn() ? 'en-US' : 'pt-BR', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   const kb = p.kb, has = kb.notes.length > 0;
   return [
     p.prompt.trim().slice(0, PROMPT_MAX) || `Você é ${p.name}.`,
@@ -165,7 +163,7 @@ function system(u, p, voice, summary) {
       : ['# Base de conhecimento: notas da pessoa', 'As notas são muitas para virem inteiras: aqui só estão os títulos, e você NÃO sabe o que está escrito nelas. Antes de responder qualquer coisa sobre a pessoa ou sobre o que as notas dizem, chame consultar_notas (por título ou assunto) e responda só com o que voltou. Nunca diga o que uma nota diz sem ter lido. As notas que existem:', ...kb.notes.map(n => `- ${n.title}${n.folder ? ` (pasta ${n.folder})` : ''}`)])] : []),
     '',
     ...(summary ? ['# Resumo da conversa até aqui', 'As mensagens antigas viraram este resumo.', summary, ''] : []),
-    `Agora: ${now} (fuso ${tz}). Hoje: ${E.today(u)}.`,
+    contexto.now(u),
   ].join('\n');
 }
 // ferramenta só quando as notas não cabem inteiras
