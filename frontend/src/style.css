@@ -1275,4 +1275,44 @@ body.hc-max .main.fade-in{animation:none} /* opacidade animada no .main prenderi
   .pl .fm-m{height:min(54vh,600px);width:auto;max-width:100%}
   .pl-sub{font-size:13.5px}
 }
+@media (max-width:760px) and (max-height:760px){ /* celular baixo (SE, Android pequeno): tudo cabe, com o Entrar à vista */
+  .pl{padding-top:max(16px,env(safe-area-inset-top))}
+  .pl-h{font-size:24px}
+  .pl-map{margin-top:10px}
+  .pl .fm-m{height:min(44vh,600px)}
+  .pl-sub{font-size:12.5px;line-height:1.45;margin-top:10px}
+  .pl-go{margin-top:12px;min-height:38px}
+  .pl-skip{display:none}
+}
 @media (prefers-reduced-motion:reduce){.pl,.pl .eyebrow,.pl-sub{transition:none}}
+
+/* ===== ajustes do celular (auditoria em 360, 375 e 390 px) ===== */
+@media (max-width:760px){
+  /* Metas: o destaque segue o padrão compacto (anel à esquerda do título) e o resto desce na largura toda;
+     antes o "1fr" deixava o título forçar uma 2ª coluna e espremia sustento, rejeito e semana em ~120 px */
+  .gl-hx{grid-template-columns:104px minmax(0,1fr)}
+  .gl-legend{display:none} /* as metas estão logo abaixo, com a barra de cada uma */
+  .gl-hx .gl-week{grid-column:1/-1;margin-top:14px}
+  .gl-hx .gl-id{grid-template-columns:1fr;gap:12px}
+  .gl-hx .eyebrow{letter-spacing:.08em}
+  /* Rotina: a semana rola para o lado com colunas legíveis; a coluna das horas fica presa */
+  .week{grid-template-columns:40px repeat(7,minmax(88px,1fr));overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+  .week .hcol,.week .wh:not(:first-child){scroll-snap-align:start;scroll-margin-left:40px}
+  .week .wh:first-child,.week .hours{position:sticky;left:0;z-index:4;background:#111115}
+  .blk{font-size:10.5px;padding:4px 6px;line-height:1.25}
+  /* alvos de toque: área maior em volta, sem mudar o desenho */
+  .switch::before{content:'';position:absolute;inset:-9px -6px}
+  .vc-histbtn{min-height:36px;display:inline-flex;align-items:center}
+  [data-a=noteGo]{min-height:34px}
+  /* Metas: na ação do plano o texto fica com a largura toda; status, rotina e remover descem para uma linha embaixo, à direita */
+  .ga-item:not(.done){flex-wrap:wrap;row-gap:4px}
+  .ga-item:not(.done)>.check+div{flex:1 1 calc(100% - 52px)!important} /* o estilo inline (flex:1) venceria */
+  .ga-item:not(.done)>.check+div+button{margin-left:auto}
+  /* chat do Início: a conversa cabe na tela visível, com o campo acima da barra de baixo */
+  .hc{scroll-margin-top:12px;scroll-margin-bottom:calc(96px + env(safe-area-inset-bottom))}
+  .hc-msgs{height:min(calc(100dvh - 270px - env(safe-area-inset-bottom)),520px);min-height:240px}
+  .hc-bar{gap:6px}.hc-bar .iconbtn{width:34px;height:34px}
+  .askbar textarea.askbar-in:placeholder-shown{white-space:nowrap;overflow:hidden;text-overflow:ellipsis} /* o texto de dica numa linha só */
+  /* Autocontrole: "No seu recorde" numa linha */
+  .vc-rec{white-space:nowrap}
+}

@@ -1281,7 +1281,47 @@ body.hc-max .main.fade-in{animation:none} /* opacidade animada no .main prenderi
   .pl .fm-m{height:min(54vh,600px);width:auto;max-width:100%}
   .pl-sub{font-size:13.5px}
 }
+@media (max-width:760px) and (max-height:760px){ /* celular baixo (SE, Android pequeno): tudo cabe, com o Entrar à vista */
+  .pl{padding-top:max(16px,env(safe-area-inset-top))}
+  .pl-h{font-size:24px}
+  .pl-map{margin-top:10px}
+  .pl .fm-m{height:min(44vh,600px)}
+  .pl-sub{font-size:12.5px;line-height:1.45;margin-top:10px}
+  .pl-go{margin-top:12px;min-height:38px}
+  .pl-skip{display:none}
+}
 @media (prefers-reduced-motion:reduce){.pl,.pl .eyebrow,.pl-sub{transition:none}}
+
+/* ===== ajustes do celular (auditoria em 360, 375 e 390 px) ===== */
+@media (max-width:760px){
+  /* Metas: o destaque segue o padrão compacto (anel à esquerda do título) e o resto desce na largura toda;
+     antes o "1fr" deixava o título forçar uma 2ª coluna e espremia sustento, rejeito e semana em ~120 px */
+  .gl-hx{grid-template-columns:104px minmax(0,1fr)}
+  .gl-legend{display:none} /* as metas estão logo abaixo, com a barra de cada uma */
+  .gl-hx .gl-week{grid-column:1/-1;margin-top:14px}
+  .gl-hx .gl-id{grid-template-columns:1fr;gap:12px}
+  .gl-hx .eyebrow{letter-spacing:.08em}
+  /* Rotina: a semana rola para o lado com colunas legíveis; a coluna das horas fica presa */
+  .week{grid-template-columns:40px repeat(7,minmax(88px,1fr));overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+  .week .hcol,.week .wh:not(:first-child){scroll-snap-align:start;scroll-margin-left:40px}
+  .week .wh:first-child,.week .hours{position:sticky;left:0;z-index:4;background:#111115}
+  .blk{font-size:10.5px;padding:4px 6px;line-height:1.25}
+  /* alvos de toque: área maior em volta, sem mudar o desenho */
+  .switch::before{content:'';position:absolute;inset:-9px -6px}
+  .vc-histbtn{min-height:36px;display:inline-flex;align-items:center}
+  [data-a=noteGo]{min-height:34px}
+  /* Metas: na ação do plano o texto fica com a largura toda; status, rotina e remover descem para uma linha embaixo, à direita */
+  .ga-item:not(.done){flex-wrap:wrap;row-gap:4px}
+  .ga-item:not(.done)>.check+div{flex:1 1 calc(100% - 52px)!important} /* o estilo inline (flex:1) venceria */
+  .ga-item:not(.done)>.check+div+button{margin-left:auto}
+  /* chat do Início: a conversa cabe na tela visível, com o campo acima da barra de baixo */
+  .hc{scroll-margin-top:12px;scroll-margin-bottom:calc(96px + env(safe-area-inset-bottom))}
+  .hc-msgs{height:min(calc(100dvh - 270px - env(safe-area-inset-bottom)),520px);min-height:240px}
+  .hc-bar{gap:6px}.hc-bar .iconbtn{width:34px;height:34px}
+  .askbar textarea.askbar-in:placeholder-shown{white-space:nowrap;overflow:hidden;text-overflow:ellipsis} /* o texto de dica numa linha só */
+  /* Autocontrole: "No seu recorde" numa linha */
+  .vc-rec{white-space:nowrap}
+}
 </style></head><body>
 <div id="bgimg"></div><div id="bgshade"></div><div id="app"></div><div id="toasts" aria-live="polite"></div><div id="shorts"></div><div id="music" class="off"><div class="mu-ui"></div><div class="mu-hidden"><div id="muPlayer"></div></div></div>
 <script>
@@ -2060,8 +2100,10 @@ ROUTES.routine = () => {
       ${S.blocks.filter(b => b.days.includes(d)).map(b => { const s = toMin(b.start), e = Math.max(s + 15, toMin(b.end)); const top = (s - H0 * 60) / 60 * PX, hgt = (e - s) / 60 * PX - 2; if (top < 0) return ''; const c = CAT_COLORS[b.cat], on = isT && s <= nowM && nowM < e; return `<div class="blk ${on ? 'on' : ''} ${isT && e <= nowM ? 'done' : ''}" data-a="blockEdit" data-id="${b.id}" style="top:${top}px;height:${hgt}px;--c:${c}">${esc(b.name)}${hgt > 30 ? `<small>${b.start}–${b.end}</small>` : ''}</div>`; }).join('')}
       ${isT && nowM >= H0 * 60 ? `<div class="now-line" style="top:${(nowM - H0 * 60) / 60 * PX}px"></div>` : ''}</div>`; }).join('')}
   </div>
-  ${!S.blocks.length ? `<div class="card mt16">${empty('clock', 'Semana em branco', 'Crie blocos para trabalho, treino, estudo e descanso. A agenda é onde o dia ganha forma.')}</div>` : ''}`;
+  ${weekToToday() || ''}${!S.blocks.length ? `<div class="card mt16">${empty('clock', 'Semana em branco', 'Crie blocos para trabalho, treino, estudo e descanso. A agenda é onde o dia ganha forma.')}</div>` : ''}`;
 };
+// no celular a semana rola para o lado: abre com hoje logo depois da coluna das horas
+function weekToToday() { setTimeout(() => { const w = $('.week'), t = w && w.querySelector('.wh.today'); if (w && t && w.scrollWidth > w.clientWidth + 2) w.scrollLeft = t.offsetLeft - w.querySelector('.wh').offsetWidth; }, 0); }
 A.blockNew = () => blockForm();
 A.blockEdit = el => blockForm(S.blocks.find(b => b.id === el.dataset.id));
 function blockForm(b) {
@@ -2744,7 +2786,7 @@ function goalCard(g) {
     <div class="gl-track"><i style="width:${g.progress_percent}%"></i>${pace ? `<b style="left:${pace.t}%" title="Pelo prazo, o esperado hoje é ${Math.round(pace.t)}%"><span>hoje</span></b>` : ''}</div>
     <div class="row wrap small mt12" style="gap:8px">${m.target != null ? `<span class="muted">Métrica:</span><b>${m.current ?? m.start ?? 0}</b><span class="muted">de ${m.target} ${esc(m.unit)}</span>${g.status === 'active' ? `<button class="btn sm" data-a="goalMetric" data-id="${g.id}">Atualizar</button>` : ''}` : `<span class="muted">${g.actions_done} de ${g.actions_total} ações feitas</span>`}${pace ? `<span class="tag ${pace.ok ? 'good' : 'bad'}" style="margin-left:auto">${pace.ok ? 'no ritmo' : 'atrás do ritmo'}</span>` : ''}</div>
     <div class="section-label" style="margin-top:16px">Ações do plano</div>
-    ${g.actions.length ? g.actions.map(a => `<div class="item ${a.status === 'done' ? 'done' : ''}">
+    ${g.actions.length ? g.actions.map(a => `<div class="item ga-item ${a.status === 'done' ? 'done' : ''}">
       <button class="check ${a.status === 'done' ? 'on' : ''}" data-a="actToggle" data-g="${g.id}" data-id="${a.id}" data-s="${a.status}">${ic('check', 16, 3)}</button>
       <div style="flex:1;min-width:0"><div class="lbl">${esc(a.title)}</div><div class="tiny muted">${a.how ? esc(a.how) + ' · ' : ''}${a.due_day ? fmtD(a.due_day) : 'sem data'}${S.blocks.some(b => b.actionId === a.id) ? ' · na rotina' : ''}</div></div>
       ${a.status !== 'done' ? `<button class="chip ${a.status === 'doing' ? 'acc' : ''}" data-a="actDoing" data-g="${g.id}" data-id="${a.id}" data-s="${a.status}">${st[a.status]}</button><button class="iconbtn" title="Levar para a rotina" data-a="actSchedule" data-g="${g.id}" data-id="${a.id}">${ic('clock', 15)}</button>` : ''}
@@ -3940,7 +3982,7 @@ ROUTES.assistant = () => homeChat(true); // só o Faísca chega aqui
 function hcOpen(kick) {
   AS.open = true;
   const h = $('#hc'); if (!h) return;
-  if (!h.classList.contains('open')) { h.classList.add('open'); asPaint(); if (!h.classList.contains('full')) h.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+  if (!h.classList.contains('open')) { h.classList.add('open'); asPaint(); if (!h.classList.contains('full')) setTimeout(() => h.isConnected && !AS.max && h.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 520); } // depois do deslize: o campo fica à vista (no celular, acima da barra de baixo: scroll-margin no CSS)
   if (kick && modOn('assistant') && !AS.persona && !AS.cid && !AS.msgs.length) rtKick();
 }
 A.hcClose = () => { if (AS.max) hcMaxSet(false); AS.open = false; $('#hc')?.classList.remove('open'); };
