@@ -195,3 +195,55 @@
   margin: 0 0 4px;
   line-height: 1.25;
 }
+
+.as-b {
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .045);
+  border: 1px solid var(--line);
+  font-size: 14.5px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.as-b.me {
+  background: rgba(var(--accent-rgb), .16);
+  border-color: rgba(var(--accent-rgb), .35);
+  border-bottom-right-radius: 6px;
+}
+
+.as-b.md p {
+  margin: 0 0 6px;
+}
+
+.as-b.md p:last-child {
+  margin: 0;
+}
+
+.as-b.md ul {
+  margin: 4px 0 4px 18px;
+  padding: 0;
+}
+
+.as-b.md blockquote {
+  margin: 4px 0;
+  padding-left: 10px;
+  border-left: 2px solid var(--line-2);
+  color: var(--muted);
+}
+
+.as-b {
+  border-bottom-left-radius: 6px;
+  background: rgba(255, 255, 255, .05);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .18);
+}
+
+.as-b.me {
+  background: linear-gradient(145deg, rgba(var(--accent-rgb), .26), rgba(var(--accent-rgb), .13));
+  border-bottom-left-radius: 16px;
+  border-bottom-right-radius: 6px;
+}
+
+.as-b.me {
+  white-space: pre-wrap;
+}

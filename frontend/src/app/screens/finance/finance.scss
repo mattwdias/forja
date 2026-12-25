@@ -98,3 +98,43 @@
     animation: none !important;
   }
 }
+
+.fn-bar.in i {
+  background: linear-gradient(90deg, #16a34a, #4ade80);
+}
+
+.fn-bar.out i {
+  background: linear-gradient(90deg, #b91c1c, #f87171);
+}
+
+.fn-cap {
+  margin: 0 0 4px;
+}
+
+.fn-value {
+  grid-column: 2/-1;
+  margin-top: -2px;
+}
+
+.fn-lists {
+  align-items: start;
+}
+
+.fn-del {
+  margin-left: auto;
+}
+
+.fn-recurring {
+  padding: 6px 0;
+  gap: 8px;
+}
+
+.fn-recurring>:first-child {
+  min-width: 0;
+}
+
+.fn-reply {
+  display: block;
+  max-height: 55vh;
+  overflow: auto;
+}

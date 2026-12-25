@@ -14,7 +14,7 @@ import { ModalService } from '../../../ui/modal/modal.service';
     <sigo-modal-head heading="Nova ação" [sub]="goal().title" />
     <sigo-field label="O quê"><input class="input" [(ngModel)]="title" placeholder="Próximo passo concreto" autofocus></sigo-field>
     <sigo-field label="Como" note="(opcional)"><input class="input" [(ngModel)]="how" placeholder="Onde, com o quê, quanto"></sigo-field>
-    <sigo-field label="Quando"><input class="input gl-due" type="date" [(ngModel)]="due"></sigo-field>
+    <sigo-field label="Quando"><input class="input date" type="date" [(ngModel)]="due"></sigo-field>
     <div class="row end"><button class="btn" (click)="modal.close()">Cancelar</button><button class="btn pri" (click)="save()">Adicionar</button></div>`,
 })
 export class ActionForm {

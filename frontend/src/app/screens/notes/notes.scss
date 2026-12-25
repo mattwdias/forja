@@ -256,13 +256,16 @@ body:has(.nfull) {
   background: linear-gradient(var(--bg) 78%, rgba(11, 11, 13, 0));
 }
 
-.nfull .nhead>* {
+.nfull .nhead>.row,
+.nfull .nhead .tabs {
   opacity: .5;
   transition: opacity .2s;
 }
 
-.nfull .nhead:hover>*,
-.nfull .nhead:focus-within>* {
+.nfull .nhead:hover>.row,
+.nfull .nhead:hover .tabs,
+.nfull .nhead:focus-within>.row,
+.nfull .nhead:focus-within .tabs {
   opacity: 1;
 }
 
