@@ -41,7 +41,7 @@ Se o `npm install` reclamar ao compilar o `better-sqlite3` (acontece com versõe
 | `npm run start:rede` | Igual ao start, mas aberto para o celular no mesmo Wi-Fi (mostra o endereço) |
 | `npm run migrar` | Cria a conta preenchida com o vida-pessoal (`--email`, `--senha`, `--refazer`) |
 | `npm run dev` | Servidor reiniciando sozinho a cada mudança no backend |
-| `npm run build` | Gera `frontend/dist/index.html` a partir de `frontend/src` |
+| `npm run build` | Gera `frontend/dist/index.html` e `frontend/dist/companion.html` a partir de `frontend/src` |
 | `npm run docs` | Regera `docs/API.md` a partir das rotas do código |
 | `npm test` | Passa por todas as rotas da API (com o servidor rodando) |
 | `npm run nuvem` | Abre o app deste computador usando o backend e os dados da AWS (em http://localhost:3100; precisa de credenciais AWS) |
@@ -104,11 +104,11 @@ forja/
 ├── infra/                   AWS: forja.yml (CloudFormation), bootstrap.sh (cria tudo), deploy.sh (publica), api.js (rotas do API Gateway)
 ├── .github/workflows/deploy.yml  a cada push na main: testa e publica na AWS
 ├── frontend/
-│   ├── src/                 código do app web (CSS + JS, sem framework); voz.js é o modo voz
-│   ├── public/              ícones, manifest, service worker do PWA, workers de voz (voz-ouvido.js, voz-fala.js, voz-rede.js) e a foto de fundo padrão (fundo-estacao.jpg)
+│   ├── src/                 código do app web (CSS + JS, sem framework); voz.js é o modo voz; companion.js é a casca do Faísca
+│   ├── public/              ícones, manifests (Forja e Faísca: companion.webmanifest, companion-*.png), service worker do PWA, workers de voz (voz-ouvido.js, voz-fala.js, voz-rede.js) e a foto de fundo padrão (fundo-estacao.jpg)
 │   ├── test/                testes unitários (npm run test:unit)
-│   ├── build.sh             junta tudo em dist/index.html
-│   ├── dist/index.html      o app que o servidor entrega
+│   ├── build.sh             junta tudo em dist/index.html e dist/companion.html
+│   ├── dist/index.html      o app que o servidor entrega (dist/companion.html: o Faísca, só chat e voz)
 │   └── offline/             a primeira versão, sem backend (localStorage)
 └── docs/
     ├── API.md               um curl para cada uma das rotas

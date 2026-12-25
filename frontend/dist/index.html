@@ -1232,6 +1232,31 @@ a,button,[data-a],label,summary{-webkit-tap-highlight-color:transparent;touch-ac
 @keyframes imgShim{from{background-position:100% 0}to{background-position:0 0}}
 .img-err{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:180px;padding:16px;text-align:center;color:var(--muted);font-size:13px;background:rgba(255,255,255,.03)}
 @media (prefers-reduced-motion:reduce){.vcard img:not(.img-ok){animation:none}}
+
+/* ===================== Faísca, o companion (companion.html, src/companion.js) ===================== */
+.cp{display:flex;flex-direction:column;height:100vh;height:100dvh;max-width:860px;margin:0 auto;padding:max(10px,env(safe-area-inset-top)) 14px max(10px,env(safe-area-inset-bottom));gap:10px}
+.cp-top{display:flex;align-items:center;gap:10px}
+.cp-logo{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:#1a0d05;background:linear-gradient(160deg,#ffb26b,#ff7a3d);box-shadow:0 6px 18px rgba(255,122,61,.3);flex:0 0 auto}
+.cp-name{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.15}
+.cp-name b{font-size:16px}.cp-name span{font-size:11.5px;color:var(--muted)}
+.cp-today{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cp-t{display:flex;flex-direction:column;gap:3px;padding:10px 12px;border-radius:14px;background:rgba(22,22,26,.72);border:1px solid var(--line);backdrop-filter:blur(14px);min-width:0;transition:border-color .15s}
+.cp-t:hover{border-color:var(--line-2)}
+.cp-l{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cp-t b{font-size:17px;font-weight:700}.cp-t b small{font-size:11px;font-weight:500;color:var(--muted)}
+.cp-ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cp-bar{display:block;height:4px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:2px}
+.cp-bar>i{display:block;height:100%;border-radius:4px;background:var(--accent)}
+.cp-seg{display:flex;gap:3px;margin-top:2px}.cp-seg>i{flex:1;height:4px;border-radius:4px;background:rgba(255,255,255,.1)}.cp-seg>i.on{background:var(--accent)}
+.cp-next{grid-column:1/-1;justify-self:start;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cp-main{flex:1;min-height:0;display:flex;flex-direction:column}
+.cp .as-wrap{height:auto;flex:1;min-height:0}
+.cp .as-wrap.as-full{height:100dvh}
+@media (max-width:760px){
+  .cp{padding-left:10px;padding-right:10px;gap:8px}
+  .cp-t{padding:8px 10px}.cp-t b{font-size:15px}
+  .cp .as-wrap{height:auto;min-height:0}
+}
 </style></head><body>
 <div id="bgimg"></div><div id="bgshade"></div><div id="app"></div><div id="toasts" aria-live="polite"></div><div id="shorts"></div><div id="music" class="off"><div class="mu-ui"></div><div class="mu-hidden"><div id="muPlayer"></div></div></div>
 <script>
@@ -5356,7 +5381,7 @@ A.more = el => {
   const items = mobile ? NAV_ALL().filter(x => navOn(x) && !bottomKeys().includes(x[0])).concat([['profile', 'Perfil', 'user']]) : sideNav().rest;
   const d = document.createElement('div'); d.className = 'moremenu' + (mobile ? ' sheet' : ''); d.id = 'more';
   const r0 = route(), nk = navKeyOf(r0);
-  const acts = `<button data-a="tour">${ic('compass', 17)} Tour pelo app</button>${TIPS[r0] ? `<button data-a="tips" data-k="${r0}">${ic('help', 17)} Dicas desta tela</button>` : ''}<button data-a="about">${ic('compass', 17)} Sobre o app</button>${pwaInstalled() ? '' : `<button data-a="installApp">${ic('download', 17)} Instalar como app</button>`}<button data-a="logout">${ic('logout', 17)} Sair da conta</button>`;
+  const acts = `<a href="companion.html" title="App só de chat e voz, instalável à parte">${ic('chat', 17)} Abrir o Faísca (companion)</a><button data-a="tour">${ic('compass', 17)} Tour pelo app</button>${TIPS[r0] ? `<button data-a="tips" data-k="${r0}">${ic('help', 17)} Dicas desta tela</button>` : ''}<button data-a="about">${ic('compass', 17)} Sobre o app</button>${pwaInstalled() ? '' : `<button data-a="installApp">${ic('download', 17)} Instalar como app</button>`}<button data-a="logout">${ic('logout', 17)} Sair da conta</button>`;
   if (mobile) {
     // celular: folha que sobe de baixo, telas em grade de 4 (cabe tudo sem rolar no iPhone SE)
     d.innerHTML = `<div class="mm-grab"></div><div class="mm-grid">${items.map(([k, l, i]) => `<a href="#/${k}" class="${nk === k ? 'on' : ''}">${ic(i, 22)}<span>${l}</span></a>`).join('')}</div><hr><div class="mm-acts">${acts}</div>`;
