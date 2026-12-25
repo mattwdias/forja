@@ -1039,31 +1039,27 @@ button.dy-row:hover{background:rgba(255,255,255,.035)}
 }
 @media (prefers-reduced-motion:reduce){.cl-bars i,.as-orb::after,.eg-tug i,.eg-knot{animation:none!important;transition:none!important}}
 
-/* ===================== menu personalizável e atalho do modo voz ===================== */
-.side a.navbtn[draggable=true]{-webkit-user-drag:element}
-.side a.navbtn.dragging,.nv-row.dragging,#more a.dragging{opacity:.35}
-.side a.navbtn.drop-before{box-shadow:0 -3px 0 0 var(--accent)}
-.side a.navbtn.drop-after{box-shadow:0 3px 0 0 var(--accent)}
-.side [data-a=more].drop-out,#more.drop-out{background:rgba(var(--accent-rgb),.16);outline:2px dashed rgba(var(--accent-rgb),.6);outline-offset:2px}
-body.nav-dragging .side{box-shadow:inset 0 0 0 1px rgba(var(--accent-rgb),.25)}
-#more a[draggable=true]{cursor:grab}
-.nv-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
-.nv-list{min-height:140px;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:rgba(255,255,255,.025);border:1px dashed var(--line-2);transition:border-color .15s}
-.nv-list.drop-in{border-color:rgba(var(--accent-rgb),.7);background:rgba(var(--accent-rgb),.05)}
-.nv-row{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 10px;border-radius:11px;background:rgba(255,255,255,.04);border:1px solid var(--line);cursor:grab;font-size:13.5px;font-weight:600}
-.nv-row>span:nth-child(2){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.nv-ic{color:var(--muted);display:grid;place-items:center}
-.nv-row .iconbtn{width:30px;height:30px}
-.nv-row [data-nv=up] svg{transform:rotate(180deg)}
-.nv-row.drop-before{box-shadow:0 -3px 0 0 var(--accent)}.nv-row.drop-after{box-shadow:0 3px 0 0 var(--accent)}
+/* ===================== barra lateral em escada, mic e chat flutuantes, barra do Início ===================== */
 #vzFab{position:fixed;right:18px;bottom:18px;z-index:71;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;color:#141418;background:radial-gradient(circle at 35% 30%,#fff,var(--accent-2) 48%,var(--accent));box-shadow:0 12px 30px rgba(0,0,0,.45),0 0 22px rgba(var(--accent-rgb),.35);transition:transform .15s,bottom .25s cubic-bezier(.22,1,.36,1)}
 #vzFab:hover{transform:scale(1.07)}#vzFab:active{transform:scale(.95)}
 #vzFab::after{content:'';position:absolute;inset:-7px;border-radius:50%;border:1px solid rgba(var(--accent-rgb),.4);animation:asRing 2.6s ease-out infinite;pointer-events:none}
 #music.on~#vzFab{bottom:90px}#music.min~#vzFab{bottom:70px}
+.side .sep.nsep{width:20px;margin:3px 0;opacity:.7}.side.dense .sep.nsep{margin:2px 0}
+.side .tip small{color:var(--muted);font-weight:500;margin-left:4px}
+.nv-dot{position:absolute;top:7px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px #111114,0 0 8px rgba(var(--accent-rgb),.6);pointer-events:none}
+#chatFab{position:fixed;right:86px;bottom:22px;z-index:71;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:var(--txt);background:rgba(22,22,26,.85);border:1px solid var(--line-2);backdrop-filter:blur(14px);box-shadow:0 10px 26px rgba(0,0,0,.45);transition:transform .15s,bottom .25s cubic-bezier(.22,1,.36,1)}
+#chatFab:hover{transform:scale(1.07);border-color:rgba(var(--accent-rgb),.6)}#chatFab:active{transform:scale(.95)}
+#music.on~#chatFab{bottom:94px}#music.min~#chatFab{bottom:74px}
+.askbar{display:flex;align-items:center;gap:10px;margin:0 0 16px;padding:8px 8px 8px 14px;border-radius:16px;background:rgba(22,22,26,.72);border:1px solid var(--line-2);backdrop-filter:blur(14px);transition:border-color .15s,box-shadow .15s}
+.askbar:focus-within{border-color:rgba(var(--accent-rgb),.6);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.12)}
+.askbar-ic{color:var(--accent);display:grid;place-items:center}
+.askbar-in{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--txt);font:inherit;font-size:15px;padding:8px 0}
+.askbar-in::placeholder{color:var(--dim)}
 @media (max-width:760px){
   #vzFab{right:12px;bottom:86px;width:52px;height:52px}
   #music.on~#vzFab{bottom:156px}#music.min~#vzFab{bottom:136px}
-  .nv-cols{grid-template-columns:1fr}
+  #chatFab{right:74px;bottom:88px;width:46px;height:46px}
+  #music.on~#chatFab{bottom:158px}#music.min~#chatFab{bottom:138px}
 }
 @media (prefers-reduced-motion:reduce){#vzFab::after{animation:none}}
 body:has(#vzFab) .main{padding-bottom:96px}
@@ -1083,29 +1079,6 @@ body:has(#vzFab) .main{padding-bottom:96px}
 .as-pick .chip{cursor:pointer}
 .as-pick .chip.on{color:var(--text);border-color:rgba(var(--accent-rgb),.65);background:rgba(var(--accent-rgb),.18)}
 
-/* cores por frequência na barra lateral (views13) */
-:root{--tier-daily:251,191,36;--tier-regular:96,165,250;--tier-rare:167,139,250}
-.navbtn.tier-daily{color:rgba(var(--tier-daily),.92);background:rgba(var(--tier-daily),.08)}
-.navbtn.tier-regular{color:rgba(var(--tier-regular),.88);background:rgba(var(--tier-regular),.06)}
-.navbtn.tier-rare{color:rgba(var(--tier-rare),.62)}
-.navbtn.tier-daily:hover,.navbtn.tier-daily.on{color:rgb(var(--tier-daily));background:rgba(var(--tier-daily),.16)}
-.navbtn.tier-regular:hover,.navbtn.tier-regular.on{color:rgb(var(--tier-regular));background:rgba(var(--tier-regular),.14)}
-.navbtn.tier-rare:hover,.navbtn.tier-rare.on{color:rgb(var(--tier-rare));background:rgba(var(--tier-rare),.12)}
-.side .sep.tier-sep{width:20px;margin:2px 0;opacity:.8}
-.nv-dot{position:absolute;top:7px;right:7px;width:8px;height:8px;border-radius:50%;background:rgb(var(--tier-daily));box-shadow:0 0 0 2px #111114,0 0 8px rgba(var(--tier-daily),.6);pointer-events:none}
-#more a.tier-daily svg{color:rgb(var(--tier-daily))}#more a.tier-regular svg{color:rgb(var(--tier-regular))}#more a.tier-rare svg{color:rgba(var(--tier-rare),.75)}
-.nv-ic.tier-daily{color:rgb(var(--tier-daily))}.nv-ic.tier-regular{color:rgb(var(--tier-regular))}.nv-ic.tier-rare{color:rgba(var(--tier-rare),.8)}
-.nv-opt{display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:10px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line);cursor:pointer;font-size:13.5px}
-.nv-opt input{width:17px;height:17px;accent-color:rgb(var(--tier-daily));flex:0 0 auto}
-.nv-legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-bottom:8px;font-size:12.5px;color:var(--muted)}
-.nv-legend>span{display:inline-flex;align-items:center;gap:6px}
-.nv-legend .btn{margin-left:auto}
-.nv-tiers{display:inline-flex;gap:3px;margin-right:2px}
-.nv-t{display:inline-block;width:14px;height:14px;padding:0;border-radius:50%;border:1.5px solid currentColor;background:transparent;cursor:pointer;opacity:.55;transition:.12s}
-.nv-t:hover{opacity:.9}.nv-t.on{opacity:1;background:currentColor}
-.nv-t.t-daily{color:rgb(var(--tier-daily))}.nv-t.t-regular{color:rgb(var(--tier-regular))}.nv-t.t-rare{color:rgb(var(--tier-rare))}
-button.nv-t{width:16px;height:16px;border-width:2px;flex:0 0 auto}
-.nv-row .nv-tiers{gap:2px}
 .ps-res-head{padding:4px 9px 6px}
 .ps-box{flex:0 0 auto!important;width:16px;height:16px;border-radius:5px;border:1.5px solid var(--line-2);display:grid;place-items:center}
 .ps-hit.on .ps-box{background:var(--accent);border-color:var(--accent);color:#141418}
@@ -1129,7 +1102,7 @@ body:has(.as-full) .main.fade-in{animation:none} /* opacidade animada no .main p
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 a,button,[data-a],label,summary{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 @media (hover:none){
-  .card.link:hover,.vcard:hover,.vid:hover,.blk:hover,.as-empty .chip:hover,#vzFab:hover{transform:none}
+  .card.link:hover,.vcard:hover,.vid:hover,.blk:hover,.as-empty .chip:hover,#vzFab:hover,#chatFab:hover{transform:none}
   .vid .thumb:hover img{transform:none}
 }
 @keyframes sheetUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
@@ -1193,6 +1166,10 @@ a,button,[data-a],label,summary{-webkit-tap-highlight-color:transparent;touch-ac
   #vzFab{width:48px;height:48px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));transition:transform .25s cubic-bezier(.22,1,.36,1),opacity .2s}
   body.scroll-down #vzFab{transform:translateX(80px);opacity:0;pointer-events:none}
   #music.on~#vzFab{bottom:calc(146px + env(safe-area-inset-bottom))}#music.min~#vzFab{bottom:calc(126px + env(safe-area-inset-bottom))}
+  #chatFab{width:44px;height:44px;right:68px;bottom:calc(78px + env(safe-area-inset-bottom));transition:transform .25s cubic-bezier(.22,1,.36,1),opacity .2s}
+  body.scroll-down #chatFab{transform:translateX(140px);opacity:0;pointer-events:none}
+  #music.on~#chatFab{bottom:calc(148px + env(safe-area-inset-bottom))}#music.min~#chatFab{bottom:calc(128px + env(safe-area-inset-bottom))}
+  .askbar{padding:6px 6px 6px 12px}.askbar-in{font-size:16px}
   #music{bottom:calc(76px + env(safe-area-inset-bottom))!important}
   /* menu "Mais": folha de baixo com as telas em grade */
   .moremenu.sheet{left:0;right:0;bottom:0;top:auto;min-width:0;max-height:calc(100dvh - 40px - env(safe-area-inset-top));overflow:auto;overscroll-behavior:contain;border-radius:22px 22px 0 0;border-width:1px 0 0;padding:8px 12px calc(12px + env(safe-area-inset-bottom));animation:sheetUp .22s cubic-bezier(.22,1,.36,1);z-index:61}
@@ -1200,8 +1177,6 @@ a,button,[data-a],label,summary{-webkit-tap-highlight-color:transparent;touch-ac
   .moremenu.sheet .mm-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
   .moremenu.sheet .mm-grid a{flex-direction:column;justify-content:center;gap:6px;padding:12px 2px 10px;font-size:11.5px;font-weight:600;text-align:center;line-height:1.15;border-radius:14px;background:rgba(255,255,255,.04);min-height:74px}
   .moremenu.sheet .mm-grid a.on{background:rgba(var(--accent-rgb),.14);color:var(--txt)}
-  .moremenu.sheet .mm-grid a[class*=tier-]{box-shadow:inset 0 -2px 0 rgba(var(--tc,255,255,255),.7)}
-  .moremenu.sheet .mm-grid a.tier-daily{--tc:var(--tier-daily)}.moremenu.sheet .mm-grid a.tier-regular{--tc:var(--tier-regular)}.moremenu.sheet .mm-grid a.tier-rare{--tc:var(--tier-rare)}
   .moremenu.sheet .mm-acts{display:grid;grid-template-columns:1fr 1fr;gap:2px 6px}
   .moremenu.sheet .mm-acts button{padding:11px 10px;font-size:13.5px;min-height:44px}
   #moreBg{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);animation:fade .15s}
@@ -1678,14 +1653,24 @@ const ACCENTS = [['Branco', '#ffffff'], ['Brasa', '#ff7a3d'], ['Ouro', '#f5b942'
 const UI = { ckDay: 'today', qTab: 'active', diaryMonth: null, calMonth: null, calSel: null, finMonth: null, tTab: 'fichas', evoEx: null, badgeCat: 'Todas', showHist: false, timers: {} };
 const A = {}; // ações (data-a)
 
-const NAV_MAIN = [['dashboard', 'Início', 'home'], ['checklist', 'Checklist', 'checksq'], ['goals', 'Metas & Vision', 'target'], ['diary', 'Diário', 'book'], ['challenges', 'Desafios', 'flag'], ['vices', 'Autocontrole', 'shield'], ['routine', 'Rotina', 'clock']];
-const NAV_MORE = [['videos', 'Vídeos', 'film'], ['workouts', 'Treinos', 'dumbbell'], ['finance', 'Finanças', 'wallet']];
+// barra lateral: uma escada fixa, do porquê ao dia a dia, com uma divisória entre os degraus. Telas de módulos desligados somem.
+// O Assistente não é tela do menu: é um jeito de mexer em tudo (barra e botão de chat no Início, e o mic).
+// Mesma ordem do Tour (views9.js, TOUR_FLOW) e do guia da IA (backend/server/agent/guia.js, TELAS): mudou aqui, mude lá.
+const NAV_LADDER = [
+  ['', [['dashboard', 'Início', 'home']]],
+  ['Direção', [['vision-board', 'Vision board', 'image'], ['goals', 'Metas', 'target']]],
+  ['Execução', [['routine', 'Rotina', 'clock'], ['checklist', 'Checklist', 'checksq']]],
+  ['Reflexão', [['diary', 'Diário', 'book'], ['notes', 'Notas', 'note']]],
+  ['Força', [['vices', 'Autocontrole', 'shield'], ['challenges', 'Desafios', 'flag'], ['workouts', 'Treinos', 'dumbbell']]],
+  ['Recursos', [['finance', 'Finanças', 'wallet'], ['videos', 'Vídeos', 'film']]],
+];
+const NAV_ALL = () => NAV_LADDER.flatMap(([, xs]) => xs);
 const ROUTES = {};
 // telas que viraram abas de outra: cada uma continua com a sua rota (#/quests, #/egos…), e o menu mostra só a tela que as contém.
 // Mesmo padrão de MODULE_PARENT em backend/server/engine.js: mudou aqui, mude lá.
-const TAB_PARENT = { channelings: 'vices', egos: 'vices', quests: 'challenges', 'vision-board': 'goals', calendar: 'dashboard' };
-const TABS = { dashboard: [['dashboard', 'Hoje'], ['calendar', 'Histórico']], goals: [['goals', 'Metas'], ['vision-board', 'Vision board']], vices: [['vices', 'Vícios'], ['channelings', 'Canalizar'], ['egos', 'Egos']], challenges: [['challenges', '30 dias'], ['quests', 'Quests']] };
-const TAB_TITLES = { calendar: 'Histórico', 'vision-board': 'Vision board', channelings: 'Canalização', egos: 'Egos', quests: 'Quests' };
+const TAB_PARENT = { channelings: 'vices', egos: 'vices', quests: 'challenges', calendar: 'dashboard' };
+const TABS = { dashboard: [['dashboard', 'Hoje'], ['calendar', 'Histórico']], vices: [['vices', 'Vícios'], ['channelings', 'Canalizar'], ['egos', 'Egos']], challenges: [['challenges', '30 dias'], ['quests', 'Quests']] };
+const TAB_TITLES = { calendar: 'Histórico', channelings: 'Canalização', egos: 'Egos', quests: 'Quests' };
 const navKeyOf = r => TAB_PARENT[r] || r; // a tela do menu que fica acesa
 function tabBar(r) {
   const tabs = (TABS[navKeyOf(r)] || []).filter(([k]) => modOn(k));
@@ -1715,7 +1700,7 @@ function prog(pct) { return `<div class="prog"><i style="width:${clamp(pct, 0, 1
 function loadingBox(text = 'Carregando…') { return `<div class="ld" role="status"><span class="spin"></span>${text}</div>`; }
 function empty(icon, title, text, btn = '') { return `<div class="empty"><div class="ico">${ic(icon, 24)}</div><h3>${title}</h3><p>${text}</p>${btn ? `<div class="mt16">${btn}</div>` : ''}</div>`; }
 // módulos: núcleo sempre ligado; extensões seguem S.modules (id = chave da rota)
-const CORE_MODULES = ['dashboard', 'checklist', 'goals', 'routine', 'profile'];
+const CORE_MODULES = ['dashboard', 'checklist', 'vision-board', 'goals', 'routine', 'profile'];
 function modOn(id) { return CORE_MODULES.includes(id) || !S || !S.modules || S.modules[id] !== false; }
 const navOn = x => modOn(x[0]);
 function sw(on, a, attrs = '') { return `<button class="switch ${on ? 'on' : ''}" data-a="${a}" ${attrs} role="switch" aria-checked="${on}"></button>`; }
@@ -2386,29 +2371,38 @@ A.obFinish = () => {
 };
 
 /* ============ ESTRUTURA E NAVEGAÇÃO ============ */
-// barra lateral: telas principais ligadas + extensões ligadas enquanto couberem na altura da janela;
-// o que não couber vai para o menu "Mais telas"
+// barra lateral: a escada inteira (NAV_LADDER). Não cabendo na altura, os ícones ficam compactos (40 px em vez de 52);
+// só se nem assim couber, o fim da escada vai para o menu "…"
 function sideCapacity(step = 52) {
   const fixed = 90 + (modOn('channelings') ? step : 0) + step + 110; // topo (logo e divisória), canalizar, botão Mais, perfil e avatar
   return Math.max(0, Math.floor((innerHeight - fixed) / step));
 }
 function sideNav() {
-  const main = NAV_MAIN.filter(navOn), ext = NAV_MORE.filter(navOn), room = Math.max(0, sideCapacity() - main.length);
-  const promoted = ext.slice(0, room);
-  return { side: [...main, ...promoted], rest: ext.filter(x => !promoted.includes(x)) };
+  const groups = NAV_LADDER.map(([g, xs]) => [g, xs.filter(navOn)]).filter(([, xs]) => xs.length);
+  // altura que sobra para a escada: a janela menos logo, Canalizar, divisória, "…", perfil, avatar e margens
+  // (medido no navegador: 253 px no tamanho normal e 205 no compacto, mais o Canalizar)
+  const fits = (step, sep, fixed) => { // quantos ícones cabem, contando as divisórias entre os degraus
+    let room = innerHeight - fixed - (modOn('channelings') ? step : 0), n = 0;
+    for (const [i, [, xs]] of groups.entries()) { if (i) room -= sep; for (const _ of xs) { if (room < step) return n; room -= step; n++; } }
+    return n;
+  };
+  const total = groups.reduce((a, [, xs]) => a + xs.length, 0), dense = fits(52, 13, 253) < total, cap = dense ? fits(40, 9, 205) : total;
+  let left = cap; const shown = [], rest = [];
+  for (const [g, xs] of groups) { const take = xs.slice(0, Math.max(0, left)); left -= take.length; if (take.length) shown.push([g, take]); rest.push(...xs.slice(take.length)); }
+  return { groups: shown, rest, dense };
 }
 let lastCap = null;
 addEventListener('resize', () => { clearTimeout(window._rsz); window._rsz = setTimeout(() => { const c = JSON.stringify(sideNav()); if (c !== lastCap && S && S.onboarded && innerWidth > 760) render(); }, 200); });
 function shell(content) {
   const r = route(), L = levelInfo();
-  const nk = navKeyOf(r), nb = ([k, l, i]) => `<a class="navbtn ${nk === k ? 'on' : ''}" href="#/${k}" aria-label="${l}">${ic(i)}<span class="tip">${l}</span></a>`;
+  const nk = navKeyOf(r), nb = g => ([k, l, i]) => { const p = navPending(k); return `<a class="navbtn ${nk === k ? 'on' : ''}" href="#/${k}" aria-label="${l}${p ? ' · pendente hoje' : ''}">${ic(i)}<span class="tip">${l}${g ? ` <small>${g}</small>` : ''}</span>${p ? '<span class="nv-dot" title="Pendente hoje"></span>' : ''}</a>`; };
   const nav = sideNav(), moreOn = nav.rest.some(x => x[0] === nk), moreList = nav.rest, ch = modOn('channelings'); lastCap = JSON.stringify(nav);
   return `<div class="layout">
     <aside class="side${nav.dense ? ' dense' : ''}" aria-label="Navegação principal">
       <a class="logo" href="#/dashboard" title="${APP}">${ic('flame', 22)}</a>
       ${ch ? `<button class="navbtn channel" data-a="channel" aria-label="Canalizar">${ic('rocket')}<span class="tip">Canalizar</span></button>` : ''}
       <div class="sep"></div>
-      ${nav.side.map(nb).join('')}
+      ${nav.groups.map(([g, xs], i) => (i ? '<div class="sep nsep"></div>' : '') + xs.map(nb(g)).join('')).join('')}
       <button class="navbtn ${moreOn ? 'on' : ''}" data-a="more" aria-label="Mais telas">${ic('dots')}<span class="tip">${moreList.length ? 'Mais telas' : 'Mais'}</span></button>
       <div class="grow"></div>
       <a class="navbtn ${r === 'profile' ? 'on' : ''}" href="#/profile" aria-label="Perfil">${ic('user')}<span class="tip">Perfil</span></a>
@@ -2420,21 +2414,13 @@ function shell(content) {
       <a href="#/checklist" class="${r === 'checklist' ? 'on' : ''}">${ic('checksq', 21)}Checklist</a>
       ${ch ? `<button class="center" data-a="channel" aria-label="Canalizar">${ic('rocket', 24)}</button>` : `<a href="#/goals" class="${nk === 'goals' ? 'on' : ''}">${ic('target', 21)}Metas</a>`}
       ${modOn('diary') ? `<a href="#/diary" class="${r === 'diary' ? 'on' : ''}">${ic('book', 21)}Diário</a>` : `<a href="#/routine" class="${r === 'routine' ? 'on' : ''}">${ic('clock', 21)}Rotina</a>`}
-      <button data-a="more" class="${NAV_MORE.some(x => x[0] === nk) || ['goals', 'challenges', 'vices', 'routine', 'notes', 'assistant', 'personas', 'profile'].includes(nk) ? 'on' : ''}">${ic('grid', 21)}Mais</button>
+      <button data-a="more" class="${bottomKeys().includes(nk) ? '' : 'on'}">${ic('grid', 21)}Mais</button>
     </nav>
   </div>`;
 }
-A.more = el => {
-  const old = $('#more'); if (old) { old.remove(); return; }
-  const mobile = innerWidth <= 760;
-  const items = (mobile ? [...NAV_MAIN.slice(2).filter(x => x[0] !== 'diary'), ...NAV_MORE, ['profile', 'Perfil', 'user']] : sideNav().rest).filter(navOn);
-  const d = document.createElement('div'); d.className = 'moremenu'; d.id = 'more';
-  d.innerHTML = items.map(([k, l, i]) => `<a href="#/${k}">${ic(i, 17)} ${l}</a>`).join('') + `<hr><button data-a="tour">${ic('compass', 17)} Tour pelo app</button>${TIPS[route()] ? `<button data-a="tips" data-k="${route()}">${ic('help', 17)} Dicas desta tela</button>` : ''}<button data-a="about">${ic('compass', 17)} Sobre o app</button>${pwaInstalled() ? '' : `<button data-a="installApp">${ic('download', 17)} Instalar como app</button>`}<button data-a="logout">${ic('logout', 17)} Sair da conta</button>`;
-  document.body.appendChild(d);
-  const r = el.getBoundingClientRect();
-  if (mobile) { d.style.right = '14px'; d.style.bottom = '86px'; } else { d.style.left = (r.right + 10) + 'px'; d.style.top = Math.min(r.top - 40, innerHeight - d.offsetHeight - 10) + 'px'; }
-  setTimeout(() => document.addEventListener('click', function off(e) { if (!d.contains(e.target)) { d.remove(); document.removeEventListener('click', off); } }), 0);
-};
+// o menu "…"/"Mais" fica em views13.js
+// no celular a barra de baixo mostra Início, Checklist, Canalizar (ou Metas) e Diário (ou Rotina); o resto fica no "Mais"
+const bottomKeys = () => ['dashboard', 'checklist', modOn('channelings') ? '' : 'goals', modOn('diary') ? 'diary' : 'routine'];
 A.about = () => openModal(`${mhead(APP, 'Sistema de vida gamificado · funciona offline')}<p class="muted">Seus dados ficam no banco SQLite deste servidor. Toda ação do app é uma chamada à API REST, a mesma que um agente de IA pode usar (veja /api).</p><div class="flabel mt16 mb8">Como o XP funciona</div><ul class="col small" style="padding-left:18px;gap:4px"><li>Hábito marcado: +${RULES.habit} · combo do dia: +${RULES.combo}</li><li>Diário: +${RULES.diary} · reflexão: +${RULES.reflection} · treino: +${RULES.workout}</li><li>Primeira canalização do dia: +${RULES.channelFirst}</li><li>Quest: +10 a +100 conforme a dificuldade</li><li>Perdas limitadas a ${RULES.dailyLossCap} XP por dia</li></ul><div class="row mt24" style="justify-content:flex-end"><button class="btn white" data-a="close">Fechar</button></div>`);
 A.close = () => closeModal();
 
@@ -2451,7 +2437,7 @@ function render() {
   keep.forEach(([k, t]) => { const e = app.querySelector(`[data-keep="${k}"]`); if (e) e.scrollTop = t; });
   if (r !== lastRoute) { scrollTo(0, 0); maybeTour(r); } else scrollTo(0, y);
   lastRoute = r;
-  document.title = `${APP} · ${(NAV_MAIN.concat(NAV_MORE, [['profile', 'Perfil'], ['notes', 'Notas'], ['assistant', 'Assistente'], ...Object.entries(TAB_TITLES)]).find(x => x[0] === r) || [, r[0].toUpperCase() + r.slice(1)])[1]}`;
+  document.title = `${APP} · ${(NAV_ALL().concat([['profile', 'Perfil'], ['assistant', 'Assistente'], ['personas', 'Personas']], Object.entries(TAB_TITLES)).find(x => x[0] === r) || [, r[0].toUpperCase() + r.slice(1)])[1]}`;
 }
 function maybeTour(r) {
   const antigo = Object.keys(ROUTE_ALIASES).find(k => ROUTE_ALIASES[k] === r); // quem viu as dicas quando a tela tinha nome em português
@@ -3043,7 +3029,6 @@ P.pin = 'M12 17v5M9 10.76V6h6v4.76l2 3.24H7z M8 2h8';
 P.map = 'M1 6v16l7-4 8 4 7-4V2l-7 4-8-4zM8 2v16M16 6v16';
 P.expand = 'M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7';
 P.shrink = 'M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7';
-NAV_MAIN.splice(3, 0, ['notes', 'Notas', 'note']);
 TIPS.notes = ['Notas são textos livres em Markdown, independentes do diário. Use pastas e tags para organizar.', 'Escreva [[Título de outra nota]] para ligar notas entre si, e use "Ligar a…" para conectar a nota a uma meta, hábito, bloco da rotina, quest ou vício.', 'O Mapa mostra como suas notas se conectam com o resto do sistema.'];
 const LINK_TYPES = { goal: ['Meta', 'target', '#34d399'], goal_action: ['Ação', 'check', '#22c55e'], habit: ['Hábito', 'checksq', '#60a5fa'], routine_block: ['Rotina', 'clock', '#fbbf24'], quest: ['Quest', 'sword', '#a78bfa'], vice: ['Vício', 'noentry', '#f87171'], note: ['Nota', 'note', '#ff7a3d'], vision_item: ['Vision', 'image', '#f472b6'] };
 
@@ -3453,10 +3438,9 @@ P.clip = 'M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5
 P.stop = 'M6 6h12v12H6z';
 P.volume = 'M11 5L6 9H2v6h4l5 4zM15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14';
 P.mute = 'M11 5L6 9H2v6h4l5 4zM23 9l-6 6M17 9l6 6';
-NAV_MAIN.splice(2, 0, ['assistant', 'Assistente', 'chat']);
-TIPS.assistant = ['Roteiro do dia: na primeira vez que você abre o chat ou o modo voz no dia, a Forja diz o que falta nas telas que você usa todo dia. Diga "bora" e ela te guia um item por vez, marcando o que você fizer. Depois, é só pedir "me guia no dia". As telas de todo dia você escolhe em … → Organizar menu → Cores por frequência.', 'Não sabe por onde começar? Pergunte "por onde eu começo?" ou "o que faço agora?": o assistente olha o que você já montou e sugere o próximo passo.', 'O assistente consulta seus dados, cria metas, hábitos, lembretes e o resto, e marca o que você fez. Editar e apagar ficam nas telas, e ele diz onde.', 'Peça lembretes do jeito que você fala: "me lembra de pagar a fatura dia 15 às 9h". Eles avisam com som e notificação enquanto o app está aberto.', 'Toque em <b>Modo voz</b> para conversar sem as mãos: ele ouve o tempo todo, para de falar quando você fala e, com a palavra de ativação ligada, acorda quando você diz "Forja". Ouvir e falar rodam no seu aparelho.', 'Anexe fotos, PDFs ou arquivos de texto pelo clipe, arrastando para o chat ou colando uma imagem. Com a IA ligada, ela lê o anexo e pode transformar em nota; sem IA, eles ficam guardados na conversa.', 'Conversas e Lembretes ficam nos botões dos cantos, de lado, para o chat ter a tela toda.'];
+TIPS.assistant = ['Roteiro do dia: na primeira vez que você abre o chat ou o modo voz no dia, a Forja diz o que falta hoje em Checklist, Metas, Rotina e Diário. Diga "bora" e ela te guia um item por vez, marcando o que você fizer. Depois, é só pedir "me guia no dia". O chat abre pela barra Fale com o Forja ou pelo botão ao lado do mic, no Início.', 'Não sabe por onde começar? Pergunte "por onde eu começo?" ou "o que faço agora?": o assistente olha o que você já montou e sugere o próximo passo.', 'O assistente consulta seus dados, cria metas, hábitos, lembretes e o resto, e marca o que você fez. Editar e apagar ficam nas telas, e ele diz onde.', 'Peça lembretes do jeito que você fala: "me lembra de pagar a fatura dia 15 às 9h". Eles avisam com som e notificação enquanto o app está aberto.', 'Toque em <b>Modo voz</b> para conversar sem as mãos: ele ouve o tempo todo, para de falar quando você fala e, com a palavra de ativação ligada, acorda quando você diz "Forja". Ouvir e falar rodam no seu aparelho.', 'Anexe fotos, PDFs ou arquivos de texto pelo clipe, arrastando para o chat ou colando uma imagem. Com a IA ligada, ela lê o anexo e pode transformar em nota; sem IA, eles ficam guardados na conversa.', 'Conversas e Lembretes ficam nos botões dos cantos, de lado, para o chat ter a tela toda.'];
 
-const AS = { convs: null, cid: null, msgs: [], busy: false, drawer: null, loadedFor: null, files: [], ai: null, personas: null, persona: null };
+const AS = { convs: null, cid: null, msgs: [], busy: false, drawer: null, loadedFor: null, files: [], ai: null, personas: null, persona: null, pending: null };
 // persona da conversa aberta (ou a escolhida para a próxima conversa nova); null = Forja
 const asPersona = () => AS.cid ? ((AS.convs || []).find(c => c.id === AS.cid) || {}).persona || null : (AS.persona && (AS.personas || []).find(p => p.id === AS.persona)) || null;
 const asAv = () => { const p = asPersona(); return `<div class="as-av">${p && p.icon ? `<span style="font-size:15px">${esc(p.icon)}</span>` : ic('sparkle', 15)}</div>`; };
@@ -3717,7 +3701,8 @@ ROUTES.assistant = () => {
   if (AS.convs === null) { AS.convs = []; asLoadConvs().then(() => { if (route() === 'assistant') drawSide(); }); }
   if (!AS.ai) { AS.ai = {}; api('GET', '/api/assistant').then(r => { AS.ai = r; if (route() === 'assistant' && !AS.msgs.length) drawMsgs(); }).catch(() => { }); }
   if (/voz=1/.test(location.hash)) setTimeout(() => { history.replaceState(null, '', '#/assistant'); A.asVoice(); }, 300);
-  if (modOn('assistant') && !AS.persona && !AS.cid && !AS.msgs.length) rtKick();
+  if (AS.pending) { const t = AS.pending; AS.pending = null; setTimeout(() => { AS.cid = null; AS.msgs = []; drawMsgs(); asSend(t); }, 0); } // veio da barra "Fale com o Forja" do Início: conversa nova
+  else if (modOn('assistant') && !AS.persona && !AS.cid && !AS.msgs.length) rtKick();
   const n = pendingRem().length, title = AS.cid ? ((AS.convs || []).find(c => c.id === AS.cid) || {}).title : '', per = asPersona();
   const full = AS.full;
   return `<div class="as-wrap${full ? ' as-full' : ''}">
@@ -3858,15 +3843,16 @@ window.addEventListener('hashchange', () => { if (AS.full && route() !== 'assist
 P.map = P.map || 'M1 6v16l7-4 8 4 7-4V2l-7 4-8-4zM8 2v16M16 6v16';
 const TOUR_FLOW = [
   ['dashboard', 'Início', 'Seu painel do dia: XP, checklist, rotina e o que vem a seguir. É por aqui que o dia começa. Na aba Histórico, o mês inteiro: toque num dia para ver tudo o que aconteceu nele.'],
-  ['goals', 'Metas & Vision', 'O porquê de tudo. Defina quem você quer ser, suas metas e, para cada uma, o plano de ação: o que fazer, como e quando. Na aba Vision board, imagens e frases do que você quer viver, cada uma ligada a uma meta.'],
+  ['assistant', 'Assistente', 'Não é uma tela do menu: abre pela barra Fale com o Forja ou pelo botão de chat ao lado do mic, aqui no Início. Pergunte sobre seus dados, marque hábitos e crie lembretes. O Modo voz é para usar andando, só falando.', '[data-a=asVoice]'],
+  ['vision-board', 'Vision board', 'O primeiro degrau da escada: imagens e frases do que você quer viver, cada uma ligada a uma meta. O porquê antes do como.'],
+  ['goals', 'Metas', 'Quem você quer ser, suas metas e, para cada uma, o plano de ação: o que fazer, como e quando. Toda semana, até 3 prioridades e uma revisão.'],
   ['routine', 'Rotina', 'As ações das metas viram blocos do dia. É aqui que o plano vira agenda.'],
   ['checklist', 'Checklist', 'Os hábitos de cada dia. Cada um marcado dá XP; completar o dia dá combo e mantém a sequência.'],
-  ['workouts', 'Treinos', 'Suas fichas de treino e as sessões feitas, com carga e volume.'],
   ['diary', 'Diário', 'No fim do dia, escreva o que viveu, a gratidão e as emoções. Escreve no papel? Escanear página transcreve a foto. Dia sem diário tira XP.'],
-  ['assistant', 'Assistente', 'Pergunte sobre seus dados, marque hábitos e crie lembretes. O Modo voz é para usar andando, só falando.', '[data-a=asVoice]'],
   ['notes', 'Notas', 'Notas livres em Markdown, ligadas a metas e hábitos. [[Título]] conecta uma nota a outra, e o mapa mostra tudo. O botão de tela cheia deixa ler e escrever sem distração, e Escanear transforma a foto de uma página de caderno numa nota.'],
-  ['challenges', 'Desafios', 'Desafios de 30 dias com regras fixas, para dar um empurrão. Na aba Quests, missões com etapas e dificuldade; sem ideia, Gerar quest sugere uma.'],
   ['vices', 'Autocontrole', 'Vícios: conte os dias limpo e, se recair, registre e revise em até 24h. Canalizar: bateu o impulso, respire e troque por uma ação boa, em 4 passos (o botão fica sempre à mão). Egos: seu lado forte contra o fraco, e no fim do dia você vê quem ganhou.'],
+  ['challenges', 'Desafios', 'Desafios de 30 dias com regras fixas, para dar um empurrão. Na aba Quests, missões com etapas e dificuldade; sem ideia, Gerar quest sugere uma.'],
+  ['workouts', 'Treinos', 'Suas fichas de treino e as sessões feitas, com carga e volume.'],
   ['finance', 'Finanças', 'Entradas, saídas, contas recorrentes e caixinhas para juntar dinheiro. Em Lançar extrato, mande o print do app do banco: a IA lança tudo.'],
   ['videos', 'Vídeos', 'Só os canais que você escolheu, sem algoritmo. Os Shorts têm tempo limite por sessão.'],
   ['profile', 'Perfil', 'Aparência, sons, fuso, acesso por API e os módulos: ligue só o que fizer sentido e o app se ajusta.', '#modulesCard'],
@@ -3882,7 +3868,8 @@ function tourSteps() {
   const flow = TOUR_FLOW.filter(([r]) => modOn(r));
   return [
     { intro: true, title: 'Tour pelo app', text: `Modo <b>${esc(pName)}</b>${extras.length ? ` + ${esc(extras.join(', '))}` : ''}. São ${flow.length} paradas, na ordem em que o sistema funciona: do porquê (metas) ao dia a dia (rotina, checklist, diário).${mobileNav() ? "" : " Use as setas ← → do teclado, se preferir."}` },
-    ...flow.map(([route, title, text, inner]) => ({ route, title, text, inner })),
+    // o Assistente não tem tela no menu: a parada fica no Início, apontando a barra Fale com o Forja
+    ...flow.map(([route, title, text, inner]) => route === 'assistant' ? { route: 'dashboard', title, text, inner: '#askf' } : { route, title, text, inner }),
     { outro: true, title: 'Pronto', text: 'Esse é o mapa do app. Para refazer o tour ou ver as dicas de uma tela, use este menu.' },
   ];
 }
@@ -4830,6 +4817,7 @@ ROUTES.dashboard = () => {
   ].filter(Boolean);
   return `
   ${head(fmtDay(k).toUpperCase(), `${greeting()}, ${esc(firstName())}`, '', 'dashboard')}
+  ${modOn('assistant') ? `<form class="askbar" id="askf" role="search" aria-label="Fale com o Forja"><span class="askbar-ic">${ic('sparkle', 17)}</span><input id="askq" class="askbar-in" autocomplete="off" enterkeyhint="send" placeholder="Fale com o Forja…" title="Marque um hábito, crie um lembrete, pergunte o que falta hoje"><button type="submit" class="btn pri sm">${ic('chat', 15)} <span class="hide-sm">Enviar</span></button></form>` : ''}
   <div class="card hero">
     <div class="hx">
       <a href="#/profile" class="hx-ringlink" title="Nível ${L.level} · ${tr[1]}">${heroRing('level', L.cur / L.need, `<div class="hx-eb" style="color:${tr[2]}">${ic('bolt', 13)} ${tr[1]}</div><div class="hx-num">${L.level}</div><div class="hx-cap">nível${S.user.prestige ? ` <span class="acc">${'★'.repeat(S.user.prestige)}</span>` : ''}</div>`, 210)}</a>
@@ -4858,10 +4846,9 @@ ROUTES.dashboard = () => {
       ${qa.length ? qa.slice(0, 3).map(q => { const n = q.steps.length, d = q.steps.filter(s => s.done).length; return `<div class="hg"><div class="row between small" style="gap:10px"><span class="lbl hg-t">${esc(q.title)}</span><span class="tag">${RULES.quest[q.diff]} XP</span></div>${n ? `<div class="mt8">${prog(d / n * 100)}</div><div class="tiny muted mt8">${d} de ${n} passos</div>` : ''}</div>`; }).join('') : '<div class="muted small">Nenhuma quest em andamento. É o desafio que te faz crescer.</div>'}</a>`
       : `<div class="card">${xpWeek()}</div>`}
   </div>
-  ${modOn('assistant') ? `<div class="grid g2 mt16">
+  ${modOn('assistant') ? `<div class="mt16">
     <button class="card link" data-a="asRemOpen" style="text-align:left"><div class="ctitle"><span>Lembretes</span>${ic('bell', 16)}</div>
       ${rs.length ? rs.map(r => `<div class="row between small" style="padding:4px 0;gap:10px"><span class="lbl" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.text)}</span><span class="${r.overdue ? 'bad' : 'muted'}" style="white-space:nowrap">${esc(r.when)}</span></div>`).join('') : '<div class="muted small">Nada pendente. Diga ao assistente: "me lembra de…"</div>'}</button>
-    <button class="card link" data-a="asVoice" style="text-align:left"><div class="row" style="gap:16px"><div class="as-orb sm">${ic('mic', 22)}</div><div><div class="lbl">Falar com o assistente</div><div class="small muted mt8">Pergunte sobre seu dia, metas ou notas e crie lembretes por voz.</div></div></div></button>
   </div>` : ''}
   <div class="grid g2 mt16">
     <div class="card">${modOn('quests') ? xpWeek() : '<div class="ctitle">Recente</div>'}
@@ -5194,62 +5181,11 @@ ROUTES.egos = () => {
   <div class="section-label">Seus egos</div>
   <div class="grid g2">${['good', 'bad'].map(s => `<div class="card eg-sheet ${s === 'good' ? 'sg' : 'sb'}"><div class="row between"><div class="row" style="gap:12px">${egoBadge(s, 44)}<div><span class="eyebrow ${s === 'good' ? 'good' : 'bad'}">${s === 'good' ? 'Seu melhor lado' : 'Seu pior lado'}</span><h3 style="font-size:21px;margin:2px 0 0">${esc(egoName(s))}</h3></div></div><button class="btn sm" data-a="egoEdit" data-s="${s}">${ic('edit', 13)} Editar</button></div><p class="small mt12 ${S.egos.sheets[s] ? '' : 'muted'}" style="white-space:pre-wrap">${esc(S.egos.sheets[s] || (s === 'good' ? `Escreva quem é o ${egoName(s)}: o que ele faz e as regras que ele não quebra.` : `Escreva quem é o ${egoName(s)}: quando ele aparece e o que ele fala para te convencer.`))}</p></div>`).join('')}</div>`;
 };
-/* ===================== menu personalizável e atalho do modo voz ===================== */
-// A barra lateral mostra as telas que a pessoa escolheu, na ordem dela; o resto fica no menu "…".
-// Arrastar e soltar: na barra reordena, do "…" para a barra coloca, da barra para o botão "…" tira.
-// Também dá para organizar pela janela "Organizar menu" (setas e botões, funciona no celular e no teclado).
-// A escolha fica neste aparelho (localStorage), separada por conta, como as configurações da voz.
+/* ===================== menu "…"/"Mais" e atalhos do Início ===================== */
+// A barra lateral é a escada fixa de NAV_LADDER (views1.js), montada em shell() (views3.js). Não tem reordenar nem níveis:
+// a ordem conta a história do sistema, do porquê (Vision board, Metas) ao dia a dia (Rotina, Checklist) e ao que sustenta.
 
-const NAV_ALL = () => { const seen = new Set(); return [...NAV_MAIN, ...NAV_MORE].filter(x => !seen.has(x[0]) && seen.add(x[0])); };
-// padrão: todas as telas na barra (o Assistente por último: o atalho de todo dia é o botão do modo voz)
-const NAV_DEF = () => [...NAV_ALL().map(x => x[0]).filter(k => k !== 'assistant'), 'assistant'];
-const navKey = () => 'forja.nav.' + ((S && S.apiUser && S.apiUser.id) || 'local');
-// telas que viraram abas (quests, egos…) contam como a tela que as contém, sem repetir
-function navRaw() { try { const v = JSON.parse(localStorage.getItem(navKey()) || 'null'); return Array.isArray(v) ? [...new Set(v.filter(k => typeof k === 'string').map(navKeyOf))] : NAV_DEF(); } catch { return NAV_DEF(); } }
-// uma vez por aparelho: depois que as telas viraram abas, tudo cabe na barra. A ordem salva ganha no fim as telas que estavam no "…"
-function navUpgrade() {
-  try {
-    const f = navKey() + '.v2'; if (localStorage.getItem(f)) return; localStorage.setItem(f, '1');
-    const v = JSON.parse(localStorage.getItem(navKey()) || 'null'); if (!Array.isArray(v)) return;
-    const have = navRaw(); localStorage.setItem(navKey(), JSON.stringify([...have, ...NAV_DEF().filter(k => !have.includes(k))]));
-  } catch { }
-}
-function navSave(list) { try { if (list) localStorage.setItem(navKey(), JSON.stringify(list)); else localStorage.removeItem(navKey()); } catch { } render(); }
-const navItem = k => NAV_ALL().find(x => x[0] === k);
-function navLists() {
-  const side = navRaw().map(navItem).filter(x => x && navOn(x));
-  return { side, rest: NAV_ALL().filter(x => navOn(x) && !side.includes(x)) };
-}
-/* ---------- cores por frequência: todo dia, regularmente, raramente ---------- */
-// Opção desligada por padrão. Cada tela tem um nível (a pessoa muda em "Organizar menu"); o ícone ganha a cor do nível.
-// Fica na conta (settings.nav_tiers e nav_colors, por PATCH /api/profile): a Forja monta o roteiro do dia com as telas
-// de "todo dia" (agent/guia.js, que tem o mesmo padrão em TIER_DEF: mudou aqui, mude lá).
-// Com a barra em ordem de nível, uma divisória separa os grupos. Telas "todo dia" mostram um ponto quando há algo pendente hoje.
-const NAV_TIERS = [['daily', 'Todo dia'], ['regular', 'Regularmente'], ['rare', 'Raramente']];
-const NAV_TIER_ORD = { daily: 0, regular: 1, rare: 2 };
-const NAV_TIER_DEF = { dashboard: 'daily', checklist: 'daily', diary: 'daily', routine: 'daily', assistant: 'daily', goals: 'regular', notes: 'regular', vices: 'regular', challenges: 'regular', workouts: 'regular', finance: 'regular' };
-const navUid = () => (S && S.apiUser && S.apiUser.id) || 'local';
-// versão antiga guardava neste aparelho: lida só para levar para a conta uma vez (navMigrate)
-function navLocal() { try { const v = JSON.parse(localStorage.getItem('forja.navtier.' + navUid()) || 'null'); return { colors: localStorage.getItem('forja.navcolors.' + navUid()) === '1', tiers: v && typeof v === 'object' ? v : null }; } catch { return { colors: false, tiers: null }; } }
-const navColors = () => !!(S && S.user && S.user.navColors);
-function navTiers() { const v = S && S.user && S.user.navTiers; return v && typeof v === 'object' ? v : {}; }
-function navSync(patch) { api('PATCH', '/api/profile', patch, { quiet: true }).catch(e => toast('Não salvou o menu: ' + esc(e.message), 'bad')); }
-function navColorsSet(on) { S.user.navColors = on; render(); navSync({ nav_colors: on }); }
-let navMigrated = false;
-function navMigrate() {
-  if (navMigrated || !S || !S.user || !S.apiUser) return; navMigrated = true;
-  const l = navLocal(); if (S.user.navTiers || (!l.tiers && !l.colors)) return;
-  S.user.navTiers = l.tiers || {}; if (l.colors) S.user.navColors = true;
-  navSync({ nav_tiers: S.user.navTiers, ...(l.colors ? { nav_colors: true } : {}) });
-  try { localStorage.removeItem('forja.navtier.' + navUid()); localStorage.removeItem('forja.navcolors.' + navUid()); } catch { }
-}
-// a tela de abas herda o nível que a pessoa tinha dado a uma das partes (quests de todo dia → Desafios de todo dia)
-const navTier = k => { k = navKeyOf(k); const v = navTiers(), t = [k, ...Object.keys(TAB_PARENT).filter(c => TAB_PARENT[c] === k)].map(x => v[x]).find(x => NAV_TIER_ORD[x] !== undefined); return t || NAV_TIER_DEF[k] || 'rare'; };
-function navTierSet(k, t) { const v = { ...navTiers(), [k]: t }; S.user.navTiers = v; render(); navSync({ nav_tiers: v }); }
-const navTierName = k => NAV_TIERS.find(x => x[0] === navTier(k))[1];
-// ordena a barra por nível, mantendo a ordem da pessoa dentro de cada nível
-const navSort = () => navSave(navRaw().map((k, i) => [k, i]).sort((a, b) => NAV_TIER_ORD[navTier(a[0])] - NAV_TIER_ORD[navTier(b[0])] || a[1] - b[1]).map(x => x[0]));
-// algo para fazer hoje nesta tela (só as que dá para saber sem perguntar ao servidor)
+// algo para fazer hoje nesta tela (só as que dá para saber sem perguntar ao servidor): ganha um ponto na barra
 function navPending(k) {
   try {
     if (k === 'checklist') { const s = dayStatus(today()); return s.total > 0 && !s.complete; }
@@ -5258,34 +5194,18 @@ function navPending(k) {
   return false;
 }
 
-// substitui a da estrutura (views3): o que não couber na altura da janela vai para o "…"
-// em janela baixa os ícones ficam compactos (40 px em vez de 52) antes de mandar telas para o "…"
-function sideNav() {
-  navUpgrade();
-  const { side, rest } = navLists(), sep = navColors() ? 1 : 0; // as divisórias dos grupos ocupam espaço
-  const dense = side.length > sideCapacity() - sep, cap = Math.max(0, (dense ? sideCapacity(40) : sideCapacity()) - sep);
-  return { side: side.slice(0, cap), rest: [...side.slice(cap), ...rest], dense };
-}
-// coloca k na barra antes de "antes" (sem "antes": no fim); a lista guardada mantém telas de módulos desligados
-function navPut(k, antes) {
-  const raw = navRaw().filter(x => x !== k), i = antes ? raw.indexOf(antes) : -1;
-  raw.splice(i < 0 ? raw.length : i, 0, k); navSave(raw);
-}
-const navOut = k => navSave(navRaw().filter(x => x !== k));
-
 /* ---------- menu "…" (computador) e "Mais" (celular) ---------- */
 A.more = el => {
   const old = $('#more'); if (old) { old.remove(); $('#moreBg')?.remove(); return; }
-  const mobile = innerWidth <= 760, { side, rest } = navLists();
-  // no celular a barra de baixo já mostra Início, Checklist, Metas (sem Canalização) e Diário (ou Rotina)
-  const bottom = ['dashboard', 'checklist', modOn('channelings') ? '' : 'goals', modOn('diary') ? 'diary' : 'routine'];
-  const items = mobile ? [...side, ...rest].filter(x => !bottom.includes(x[0])).concat([['profile', 'Perfil', 'user']]) : sideNav().rest;
+  const mobile = innerWidth <= 760;
+  // celular: todas as telas que não estão na barra de baixo, na ordem da escada; computador: só o que não coube na barra
+  const items = mobile ? NAV_ALL().filter(x => navOn(x) && !bottomKeys().includes(x[0])).concat([['profile', 'Perfil', 'user']]) : sideNav().rest;
   const d = document.createElement('div'); d.className = 'moremenu' + (mobile ? ' sheet' : ''); d.id = 'more';
-  const tc = navColors(), r0 = route(), nk = navKeyOf(r0);
-  const acts = `<button data-a="navEdit">${ic('list', 17)} Organizar menu</button><button data-a="tour">${ic('compass', 17)} Tour pelo app</button>${TIPS[r0] ? `<button data-a="tips" data-k="${r0}">${ic('help', 17)} Dicas desta tela</button>` : ''}<button data-a="about">${ic('compass', 17)} Sobre o app</button>${pwaInstalled() ? '' : `<button data-a="installApp">${ic('download', 17)} Instalar como app</button>`}<button data-a="logout">${ic('logout', 17)} Sair da conta</button>`;
+  const r0 = route(), nk = navKeyOf(r0);
+  const acts = `<button data-a="tour">${ic('compass', 17)} Tour pelo app</button>${TIPS[r0] ? `<button data-a="tips" data-k="${r0}">${ic('help', 17)} Dicas desta tela</button>` : ''}<button data-a="about">${ic('compass', 17)} Sobre o app</button>${pwaInstalled() ? '' : `<button data-a="installApp">${ic('download', 17)} Instalar como app</button>`}<button data-a="logout">${ic('logout', 17)} Sair da conta</button>`;
   if (mobile) {
     // celular: folha que sobe de baixo, telas em grade de 4 (cabe tudo sem rolar no iPhone SE)
-    d.innerHTML = `<div class="mm-grab"></div><div class="mm-grid">${items.map(([k, l, i]) => `<a href="#/${k}" class="${nk === k ? 'on' : ''} ${tc && k !== 'profile' ? `tier-${navTier(k)}` : ''}">${ic(i, 22)}<span>${l}</span></a>`).join('')}</div><hr><div class="mm-acts">${acts}</div>`;
+    d.innerHTML = `<div class="mm-grab"></div><div class="mm-grid">${items.map(([k, l, i]) => `<a href="#/${k}" class="${nk === k ? 'on' : ''}">${ic(i, 22)}<span>${l}</span></a>`).join('')}</div><hr><div class="mm-acts">${acts}</div>`;
     const bg = document.createElement('div'); bg.id = 'moreBg';
     document.body.append(bg, d);
     const esc = e => { if (e.key === 'Escape') close(); };
@@ -5294,14 +5214,14 @@ A.more = el => {
     d.addEventListener('click', e => { if (e.target.closest('a,button')) setTimeout(close, 0); });
     return;
   }
-  d.innerHTML = items.map(([k, l, i]) => `<a href="#/${k}" ${tc && k !== 'profile' ? `class="tier-${navTier(k)}"` : ''} ${k === 'profile' ? '' : `draggable="true" data-k="${k}" title="Arraste para a barra lateral"`}>${ic(i, 17)} ${l}</a>`).join('') + `<hr>${acts}`;
+  d.innerHTML = items.map(([k, l, i]) => `<a href="#/${k}">${ic(i, 17)} ${l}</a>`).join('') + (items.length ? '<hr>' : '') + acts;
   document.body.appendChild(d);
   const r = el.getBoundingClientRect();
   d.style.left = (r.right + 10) + 'px'; d.style.top = Math.max(10, Math.min(r.top - 40, innerHeight - d.offsetHeight - 10)) + 'px';
   setTimeout(() => document.addEventListener('click', function off(e) { if (!d.contains(e.target)) { d.remove(); document.removeEventListener('click', off); } }), 0);
 };
 
-// celular: ao rolar para baixo o botão do modo voz sai da frente; volta ao rolar para cima
+// celular: ao rolar para baixo os botões flutuantes saem da frente; voltam ao rolar para cima
 let scrollY0 = 0;
 addEventListener('scroll', () => {
   const y = scrollY, dy = y - scrollY0;
@@ -5311,121 +5231,31 @@ addEventListener('scroll', () => {
 }, { passive: true });
 addEventListener('hashchange', () => { document.body.classList.remove('scroll-down'); scrollY0 = 0; });
 
-/* ---------- arrastar e soltar na barra lateral ---------- */
-const DND = { k: null };
-const dndClear = () => document.querySelectorAll('.drop-before,.drop-after,.drop-out,.drop-in,.dragging').forEach(e => e.classList.remove('drop-before', 'drop-after', 'drop-out', 'drop-in', 'dragging'));
-// o botão da barra mais perto do ponteiro e se a soltura é antes ou depois dele
-function dndTarget(y, sel) {
-  const els = [...document.querySelectorAll(sel)].filter(e => e.dataset.k !== DND.k);
-  for (const e of els) { const r = e.getBoundingClientRect(); if (y < r.top + r.height / 2) return { el: e, before: true }; }
-  return els.length ? { el: els[els.length - 1], before: false } : null;
-}
-document.addEventListener('dragstart', e => {
-  const a = e.target.closest && e.target.closest('.side a.navbtn[data-k], #more a[data-k], .nv-row[data-k]'); if (!a) return;
-  DND.k = a.dataset.k; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', DND.k);
-  document.body.classList.add('nav-dragging'); setTimeout(() => a.classList.add('dragging'), 0);
-});
-document.addEventListener('dragend', () => { DND.k = null; document.body.classList.remove('nav-dragging'); dndClear(); });
-document.addEventListener('dragover', e => {
-  if (!DND.k) return;
-  const side = e.target.closest('.side'), more = e.target.closest('#more'), list = e.target.closest('.nv-list');
-  if (!side && !more && !list) return;
-  e.preventDefault(); dndClear();
-  if (list) { list.classList.add('drop-in'); if (list.dataset.list === 'side') { const t = dndTarget(e.clientY, '.nv-list[data-list=side] .nv-row[data-k]'); if (t) t.el.classList.add(t.before ? 'drop-before' : 'drop-after'); } return; }
-  const out = more || e.target.closest('[data-a=more]');
-  if (out) { (more || out).classList.add('drop-out'); return; }
-  const t = dndTarget(e.clientY, '.side a.navbtn[data-k]'); if (t) t.el.classList.add(t.before ? 'drop-before' : 'drop-after');
-});
-document.addEventListener('drop', e => {
-  const k = DND.k; if (!k) return;
-  const side = e.target.closest('.side'), more = e.target.closest('#more'), list = e.target.closest('.nv-list');
-  if (!side && !more && !list) return;
-  e.preventDefault(); dndClear();
-  if (list && list.dataset.list === 'rest') return navOut(k);
-  if (more || (side && e.target.closest('[data-a=more]'))) { $('#more')?.remove(); return navOut(k); }
-  const t = dndTarget(e.clientY, list ? '.nv-list[data-list=side] .nv-row[data-k]' : '.side a.navbtn[data-k]');
-  $('#more')?.remove();
-  // depois do último visível: entra logo atrás dele (a lista pode ter telas que não couberam)
-  if (!t) return navPut(k);
-  if (t.before) return navPut(k, t.el.dataset.k);
-  const raw = navRaw().filter(x => x !== k), next = raw[raw.indexOf(t.el.dataset.k) + 1];
-  navPut(k, next);
-});
-
-/* ---------- janela "Organizar menu" ---------- */
-A.navEdit = () => {
-  $('#more')?.remove();
-  const m = openModal('');
-  const tiers = x => !navColors() ? '' : `<span class="nv-tiers" role="group" aria-label="Frequência de ${esc(x[1])}">${NAV_TIERS.map(([t, l]) => `<button class="nv-t t-${t} ${navTier(x[0]) === t ? 'on' : ''}" data-nv="tier" data-t="${t}" data-k="${x[0]}" aria-pressed="${navTier(x[0]) === t}" aria-label="${l}" title="${l}"></button>`).join('')}</span>`;
-  const row = (x, where, i, n) => `<div class="nv-row" draggable="true" data-k="${x[0]}"><span class="nv-ic ${navColors() ? 'tier-' + navTier(x[0]) : ''}">${ic(x[2], 16)}</span><span>${esc(x[1])}</span>${tiers(x)}${where === 'side'
-    ? `<button class="iconbtn" data-nv="up" data-k="${x[0]}" ${i === 0 ? 'disabled' : ''} aria-label="Subir ${esc(x[1])}">${ic('chevd', 15)}</button><button class="iconbtn" data-nv="down" data-k="${x[0]}" ${i === n - 1 ? 'disabled' : ''} aria-label="Descer ${esc(x[1])}">${ic('chevd', 15)}</button><button class="iconbtn" data-nv="out" data-k="${x[0]}" aria-label="Tirar ${esc(x[1])} da barra" title="Mandar para o …">${ic('x', 15)}</button>`
-    : `<button class="iconbtn" data-nv="in" data-k="${x[0]}" aria-label="Colocar ${esc(x[1])} na barra" title="Colocar na barra">${ic('plus', 15)}</button>`}</div>`;
-  const draw = () => {
-    const { side, rest } = navLists();
-    const tc = navColors();
-    m.classList.toggle('wide', tc); // as bolinhas de cada tela precisam de espaço
-    m.innerHTML = `${mhead('Organizar menu', 'Arraste para mudar a ordem, ou use os botões. O que sai da barra lateral fica no menu “…”. A ordem fica neste aparelho; as cores e os níveis, na sua conta.')}
-      <label class="nv-opt"><input type="checkbox" data-nv="colors" ${tc ? 'checked' : ''}> <span><b>Cores por frequência</b><span class="tiny muted"> · pinta os ícones conforme o quanto você usa cada tela</span></span></label>
-      ${tc ? `<div class="nv-legend">${NAV_TIERS.map(([t, l]) => `<span><i class="nv-t t-${t} on"></i>${l}</span>`).join('')}<button class="btn sm" data-nv="sort">Ordenar a barra por frequência</button></div>
-      <div class="tiny muted mb8">Toque nas bolinhas de cada tela para escolher. A Forja monta o <b>roteiro do dia</b> com as telas de “Todo dia” e te guia por elas. Essas telas mostram um ponto quando há algo pendente hoje (Checklist e Diário).</div>` : ''}
-      <div class="nv-cols">
-        <div><div class="flabel mb8">Na barra lateral</div><div class="nv-list" data-list="side">${side.map((x, i) => row(x, 'side', i, side.length)).join('') || '<div class="tiny muted" style="padding:8px">Vazia: tudo fica no “…”.</div>'}</div></div>
-        <div><div class="flabel mb8">No menu “…”</div><div class="nv-list" data-list="rest">${rest.map(x => row(x, 'rest')).join('') || '<div class="tiny muted" style="padding:8px">Nada aqui.</div>'}</div></div>
-      </div>
-      <div class="tiny muted mt12">Se a barra não couber na altura da janela, o que sobrar aparece no “…”. Telas de módulos desligados não aparecem; ligue em Perfil → Módulos.</div>
-      <div class="row between mt16"><button class="btn" data-nv="reset">Voltar ao padrão</button><button class="btn pri" data-a="close">Pronto</button></div>`;
-  };
-  m.addEventListener('click', e => {
-    const b = e.target.closest('[data-nv]'); if (!b) return;
-    const k = b.dataset.k, raw = navRaw(), vis = navLists().side.map(x => x[0]);
-    if (b.dataset.nv === 'colors') navColorsSet(b.checked);
-    if (b.dataset.nv === 'tier') navTierSet(k, b.dataset.t);
-    if (b.dataset.nv === 'sort') navSort();
-    if (b.dataset.nv === 'reset') navSave(null);
-    if (b.dataset.nv === 'in') navPut(k);
-    if (b.dataset.nv === 'out') navOut(k);
-    if (b.dataset.nv === 'up' || b.dataset.nv === 'down') {
-      const i = vis.indexOf(k), j = b.dataset.nv === 'up' ? i - 1 : i + 1; if (j < 0 || j >= vis.length) return;
-      const other = vis[j], a = raw.indexOf(k), c = raw.indexOf(other); raw[a] = other; raw[c] = k; navSave(raw);
-    }
-    draw();
-  });
-  m.addEventListener('drop', () => setTimeout(draw, 0));
-  draw();
-};
-
-/* ---------- atalho do modo voz, flutuando como o player de música ---------- */
-function vzFabDraw() {
-  let b = $('#vzFab');
-  const show = S && S.onboarded && modOn('assistant') && route() !== 'assistant' && !(typeof VOICE !== 'undefined' && VOICE.on);
+/* ---------- botões flutuantes: mic (modo voz) em todas as telas; chat ao lado dele, só no Início ---------- */
+function fabDraw(id, show, make) {
+  let b = $('#' + id);
   if (!show) { if (b) b.remove(); return; }
-  if (!b) {
-    b = document.createElement('button'); b.id = 'vzFab'; b.dataset.a = 'asVoice'; b.title = 'Modo voz'; b.setAttribute('aria-label', 'Abrir o modo voz');
-    b.innerHTML = ic('mic', 22);
-    document.body.appendChild(b); // depois do #music: o CSS sobe o botão quando o player está aberto
-  }
+  if (!b) { b = make(); b.id = id; document.body.appendChild(b); } // depois do #music: o CSS sobe o botão quando o player está aberto
 }
-
-/* ---------- cores na barra lateral ---------- */
-function navPaint() {
-  if (!navColors()) return;
-  const links = [...document.querySelectorAll('.side a.navbtn[data-k]')], t = links.map(a => navTier(a.dataset.k));
-  const grouped = t.every((x, i) => !i || NAV_TIER_ORD[t[i - 1]] <= NAV_TIER_ORD[x]); // divisórias só com a barra em ordem de nível
-  links.forEach((a, i) => {
-    a.classList.add('tier-' + t[i]);
-    const tip = a.querySelector('.tip'); if (tip) tip.textContent += ' · ' + navTierName(a.dataset.k);
-    if (grouped && i && t[i] !== t[i - 1]) { const s = document.createElement('div'); s.className = 'sep tier-sep'; a.before(s); }
-    if (t[i] === 'daily' && navPending(a.dataset.k)) { const d = document.createElement('span'); d.className = 'nv-dot'; d.title = 'Pendente hoje'; a.appendChild(d); a.setAttribute('aria-label', a.getAttribute('aria-label') + ' (pendente hoje)'); }
-  });
+function vzFabDraw() {
+  const base = S && S.onboarded && modOn('assistant') && route() !== 'assistant' && !(typeof VOICE !== 'undefined' && VOICE.on);
+  fabDraw('vzFab', base, () => { const b = document.createElement('button'); b.dataset.a = 'asVoice'; b.title = 'Modo voz'; b.setAttribute('aria-label', 'Abrir o modo voz'); b.innerHTML = ic('mic', 22); return b; });
+  fabDraw('chatFab', base && route() === 'dashboard', () => { const b = document.createElement('button'); b.dataset.a = 'asChat'; b.title = 'Chat com o Forja'; b.setAttribute('aria-label', 'Abrir o chat'); b.innerHTML = ic('chat', 21); return b; });
 }
+A.asChat = () => go('assistant');
 
-/* ---------- depois de cada render: botões da barra arrastáveis e o atalho da voz ---------- */
+/* ---------- barra "Fale com o Forja" no Início: a mensagem abre uma conversa nova no chat ---------- */
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'askf') return;
+  e.preventDefault();
+  const q = $('#askq'), t = q ? q.value.trim() : ''; if (!t) return go('assistant');
+  AS.pending = t; go('assistant'); // ROUTES.assistant manda a mensagem depois de montar a tela
+});
+
+/* ---------- depois de cada render: os botões flutuantes ---------- */
 const _render13 = render;
 render = function () {
   _render13();
-  document.querySelectorAll('.side a.navbtn[href^="#/"]').forEach(a => { const k = a.getAttribute('href').slice(2); if (k === 'profile') return; a.dataset.k = k; a.draggable = true; });
-  navMigrate();
-  navPaint();
   vzFabDraw();
 };
 /* ===================== PERSONAS: assistentes com prompt próprio e notas como base de conhecimento ===================== */
@@ -5637,7 +5467,7 @@ function toS(st) {
   const active = st.challenges.find(c => c.status === 'active');
   return {
     onboarded: s.onboarded, apiUser: st.user, today: st.today,
-    user: { name: st.user.name, email: st.user.email, tz: s.timezone, city: s.city || '', accent: s.accent_color, bg: mu(s.background_url) || '', avatar: mu(s.avatar_url) || '', bgMode: s.background_preset, bgDim: s.background_dim, sounds: s.sounds_enabled, paperDiary: s.paper_diary, notif: s.notifications, prestige: st.progress.prestige, xpOffset: st.progress.xp_offset, egos: { good: s.good_ego_name, bad: s.bad_ego_name }, start: s.start_day, identity: s.identity, emotions: s.emotions, navColors: s.nav_colors, navTiers: s.nav_tiers },
+    user: { name: st.user.name, email: st.user.email, tz: s.timezone, city: s.city || '', accent: s.accent_color, bg: mu(s.background_url) || '', avatar: mu(s.avatar_url) || '', bgMode: s.background_preset, bgDim: s.background_dim, sounds: s.sounds_enabled, paperDiary: s.paper_diary, notif: s.notifications, prestige: st.progress.prestige, xpOffset: st.progress.xp_offset, egos: { good: s.good_ego_name, bad: s.bad_ego_name }, start: s.start_day, identity: s.identity, emotions: s.emotions },
     xp: st.xp_events.map(e => ({ id: e.id, ts: e.ts, day: e.day, amount: e.amount, reason: e.reason, pilar: PILLAR[e.pillar] || e.pillar, ref: e.ref })),
     habits: st.habits.map(h => ({ id: h.id, label: h.label, desc: h.description, freq: FREQ_UI[h.frequency], times: h.times_per_week, days: h.weekdays, every: h.every_n_days, date: h.on_date, start: h.start_day, type: h.type === 'minutes' ? 'timer' : h.type, goal: h.goal, unit: h.unit, until: h.due_time || '', archived: h.archived, created: h.created_at, goalId: h.goal_id })),
     done, combos: Object.fromEntries(st.combos.map(d => [d, true])),

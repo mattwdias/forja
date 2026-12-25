@@ -229,29 +229,38 @@ A.obFinish = () => {
 };
 
 /* ============ ESTRUTURA E NAVEGAÇÃO ============ */
-// barra lateral: telas principais ligadas + extensões ligadas enquanto couberem na altura da janela;
-// o que não couber vai para o menu "Mais telas"
+// barra lateral: a escada inteira (NAV_LADDER). Não cabendo na altura, os ícones ficam compactos (40 px em vez de 52);
+// só se nem assim couber, o fim da escada vai para o menu "…"
 function sideCapacity(step = 52) {
   const fixed = 90 + (modOn('channelings') ? step : 0) + step + 110; // topo (logo e divisória), canalizar, botão Mais, perfil e avatar
   return Math.max(0, Math.floor((innerHeight - fixed) / step));
 }
 function sideNav() {
-  const main = NAV_MAIN.filter(navOn), ext = NAV_MORE.filter(navOn), room = Math.max(0, sideCapacity() - main.length);
-  const promoted = ext.slice(0, room);
-  return { side: [...main, ...promoted], rest: ext.filter(x => !promoted.includes(x)) };
+  const groups = NAV_LADDER.map(([g, xs]) => [g, xs.filter(navOn)]).filter(([, xs]) => xs.length);
+  // altura que sobra para a escada: a janela menos logo, Canalizar, divisória, "…", perfil, avatar e margens
+  // (medido no navegador: 253 px no tamanho normal e 205 no compacto, mais o Canalizar)
+  const fits = (step, sep, fixed) => { // quantos ícones cabem, contando as divisórias entre os degraus
+    let room = innerHeight - fixed - (modOn('channelings') ? step : 0), n = 0;
+    for (const [i, [, xs]] of groups.entries()) { if (i) room -= sep; for (const _ of xs) { if (room < step) return n; room -= step; n++; } }
+    return n;
+  };
+  const total = groups.reduce((a, [, xs]) => a + xs.length, 0), dense = fits(52, 13, 253) < total, cap = dense ? fits(40, 9, 205) : total;
+  let left = cap; const shown = [], rest = [];
+  for (const [g, xs] of groups) { const take = xs.slice(0, Math.max(0, left)); left -= take.length; if (take.length) shown.push([g, take]); rest.push(...xs.slice(take.length)); }
+  return { groups: shown, rest, dense };
 }
 let lastCap = null;
 addEventListener('resize', () => { clearTimeout(window._rsz); window._rsz = setTimeout(() => { const c = JSON.stringify(sideNav()); if (c !== lastCap && S && S.onboarded && innerWidth > 760) render(); }, 200); });
 function shell(content) {
   const r = route(), L = levelInfo();
-  const nk = navKeyOf(r), nb = ([k, l, i]) => `<a class="navbtn ${nk === k ? 'on' : ''}" href="#/${k}" aria-label="${l}">${ic(i)}<span class="tip">${l}</span></a>`;
+  const nk = navKeyOf(r), nb = g => ([k, l, i]) => { const p = navPending(k); return `<a class="navbtn ${nk === k ? 'on' : ''}" href="#/${k}" aria-label="${l}${p ? ' · pendente hoje' : ''}">${ic(i)}<span class="tip">${l}${g ? ` <small>${g}</small>` : ''}</span>${p ? '<span class="nv-dot" title="Pendente hoje"></span>' : ''}</a>`; };
   const nav = sideNav(), moreOn = nav.rest.some(x => x[0] === nk), moreList = nav.rest, ch = modOn('channelings'); lastCap = JSON.stringify(nav);
   return `<div class="layout">
     <aside class="side${nav.dense ? ' dense' : ''}" aria-label="Navegação principal">
       <a class="logo" href="#/dashboard" title="${APP}">${ic('flame', 22)}</a>
       ${ch ? `<button class="navbtn channel" data-a="channel" aria-label="Canalizar">${ic('rocket')}<span class="tip">Canalizar</span></button>` : ''}
       <div class="sep"></div>
-      ${nav.side.map(nb).join('')}
+      ${nav.groups.map(([g, xs], i) => (i ? '<div class="sep nsep"></div>' : '') + xs.map(nb(g)).join('')).join('')}
       <button class="navbtn ${moreOn ? 'on' : ''}" data-a="more" aria-label="Mais telas">${ic('dots')}<span class="tip">${moreList.length ? 'Mais telas' : 'Mais'}</span></button>
       <div class="grow"></div>
       <a class="navbtn ${r === 'profile' ? 'on' : ''}" href="#/profile" aria-label="Perfil">${ic('user')}<span class="tip">Perfil</span></a>
@@ -263,21 +272,13 @@ function shell(content) {
       <a href="#/checklist" class="${r === 'checklist' ? 'on' : ''}">${ic('checksq', 21)}Checklist</a>
       ${ch ? `<button class="center" data-a="channel" aria-label="Canalizar">${ic('rocket', 24)}</button>` : `<a href="#/goals" class="${nk === 'goals' ? 'on' : ''}">${ic('target', 21)}Metas</a>`}
       ${modOn('diary') ? `<a href="#/diary" class="${r === 'diary' ? 'on' : ''}">${ic('book', 21)}Diário</a>` : `<a href="#/routine" class="${r === 'routine' ? 'on' : ''}">${ic('clock', 21)}Rotina</a>`}
-      <button data-a="more" class="${NAV_MORE.some(x => x[0] === nk) || ['goals', 'challenges', 'vices', 'routine', 'notes', 'assistant', 'personas', 'profile'].includes(nk) ? 'on' : ''}">${ic('grid', 21)}Mais</button>
+      <button data-a="more" class="${bottomKeys().includes(nk) ? '' : 'on'}">${ic('grid', 21)}Mais</button>
     </nav>
   </div>`;
 }
-A.more = el => {
-  const old = $('#more'); if (old) { old.remove(); return; }
-  const mobile = innerWidth <= 760;
-  const items = (mobile ? [...NAV_MAIN.slice(2).filter(x => x[0] !== 'diary'), ...NAV_MORE, ['profile', 'Perfil', 'user']] : sideNav().rest).filter(navOn);
-  const d = document.createElement('div'); d.className = 'moremenu'; d.id = 'more';
-  d.innerHTML = items.map(([k, l, i]) => `<a href="#/${k}">${ic(i, 17)} ${l}</a>`).join('') + `<hr><button data-a="tour">${ic('compass', 17)} Tour pelo app</button>${TIPS[route()] ? `<button data-a="tips" data-k="${route()}">${ic('help', 17)} Dicas desta tela</button>` : ''}<button data-a="about">${ic('compass', 17)} Sobre o app</button>${pwaInstalled() ? '' : `<button data-a="installApp">${ic('download', 17)} Instalar como app</button>`}<button data-a="logout">${ic('logout', 17)} Sair da conta</button>`;
-  document.body.appendChild(d);
-  const r = el.getBoundingClientRect();
-  if (mobile) { d.style.right = '14px'; d.style.bottom = '86px'; } else { d.style.left = (r.right + 10) + 'px'; d.style.top = Math.min(r.top - 40, innerHeight - d.offsetHeight - 10) + 'px'; }
-  setTimeout(() => document.addEventListener('click', function off(e) { if (!d.contains(e.target)) { d.remove(); document.removeEventListener('click', off); } }), 0);
-};
+// o menu "…"/"Mais" fica em views13.js
+// no celular a barra de baixo mostra Início, Checklist, Canalizar (ou Metas) e Diário (ou Rotina); o resto fica no "Mais"
+const bottomKeys = () => ['dashboard', 'checklist', modOn('channelings') ? '' : 'goals', modOn('diary') ? 'diary' : 'routine'];
 A.about = () => openModal(`${mhead(APP, 'Sistema de vida gamificado · funciona offline')}<p class="muted">Seus dados ficam no banco SQLite deste servidor. Toda ação do app é uma chamada à API REST, a mesma que um agente de IA pode usar (veja /api).</p><div class="flabel mt16 mb8">Como o XP funciona</div><ul class="col small" style="padding-left:18px;gap:4px"><li>Hábito marcado: +${RULES.habit} · combo do dia: +${RULES.combo}</li><li>Diário: +${RULES.diary} · reflexão: +${RULES.reflection} · treino: +${RULES.workout}</li><li>Primeira canalização do dia: +${RULES.channelFirst}</li><li>Quest: +10 a +100 conforme a dificuldade</li><li>Perdas limitadas a ${RULES.dailyLossCap} XP por dia</li></ul><div class="row mt24" style="justify-content:flex-end"><button class="btn white" data-a="close">Fechar</button></div>`);
 A.close = () => closeModal();
 
@@ -294,7 +295,7 @@ function render() {
   keep.forEach(([k, t]) => { const e = app.querySelector(`[data-keep="${k}"]`); if (e) e.scrollTop = t; });
   if (r !== lastRoute) { scrollTo(0, 0); maybeTour(r); } else scrollTo(0, y);
   lastRoute = r;
-  document.title = `${APP} · ${(NAV_MAIN.concat(NAV_MORE, [['profile', 'Perfil'], ['notes', 'Notas'], ['assistant', 'Assistente'], ...Object.entries(TAB_TITLES)]).find(x => x[0] === r) || [, r[0].toUpperCase() + r.slice(1)])[1]}`;
+  document.title = `${APP} · ${(NAV_ALL().concat([['profile', 'Perfil'], ['assistant', 'Assistente'], ['personas', 'Personas']], Object.entries(TAB_TITLES)).find(x => x[0] === r) || [, r[0].toUpperCase() + r.slice(1)])[1]}`;
 }
 function maybeTour(r) {
   const antigo = Object.keys(ROUTE_ALIASES).find(k => ROUTE_ALIASES[k] === r); // quem viu as dicas quando a tela tinha nome em português

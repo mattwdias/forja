@@ -5,7 +5,6 @@ P.pin = 'M12 17v5M9 10.76V6h6v4.76l2 3.24H7z M8 2h8';
 P.map = 'M1 6v16l7-4 8 4 7-4V2l-7 4-8-4zM8 2v16M16 6v16';
 P.expand = 'M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7';
 P.shrink = 'M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7';
-NAV_MAIN.splice(3, 0, ['notes', 'Notas', 'note']);
 TIPS.notes = ['Notas são textos livres em Markdown, independentes do diário. Use pastas e tags para organizar.', 'Escreva [[Título de outra nota]] para ligar notas entre si, e use "Ligar a…" para conectar a nota a uma meta, hábito, bloco da rotina, quest ou vício.', 'O Mapa mostra como suas notas se conectam com o resto do sistema.'];
 const LINK_TYPES = { goal: ['Meta', 'target', '#34d399'], goal_action: ['Ação', 'check', '#22c55e'], habit: ['Hábito', 'checksq', '#60a5fa'], routine_block: ['Rotina', 'clock', '#fbbf24'], quest: ['Quest', 'sword', '#a78bfa'], vice: ['Vício', 'noentry', '#f87171'], note: ['Nota', 'note', '#ff7a3d'], vision_item: ['Vision', 'image', '#f472b6'] };
 

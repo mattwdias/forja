@@ -20,41 +20,15 @@ Essa cadeia veio das premissas do repositório vida-pessoal: identidade e metas 
 
 ## Módulos
 
-O app tem um **núcleo sempre ligado** (Início, Checklist, Metas & Vision, Rotina e Perfil) e **extensões** que cada pessoa liga ou desliga em **Perfil → Módulos**: Assistente, Diário, Notas, Autocontrole, Desafios, Treinos, Finanças e Vídeos.
+O app tem um **núcleo sempre ligado** (Início, Vision board, Metas, Rotina, Checklist e Perfil) e **extensões** que cada pessoa liga ou desliga em **Perfil → Módulos**: Assistente, Diário, Notas, Autocontrole, Desafios, Treinos, Finanças e Vídeos.
 
-Algumas telas juntam outras em **abas** no topo: **Início** (Hoje e Histórico), **Metas & Vision** (Metas e Vision board), **Autocontrole** (Vícios, Canalizar e Egos) e **Desafios** (30 dias e Quests). Cada aba continua com o seu endereço (`#/calendar`, `#/vision-board`, `#/channelings`, `#/egos`, `#/quests`) e as suas rotas na API; ela liga e desliga junto com a tela que a contém. Quem tinha só uma das partes ligada (Quests, por exemplo) continua vendo a tela inteira.
+Algumas telas juntam outras em **abas** no topo: **Início** (Hoje e Histórico), **Autocontrole** (Vícios, Canalizar e Egos) e **Desafios** (30 dias e Quests). Cada aba continua com o seu endereço (`#/calendar`, `#/channelings`, `#/egos`, `#/quests`) e as suas rotas na API; ela liga e desliga junto com a tela que a contém. Quem tinha só uma das partes ligada (Quests, por exemplo) continua vendo a tela inteira.
 
 - Desligar um módulo tira a tela do menu e do Início e pausa as regras dele (Diário desligado não tira XP por dia sem diário). Os dados ficam guardados e voltam quando você religar.
-- Três conjuntos prontos: **Essencial** (núcleo + diário, treinos, finanças e assistente; o vision board vem junto, em Metas & Vision), **Equilibrado** e **Completo**. Quem cria conta escolhe um no começo.
-- **Barra lateral do seu jeito:** arraste os ícones para mudar a ordem, arraste uma tela do menu **…** para a barra para colocá-la, e arraste da barra para o botão **…** para tirá-la. Pelo menu **… → Organizar menu** dá para fazer o mesmo com botões (também no celular, onde a ordem vale para o menu **Mais**). **Voltar ao padrão** desfaz. A escolha fica salva no aparelho, separada por conta. Por padrão, todas as telas ligadas ficam na barra (o Assistente por último). Em janela baixa os ícones ficam menores para caber; só o que mesmo assim não couber vai para o **…**.
-- **Cores por frequência:** em **… → Organizar menu**, ligue **Cores por frequência** para pintar os ícones conforme o quanto você usa cada tela: amarelo para **todo dia**, azul para **regularmente** e lilás para **raramente**. Cada tela vem com um nível sugerido, e você troca pelas bolinhas ao lado do nome. **Ordenar a barra por frequência** põe as telas de todo dia no topo, com uma divisória entre os grupos. Checklist e Diário, quando são de todo dia, mostram um ponto amarelo enquanto houver algo pendente hoje. As cores e os níveis ficam na sua conta (valem em todos os aparelhos); a ordem da barra fica em cada aparelho. As telas de **todo dia** são a base do **roteiro do dia** da Forja (veja Assistente).
-- O atalho do **Assistente** é o botão redondo do **modo voz**, que flutua no canto de baixo de todas as telas (com o Assistente ligado), acima do player de música.
-- **Tour pelo app** (menu **Mais → Tour pelo app**): percorre só as telas ligadas, na ordem em que o sistema funciona (do porquê ao dia a dia), e destaca onde clicar para chegar em cada uma. As setas do teclado avançam e voltam; Esc sai.
-- Pela API: `GET /api/modules`, `PUT /api/modules/:id {"enabled":false}` ou `PATCH /api/modules {"preset":"essential"}`. As rotas de um módulo desligado continuam respondendo (só o assistente avisa que está desligado).
-
-## Conta
-
-- **Criar conta:** nome, e-mail e senha (mínimo de 8 caracteres). Com e-mail ligado no servidor (`FORJA_MAIL_FROM`, como na AWS), chega um link para confirmar o endereço, e só depois dá para entrar. O link vale 24 horas; "Reenviar e-mail" manda outro.
-- **Esqueci a senha:** na tela de entrada. Chega um link que vale 1 hora e funciona uma vez; a senha nova encerra as sessões abertas nos outros aparelhos (os tokens de API continuam).
-- **Trocar e-mail e senha:** Perfil → E-mail e senha. O e-mail novo só passa a valer quando você abre o link que chega nele, e o endereço antigo recebe um aviso.
-- Sem e-mail ligado (o `npm start` de sempre), criar conta entra direto e "esqueci a senha" fica indisponível.
-- Muitas tentativas seguidas de entrar ou de pedir e-mail esperam alguns minutos.
-
-## Aparência
-
-Em **Perfil → Personalização**. Conta nova começa com a cor de destaque **Branco** e o fundo **Estação**, a foto que vem com o app (`frontend/public/fundo-estacao.jpg`, também mostrada na tela de entrada). Dá para trocar a cor, escolher outro fundo ou enviar a sua foto; apagar a sua foto volta para a Estação. **Voltar tudo ao padrão** reaplica Branco e Estação e mantém as fotos salvas. Pela API: `PATCH /api/profile {"accent_color":"#ffffff","background_preset":"estacao"}`.
-
-**Carregando:** toda chamada ao servidor que passa de um instante mostra uma barra fina animada no topo, e o botão que você tocou vira um spinner até a resposta chegar (fica travado, para não enviar duas vezes). Verificar lembretes, contar o tempo dos Shorts e mudar o volume da música rodam em segundo plano, sem a barra.
-
-## Assistente (chat e voz)
-
-Tela **Assistente**: um chat que consulta seus dados, cria coisas por você e te guia pelo app. Com a **IA ligada** (por enquanto, para testar: Muse Glimmer 1.5 pelo OpenRouter), você fala do seu jeito e manda fotos e PDFs. Sem IA, um cérebro local entende frases comuns em português, e é ele também que responde se a IA falhar. Como ligar: "Ligar a IA", no fim desta seção.
-
-- Perguntas: "como está meu dia?", "o que falta no checklist?", "minhas metas de carreira", "como está a meta da casa?", "próximas ações", "minha rotina de segunda", "o que eu escrevi sobre entrevistas?", "quanto gastei este mês?", "meu nível".
-- Ações: "fiz o rito da manhã" (marca o hábito e dá XP), "me lembra de pagar a fatura dia 15 às 9h", "anota uma ideia: …" (vira nota na pasta Ideias), "diário: …".
-- **Guia:** pergunte "por onde eu começo?", "o que eu faço agora?" ou "como funciona o XP?". O assistente sabe como o app funciona (a cadeia, o dia a dia e o que tem em cada tela) e olha o que você já montou: sem metas, ele começa pela identidade; com hábitos pendentes, lembra deles; à noite, lembra do diário. Ele sugere um passo de cada vez e oferece fazer por você. Funciona também sem IA, com respostas mais simples.
-- **Com a IA ligada, ela consulta, cria e marca como feito**, do jeito que você fala: "cria um hábito de beber 2 litros de água por dia", "adiciona a ação comprar um tênis na meta da meia maratona, para sexta", "põe academia na rotina das 7 às 8, de segunda a sexta", "registra um gasto de 45 reais no mercado", "li 20 páginas hoje", "conclui a quest do estranho". **Editar, mover e apagar** você faz nas telas: pedindo, ela diz onde (o lápis ao lado do item edita, a lixeira apaga).
-- **Roteiro do dia:** na primeira vez do dia que você abre o chat ou o modo voz, a Forja abre uma conversa "Roteiro de hoje" dizendo o que falta nas telas que você marcou como **todo dia** (… → Organizar menu → Cores por frequência) e qual é o primeiro passo. No modo voz, ela fala. Diga **bora** e ela te guia um item por vez: diz o que fazer e onde, e marca ou registra o que você contar que fez ("treinei a ficha A" já registra o treino com os exercícios da ficha). **Agora não** encerra sem insistir; depois é só pedir "me guia no dia" ou "o que falta". O roteiro sai dos seus dados, em ordem de horário: hábitos do checklist, ações das metas com prazo, treino, gastos do dia, desafio, recaída a revisar (sempre, pelo prazo de 24 h), quest e, à noite, diário e Egos. Pela API: `GET /api/assistant/roteiro`.
+- Três conjuntos prontos: **Essencial** (núcleo + diário, treinos, finanças e assistente), **Equilibrado** e **Completo**. Quem cria conta escolhe um no começo.
+- **Barra lateral em escada:** a ordem é fixa e conta a história do sistema, de cima para baixo, com uma divisória entre os degraus: **Início** | **Vision board**, **Metas** (direção: o porquê) | **Rotina**, **Checklist** (execução: o dia) | **Diário**, **Notas** (reflexão) | **Autocontrole**, **Desafios**, **Treinos** (força) | **Finanças**, **Vídeos** (recursos) | **Perfil**, embaixo. Passando o mouse, o ícone mostra o nome e o degrau. Telas de módulos desligados somem da escada. Em janela baixa os ícones ficam menores para caber; só o que mesmo assim não couber vai para o **…**. Checklist e Diário mostram um ponto enquanto houver algo pendente hoje.
+- O **Assistente** não é uma tela do menu: é outro jeito de mexer em tudo. No **Início**, a barra **Fale com o Forja** (logo abaixo da saudação) manda a mensagem e abre o chat numa conversa nova, já com a resposta; o botão de **chat** ao lado do mic abre o chat. O botão redondo do **modo voz** flutua no canto de baixo de todas as telas (com o Assistente ligado), acima do player de música.
+- **Roteiro do dia:** na primeira vez do dia que você abre o chat ou o modo voz, a Forja abre uma conversa "Roteiro de hoje" dizendo o que falta hoje nas telas de todo dia (**Checklist**, **Metas**, **Rotina** e **Diário**, as que estiverem ligadas) e qual é o primeiro passo. No modo voz, ela fala. Diga **bora** e ela te guia um item por vez: diz o que fazer e onde, e marca ou registra o que você contar que fez ("treinei a ficha A" já registra o treino com os exercícios da ficha). **Agora não** encerra sem insistir; depois é só pedir "me guia no dia" ou "o que falta". O roteiro sai dos seus dados, em ordem de horário: hábitos do checklist, ações das metas com prazo, treino, gastos do dia, desafio, recaída a revisar (sempre, pelo prazo de 24 h), quest e, à noite, diário e Egos. Pela API: `GET /api/assistant/roteiro`.
 - **Tela cheia**: o botão de setas no topo do chat esconde a barra lateral e a de baixo e deixa só a conversa, para focar. Esc ou o mesmo botão sai. Sair da tela do Assistente também sai da tela cheia.
 - **Modo voz**: conversa sem as mãos, explicado logo abaixo. Diga "encerrar", "tchau" ou "sair" para fechar. No celular instalado, segure o ícone e escolha "Assistente por voz".
 - Notas com a tag `privada` não aparecem nas buscas do assistente nem são lidas no modo voz; só abrem pedindo o título exato. A migração marca assim as notas de Reflexões.
@@ -140,7 +114,7 @@ O que muda com **https**: o iPhone instala mesmo em http, mas o Android só ofer
 
 **Como o app fica no celular** (testado no tamanho do iPhone SE, 375×667):
 
-- A barra de baixo fica presa na borda da tela. **Mais** abre uma folha de baixo com todas as telas em grade e, embaixo, Organizar menu, Tour, Dicas, Sobre e Sair.
+- A barra de baixo fica presa na borda da tela. **Mais** abre uma folha de baixo com as telas que não estão na barra, na ordem da escada, e, embaixo, Tour, Dicas, Sobre e Sair. No Início, o botão de chat fica ao lado do mic.
 - As janelas (novo hábito, nova meta etc.) sobem de baixo, na largura toda.
 - O destaque de cada tela fica compacto, com o anel pequeno ao lado do título. No Checklist, os hábitos de hoje vêm primeiro e o resumo do dia (combo, últimos 7 dias e sequência) fica logo abaixo.
 - O botão do modo voz sai da frente quando você rola para baixo e volta quando rola para cima.
@@ -186,13 +160,15 @@ O anel mostra quantos itens do dia já foram feitos e quanto falta para o **comb
 
 Marcar um item desenha o check, faz o "+5 XP" subir da linha e anda o anel. Itens de número ou minutos mostram a barra até a meta. Hábitos "X por semana" mostram uma bolinha por vez feita na semana.
 
-## Metas & Vision
+## Vision board
+
+O primeiro degrau da escada (`#/vision-board`): imagens e frases do que você quer viver, um quadro por ano, cada uma ligada a uma meta. O porquê antes do como.
+
+## Metas
 
 O cartão de cima junta a cadeia: um anel por meta (as prioridades da semana, ou as ativas), na cor da área da vida, com a média no meio; a identidade (quem eu sou, o que sustento e o que rejeito); e a semana, com as prioridades, o foco e a revisão.
 
 Cada meta mostra o progresso grande e uma linha com a marca **hoje**: onde ela deveria estar pelo tempo entre a criação e o prazo. Se o progresso está até 5 pontos abaixo disso ou acima, aparece **no ritmo**; abaixo, **atrás do ritmo**.
-
-A aba **Vision board** (`#/vision-board`) tem as imagens e frases do que você quer viver, um quadro por ano, cada uma ligada a uma meta.
 
 ## Rotina
 
