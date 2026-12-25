@@ -211,12 +211,19 @@ def main(p):
     # ---------- inglês: conta com dados de exemplo em inglês, então o que sobra em português é texto do app ----------
     headers = {'x-lang': 'en'}
     account = context.request.post(f'{URL}/api/auth/register', headers=headers, data={'name': 'Test Person', 'email': f'en{int(time.time())}@x.com', 'password': 'secret123'}).json()
-    context.request.post(f'{URL}/api/demo', headers={**headers, 'Authorization': f"Bearer {account['token']}"})
     english = browser.new_context(viewport={'width': 1360, 'height': 900}, timezone_id='America/Sao_Paulo', locale='en-US', service_workers='block')
     english.add_init_script(f"localStorage.setItem('forja.lang', 'en'); localStorage.setItem('forja.token', '{account['token']}')")
-    en = english.new_page(); watch(en, 'inglês'); en.goto(URL); en.wait_for_timeout(1500); leave_prelude(en)
+    en = english.new_page(); watch(en, 'inglês'); en.goto(URL); en.wait_for_timeout(1500)
+    headers['Authorization'] = f"Bearer {account['token']}"
+    def welcome():
+        en.get_by_role('button', name='Start from scratch').click(); en.locator('.preset').last.click()
+        for chosen in range(2): en.locator('sigo-onboarding .btn.pri').click(); en.wait_for_timeout(400); en.locator('sigo-onboarding .chip').nth(chosen).click()
+        en.locator('sigo-onboarding .btn.pri').click(); en.locator('sigo-shell').wait_for()
+    step('boas-vindas em inglês', None, welcome, lambda: find(context.request.get(f'{URL}/api/habits', headers=headers).json(), label='Work out'))
+    untranslated = en.evaluate('[...sigoTranslator.missing]')
+    context.request.post(f'{URL}/api/demo', headers=headers); en.reload(); en.wait_for_timeout(1500); leave_prelude(en)
     for route in ROUTES: en.evaluate(f"location.hash = '#/{route}'"); en.wait_for_timeout(700)
-    missing = [text for text in en.evaluate('[...sigoTranslator.missing]') if re.search(r'[ãõçáéíóúâêô]| (de|da|do|para|com|sem|que) ', text, re.I)]
+    missing = [text for text in {*untranslated, *en.evaluate('[...sigoTranslator.missing]')} if re.search(r'[ãõçáéíóúâêô]| (de|da|do|para|com|sem|que) ', text, re.I)]
     print(f'Sem inglês: {len(missing)}', *missing, sep='\n  ')
 
     # ---------- celular ----------

@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { t } from '../../core/i18n/translator';
 import { SUGGESTED_HABITS, SUGGESTED_VICES } from '../../model/onboarding';
 import { BackupService } from '../../service/backup.service';
 import { NavigationService } from '../../service/navigation.service';
@@ -48,9 +49,11 @@ export class Onboarding {
     list.update(items => (items.includes(item) ? items.filter(other => other !== item) : [...items, item]));
   }
 
+  /** O que a pessoa escolheu é gravado na língua em que ela leu. */
   protected async finish(): Promise<void> {
-    const habits = SUGGESTED_HABITS.filter(habit => this.habits().includes(habit.label));
-    await this.run(() => this.profile.finishOnboarding(this.name().trim(), { preset: this.preset(), vices: this.tracksVices() ? this.vices() : [], habits }));
+    const habits = SUGGESTED_HABITS.filter(habit => this.habits().includes(habit.label)).map(habit => ({ ...habit, label: t(habit.label) }));
+    const vices = this.vices().map(vice => t(vice));
+    await this.run(() => this.profile.finishOnboarding(this.name().trim(), { preset: this.preset(), vices: this.tracksVices() ? vices : [], habits }));
   }
   protected async explore(): Promise<void> {
     await this.run(() => this.profile.loadDemo(this.name().trim(), 'Dados de exemplo carregados. Explore à vontade!'));

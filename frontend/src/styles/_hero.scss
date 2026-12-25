@@ -38,7 +38,8 @@
   flex: 0 0 auto;
 }
 
-.hx-ring svg {
+/* só o desenho do anel: os ícones de dentro têm o tamanho deles (no Safari, 100% aqui estica o ícone) */
+.hx-ring > svg {
   width: 100%;
   height: 100%;
   overflow: visible;
@@ -213,12 +214,6 @@
   .dn.anim svg {
     animation: none !important;
   }
-}
-
-.hx-ringin .hx-eb svg {
-  width: 13px;
-  height: 13px;
-  flex: 0 0 13px;
 }
 
 @media (max-width: 760px) {
