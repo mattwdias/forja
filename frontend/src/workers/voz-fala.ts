@@ -3,7 +3,7 @@
 // a página começa a tocar a primeira enquanto as próximas são geradas.
 import type { MouthCommand, MouthEvent, SayCommand } from '../voice/protocol';
 import { toSinglePrecision } from './paradee-file';
-import { loadTransformers, messageOf, type Model, ROOT, type Tensor, type Transformers } from './transformers';
+import { cachedFile, forgetModels, loadTransformers, messageOf, type Model, type Tensor, type Transformers } from './transformers';
 
 const BRAZILIAN = 'eraldohug/Paradee-8M-PtBr', AMERICAN = 'sahilmahendrakar/Paradee-8M-v1.3';
 interface VoiceFile { repository: string; file: string; /** o arquivo em inglês tem várias vozes, cada uma com o seu número */ speaker?: number }
@@ -16,7 +16,6 @@ const VOICE_FILES: Record<string, VoiceFile> = {
 const OUTPUT_RATE = 24000;
 /** o modelo lê até 512 códigos, contando o 0 do começo e o do fim */
 const MAX_PHONEMES = 510;
-const CACHE = 'forja-voz';
 
 const post = (event: MouthEvent, transfer: Transferable[] = []) => self.postMessage(event, { transfer });
 
@@ -44,23 +43,7 @@ async function correct(file: string, { headers }: Response, body: ReadableStream
 }
 
 /** O número de cada fonema para o modelo. */
-async function loadVocabulary(repository: string): Promise<Record<string, number>> {
-  const url = `${ROOT}/ai/hf/${repository}/resolve/main/config.json`, cache = await caches.open(CACHE).catch(() => null);
-  let response = await cache?.match(url).catch(() => undefined);
-  if (!response) {
-    response = await fetch(url);
-    if (!response.ok) throw new Error(`voz indisponível (${response.status})`);
-    await cache?.put(url, response.clone()).catch(() => undefined);
-  }
-  return (await response.json() as { vocab: Record<string, number> }).vocab;
-}
-/** O Kokoro, a voz até dezembro de 2026, ocupava de 92 a 326 MB em cada aparelho. */
-async function forgetKokoro(): Promise<void> {
-  for (const name of ['transformers-cache', CACHE]) {
-    const cache = await caches.open(name);
-    for (const request of await cache.keys()) if (request.url.includes('/Kokoro-82M')) await cache.delete(request);
-  }
-}
+const loadVocabulary = async (repository: string) => (await (await cachedFile(repository, 'config.json')).json() as { vocab: Record<string, number> }).vocab;
 
 /* ---------- voz ---------- */
 
@@ -119,7 +102,7 @@ self.onmessage = async ({ data: command }: MessageEvent<MouthCommand>) => {
       try {
         await speak({ ps: 'olˈa.', voice: command.voice, speed: 1 }); // aquece
         post({ type: 'ready' });
-        void forgetKokoro().catch(() => undefined);
+        void forgetModels(/\/Kokoro-82M/).catch(() => undefined); // a voz até dezembro de 2026
       } catch (error) { post({ type: 'error', message: messageOf(error) }); }
       return;
     case 'voice': open(command.voice).catch(() => undefined); return;

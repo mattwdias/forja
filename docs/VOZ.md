@@ -6,7 +6,7 @@ Como o modo voz ouve e fala sem chamar IA de fora, o que já foi medido e o que 
 
 | Tarefa | Onde roda |
 |---|---|
-| Ouvir (fala → texto) | no aparelho: Silero VAD + Whisper (em inglês, Moonshine) |
+| Ouvir (fala → texto) | no aparelho: Silero VAD + Bem-te-vi (em inglês, Moonshine); Whisper como opção |
 | Saber quem fala ("Só a minha voz", opcional) | no aparelho: WeSpeaker ResNet34 |
 | Falar (texto → som) | no aparelho: Paradee 8M. Os fonemas são feitos no servidor do Sigo |
 | Entender o pedido, usar ferramentas, ler PDFs, documentos e imagens | a IA (`backend/src/ai/brain.ts`). Por enquanto, Muse Glimmer 1.5 pelo OpenRouter, só para testar; depois, o servidor de IA próprio. Sem IA, ou se ela falhar, responde o cérebro local (`brain-local.js`). Veja "Ligar a IA" no [GUIA](GUIA.md#ligar-a-ia) |
@@ -18,7 +18,7 @@ Como o modo voz ouve e fala sem chamar IA de fora, o que já foi medido e o que 
 1. **Microfone.** `getUserMedia` com cancelamento de eco, redução de ruído e ganho automático. Uma AudioWorklet (`forja-mic`, em `voz-microfone.ts`) reduz o som para 16 kHz e manda quadros de 512 amostras (32 ms) por um `MessageChannel` direto ao worker do ouvido, sem passar pela página.
 2. **Detectar fala.** O Silero VAD dá a chance de cada quadro ser voz. A fala começa com 3 quadros seguidos acima de 0,5 e termina com 20 quadros (640 ms) abaixo de 0,35. Entram também os 320 ms antes do início. Menos de 256 ms de voz é tratado como barulho, e uma fala é cortada em ~27 s (o Whisper lê até 30 s).
 3. **Conferir de quem é a voz**, se "Só a minha voz" estiver ligado. Fala de outra pessoa para aqui, sem virar texto (veja [Só a minha voz](#só-a-minha-voz)).
-4. **Transcrever.** O Whisper transcreve em português; com o app em inglês, quem transcreve é o Moonshine. Frases que ele inventa no silêncio ("legendas pela comunidade amara.org", "inscreva-se", "obrigado por assistir") são descartadas.
+4. **Transcrever.** O Bem-te-vi transcreve em português; com o app em inglês, quem transcreve é o Moonshine. O Bem-te-vi escreve os números por extenso, e `voice/spoken-numbers.ts` passa para algarismos ("às três e meia" → "às 3:30"): sem isso, o lembrete ia para as 9h. Frases que o Whisper inventa no silêncio ("legendas pela comunidade amara.org", "inscreva-se", "obrigado por assistir") são descartadas.
 5. **Decidir.** A página (`voice-mode.service.ts`) olha o estado: dormindo, só segue se a fala começar com "Sigo"; acordada, manda o texto ao assistente (`POST /api/assistant/messages` com `voice: true`).
 6. **Responder.** O servidor devolve a resposta e, em `reply.speech`, as frases já prontas para falar, cada uma com o texto e os fonemas.
 7. **Falar.** O worker da fala gera cada frase com o Paradee (24 kHz), e a página toca uma depois da outra. A primeira toca enquanto as outras são geradas.
@@ -44,6 +44,9 @@ Testado no Chromium sem tela, simulando cada falha: nos quatro casos a frase sai
 | `frontend/src/workers/listener.ts` | separa as falas, confere de quem é a voz e pede o texto |
 | `frontend/src/workers/speaker.ts` | o modelo que tira a assinatura da voz |
 | `frontend/src/workers/voz-fala.ts` | worker da fala: Paradee e as vozes |
+| `frontend/src/workers/bem-te-vi.ts` | o Bem-te-vi: os três modelos e a escrita do texto |
+| `frontend/src/workers/speech-audio.ts` | o áudio preparado para ele: cortes nas pausas e espectro mel |
+| `frontend/src/voice/spoken-numbers.ts` | números por extenso → algarismos |
 | `frontend/src/workers/paradee-file.ts` | corrige o arquivo da voz depois do download, para ele abrir no navegador |
 | `frontend/src/workers/voz-microfone.ts` | AudioWorklet do microfone |
 | `frontend/src/workers/transformers.ts` e `model-fetch.ts` | carregam o Transformers.js e cuidam da rede dos modelos |
@@ -66,7 +69,8 @@ Todos rodam pelo Transformers.js 4.3.2, que traz o ONNX Runtime Web. As revisõe
 | Modelo | Repositório | Placa de vídeo (WebGPU) | Processador (WebAssembly) |
 |---|---|---|---|
 | Silero VAD v5 | `onnx-community/silero-vad` | processador sempre, 2 MB | 2 MB |
-| Whisper tiny (padrão no celular fraco), base (padrão) ou small | `onnx-community/whisper-*` | encoder fp32 (small: fp16) + decoder q4 | encoder e decoder q8 (tiny: encoder fp32) |
+| Bem-te-vi (só português do Brasil, padrão) | `marcelolx/bemtevi` | processador sempre, 48 MB | w4a8, 48 MB |
+| Whisper base ("Com inglês") ou small ("Preciso") | `onnx-community/whisper-*` | encoder fp32 (small: fp16) + decoder q4 | encoder e decoder q8 |
 | Moonshine base (só inglês) | `onnx-community/moonshine-base-ONNX` | processador sempre, 63 MB | q8, 63 MB |
 | Paradee 8M Pt-BR (português) | `eraldohug/Paradee-8M-PtBr` | processador sempre, 8,5 MB por voz | int8, 8,5 MB por voz |
 | Paradee 8M v1.3 (inglês) | `sahilmahendrakar/Paradee-8M-v1.3` | processador sempre, 8,5 MB com todas as vozes | int8, 8,5 MB |
@@ -78,12 +82,22 @@ Todos rodam pelo Transformers.js 4.3.2, que traz o ONNX Runtime Web. As revisõe
 - **Moonshine em inglês** (licença MIT). Em 40 gravações reais do LibriSpeech (280 s), no processador: Whisper base errou 11,1% das palavras em 90 s; Moonshine base, 6,8% em 21 s. O Moonshine tiny (28 MB, 8,3%, 9,5 s) **não serve**: em comandos curtos devolve vazio ("What's left today?" sumiu em 5 de 8 vezes). O Transformers.js limita o texto dele a 6 pedaços de palavra por segundo e corta frases curtas: por isso o worker manda o próprio limite. Em inglês, "Preciso" continua sendo o Whisper small.
 - **NeuTTS Mini 1, testado e recusado:** em português soa como de Portugal, e não tem versão para navegador.
 - No celular, ouvir roda no processador, a não ser que a pessoa escolha a placa de vídeo nos ajustes. Falar roda sempre no processador. Veja "Celular fraco".
-- **O encoder do tiny não vai compactado.** Em q8 ele erra 160% das palavras em português (inventa texto); inteiro, 25%, por 23 MB a mais. O base em q8 erra 13%. Medido em 30 gravações reais do FLEURS pt-BR. O encoder em q4 é lento demais no processador.
+- **Bem-te-vi no lugar do Whisper em português (dezembro de 2026, licença Apache 2.0).** No processador do Mac, com 30 gravações reais do FLEURS pt-BR (481 s) e 60 comandos em vozes sintéticas:
+
+  | | Erro nas gravações | Tempo por comando | "Sigo" | "dashboard" |
+  |---|---|---|---|---|
+  | Bem-te-vi | 12,2% | 0,3 s | 14 de 15 | 0 de 5 |
+  | Whisper tiny (saiu) | 24,1% | 1,0 s | 10 de 15 | 3 de 5 |
+  | Whisper base | 13,8% | 2,2 s | 11 de 15 | 4 de 5 |
+  | Whisper small | 6,6% | ~10 s (com o Mac ocupado) | 12 de 15 | 5 de 5 |
+
+  Nenhum acordou nas 85 frases que não chamavam. O Bem-te-vi só conhece português e não põe pontuação: quem mistura palavras em inglês usa "Com inglês" ou "Preciso". Em silêncio e em ruído ele devolve vazio, em vez de inventar frases. O worker apaga do aparelho os arquivos do Whisper quando o Bem-te-vi abre.
+- **O Bem-te-vi não passa pelo `pipeline` do Transformers.js:** é um RNN-T de três modelos, e a biblioteca só abre os arquivos. O preparo do áudio copia o do autor (`frontend.py` e `runtime.py` em github.com/marcelolx/bemtevi): partes de até 16 s, um chiado mínimo onde o redutor de ruído do navegador deixou zeros e o espectro normalizado. Mudou a revisão, confira os dois arquivos.
 - **Downloads de `/ai` sem credenciais e sem cabeçalhos extras** (`frontend/src/workers/model-fetch.ts`, instalado pelo `transformers.ts` antes de carregar a biblioteca). Na AWS sem CDN, `/ai` redireciona para o Hugging Face e daí para a CDN dele, que responde `Access-Control-Allow-Origin: *`. O pedido começa no mesmo site e leva credenciais; o Safari mantém isso depois do redirecionamento e bloqueia ("Credentials flag is true" no Web Inspector; no app, "Reconhecimento no aparelho falhou: Load failed (baixando onnx/model.onnx)"). O Chrome tira as credenciais e não mostra o problema, e com CDN não há redirecionamento, então o bug some e volta conforme a infraestrutura. Cabeçalhos fora da lista simples do CORS (como o `Range: bytes=0-0` que o Transformers.js manda para saber o tamanho) também são tirados, porque pediriam pré-checagem em cada salto. Os testes em `frontend/test/model-fetch.test.mts` simulam o Safari e rodam no deploy.
 - No Safari do Mac, o Whisper usa a placa de vídeo como nos outros navegadores. A troca para o processador no Safari (#26) partiu de uma hipótese errada: a falha era o CORS, não o tamanho do download.
 - Quando a fala cai para a voz do navegador, o console diz o porquê ("voz: usando a voz do navegador: …"): Paradee carregando ou com erro, fonemas que não vieram, áudio não liberado ou Paradee que não respondeu em 25 s.
 - Download que cai no meio é tentado de novo até 3 vezes (o que já baixou fica no cache do Transformers.js). Se falhar de vez, a mensagem diz qual arquivo estava baixando.
-- O primeiro download fica em cerca de 75 MB no celular fraco, 90 MB no processador e 215 MB com a placa de vídeo; em inglês, 75 MB em qualquer um. Depois cada aparelho guarda os modelos no cache do navegador (`transformers-cache`; a lista de fonemas da voz em `forja-voz`).
+- O primeiro download fica em cerca de 60 MB em português e 75 MB em inglês, em qualquer aparelho. Com o Whisper, sobe para cerca de 90 MB ("Com inglês") ou 260 MB ("Preciso") no processador, e mais com a placa de vídeo. Depois cada aparelho guarda os modelos no cache do navegador (`transformers-cache`; as listas de fonemas e de pedaços de palavra em `forja-voz`).
 
 ## Celular fraco
 
@@ -95,8 +109,10 @@ O iPhone encerra a página que passa de ~1,5 GB de memória, e um pouco antes no
 | base + Kokoro no processador, abrindo juntos (o companion, antes) | 2,0 GB |
 | base + Kokoro, runtime menor, um de cada vez (celular forte, antes) | 1,1 GB |
 | **base + Paradee (celular forte)** | **0,90 GB** |
-| tiny + voz do celular (celular fraco, antes, e agora só depois de a página morrer) | 0,82 GB |
-| **tiny + Paradee (celular fraco)** | **0,81 GB** |
+| tiny + voz do celular (celular fraco, antes) | 0,82 GB |
+| tiny + Paradee (celular fraco, por poucas horas) | 0,81 GB |
+| **Bem-te-vi + Paradee (todos), com uma fala de 10 s** | **0,45 a 0,52 GB** |
+| Whisper base + Paradee, com a mesma fala (opção "Com inglês") | 0,71 GB |
 
 O que segura a memória, em ordem de efeito:
 
@@ -190,13 +206,15 @@ Chromium sem tela num Mac, tudo no processador (WebAssembly em um núcleo):
 |---|---|
 | Abrir o modo voz com os modelos já no servidor | ~3,5 s até começar a ouvir |
 | Fonemas no servidor | ~1 ms por frase |
+| Bem-te-vi, comando curto (25/12/2026) | ~0,3 s |
+| Bem-te-vi, fala de 10 s (motor do Safari) | ~1,4 s |
 | Whisper base, frase de 2 a 3 s | ~2,2 s |
 | Whisper base, frase de 3,6 s | ~3,5 s |
 | Paradee, 4,6 s de áudio (25/12/2026, motor do Safari) | ~0,2 s (20 vezes mais rápido que o tempo real) |
 | Do fim da fala até a resposta chegar | ~3 s com o cérebro local (inclui os 640 ms de silêncio que marcam o fim) |
 | Resposta da IA no modo voz (Qwen4 35B-A3B pelo OpenRouter, uma ferramenta) | 1,5 a 1,8 s, que somam aos ~3 s acima |
 
-Depois que a resposta chega, a voz começa em até ~0,3 s. **O que ainda pesa é o Whisper em português no processador.** Com a placa de vídeo ele deve ficar bem abaixo disso, mas essa parte ainda não foi medida (veja abaixo).
+Depois que a resposta chega, a voz começa em até ~0,3 s. O Whisper, como opção, é o que pesa no processador. Com a placa de vídeo ele deve ficar bem abaixo disso, mas essa parte ainda não foi medida (veja abaixo).
 
 O processador usa um núcleo só porque a página não tem isolamento de origem (os cabeçalhos COOP/COEP), que é o que o ONNX Runtime precisa para usar vários núcleos. Esses cabeçalhos hoje quebrariam os vídeos do YouTube embutidos.
 
@@ -204,12 +222,12 @@ O processador usa um núcleo só porque a página não tem isolamento de origem 
 
 1. **A placa de vídeo não foi usada nos testes.** No Chromium sem tela, a página tinha WebGPU, mas os dois workers caíram para o processador, e a causa ainda não foi encontrada. Agora os workers avisam o motivo no console ("voz: WebGPU falhou…"), e o painel do modo voz mostra onde cada parte roda ("ouvido: placa de vídeo" ou "processador"). Próximo passo: abrir num Chrome de verdade e ler esse aviso.
 2. **Vários núcleos no processador.** Ligar `Cross-Origin-Embedder-Policy: credentialless` e abrir os vídeos do YouTube em iframes `credentialless` (sem cookies). O ganho esperado é de 2 a 4 vezes, mas não foi medido, e o suporte varia entre navegadores.
-3. **Processar no servidor** como opção para celulares fracos: o aparelho manda o áudio, e o servidor do Sigo roda o Whisper. Ainda não existe. Entenderia melhor que o Whisper tiny, mas o áudio sairia do aparelho.
+3. **Processar no servidor** como opção para celulares fracos: o aparelho manda o áudio, e o servidor do Sigo roda o Whisper. Ainda não existe. Entenderia melhor que o Bem-te-vi, mas o áudio sairia do aparelho.
 4. O microfone só funciona em https ou localhost (veja "No celular" no GUIA).
 
 ## Como testar sem falar
 
-- **Ciclo fala → ouvido:** a voz do Sigo gera uma frase, o áudio é reduzido para 16 kHz e entra no worker do ouvido pelo mesmo `MessageChannel` do microfone. O Whisper tem que devolver a frase. Resultado: "Forja, me lembra de pagar a fatura amanhã às 9 horas." voltou igual (o teste foi feito quando a palavra de ativação era "Forja", o nome antigo do app).
+- **Ciclo fala → ouvido:** a voz do Sigo gera uma frase, o áudio é reduzido para 16 kHz e entra no worker do ouvido pelo mesmo `MessageChannel` do microfone. O ouvido tem que devolver a frase. Resultado: "Forja, me lembra de pagar a fatura amanhã às 9 horas." voltou igual (o teste foi feito quando a palavra de ativação era "Forja", o nome antigo do app).
 - **Microfone falso:** Chromium com `--use-fake-ui-for-media-stream --use-fake-device-for-media-stream --use-file-for-fake-audio-capture=fala.wav%noloop`, e um WAV com três frases geradas pela própria voz do Sigo e pausas entre elas:
 
 | Fala | Esperado | Resultado |

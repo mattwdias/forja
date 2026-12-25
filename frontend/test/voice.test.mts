@@ -34,12 +34,12 @@ test('celular forte e computador seguem com os modelos de sempre', () => {
 
 test('celular fraco começa com o Whisper leve e a voz do Sigo', () => {
   const { stt, voice, device } = loadVoiceSettings(true);
-  assert.deepEqual({ stt, voice, device }, { stt: 'tiny', voice: 'pf_dora', device: 'auto' });
-  assert.equal(loadVoiceSettings(false).stt, 'base');
+  assert.deepEqual({ stt, voice, device }, { stt: 'fast', voice: 'pf_dora', device: 'auto' });
+  assert.equal(loadVoiceSettings(false).stt, 'fast');
 });
 test('ajustes antigos não trazem os modelos pesados para o celular fraco, e o resto fica', () => {
   stored.set('forja.voz', JSON.stringify({ stt: 'small', voice: 'pf_dora', device: 'webgpu', wake: false, speed: 1.2 }));
-  assert.deepEqual(loadVoiceSettings(true), { engine: 'local', stt: 'tiny', voice: 'pf_dora', device: 'auto', wake: false, speed: 1.2, onlyMe: false, rigor: 'normal' });
+  assert.deepEqual(loadVoiceSettings(true), { engine: 'local', stt: 'fast', voice: 'pf_dora', device: 'auto', wake: false, speed: 1.2, onlyMe: false, rigor: 'normal' });
   assert.equal(loadVoiceSettings(false).stt, 'small'); // no computador vale o que a pessoa escolheu
 });
 test('no celular fraco, o que a pessoa escolhe depois disso vale', () => {
@@ -50,12 +50,12 @@ test('no celular fraco, o que a pessoa escolhe depois disso vale', () => {
 });
 test('a voz do celular, que era a de fábrica no celular fraco, dá lugar à do Sigo', () => {
   stored.set('forja.voz', JSON.stringify({ stt: 'base', voice: SYSTEM_VOICE, v: 2 }));
-  assert.deepEqual([loadVoiceSettings(true).voice, loadVoiceSettings(true).stt], ['pf_dora', 'base']);
+  assert.deepEqual([loadVoiceSettings(true).voice, loadVoiceSettings(true).stt], ['pf_dora', 'fast']);
   assert.equal(loadVoiceSettings(false).voice, SYSTEM_VOICE); // ali foi a pessoa que escolheu
 });
 test('depois de a página morrer: modelos leves e a voz do celular; se já eram, o navegador, quando ele sabe ouvir', () => {
   const strong = loadVoiceSettings(false), first = lighter(strong, true);
-  assert.deepEqual([first.engine, first.stt, first.voice], ['local', 'tiny', SYSTEM_VOICE]);
+  assert.deepEqual([first.engine, first.stt, first.voice], ['local', 'fast', SYSTEM_VOICE]);
   assert.equal(lighter(first, true).engine, 'browser');
   assert.equal(lighter(first, false).engine, 'local');
 });

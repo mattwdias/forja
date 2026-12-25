@@ -17,10 +17,10 @@ export interface VoiceSettings {
 /** A voz do próprio celular: não baixa nada, quase não gasta memória e começa a falar na hora. */
 export const SYSTEM_VOICE = 'system';
 
-const STORAGE_KEY = 'forja.voz', VERSION = 3;
-const DEFAULTS: VoiceSettings = { engine: 'local', voice: 'pf_dora', speed: 1.05, wake: true, stt: 'base', device: 'auto', onlyMe: false, rigor: 'normal' };
-/** O que cabe num celular fraco: o Whisper leve, no processador. */
-const LIGHT = { stt: 'tiny', device: 'auto' } as const satisfies Partial<VoiceSettings>;
+const STORAGE_KEY = 'forja.voz', VERSION = 4;
+const DEFAULTS: VoiceSettings = { engine: 'local', voice: 'pf_dora', speed: 1.05, wake: true, stt: 'fast', device: 'auto', onlyMe: false, rigor: 'normal' };
+/** O que cabe num celular fraco: o modelo leve, no processador. */
+const LIGHT = { stt: 'fast', device: 'auto' } as const satisfies Partial<VoiceSettings>;
 /** Se nem isso couber: também sem a voz do Sigo. */
 const LIGHTEST = { ...LIGHT, voice: SYSTEM_VOICE } as const;
 
@@ -28,10 +28,11 @@ const LIGHTEST = { ...LIGHT, voice: SYSTEM_VOICE } as const;
 export function loadVoiceSettings(light = isLightDevice()): VoiceSettings {
   const defaults = light ? { ...DEFAULTS, ...LIGHT } : DEFAULTS;
   try {
-    const { v, ...saved } = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') as Partial<VoiceSettings> & { v?: number };
+    const { v = 0, ...saved } = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') as Partial<VoiceSettings> & { v?: number };
+    if (v < 4 && saved.stt !== 'small') delete saved.stt; // eram o Whisper tiny e o base, de fábrica: agora é o Bem-te-vi
     // os ajustes de antes da versão 2 não sabiam o que é um celular fraco: os modelos guardados ali derrubariam a página
     // e, antes da 3, a voz do Sigo pesava 92 MB: por isso a de fábrica ali era a do celular
-    return { ...defaults, ...saved, ...(light && !v ? LIGHT : {}), ...(light && (v ?? 0) < 3 && saved.voice === SYSTEM_VOICE ? { voice: DEFAULTS.voice } : {}) };
+    return { ...defaults, ...saved, ...(light && !v ? LIGHT : {}), ...(light && v < 3 && saved.voice === SYSTEM_VOICE ? { voice: DEFAULTS.voice } : {}) };
   } catch { return { ...defaults }; }
 }
 export function saveVoiceSettings(settings: VoiceSettings): void {

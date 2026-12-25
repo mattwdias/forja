@@ -1,4 +1,4 @@
-// Voz. Ouvir (detector de fala + Whisper ou Moonshine) e falar (Paradee) rodam no aparelho, no navegador. O servidor entrega os arquivos
+// Voz. Ouvir (detector de fala + Bem-te-vi, Moonshine ou Whisper) e falar (Paradee) rodam no aparelho, no navegador. O servidor entrega os arquivos
 // dos modelos (/ai/..., voice/model-files.ts) e converte texto em fonemas (voice/phonemes.ts). Nenhuma chamada de IA é gasta com áudio.
 import { moduleRoutes } from '../../http/router.ts';
 import { list, read, text } from '../../http/validate.ts';
@@ -14,8 +14,8 @@ loadPhonemes().catch(() => {}); // já na subida: a primeira fala sai sem espera
 
 const MODELS = [
   { id: 'vad', task: 'detectar fala', repo: 'onnx-community/silero-vad', params: '2M', size_mb: { wasm: 2.2 } },
-  { id: 'stt-tiny', task: 'ouvir (ultra leve)', repo: 'onnx-community/whisper-tiny', params: '39M', size_mb: { webgpu: 120, wasm: 66 } },
-  { id: 'stt-base', task: 'ouvir (padrão)', repo: 'onnx-community/whisper-base', params: '74M', size_mb: { webgpu: 206, wasm: 77 } },
+  { id: 'stt-pt', task: 'ouvir (português)', repo: 'marcelolx/bemtevi', params: '81M', size_mb: { wasm: 48 } },
+  { id: 'stt-base', task: 'ouvir (português com palavras em inglês)', repo: 'onnx-community/whisper-base', params: '74M', size_mb: { webgpu: 206, wasm: 77 } },
   { id: 'stt-small', task: 'ouvir (preciso)', repo: 'onnx-community/whisper-small', params: '244M', size_mb: { webgpu: 410, wasm: 249 } },
   { id: 'stt-en', task: 'ouvir (inglês)', repo: 'onnx-community/moonshine-base-ONNX', params: '61M', size_mb: { wasm: 63 } },
   { id: 'speaker', task: 'reconhecer a voz da pessoa (Só a minha voz)', repo: 'onnx-community/wespeaker-voxceleb-resnet34-LM', params: '6.6M', size_mb: { wasm: 6.7 } },

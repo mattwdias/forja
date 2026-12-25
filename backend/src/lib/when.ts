@@ -71,7 +71,7 @@ class Phrase {
 interface Found { delay: number | null; day: Day | null; time: string | null; tonight: boolean }
 
 const DELAYS = [
-  /\b(?:daqui a|daqui|em|dentro de)\s+(\d+(?:[.,]\d+)?|um|uma|dois|duas|tres|quatro|cinco|dez|quinze|vinte|trinta|quarenta|meia)\s*(minutos?|min|horas?|h|dias?)\b/,
+  /\b(?:daqui a|daqui|em|dentro de)\s+(\d+(?:[.,]\d+)?|um|uma|dois|duas|tres|quatro|cinco|dez|quinze|vinte|trinta|quarenta|meia)\s*(minutos?|min|horas?|h|dias?)\b(?:(?<=h|hora|horas)\s+e\s+(meia|\d{1,2})\b(?:\s*min(?:utos?)?\b)?)?/,
   /\b(?:in|within)\s+(\d+(?:\.\d+)?|an?|one|two|three|four|five|six|ten|fifteen|twenty|thirty|forty)\s*(minutes?|mins?|hours?|hrs?|h|days?)\b/,
 ];
 const HALF_AN_HOUR = /\bin\s+(?:a\s+)?half\s+(?:an\s+)?hour\b/;
@@ -79,10 +79,10 @@ const HALF_AN_HOUR = /\bin\s+(?:a\s+)?half\s+(?:an\s+)?hour\b/;
 function findDelay(phrase: Phrase, today: Day): Found {
   const nothing: Found = { delay: null, day: null, time: null, tonight: false };
   for (const pattern of DELAYS) {
-    const [, amount, unit] = phrase.take(pattern) ?? [];
+    const [, amount, unit, extra] = phrase.take(pattern) ?? []; // "uma hora e meia", "2 horas e 15 minutos"
     if (!amount || !unit) continue;
     const count = toNumber(amount);
-    return unit.startsWith('d') ? { ...nothing, day: addDays(today, Math.round(count)) } : { ...nothing, delay: count * (unit.startsWith('h') ? HOUR : MINUTE) };
+    return unit.startsWith('d') ? { ...nothing, day: addDays(today, Math.round(count)) } : { ...nothing, delay: count * (unit.startsWith('h') ? HOUR : MINUTE) + (extra === 'meia' ? 30 : Number(extra ?? 0)) * MINUTE };
   }
   return phrase.take(HALF_AN_HOUR) ? { ...nothing, delay: 30 * MINUTE } : nothing;
 }
@@ -125,7 +125,7 @@ const PT_DAYS: DayRule[] = [
   [/\bdepois de amanha\b/, (_, today) => addDays(today, 2)],
   [/\bamanha\b/, (_, today) => addDays(today, 1)],
   [/\bhoje\b/, (_, today) => today],
-  [/\b(?:na |no |nesta |neste |proxima |proximo |esta |este )?(domingo|segunda|terca|quarta|quinta|sexta|sabado)(?:-feira)?(?: que vem)?\b/, ([, name], today) => nextWeekday(today, name!)],
+  [/\b(?:na |no |nesta |neste |proxima |proximo |esta |este )?(domingo|segunda|terca|quarta|quinta|sexta|sabado)(?:[- ]feira)?(?: que vem)?\b/, ([, name], today) => nextWeekday(today, name!)],
   [/\b(?:dia )?(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/, ([, day, month, year], today) => dateIn(today, Number(month), Number(day), year)],
   [/\bdia (\d{1,2})(?: de (janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro))?\b/,
     ([, day, month], today) => month ? dateIn(today, MONTHS[month]!, Number(day)) : dayOfMonth(today, Number(day))],
@@ -157,10 +157,10 @@ const EN_TIMES: TimeRule[] = [
   [/\b(?:in the |this |tomorrow )?(morning|afternoon|evening)\b|\bat night\b/, ([, period]) => period ? EN_PERIODS[period]! : '20:00'],
 ];
 const PT_TIMES: TimeRule[] = [
-  [/\b(?:as|a|ao|pelas|para as|pras)?\s*(\d{1,2})(?::|h)(\d{2})\b/, ([, hour, minutes]) => clock(Number(hour), minutes)],
+  [/\b(?:as|a|ao|pelas|para as|pras)?\s*(\d{1,2})(?::|h)(\d{2})\b(?:\s*(?:da|de)\s*(manha|tarde|noite))?/, ([, hour, minutes, period]) => clock(inPeriod(hour!, period, 'manha'), minutes)],
   [/\b(?:as|a|pelas|pras)?\s*(\d{1,2})\s*(?:h|horas?)\b(?:\s*(?:da|de)\s*(manha|tarde|noite))?/, ([, hour, period]) => clock(inPeriod(hour!, period, 'manha'))],
   [/\b(?:as|pelas)\s+(\d{1,2})\b(?:\s*(?:da|de)\s*(manha|tarde|noite))?/, ([, hour, period]) => clock(inPeriod(hour!, period, 'manha'))],
-  [/\b(?:ao )?meio[- ]dia\b/, () => '12:00'],
+  [/\b(?:ao )?meio[- ]dia( e meia)?\b/, ([, half]) => half ? '12:30' : '12:00'],
   [/\bmeia[- ]noite\b/, () => '00:00'],
   [/\b(?:de|pela|a|na|no)\s+(manha|tarde|noite)\b|\bcedo\b/, ([, period]) => period ? PT_PERIODS[period]! : '08:00'],
 ];

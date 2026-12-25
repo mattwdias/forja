@@ -1,12 +1,13 @@
-// Ouvido do Sigo (Web Worker): detector de fala (Silero VAD, 2 MB) + transcrição (Whisper, ou Moonshine em inglês), no aparelho.
+// Ouvido do Sigo (Web Worker): detector de fala (Silero VAD, 2 MB) + transcrição (Bem-te-vi em português, Moonshine em inglês, ou Whisper), no aparelho.
 // O microfone chega aqui direto da AudioWorklet (voz-microfone.ts), em quadros de 512 amostras a 16 kHz (32 ms).
 // O detector separa cada fala (listener.ts, com um pedacinho antes, para não cortar o começo) e o texto sai de uma vez.
 // Com "Só a minha voz" ligado, um terceiro modelo (speaker.ts) deixa passar só quem calibrou.
-import { type EarCommand, type EarEvent, FRAME_SAMPLES, SAMPLE_RATE, type SpeechModel, type UsedDevice, usesMoonshine, type VoiceLanguage } from '../voice/protocol';
+import { type EarCommand, type EarEvent, FRAME_SAMPLES, SAMPLE_RATE, type SpeechModel, type UsedDevice, usesWhisper, type VoiceLanguage, type WhisperSize } from '../voice/protocol';
 import type { VoiceFilter } from '../voice/voiceprint';
+import { BEM_TE_VI, BemTeVi } from './bem-te-vi';
 import { type Detector, Listener, type Transcribes } from './listener';
 import { SpeakerModel } from './speaker';
-import { type FileProgress, loadTransformers, messageOf, type Model, pickDevice, type Tensor, toProgress, type TranscribeOptions, type Transcriber, type Transformers } from './transformers';
+import { type FileProgress, forgetModels, loadTransformers, messageOf, type Model, pickDevice, type Tensor, toProgress, type TranscribeOptions, type Transcriber, type Transformers } from './transformers';
 
 const post = (event: EarEvent) => self.postMessage(event);
 
@@ -86,16 +87,11 @@ class SpeechDetector implements Detector {
 
 interface Engine { repository: string; device: UsedDevice; precision: string | Record<string, string>; options(seconds: number): TranscribeOptions }
 
-const WHISPER: Record<SpeechModel, string> = { tiny: 'onnx-community/whisper-tiny', base: 'onnx-community/whisper-base', small: 'onnx-community/whisper-small' };
-/**
- * No processador os modelos vão compactados (q8), menos o encoder do tiny: compactado, ele erra mais palavras do que acerta em
- * português (160% de erro, contra 25% inteiro) e só economiza 23 MB.
- */
-const whisper = (size: SpeechModel, device: UsedDevice, lang: VoiceLanguage): Engine => ({
-  repository: WHISPER[size] ?? WHISPER.base, device,
+const whisper = (size: WhisperSize, device: UsedDevice, lang: VoiceLanguage): Engine => ({
+  repository: `onnx-community/whisper-${size}`, device,
   precision: device === 'webgpu'
     ? { encoder_model: size === 'small' ? 'fp16' : 'fp32', decoder_model_merged: 'q4' }
-    : { encoder_model: size === 'tiny' ? 'fp32' : 'q8', decoder_model_merged: 'q8' },
+    : { encoder_model: 'q8', decoder_model_merged: 'q8' },
   options: () => ({ language: lang === 'en' ? 'english' : 'portuguese', task: 'transcribe' }),
 });
 /**
@@ -126,13 +122,22 @@ class SpeechToText implements Transcribes {
   }
 }
 
-async function loadSpeechToText(library: Transformers, size: SpeechModel, device: UsedDevice, lang: VoiceLanguage): Promise<SpeechToText> {
-  if (usesMoonshine(lang, size)) return retry(() => SpeechToText.load(library, MOONSHINE));
+interface Ready { speechToText: Transcribes; device: UsedDevice; model: string }
+const ready = (speechToText: SpeechToText): Ready => ({ speechToText, device: speechToText.engine.device, model: speechToText.engine.repository });
+
+async function loadBemTeVi(library: Transformers): Promise<Ready> {
+  const speechToText = await retry(() => BemTeVi.load(library, track('stt')));
+  await speechToText.transcribe(new Float32Array(SAMPLE_RATE)); // aquece
+  void forgetModels(/\/whisper-/).catch(() => undefined); // quem ouvia até dezembro de 2026
+  return { speechToText, device: 'wasm', model: BEM_TE_VI };
+}
+async function loadSpeechToText(library: Transformers, wanted: SpeechModel, device: UsedDevice, lang: VoiceLanguage): Promise<Ready> {
+  if (!usesWhisper(lang, wanted)) return lang === 'pt' ? loadBemTeVi(library) : ready(await retry(() => SpeechToText.load(library, MOONSHINE)));
   if (device === 'webgpu') {
-    try { return await retry(() => SpeechToText.load(library, whisper(size, 'webgpu', lang))); }
+    try { return ready(await retry(() => SpeechToText.load(library, whisper(wanted, 'webgpu', lang)))); }
     catch (error) { post({ type: 'warn', message: 'WebGPU falhou no reconhecimento, usando o processador: ' + messageOf(error) }); }
   }
-  return retry(() => SpeechToText.load(library, whisper(size, 'wasm', lang)));
+  return ready(await retry(() => SpeechToText.load(library, whisper(wanted, 'wasm', lang))));
 }
 
 /* ---------- comandos da página ---------- */
@@ -168,11 +173,11 @@ async function enroll(on: boolean): Promise<void> {
 async function start({ stt, device, lang, filter }: Extract<EarCommand, { type: 'init' }>): Promise<void> {
   wantedFilter = filter;
   try {
-    const used = usesMoonshine(lang, stt) ? 'wasm' : await pickDevice(device), opened = library = await retry(() => loadTransformers(used)), detector = await retry(() => SpeechDetector.load(opened));
-    const speechToText = await loadSpeechToText(opened, stt, used, lang);
+    const used = usesWhisper(lang, stt) ? await pickDevice(device) : 'wasm', opened = library = await retry(() => loadTransformers(used)), detector = await retry(() => SpeechDetector.load(opened));
+    const { speechToText, ...engine } = await loadSpeechToText(opened, stt, used, lang);
     listener = new Listener(detector, speechToText, post);
     await setFilter(wantedFilter); // antes de avisar que está pronto: senão a primeira fala passaria sem conferir
-    post({ type: 'ready', device: speechToText.engine.device, model: speechToText.engine.repository });
+    post({ type: 'ready', ...engine });
   } catch (error) {
     const message = messageOf(error);
     post({ type: 'error', where: 'load', message: isNetworkError(error) && pending.size ? `${message} (baixando ${pendingText()})` : message });

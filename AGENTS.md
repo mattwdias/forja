@@ -140,7 +140,7 @@ route('POST', '/api/vices', { status: 201, tag: 'Vices', summary: 'O que faz…'
 - Imagens da pessoa: `<sigo-media-image>` (4 por vez), porque a conta só roda 10 Lambdas ao mesmo tempo.
 - Inglês: o `Translator` troca o texto já desenhado pelo dicionário. Monte a frase inteira num `{{ }}` só; o que a pessoa escreveu leva `translate="no"`. O que falta aparece em `sigoTranslator.missing` no console.
 - Cache: arquivo com hash no nome vale um ano; páginas, `sw.js` e `voz-*.js` são conferidos sempre. A regra está em `http/app.ts` e em `infra/deploy.sh`: mude os dois. Ícone novo: suba o `?v=N` nos `.html` e manifests.
-- Voz (detecção, Whisper e Moonshine, Paradee, "Só a minha voz") roda no aparelho, em workers. Leia as armadilhas em [docs/VOZ.md](docs/VOZ.md) antes de mexer.
+- Voz (detecção, Bem-te-vi, Moonshine e Whisper, Paradee, "Só a minha voz") roda no aparelho, em workers. Leia as armadilhas em [docs/VOZ.md](docs/VOZ.md) antes de mexer.
 - **Sigo Companion** (`/companion.html`): chat e voz numa página só, com textos próprios em `companion/texts.ts`. Divide com o app o token, o idioma e `src/voice/`.
 
 ## Nuvem (AWS)
