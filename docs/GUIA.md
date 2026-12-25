@@ -148,7 +148,9 @@ As regras ficam no servidor (`backend/server/engine.js`, também em `GET /api/ru
 
 O painel do dia, com a saudação pela hora no seu fuso (bom dia até 12h, boa tarde até 18h, boa noite depois). O cartão de cima é o destaque: o **anel do nível** (quanto falta para o próximo), o XP de hoje e a barra do checklist, com um tracinho por item. O chip **Próximo** marca o próximo item do checklist ali mesmo, e **Agora** mostra o bloco da rotina em andamento. À direita ficam sequência, o vício em foco, o placar dos Egos e o diário de hoje, cada um levando à sua tela.
 
-Embaixo: o checklist do dia, a rotina como linha do tempo (o bloco atual aceso, com quanto falta), metas com a próxima ação de cada uma, quests, lembretes e voz (com o Assistente ligado), os últimos 7 dias de XP e o Canalizar.
+Embaixo: o checklist do dia, a rotina como linha do tempo (o bloco atual aceso, com quanto falta), metas com a próxima ação de cada uma, quests, lembretes (com o Assistente ligado), os últimos 7 dias de XP e o Canalizar. Logo abaixo da saudação fica a barra **Fale com o Forja** (veja Módulos).
+
+No fim, **Como o Forja se conecta** desenha a escada: Vision board → Metas → Rotina → Checklist → XP e nível; Notas e Diário ajustam as metas; Treinos, Desafios e Autocontrole (pelo Canalizar) também somam XP; e a IA é o anel em volta de tudo. Só aparecem os módulos ligados. A animação roda uma vez quando o cartão aparece na tela (as caixas surgem, as linhas se desenham e uma luz corre por elas); o botão de recarregar no canto mostra de novo. Com **reduzir movimento** ligado no aparelho, o desenho já aparece completo. Tocar numa caixa abre a tela.
 
 ### Histórico
 
