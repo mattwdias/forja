@@ -10,7 +10,10 @@ const VZ_KEY = 'forja.voz';
 const VZ_DEF = { engine: 'local', voice: 'pf_dora', speed: 1.05, wake: true, stt: 'base', device: 'auto' };
 let VZC = { ...VZ_DEF }; try { Object.assign(VZC, JSON.parse(localStorage.getItem(VZ_KEY) || '{}')); } catch { }
 const vzSave = () => { try { localStorage.setItem(VZ_KEY, JSON.stringify(VZC)); } catch { } };
-const VZ_VOICES = [['pf_dora', 'Dora'], ['pm_alex', 'Alex'], ['pm_santa', 'Santa']];
+const VZ_VOICES = EN ? [['af_heart', 'Heart'], ['af_bella', 'Bella'], ['am_michael', 'Michael']] : [['pf_dora', 'Dora'], ['pm_alex', 'Alex'], ['pm_santa', 'Santa']];
+// a voz guardada tem de ser da língua do app (quem troca de idioma não fica com a voz do outro)
+if (!VZ_VOICES.some(v => v[0] === VZC.voice)) VZC.voice = VZ_VOICES[0][0];
+const VZ_LANG = EN ? 'en-US' : 'pt-BR';
 const VZ_STT = [['tiny', 'Ultra leve'], ['base', 'Rápido'], ['small', 'Preciso']];
 const VZ_FOLLOW_MS = 12000; // acordado depois de responder: dá para continuar sem repetir "Sigo"
 
@@ -29,7 +32,7 @@ function vzEar() {
   VZ.earState = 'loading'; VZ.earErr = '';
   w.onmessage = e => vzEarMsg(e.data);
   w.onerror = e => { VZ.earState = 'error'; VZ.earErr = e.message || 'o worker não abriu'; vzEarFail(); };
-  w.postMessage({ type: 'init', stt: VZC.stt, device: VZC.device });
+  w.postMessage({ type: 'init', stt: VZC.stt, device: VZC.device, lang: EN ? 'en' : 'pt' });
   return w;
 }
 function vzMouth() {
@@ -182,7 +185,8 @@ function vzTone(kind) {
 
 /* ---------- falar ---------- */
 let PT_VOICE = null;
-function pickVoice() { if (!canSpeak()) return null; const vs = speechSynthesis.getVoices(); return vs.find(v => /pt[-_]BR/i.test(v.lang) && /google|luciana|felipe|natural/i.test(v.name)) || vs.find(v => /pt[-_]BR/i.test(v.lang)) || vs.find(v => /^pt/i.test(v.lang)) || null; }
+function pickVoice() { if (!canSpeak()) return null; const vs = speechSynthesis.getVoices(); if (EN) return vs.find(v => /en[-_]US/i.test(v.lang) && /google|samantha|natural|aria|jenny/i.test(v.name)) || vs.find(v => /en[-_]US/i.test(v.lang)) || vs.find(v => /^en/i.test(v.lang)) || null;
+  return vs.find(v => /pt[-_]BR/i.test(v.lang) && /google|luciana|felipe|natural/i.test(v.name)) || vs.find(v => /pt[-_]BR/i.test(v.lang)) || vs.find(v => /^pt/i.test(v.lang)) || null; }
 if (canSpeak()) { PT_VOICE = pickVoice(); speechSynthesis.onvoiceschanged = () => { PT_VOICE = pickVoice(); }; }
 const plain = s => String(s).replace(/\*\*|__|`|#+ /g, '').replace(/^\s*[-•]\s*/gm, '').replace(/[\p{Extended_Pictographic}\u{FE0F}]/gu, '').replace(/\n+/g, '. ').replace(/\s+/g, ' ').replace(/\.\s*\./g, '.').trim();
 
@@ -220,7 +224,7 @@ function vzBrowserSay(text) {
   return new Promise(res => {
     if (!canSpeak() || VOICE.muted || !text) return res(false);
     speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(plain(text)); u.lang = 'pt-BR'; if (PT_VOICE) u.voice = PT_VOICE; u.rate = 1.05;
+    const u = new SpeechSynthesisUtterance(plain(text)); u.lang = VZ_LANG; if (PT_VOICE) u.voice = PT_VOICE; u.rate = 1.05;
     VZ.bsay = res; u.onend = u.onerror = () => { if (VZ.bsay === res) VZ.bsay = null; res(true); };
     speechSynthesis.speak(u);
   });
@@ -397,7 +401,7 @@ function vzCfgHtml() {
   const opt = (k, list) => `<div class="seg">${list.map(([v, l]) => `<button type="button" class="${String(VZC[k]) === String(v) ? 'on' : ''}" data-a="vzSet" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
   return `<div class="av-cfg card" role="dialog" aria-label="Ajustes da voz">
     <div class="row between mb12"><b>Ajustes da voz</b><button class="iconbtn" data-a="vzCfg" aria-label="Fechar">${ic('x', 16)}</button></div>
-    <div class="field"><label>Voz (Kokoro, pt-BR)</label>${opt('voice', VZ_VOICES)}</div>
+    <div class="field"><label>Voz (Kokoro, ${VZ_LANG})</label>${opt('voice', VZ_VOICES)}</div>
     <div class="field"><label>Velocidade · <span id="vzSpeedL">${VZC.speed.toFixed(2).replace('.', ',')}×</span></label><input type="range" id="vzSpeed" min="0.8" max="1.4" step="0.05" value="${VZC.speed}"></div>
     <div class="row between field" style="flex-direction:row;align-items:center"><div><div class="lbl small">Palavra de ativação “Sigo”</div><div class="tiny muted">Desligada: ouve tudo, como uma ligação.</div></div>${sw(VZC.wake, 'vzWake')}</div>
     <div class="field"><label>Reconhecimento (Whisper)</label>${opt('stt', VZ_STT)}<div class="tiny muted">Ultra leve 39M · Rápido 74M · Preciso 244M (baixa mais na 1ª vez).</div></div>
@@ -449,7 +453,7 @@ function vzDictStop() {
 /* ---------- reserva: reconhecimento e voz do navegador (quando o aparelho não roda os modelos) ---------- */
 function listen(onFinal, onInterim) {
   if (!canListen()) { toast('Reconhecimento de voz indisponível aqui (precisa de https e Chrome/Safari).', 'bad'); return null; }
-  const rec = new SR(); rec.lang = 'pt-BR'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+  const rec = new SR(); rec.lang = VZ_LANG; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
   let final = '';
   rec.onresult = e => { let interim = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) final += t; else interim += t; } onInterim && onInterim(final + interim); };
   rec.onerror = e => { rec._err = e.error; };

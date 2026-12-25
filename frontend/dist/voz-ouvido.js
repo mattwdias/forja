@@ -73,7 +73,7 @@ async function loadASR(size, want) {
   try { asr = await T.pipeline('automatic-speech-recognition', repo, opts(gpu ? 'webgpu' : 'wasm')); device = gpu ? 'webgpu' : 'wasm'; }
   catch (e) { if (!gpu) throw e; post({ type: 'warn', message: 'WebGPU falhou no reconhecimento, usando o processador: ' + (e.message || e) }); asr = await T.pipeline('automatic-speech-recognition', repo, opts('wasm')); device = 'wasm'; }
   asrKey = repo + (device === 'webgpu' ? ':gpu' : ':cpu');
-  await asr(new Float32Array(16000), { language: 'portuguese', task: 'transcribe' }); // aquece (compila os shaders na 1ª vez)
+  await asr(new Float32Array(16000), { language: LANGUAGE, task: 'transcribe' }); // aquece (compila os shaders na 1ª vez)
 }
 
 /* ---------- separar as falas ---------- */
@@ -110,7 +110,7 @@ async function finish() {
   const audio = new Float32Array(frames.length * 512); frames.forEach((f, i) => audio.set(f, i * 512));
   const t0 = performance.now();
   let text = '';
-  try { text = String((await asr(audio, { language: 'portuguese', task: 'transcribe' })).text || '').trim(); }
+  try { text = String((await asr(audio, { language: LANGUAGE, task: 'transcribe' })).text || '').trim(); }
   catch (e) { post({ type: 'error', where: 'stt', message: String(e.message || e) }); return; }
   if (junk(text)) text = '';
   post({ type: 'text', text, ms: Math.round(performance.now() - t0), dur: +(audio.length / 16000).toFixed(2) });
@@ -128,9 +128,12 @@ async function pump() {
   finally { pumping = false; }
 }
 
+// língua do Whisper: a do app (o init manda lang 'en' para quem usa em inglês)
+let LANGUAGE = 'portuguese';
 self.onmessage = async e => {
   const m = e.data;
   if (m.type === 'init') {
+    if (m.lang === 'en') LANGUAGE = 'english';
     try {
       await retry(lib); await retry(loadVAD);
       await retry(() => loadASR(m.stt || 'base', m.device || 'auto'));

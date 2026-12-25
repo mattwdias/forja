@@ -123,6 +123,8 @@ const moduleStates = u => Object.fromEntries([...MODULES.map(m => m.id), ...Obje
 function setModules(u, map) { const cur = { ...(u.settings.modules || {}) }; for (let [k, v] of Object.entries(map)) { k = modOf(k); const m = MODULES.find(x => x.id === k); if (m && !m.core) modParts(k).forEach(p => { cur[p] = !!v; }); } u.settings.modules = cur; }
 function applyPreset(u, name) { const p = MODULE_PRESETS[name]; if (!p) return false; u.settings.modules = Object.fromEntries(MODULES.filter(m => !m.core).flatMap(m => modParts(m.id).map(k => [k, p.on.includes(m.id)]))); return true; }
 
+// a música de fundo do app (a única faixa do player, desde a versão 2)
+const MUSIC_TRACK = { video_id: 'iDyWWtY-Xaw', title: 'A classical mix for a prince building his empire', artist: 'Resonance Reverie' }, MUSIC_V = 2;
 function defaultSettings(tz) {
   return {
     timezone: tz || 'America/Sao_Paulo', modules: {}, accent_color: '#ffffff', background_preset: 'estacao', background_dim: 0.6,
@@ -131,7 +133,7 @@ function defaultSettings(tz) {
     start_day: null, last_closed_day: null, city: '',
     shorts: { enabled: true, minutes: 5, cooldown_hours: 1, deck_size: 200 },
     shorts_state: { remaining_ms: null, locked_until: 0, deck: [], seen: [] },
-    music: { enabled: false, volume: 40, tracks: [{ video_id: 'iqr3khMncqM', title: 'Idea 25', artist: 'Gibran Alcocer & Andrea Vanzo' }] },
+    music: { enabled: false, volume: 40, tracks: [MUSIC_TRACK], v: MUSIC_V },
     identity: { who_i_am: '', i_sustain: [], i_reject: [] },
     emotions: { cultivate: ['Calma', 'Gratidão', 'Confiança', 'Alegria', 'Foco'], observe: ['Ansiedade', 'Tédio', 'Cansaço', 'Solidão'], reduce: ['Raiva', 'Culpa', 'Vergonha', 'Inveja'] }, streak: { current: 0, best: 0, shields: 0 }, shield_log: [], tips_seen: {}, onboarded: false,
   };
@@ -147,10 +149,12 @@ function loadUser(id) {
   row.settings.music = musicOf(row.settings.music);
   return row;
 }
-// música de fundo: lista de faixas (antes era uma só, em video_id/title/artist)
+// música de fundo: lista de faixas (antes era uma só, em video_id/title/artist).
+// MUSIC_V sobe quando a faixa padrão muda para todo mundo: a lista de cada conta vira só a faixa nova, uma vez.
 function musicOf(m) {
   m = { enabled: false, volume: 40, ...(m || {}) };
   if (!Array.isArray(m.tracks)) m.tracks = m.video_id ? [{ video_id: m.video_id, title: m.title || '', artist: m.artist || '' }] : defaultSettings().music.tracks;
+  if ((m.v || 0) < MUSIC_V) { m.tracks = [{ ...MUSIC_TRACK }]; m.v = MUSIC_V; }
   delete m.video_id; delete m.title; delete m.artist;
   return m;
 }

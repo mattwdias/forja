@@ -24,7 +24,7 @@ async function api(method, path, body, opt = {}) {
   const tap = opt.quiet ? null : netClaim();
   if (!opt.quiet) netStart();
   let r;
-  try { r = await fetch(BASE + path, { method, headers: { 'content-type': 'application/json', ...(TOKEN ? { authorization: 'Bearer ' + TOKEN } : {}) }, body: body == null ? undefined : JSON.stringify(body) }); }
+  try { r = await fetch(BASE + path, { method, headers: { 'content-type': 'application/json', 'x-lang': LANG, ...(TOKEN ? { authorization: 'Bearer ' + TOKEN } : {}) }, body: body == null ? undefined : JSON.stringify(body) }); }
   catch { throw new Error('Sem conexão com o servidor.'); }
   finally { if (!opt.quiet) netEnd(); netRelease(tap); }
   const j = await r.json().catch(() => ({}));

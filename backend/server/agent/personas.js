@@ -5,6 +5,7 @@
 // se passarem, vai só a lista de títulos e a IA lê com a ferramenta consultar_notas (busca só nessas notas).
 // Notas com a tag "privada" nunca entram, mesmo ligadas.
 const { db } = require('../db');
+const { isEn } = require('../lang');
 const E = require('../engine');
 const { notFound } = require('../util');
 const contexto = require('./contexto');
@@ -148,14 +149,14 @@ const brief = r => r ? { id: r.id, name: r.name, icon: r.icon } : null;
 // o prompt: a parte fixa primeiro (persona e notas), para servidores com cache de prefixo
 function system(u, p, voice, summary) {
   const tz = u.settings.timezone || 'America/Sao_Paulo';
-  const now = new Date().toLocaleString('pt-BR', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const now = new Date().toLocaleString(isEn() ? 'en-US' : 'pt-BR', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   const kb = p.kb, has = kb.notes.length > 0;
   return [
     p.prompt.trim().slice(0, PROMPT_MAX) || `Você é ${p.name}.`,
     '',
     '# Como esta conversa funciona',
     `- Você é "${p.name}", uma persona dentro do app Sigo. Você não vê os dados do app (metas, hábitos, rotina, finanças…) nem cria nada nele. Se a pessoa pedir algo do app (lembrete, hábito, meta), diga que é com o Sigo: uma conversa nova com a persona Sigo, no Assistente.`,
-    '- Responda em português do Brasil, a não ser que a pessoa escreva em outra língua ou peça outra.',
+    isEn() ? '- Reply in American English (the person uses the app in English), unless they write in another language or ask for one.' : '- Responda em português do Brasil, a não ser que a pessoa escreva em outra língua ou peça outra.',
     has ? '- A base de conhecimento são notas da própria pessoa. Use-as como fonte principal sobre ela (o que pensa, faz, já decidiu). Quando usar uma nota, cite o título. Se a resposta não estiver nas notas, diga isso e responda com conhecimento geral, deixando claro que é geral. Nunca invente o que está numa nota.' : '- Não há notas ligadas a esta persona: responda com o seu conhecimento.',
     '- Se vier foto, PDF ou documento, leia e responda sobre ele.',
     voice ? '- Esta conversa é por voz: responda em 1 a 3 frases curtas, sem Markdown, listas, emojis ou links. Escreva como se fala.' : '- Pode usar Markdown (negrito, listas, tabelas, blocos de código).',

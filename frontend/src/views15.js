@@ -79,12 +79,10 @@ const fmapText = () => {
 };
 
 /* ---------- prelúdio: logo depois de entrar na conta, o mapa ocupa a tela e se desenha; depois, o Início ----------
-   Toque em qualquer lugar, Enter, Esc ou "Entrar" pulam; tocar numa caixa abre a tela dela. A barra de baixo mostra
-   quanto falta e, quando enche, o prelúdio sai sozinho. Mais → "Como o Sigo se conecta" mostra de novo. */
-const PL_MS = 6200;
+   Sem timer: a pessoa lê com calma e sai quando quiser, pelo "Entrar", Enter ou Esc; tocar numa caixa abre a tela dela.
+   Mais → "Como o Sigo se conecta" mostra de novo. */
 function preludeShow() {
   if (!S || !S.onboarded || window.FORJA_CP || $('#prelude')) return;
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   document.body.insertAdjacentHTML('beforeend', `<div id="prelude" class="pl" role="dialog" aria-modal="true" aria-label="Como o ${APP} se conecta">
     <div class="pl-in">
       <div class="eyebrow">${greeting()}, ${esc(firstName())}</div>
@@ -92,13 +90,10 @@ function preludeShow() {
       <div class="fmap pl-map" id="plMap">${fmapSvg(false)}${fmapSvg(true)}</div>
       <p class="pl-sub">${fmapText()}</p>
       <button class="btn pri pl-go" data-a="plEnter">Entrar ${ic('chev', 15)}</button>
-      <div class="tiny dim pl-skip">toque em qualquer lugar para pular</div>
     </div>
-    <i class="pl-bar"><i style="animation-duration:${calm ? 2500 : PL_MS}ms"></i></i>
   </div>`);
   const pl = $('#prelude');
-  pl.querySelector('.pl-bar i').addEventListener('animationend', () => preludeEnd());
-  pl.addEventListener('click', e => { const a = e.target.closest('a[href^="#/"]'); preludeEnd(); if (a) { e.preventDefault(); go(a.getAttribute('href').slice(2)); } });
+  pl.addEventListener('click', e => { const a = e.target.closest('a[href^="#/"]'); if (!a) return; e.preventDefault(); preludeEnd(); go(a.getAttribute('href').slice(2)); });
   requestAnimationFrame(() => { pl.classList.add('on'); setTimeout(() => fmapPlay($('#plMap')), 250); });
   pl.querySelector('.pl-go').focus({ preventScroll: true });
 }

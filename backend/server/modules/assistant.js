@@ -4,6 +4,7 @@
 // que também servem para agentes externos via curl.
 const route = require('../app').moduleRoute('assistant');
 const { db } = require('../db');
+const { langNow } = require('../lang');
 const E = require('../engine');
 const { uid, pick, bad, notFound, HttpError } = require('../util');
 const tools = require('../agent/tools');
@@ -108,7 +109,7 @@ async function answer(u, ctx, body, req, onEvent) {
     db.prepare('UPDATE chat_conversations SET updated_at=? WHERE id=?').run(at, cid);
   })();
   const reply = msg(db.prepare('SELECT * FROM chat_messages WHERE id=?').get(aId));
-  if (b.voice && fonemas.ready()) reply.speech = fonemas.speech(out.text); // frases + fonemas: o aparelho já começa a falar
+  if (b.voice && fonemas.ready()) reply.speech = fonemas.speech(out.text, langNow()); // frases + fonemas: o aparelho já começa a falar
   return { conversation_id: cid, message: msg(db.prepare('SELECT * FROM chat_messages WHERE id=?').get(userMsg.id)), reply };
 }
 

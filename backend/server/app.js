@@ -4,6 +4,7 @@ const path = require('path');
 const crypto = require('crypto');
 const express = require('express');
 const { db, MODE, als } = require('./db');
+const { langOf, runLang } = require('./lang');
 const E = require('./engine');
 const { HttpError } = require('./util');
 
@@ -84,16 +85,16 @@ function route(method, pathStr, meta, handler) {
     if (LOG) res.on('finish', () => console.log(`[${meta.module || 'api'}] ${method} ${req.originalUrl.split('?')[0]} ${res.statusCode} ${Date.now() - t0}ms`));
     try {
       // na AWS, abre o banco da pessoa e grava no fim; conflito com outra aba: repete (só rotas síncronas)
-      const out = await withStore(req, async () => {
+      const out = await runLang(langOf(req), () => withStore(req, async () => {
         let u = null, ctx = null;
-        if (meta.auth) { u = authenticate(req); E.closeDays(u); ctx = E.ctxFor(u); }
+        if (meta.auth) { u = authenticate(req); u.lang = langOf(req); E.closeDays(u); ctx = E.ctxFor(u); }
         const args = { req, res, u, ctx, body: req.body || {}, params: req.params, query: req.query };
         const result = meta.async ? await handler(args) : db.transaction(() => handler(args))();
         if (res.headersSent) return null;
         const status = meta.status || 200;
         if (method === 'GET' || !ctx) return [status, result ?? { ok: true }];
         return [status, { data: result ?? { ok: true }, effects: E.effects(ctx) }];
-      }, meta.async ? 0 : 4);
+      }, meta.async ? 0 : 4));
       if (out && !res.headersSent) res.status(out[0]).json(out[1]);
     } catch (e) { next(e); }
   });
@@ -103,7 +104,7 @@ const MODULES = ['auth', 'core', 'profile', 'dashboard', 'checklist', 'diary', '
 // route() com o nome do módulo: aparece no catálogo (GET /api) e nos logs ([finance] POST /api/finance/entries 201 84ms)
 const moduleRoute = mod => (method, p, meta, handler) => route(method, p, { module: mod, ...meta }, handler);
 
-module.exports = { app, router, route, moduleRoute, CATALOG, issueToken, hashToken, MODULES, withStore, saveNow, loadMedia };
+module.exports = { app, router, route, moduleRoute, langOf, CATALOG, issueToken, hashToken, MODULES, withStore, saveNow, loadMedia };
 
 /* ---------------- rotas ---------------- */
 // um módulo por tela (backend/server/modules/<nome>.js). O nome é o mesmo da tela (#/<nome>), do prefixo da API e dos logs.

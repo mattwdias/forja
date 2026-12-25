@@ -3,8 +3,35 @@ const { db } = require('./db');
 const E = require('./engine');
 const { uid, addDays, diffDays, weekday, weekStart, parseDay, dayKey } = require('./util');
 const VIDEOS = require('./seed-videos.json');
+const { USER_TABLES } = require('./db');
+const { isEn } = require('./lang');
+const SEED_EN = require('./seed-en.json');
 
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+// ---------- dados de exemplo em inglês: o seed grava em português e, para quem usa o app em inglês, cada texto
+// passa pelo seed-en.json (tabelas da pessoa e os ajustes). Textos com prefixo ("Treino: X") traduzem as duas partes;
+// JSON guardado como texto (passos, exercícios) é traduzido por dentro. Títulos de vídeos ficam como estão.
+const SEED_PREFIX = ['Meta alcançada: ', 'Quest abandonada: ', 'Desafio concluído: ', 'Desfeito: ', 'Ação: ', 'Treino: ', 'Recaída: ', 'Quest: '];
+function seedTr(v) {
+  if (typeof v !== 'string' || !v) return v;
+  if (SEED_EN[v] != null) return SEED_EN[v];
+  for (const p of SEED_PREFIX) if (v.startsWith(p)) return (SEED_EN[p] || p) + seedTr(v.slice(p.length));
+  if (/^[[{]/.test(v)) { try { return JSON.stringify(seedDeep(JSON.parse(v))); } catch { } }
+  return v;
+}
+const seedDeep = x => Array.isArray(x) ? x.map(seedDeep) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, seedDeep(v)])) : seedTr(x);
+function seedToEnglish(u) {
+  for (const t of USER_TABLES) {
+    if (t === 'videos' || t === 'media') continue;
+    const cols = db.prepare(`PRAGMA table_info(${t})`).all().map(c => c.name).filter(c => c !== 'user_id' && c !== 'id');
+    for (const row of db.prepare(`SELECT rowid AS _rid, * FROM ${t} WHERE user_id = ?`).all(u.id)) {
+      const ch = cols.filter(c => typeof row[c] === 'string' && seedTr(row[c]) !== row[c]);
+      if (ch.length) db.prepare(`UPDATE ${t} SET ${ch.map(c => `"${c}" = ?`).join(', ')} WHERE rowid = ?`).run(...ch.map(c => seedTr(row[c])), row._rid);
+    }
+  }
+  u.settings = seedDeep(u.settings);
+}
 
 function seedDemo(u) {
   const R = rng(42), pick = a => a[Math.floor(R() * a.length)], uidv = u.id;
@@ -159,6 +186,7 @@ function seedDemo(u) {
       });
     });
   })();
+  if (isEn()) seedToEnglish(u);
   E.saveSettings(u);
   E.checkBadges({ u, xp: [], badges: [] });
 }

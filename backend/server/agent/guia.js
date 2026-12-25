@@ -8,6 +8,7 @@
 const { db } = require('../db');
 const E = require('../engine');
 const { nowHM, weekStart, weekday } = require('../util');
+const { isEn, L } = require('../lang');
 
 const TELAS = [
   ['dashboard', 'Início', 'painel do dia: XP, checklist, rotina e o que vem a seguir. O dia começa aqui. Na aba Histórico, o mês inteiro: o XP de cada dia e, tocando num dia, tudo o que aconteceu nele.'],
@@ -130,45 +131,45 @@ function roteiro(u) {
   const items = [], add = (key, label, when, done, detail, short) => items.push({ key, label, when, done, detail, short: short || detail });
   if (daily('checklist')) {
     const st = E.dayStatus(u, t), pend = st.due.filter(h => !st.done.includes(h)).map(h => h.label);
-    if (st.total) add('checklist', 'Checklist', 'dia', !pend.length, pend.length ? `marcar ${pend.length} ${pend.length === 1 ? 'hábito' : 'hábitos'}: ${pend.slice(0, 4).join(', ')}` : `os ${st.total} hábitos de hoje feitos`, `marcar ${pend.length} ${pend.length === 1 ? 'hábito' : 'hábitos'}`);
+    if (st.total) add('checklist', 'Checklist', 'dia', !pend.length, pend.length ? L(`marcar ${pend.length} ${pend.length === 1 ? 'hábito' : 'hábitos'}: ${pend.slice(0, 4).join(', ')}`, `check off ${pend.length} ${pend.length === 1 ? 'habit' : 'habits'}: ${pend.slice(0, 4).join(', ')}`) : L(`os ${st.total} hábitos de hoje feitos`, `all ${st.total} of today's habits done`), L(`marcar ${pend.length} ${pend.length === 1 ? 'hábito' : 'hábitos'}`, `check off ${pend.length} ${pend.length === 1 ? 'habit' : 'habits'}`));
   }
   if (daily('goals')) {
     const due = db.prepare("SELECT a.title, g.title goal FROM goal_actions a JOIN goals g ON g.id=a.goal_id WHERE a.user_id=? AND a.status!='done' AND a.due_day IS NOT NULL AND a.due_day<=? AND g.status='active' ORDER BY a.due_day, a.position").all(u.id, t);
-    if (due.length) add('goals', 'Metas', 'manha', false, `concluir ${due.length === 1 ? 'a ação' : `${due.length} ações`}: ${due.slice(0, 3).map(a => `${a.title} (${a.goal})`).join('; ')}`, `concluir ${due.length === 1 ? 'uma ação' : `${due.length} ações`} das metas`);
+    if (due.length) add('goals', L('Metas', 'Goals'), 'manha', false, L(`concluir ${due.length === 1 ? 'a ação' : `${due.length} ações`}: `, `finish ${due.length === 1 ? 'the action' : `${due.length} actions`}: `) + due.slice(0, 3).map(a => `${a.title} (${a.goal})`).join('; '), L(`concluir ${due.length === 1 ? 'uma ação' : `${due.length} ações`} das metas`, `finish ${due.length === 1 ? 'a goal action' : `${due.length} goal actions`}`));
   }
   if (daily('workouts')) {
     const s = db.prepare('SELECT name FROM workout_sessions WHERE user_id=? AND day=? ORDER BY ts DESC LIMIT 1').get(u.id, t);
-    if (s) add('workouts', 'Treino', 'dia', true, `treino feito: ${s.name}`);
+    if (s) add('workouts', L('Treino', 'Workout'), 'dia', true, L('treino feito: ', 'workout done: ') + s.name);
     else {
       const plans = db.prepare('SELECT id, name FROM workout_plans WHERE user_id=? ORDER BY rowid').all(u.id);
       const last = db.prepare('SELECT plan_id FROM workout_sessions WHERE user_id=? ORDER BY ts DESC LIMIT 1').get(u.id);
       const i = last ? plans.findIndex(p => p.id === last.plan_id) : -1, next = plans.length ? plans[(i + 1) % plans.length] : null;
-      add('workouts', 'Treino', 'dia', false, next ? `registrar o treino (próxima ficha: ${next.name})` : 'registrar o treino de hoje', next ? `o treino (ficha ${next.name})` : 'o treino');
+      add('workouts', L('Treino', 'Workout'), 'dia', false, next ? L(`registrar o treino (próxima ficha: ${next.name})`, `log the workout (next plan: ${next.name})`) : L('registrar o treino de hoje', "log today's workout"), next ? L(`o treino (ficha ${next.name})`, `the workout (${next.name})`) : L('o treino', 'the workout'));
     }
   }
   if (daily('finance')) {
     const n = db.prepare("SELECT COUNT(*) n FROM finance_entries WHERE user_id=? AND day=? AND recurring_id IS NULL").get(u.id, t).n;
-    add('finance', 'Finanças', 'dia', n > 0, n ? `${n} ${n === 1 ? 'lançamento' : 'lançamentos'} hoje` : 'lançar os gastos de hoje', 'lançar os gastos');
+    add('finance', L('Finanças', 'Finances'), 'dia', n > 0, n ? L(`${n} ${n === 1 ? 'lançamento' : 'lançamentos'} hoje`, `${n} ${n === 1 ? 'entry' : 'entries'} today`) : L('lançar os gastos de hoje', "log today's spending"), L('lançar os gastos', 'log spending'));
   }
   if (daily('challenges')) {
     const c = db.prepare("SELECT slug, checks FROM challenges WHERE user_id=? AND status='active'").get(u.id);
-    if (c) { const d = (J(c.checks) || {})[t]; add('challenges', 'Desafio', 'dia', Array.isArray(d) && d.length > 0 && d.every(Boolean), 'conferir as regras do desafio de hoje', 'o desafio'); }
+    if (c) { const d = (J(c.checks) || {})[t]; add('challenges', L('Desafio', 'Challenge'), 'dia', Array.isArray(d) && d.length > 0 && d.every(Boolean), L('conferir as regras do desafio de hoje', "check today's challenge rules"), L('o desafio', 'the challenge')); }
   }
   if (on('vices')) { // recaída sem revisão vale mesmo fora do "todo dia": a revisão tem prazo de 24 h
     const r = db.prepare('SELECT v.name FROM relapses r JOIN vices v ON v.id=r.vice_id WHERE r.user_id=? AND r.reviewed_at IS NULL AND r.ts>? ORDER BY r.ts DESC LIMIT 1').get(u.id, Date.now() - 864e5);
-    if (r) add('vices', 'Vícios', 'dia', false, `revisar a recaída de ${r.name} (prazo de 24 h)`, 'revisar a recaída');
+    if (r) add('vices', L('Vícios', 'Vices'), 'dia', false, L(`revisar a recaída de ${r.name} (prazo de 24 h)`, `review the ${r.name} relapse (within 24 h)`), L('revisar a recaída', 'review the relapse'));
   }
   if (daily('quests')) {
     const q = db.prepare("SELECT title FROM quests WHERE user_id=? AND status='active' ORDER BY created_at LIMIT 1").get(u.id);
-    if (q) add('quests', 'Quests', 'dia', null, `avançar a quest "${q.title}"`);
+    if (q) add('quests', 'Quests', 'dia', null, L(`avançar a quest "${q.title}"`, `move the quest "${q.title}" forward`));
   }
   if (daily('diary')) {
     const w = !!db.prepare("SELECT 1 FROM diary_entries WHERE user_id=? AND day=? AND text!=''").get(u.id, t);
-    add('diary', 'Diário', 'noite', u.settings.paper_diary ? null : w, u.settings.paper_diary ? 'escrever o diário no caderno' : w ? 'diário de hoje escrito' : 'escrever o diário de hoje', 'o diário');
+    add('diary', L('Diário', 'Journal'), 'noite', u.settings.paper_diary ? null : w, u.settings.paper_diary ? L('escrever o diário no caderno', 'write the journal in your notebook') : w ? L('diário de hoje escrito', "today's journal written") : L('escrever o diário de hoje', "write today's journal"), L('o diário', 'the journal'));
   }
   if (daily('egos')) {
     const r = !!db.prepare('SELECT 1 FROM ego_reflections WHERE user_id=? AND day=?').get(u.id, t);
-    add('egos', 'Egos', 'noite', r, r ? 'reflexão de hoje feita' : 'fazer a reflexão dos Egos', 'a reflexão dos Egos');
+    add('egos', 'Egos', 'noite', r, r ? L('reflexão de hoje feita', "today's reflection done") : L('fazer a reflexão dos Egos', 'do the Egos reflection'), L('a reflexão dos Egos', 'the Egos reflection'));
   }
   items.sort((a, b) => WHEN[a.when] - WHEN[b.when]); // estável: dentro do horário, a ordem acima
   const blocks = daily('routine') ? db.prepare('SELECT name, start, end, weekdays FROM routine_blocks WHERE user_id=? ORDER BY start').all(u.id).filter(b => (J(b.weekdays) || []).includes(weekday(t))) : [];
@@ -189,6 +190,7 @@ function roteiroTexto(r) {
 }
 // a frase com que o Sigo abre o dia (uma vez por dia, sem chamar a IA: rápido, de graça e exato)
 function abertura(u) {
+  if (isEn()) return aberturaEn(u);
   const r = roteiro(u), now = hm(u), nome = (u.name || '').split(' ')[0];
   const oi = `${now < '12:00' ? 'Bom dia' : now < '18:00' ? 'Boa tarde' : 'Boa noite'}${nome ? `, ${nome}` : ''}!`;
   const falta = r.items.filter(i => i.done === false), feitos = r.items.filter(i => i.done === true).length;
@@ -198,6 +200,17 @@ function abertura(u) {
   const lista = falta.map(i => i.short + (i.when === 'noite' && now < '18:00' ? ' (à noite)' : ''));
   const resto = lista.length > 1 ? `${lista.slice(0, -1).join(', ')} e ${lista[lista.length - 1]}` : lista[0];
   return { text: `${oi} Roteiro de hoje: ${falta.length === 1 ? 'falta 1 coisa' : `faltam ${falta.length} coisas`}: ${resto}. Primeiro: ${next.detail}. Vamos?`, suggestions: ['Bora', 'Agora não'] };
+}
+function aberturaEn(u) {
+  const r = roteiro(u), now = hm(u), nome = (u.name || '').split(' ')[0];
+  const oi = `${now < '12:00' ? 'Good morning' : now < '18:00' ? 'Good afternoon' : 'Good evening'}${nome ? `, ${nome}` : ''}!`;
+  const falta = r.items.filter(i => i.done === false), feitos = r.items.filter(i => i.done === true).length;
+  if (!r.items.length) return { text: `${oi} There's nothing on today's plan yet: set up habits in Checklist, blocks in Routine or dated actions in Goals, and I'll guide you through them.`, suggestions: ['What should I do today?'] };
+  if (!falta.length) return { text: `${oi} Today's plan is all done${feitos ? ` (${feitos} of ${r.items.length} done)` : ''}. ${r.routine.next ? `Next on your routine, at ${r.routine.next.start}: ${r.routine.next.name}.` : 'Great work.'}`, suggestions: ['What else can I do today?'] };
+  const next = falta.find(i => i.key === r.next) || falta[0];
+  const lista = falta.map(i => i.short + (i.when === 'noite' && now < '18:00' ? ' (tonight)' : ''));
+  const resto = lista.length > 1 ? `${lista.slice(0, -1).join(', ')} and ${lista[lista.length - 1]}` : lista[0];
+  return { text: `${oi} Today's plan: ${falta.length === 1 ? '1 thing left' : `${falta.length} things left`}: ${resto}. First: ${next.detail}. Shall we?`, suggestions: ["Let's go", 'Not now'] };
 }
 
 // para o cérebro local (sem IA): o próximo passo em texto curto

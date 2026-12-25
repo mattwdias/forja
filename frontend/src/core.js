@@ -13,7 +13,20 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const sum = a => a.reduce((s, v) => s + v, 0);
-const brl = v => (v || 0).toLocaleString(LOCALE, { style: 'currency', currency: 'BRL' });
+// moeda: real em português, dólar em inglês (só a exibição; os valores guardados são números)
+const CURRENCY = EN ? 'USD' : 'BRL';
+const brl = v => (v || 0).toLocaleString(LOCALE, { style: 'currency', currency: CURRENCY });
+// valor digitado → número: o último separador é o decimal; com um só tipo, vale o costume da língua (12.50 em inglês, 12,50 em português)
+function parseMoney(s) {
+  s = String(s || '').replace(/[^\d.,-]/g, '');
+  const d = Math.max(s.lastIndexOf('.'), s.lastIndexOf(','));
+  if (s.includes('.') && s.includes(',')) return parseFloat(s.slice(0, d).replace(/[.,]/g, '') + '.' + s.slice(d + 1));
+  const sep = s.includes(',') ? ',' : s.includes('.') ? '.' : '';
+  if (!sep) return parseFloat(s);
+  const parts = s.split(sep), decimal = EN ? sep === '.' : sep === ',';
+  if (decimal || (parts.length === 2 && parts[1].length !== 3)) return parseFloat(parts.slice(0, -1).join('') + '.' + parts[parts.length - 1]);
+  return parseFloat(parts.join(''));
+}
 const pad = n => String(n).padStart(2, '0');
 
 /* ---------- datas no fuso do usuário ---------- */

@@ -1272,10 +1272,6 @@ body.hc-max .main.fade-in{animation:none} /* opacidade animada no .main prenderi
 .pl-sub{max-width:640px;margin:clamp(12px,2.5vh,22px) auto 0;color:var(--muted);font-size:14.5px;line-height:1.55;opacity:0;transition:opacity .6s 2.6s}
 .pl.on .pl-sub{opacity:1}
 .pl-go{margin-top:clamp(14px,3vh,26px)}
-.pl-skip{margin-top:10px}
-.pl-bar{position:fixed;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.06)}
-.pl-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent-2),var(--accent));box-shadow:0 0 10px rgba(var(--accent-rgb),.6);animation:plBar linear forwards}
-@keyframes plBar{to{width:100%}}
 @media (max-width:760px){
   .pl{place-items:start center}
   .pl .fm-m{height:min(54vh,600px);width:auto;max-width:100%}
@@ -1288,7 +1284,6 @@ body.hc-max .main.fade-in{animation:none} /* opacidade animada no .main prenderi
   .pl .fm-m{height:min(44vh,600px)}
   .pl-sub{font-size:12.5px;line-height:1.45;margin-top:10px}
   .pl-go{margin-top:12px;min-height:38px}
-  .pl-skip{display:none}
 }
 @media (prefers-reduced-motion:reduce){.pl,.pl .eyebrow,.pl-sub{transition:none}}
 
@@ -2799,6 +2794,40 @@ Seu nome = Your name
 Como quer ser chamado = What should we call you
 impulso = impulse
 Ex.: São Paulo = E.g. New York
+A IA não conseguiu ler agora: {} = The AI couldn't read it right now: {}
+Este link é inválido, já foi usado ou expirou. Peça um novo. = This link is invalid, was already used or expired. Ask for a new one.
+Este servidor não envia e-mail, então não dá para redefinir a senha por aqui. = This server doesn't send email, so you can't reset your password here.
+Senha incorreta = Wrong password
+Senha errada. = Wrong password.
+Aguarde um minuto para pedir de novo. = Wait a minute before asking again.
+Não consegui enviar o e-mail de confirmação. Tente de novo em instantes. = I couldn't send the confirmation email. Try again in a moment.
+Confirme seu e-mail antes de entrar. Procure a mensagem do Sigo na caixa de entrada (ou no spam). = Confirm your email before logging in. Look for Sigo's message in your inbox (or spam).
+Esta nota está no cofre. Abra o cofre com a senha do login (POST /api/notes/vault/unlock). = This note is in the vault. Open the vault with your login password (POST /api/notes/vault/unlock).
+O cofre só abre numa sessão de login, não com token de API. = The vault only opens in a login session, not with an API token.
+Muitas tentativas. Tente de novo em # min. = Too many attempts. Try again in # min.
+Muitas tentativas = Too many attempts
+Este e-mail já tem uma conta = This email already has an account
+Desfeito: {} = Undone: {}
+Desafio concluído: {} = Challenge completed: {}
+Meta alcançada: {} = Goal reached: {}
+Ação: {} = Action: {}
+Quest: {} = Quest: {}
+Quest abandonada: {} = Quest abandoned: {}
+Treino: {} = Workout: {}
+Hábito: {} = Habit: {}
+Revisou a recaída = Reviewed the relapse
+Escreveu no diário = Wrote in the journal
+Reflexão do dia = Reflection of the day
+Dia de desafio cumprido = Challenge day done
+Quero chegar nos 90 dias = I want to reach 90 days
+pendente hoje = pending today
+recaída = relapse
+Ler = Read
+meta # {} = goal # {}
+Voz (Kokoro, {}) = Voice (Kokoro, {})
+$# de $# = $# of $#
+faltam $# = $# left
+de # $ = of $ #
 `;
 // frases com nomes ou textos da pessoa no meio (testadas na ordem, depois do dicionário)
 I18N_EN_RX = I18N_EN_RX.concat([
@@ -2841,7 +2870,20 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const sum = a => a.reduce((s, v) => s + v, 0);
-const brl = v => (v || 0).toLocaleString(LOCALE, { style: 'currency', currency: 'BRL' });
+// moeda: real em português, dólar em inglês (só a exibição; os valores guardados são números)
+const CURRENCY = EN ? 'USD' : 'BRL';
+const brl = v => (v || 0).toLocaleString(LOCALE, { style: 'currency', currency: CURRENCY });
+// valor digitado → número: o último separador é o decimal; com um só tipo, vale o costume da língua (12.50 em inglês, 12,50 em português)
+function parseMoney(s) {
+  s = String(s || '').replace(/[^\d.,-]/g, '');
+  const d = Math.max(s.lastIndexOf('.'), s.lastIndexOf(','));
+  if (s.includes('.') && s.includes(',')) return parseFloat(s.slice(0, d).replace(/[.,]/g, '') + '.' + s.slice(d + 1));
+  const sep = s.includes(',') ? ',' : s.includes('.') ? '.' : '';
+  if (!sep) return parseFloat(s);
+  const parts = s.split(sep), decimal = EN ? sep === '.' : sep === ',';
+  if (decimal || (parts.length === 2 && parts[1].length !== 3)) return parseFloat(parts.slice(0, -1).join('') + '.' + parts[parts.length - 1]);
+  return parseFloat(parts.join(''));
+}
 const pad = n => String(n).padStart(2, '0');
 
 /* ---------- datas no fuso do usuário ---------- */
@@ -3855,14 +3897,14 @@ A.recDel = el => { const r = S.fin.recurring.find(x => x.id === el.dataset.id); 
 A.finNew = () => {
   const m = openModal(`${mhead('Nova entrada')}
     <div class="field"><label>Receita ou despesa</label>${seg('type', [['out', 'Despesa'], ['in', 'Receita']], 'out')}</div>
-    <div class="field"><label>Valor (R$)</label><input class="input" name="amount" inputmode="decimal" placeholder="0,00" autofocus></div>
+    <div class="field"><label>Valor (${EN ? '$' : 'R$'})</label><input class="input" name="amount" inputmode="decimal" placeholder="${EN ? '0.00' : '0,00'}" autofocus></div>
     <div class="field"><label>Categoria</label>${seg('cat', FIN_CATS.map(c => [c, c]), 'Alimentação')}</div>
     <div class="field"><label>Descrição <span class="dim">(opcional)</span></label><input class="input" name="desc" placeholder="Mercado, gasolina, cliente…"></div>
     <div class="field"><label>Repete</label>${seg('rep', [['no', 'Não repete'], ['week', 'Toda semana'], ['month', 'Todo mês'], ['year', 'Todo ano']], 'no')}</div>
     <div class="field"><label>Data</label><input class="input" type="date" name="date" value="${today()}" style="max-width:200px"></div>
     <div class="row" style="justify-content:flex-end"><button class="btn" data-a="close">Cancelar</button><button class="btn pri" id="sv">Adicionar</button></div>`);
   m.querySelector('#sv').onclick = () => {
-    const amount = parseFloat(fval(m, 'amount').replace(/\./g, '').replace(',', '.'));
+    const amount = parseMoney(fval(m, 'amount'));
     if (!(amount > 0)) return m.querySelector('[name=amount]').focus();
     const day = fval(m, 'date') || today(), rep = segVal(m, 'rep');
     UI.finMonth = day.slice(0, 7);
@@ -3871,12 +3913,12 @@ A.finNew = () => {
 };
 A.boxNew = () => {
   const m = openModal(`${mhead('Nova caixinha')}<div class="field"><label>Objetivo</label><input class="input" name="name" placeholder="Ex: viagem, notebook" autofocus></div><div class="field"><label>Meta (R$)</label><input class="input" name="goal" inputmode="decimal" placeholder="3000"></div><div class="row" style="justify-content:flex-end"><button class="btn" data-a="close">Cancelar</button><button class="btn pri" id="sv">Criar</button></div>`);
-  m.querySelector('#sv').onclick = () => { const name = fval(m, 'name'), goal = parseFloat(fval(m, 'goal').replace(',', '.')); if (!name || !(goal > 0)) return; act('POST', '/api/finance/savings-goals', { name, target: goal }).then(closeModal).catch(() => {}); };
+  m.querySelector('#sv').onclick = () => { const name = fval(m, 'name'), goal = parseMoney(fval(m, 'goal')); if (!name || !(goal > 0)) return; act('POST', '/api/finance/savings-goals', { name, target: goal }).then(closeModal).catch(() => {}); };
 };
 A.boxMove = el => {
   const b = S.fin.boxes.find(x => x.id === el.dataset.id), dir = +el.dataset.d;
-  const m = openModal(`${mhead(dir > 0 ? 'Guardar na caixinha' : 'Retirar da caixinha', esc(b.name))}<div class="field"><label>Valor (R$)</label><input class="input" name="v" inputmode="decimal" autofocus></div><div class="row" style="justify-content:flex-end"><button class="btn" data-a="close">Cancelar</button><button class="btn pri" id="sv">${dir > 0 ? 'Guardar' : 'Retirar'}</button></div>`);
-  m.querySelector('#sv').onclick = () => { const v = parseFloat(fval(m, 'v').replace(',', '.')); if (!(v > 0)) return; act('POST', `/api/finance/savings-goals/${b.id}/${dir > 0 ? 'deposit' : 'withdraw'}`, { amount: v }).then(() => { closeModal(); }).catch(() => {}); };
+  const m = openModal(`${mhead(dir > 0 ? 'Guardar na caixinha' : 'Retirar da caixinha', esc(b.name))}<div class="field"><label>Valor (${EN ? '$' : 'R$'})</label><input class="input" name="v" inputmode="decimal" autofocus></div><div class="row" style="justify-content:flex-end"><button class="btn" data-a="close">Cancelar</button><button class="btn pri" id="sv">${dir > 0 ? 'Guardar' : 'Retirar'}</button></div>`);
+  m.querySelector('#sv').onclick = () => { const v = parseMoney(fval(m, 'v')); if (!(v > 0)) return; act('POST', `/api/finance/savings-goals/${b.id}/${dir > 0 ? 'deposit' : 'withdraw'}`, { amount: v }).then(() => { closeModal(); }).catch(() => {}); };
 };
 A.boxDel = el => { const b = S.fin.boxes.find(x => x.id === el.dataset.id); confirmBox('Apagar caixinha?', `"${esc(b.name)}" será removida.`, 'Apagar', () => act('DELETE', `/api/finance/savings-goals/${b.id}`)); };
 
@@ -3903,7 +3945,7 @@ A.egoEdit = el => {
 /* ============ PERFIL ============ */
 const BADGE_CAT_LABEL = { basics: 'Base', mind: 'Mente', quests: 'Missões', challenges: 'Desafios', egos: 'Egos', goals: 'Metas', system: 'Sistema' };
 const RARITY = { common: ['Comum', 'comum'], rare: ['Raro', 'raro'], epic: ['Épico', 'epico'], legendary: ['Lendário', 'lendario'] };
-const TZS = [['America/Sao_Paulo', 'Brasília (GMT−3)'], ['America/Manaus', 'Manaus (GMT−4)'], ['America/Belem', 'Belém (GMT−3)'], ['America/Rio_Branco', 'Rio Branco (GMT−5)'], ['America/Noronha', 'Noronha (GMT−2)'], ['UTC', 'UTC'], ['America/New_York', 'Nova York'], ['America/Los_Angeles', 'Los Angeles'], ['Europe/Lisbon', 'Lisboa'], ['Europe/London', 'Londres'], ['Europe/Paris', 'Paris'], ['Asia/Tokyo', 'Tóquio'], ['Australia/Sydney', 'Sydney']];
+const TZS = [['America/Sao_Paulo', 'Brasília (GMT−3)'], ['America/Manaus', 'Manaus (GMT−4)'], ['America/Belem', 'Belém (GMT−3)'], ['America/Rio_Branco', 'Rio Branco (GMT−5)'], ['America/Noronha', 'Noronha (GMT−2)'], ['UTC', 'UTC'], ['America/New_York', 'Nova York'], ['America/Chicago', 'Chicago'], ['America/Denver', 'Denver'], ['America/Phoenix', 'Phoenix'], ['America/Los_Angeles', 'Los Angeles'], ['America/Anchorage', 'Anchorage'], ['Pacific/Honolulu', 'Honolulu'], ['Europe/Lisbon', 'Lisboa'], ['Europe/London', 'Londres'], ['Europe/Paris', 'Paris'], ['Asia/Tokyo', 'Tóquio'], ['Australia/Sydney', 'Sydney']];
 const SOUNDS = [['complete', 'Checklist completo', 'vitória curta'], ['levelup', 'Subiu de nível', 'fanfarra'], ['channel', 'Canalização', 'impulso'], ['streak', 'Sequência', 'combo'], ['lose', 'XP perdido', 'baque'], ['relapse', 'Recaída', 'tom neutro'], ['prestige', 'Prestígio', 'ascensão'], ['badge', 'Medalha nova', 'conquista'], ['reflection', 'Reflexão', 'sino suave']];
 ROUTES.profile = () => {
   const L = levelInfo(), tr = tierOf(L.level), st = stats();
@@ -5698,7 +5740,10 @@ const VZ_KEY = 'forja.voz';
 const VZ_DEF = { engine: 'local', voice: 'pf_dora', speed: 1.05, wake: true, stt: 'base', device: 'auto' };
 let VZC = { ...VZ_DEF }; try { Object.assign(VZC, JSON.parse(localStorage.getItem(VZ_KEY) || '{}')); } catch { }
 const vzSave = () => { try { localStorage.setItem(VZ_KEY, JSON.stringify(VZC)); } catch { } };
-const VZ_VOICES = [['pf_dora', 'Dora'], ['pm_alex', 'Alex'], ['pm_santa', 'Santa']];
+const VZ_VOICES = EN ? [['af_heart', 'Heart'], ['af_bella', 'Bella'], ['am_michael', 'Michael']] : [['pf_dora', 'Dora'], ['pm_alex', 'Alex'], ['pm_santa', 'Santa']];
+// a voz guardada tem de ser da língua do app (quem troca de idioma não fica com a voz do outro)
+if (!VZ_VOICES.some(v => v[0] === VZC.voice)) VZC.voice = VZ_VOICES[0][0];
+const VZ_LANG = EN ? 'en-US' : 'pt-BR';
 const VZ_STT = [['tiny', 'Ultra leve'], ['base', 'Rápido'], ['small', 'Preciso']];
 const VZ_FOLLOW_MS = 12000; // acordado depois de responder: dá para continuar sem repetir "Sigo"
 
@@ -5717,7 +5762,7 @@ function vzEar() {
   VZ.earState = 'loading'; VZ.earErr = '';
   w.onmessage = e => vzEarMsg(e.data);
   w.onerror = e => { VZ.earState = 'error'; VZ.earErr = e.message || 'o worker não abriu'; vzEarFail(); };
-  w.postMessage({ type: 'init', stt: VZC.stt, device: VZC.device });
+  w.postMessage({ type: 'init', stt: VZC.stt, device: VZC.device, lang: EN ? 'en' : 'pt' });
   return w;
 }
 function vzMouth() {
@@ -5870,7 +5915,8 @@ function vzTone(kind) {
 
 /* ---------- falar ---------- */
 let PT_VOICE = null;
-function pickVoice() { if (!canSpeak()) return null; const vs = speechSynthesis.getVoices(); return vs.find(v => /pt[-_]BR/i.test(v.lang) && /google|luciana|felipe|natural/i.test(v.name)) || vs.find(v => /pt[-_]BR/i.test(v.lang)) || vs.find(v => /^pt/i.test(v.lang)) || null; }
+function pickVoice() { if (!canSpeak()) return null; const vs = speechSynthesis.getVoices(); if (EN) return vs.find(v => /en[-_]US/i.test(v.lang) && /google|samantha|natural|aria|jenny/i.test(v.name)) || vs.find(v => /en[-_]US/i.test(v.lang)) || vs.find(v => /^en/i.test(v.lang)) || null;
+  return vs.find(v => /pt[-_]BR/i.test(v.lang) && /google|luciana|felipe|natural/i.test(v.name)) || vs.find(v => /pt[-_]BR/i.test(v.lang)) || vs.find(v => /^pt/i.test(v.lang)) || null; }
 if (canSpeak()) { PT_VOICE = pickVoice(); speechSynthesis.onvoiceschanged = () => { PT_VOICE = pickVoice(); }; }
 const plain = s => String(s).replace(/\*\*|__|`|#+ /g, '').replace(/^\s*[-•]\s*/gm, '').replace(/[\p{Extended_Pictographic}\u{FE0F}]/gu, '').replace(/\n+/g, '. ').replace(/\s+/g, ' ').replace(/\.\s*\./g, '.').trim();
 
@@ -5908,7 +5954,7 @@ function vzBrowserSay(text) {
   return new Promise(res => {
     if (!canSpeak() || VOICE.muted || !text) return res(false);
     speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(plain(text)); u.lang = 'pt-BR'; if (PT_VOICE) u.voice = PT_VOICE; u.rate = 1.05;
+    const u = new SpeechSynthesisUtterance(plain(text)); u.lang = VZ_LANG; if (PT_VOICE) u.voice = PT_VOICE; u.rate = 1.05;
     VZ.bsay = res; u.onend = u.onerror = () => { if (VZ.bsay === res) VZ.bsay = null; res(true); };
     speechSynthesis.speak(u);
   });
@@ -6085,7 +6131,7 @@ function vzCfgHtml() {
   const opt = (k, list) => `<div class="seg">${list.map(([v, l]) => `<button type="button" class="${String(VZC[k]) === String(v) ? 'on' : ''}" data-a="vzSet" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
   return `<div class="av-cfg card" role="dialog" aria-label="Ajustes da voz">
     <div class="row between mb12"><b>Ajustes da voz</b><button class="iconbtn" data-a="vzCfg" aria-label="Fechar">${ic('x', 16)}</button></div>
-    <div class="field"><label>Voz (Kokoro, pt-BR)</label>${opt('voice', VZ_VOICES)}</div>
+    <div class="field"><label>Voz (Kokoro, ${VZ_LANG})</label>${opt('voice', VZ_VOICES)}</div>
     <div class="field"><label>Velocidade · <span id="vzSpeedL">${VZC.speed.toFixed(2).replace('.', ',')}×</span></label><input type="range" id="vzSpeed" min="0.8" max="1.4" step="0.05" value="${VZC.speed}"></div>
     <div class="row between field" style="flex-direction:row;align-items:center"><div><div class="lbl small">Palavra de ativação “Sigo”</div><div class="tiny muted">Desligada: ouve tudo, como uma ligação.</div></div>${sw(VZC.wake, 'vzWake')}</div>
     <div class="field"><label>Reconhecimento (Whisper)</label>${opt('stt', VZ_STT)}<div class="tiny muted">Ultra leve 39M · Rápido 74M · Preciso 244M (baixa mais na 1ª vez).</div></div>
@@ -6137,7 +6183,7 @@ function vzDictStop() {
 /* ---------- reserva: reconhecimento e voz do navegador (quando o aparelho não roda os modelos) ---------- */
 function listen(onFinal, onInterim) {
   if (!canListen()) { toast('Reconhecimento de voz indisponível aqui (precisa de https e Chrome/Safari).', 'bad'); return null; }
-  const rec = new SR(); rec.lang = 'pt-BR'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+  const rec = new SR(); rec.lang = VZ_LANG; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
   let final = '';
   rec.onresult = e => { let interim = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) final += t; else interim += t; } onInterim && onInterim(final + interim); };
   rec.onerror = e => { rec._err = e.error; };
@@ -6702,7 +6748,7 @@ ROUTES.diary = () => {
   <div class="grid g2 mt16">
     <div class="card">
       <div class="row between mb12"><button class="iconbtn" data-a="diaryMonth" data-d="-1" aria-label="Mês anterior">${ic('chevl')}</button><b>${monthName(y, mo)}</b><button class="iconbtn" data-a="diaryMonth" data-d="1" aria-label="Próximo mês">${ic('chev')}</button></div>
-      <div class="cal dy-cal">${['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map(d => `<div class="dh">${d}</div>`).join('')}${'<div class="d out"></div>'.repeat(off)}${Array.from({ length: dim }, (_, i) => { const d = `${mk}-${pad(i + 1)}`, e = S.diary[d]; return `<div class="d ${e ? 'w' : ''} ${d > t ? 'fut' : ''} ${d === t ? 'today' : ''}" data-a="diaryDay" data-d="${d}" title="${e ? 'Ler' : ''}">${i + 1}${e && e.lore ? `<span class="dy-star">${ic('star', 10, 2.4)}</span>` : ''}</div>`; }).join('')}</div>
+      <div class="cal dy-cal">${(EN ? ['S', 'M', 'T', 'W', 'T', 'F', 'S'] : ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']).map(d => `<div class="dh">${d}</div>`).join('')}${'<div class="d out"></div>'.repeat(off)}${Array.from({ length: dim }, (_, i) => { const d = `${mk}-${pad(i + 1)}`, e = S.diary[d]; return `<div class="d ${e ? 'w' : ''} ${d > t ? 'fut' : ''} ${d === t ? 'today' : ''}" data-a="diaryDay" data-d="${d}" title="${e ? 'Ler' : ''}">${i + 1}${e && e.lore ? `<span class="dy-star">${ic('star', 10, 2.4)}</span>` : ''}</div>`; }).join('')}</div>
       <div class="small muted mt12">Escreveu ${written} de ${dim} dias. Toque num dia aceso para reler.</div>
     </div>
     <div class="card">
@@ -7204,12 +7250,10 @@ const fmapText = () => {
 };
 
 /* ---------- prelúdio: logo depois de entrar na conta, o mapa ocupa a tela e se desenha; depois, o Início ----------
-   Toque em qualquer lugar, Enter, Esc ou "Entrar" pulam; tocar numa caixa abre a tela dela. A barra de baixo mostra
-   quanto falta e, quando enche, o prelúdio sai sozinho. Mais → "Como o Sigo se conecta" mostra de novo. */
-const PL_MS = 6200;
+   Sem timer: a pessoa lê com calma e sai quando quiser, pelo "Entrar", Enter ou Esc; tocar numa caixa abre a tela dela.
+   Mais → "Como o Sigo se conecta" mostra de novo. */
 function preludeShow() {
   if (!S || !S.onboarded || window.FORJA_CP || $('#prelude')) return;
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   document.body.insertAdjacentHTML('beforeend', `<div id="prelude" class="pl" role="dialog" aria-modal="true" aria-label="Como o ${APP} se conecta">
     <div class="pl-in">
       <div class="eyebrow">${greeting()}, ${esc(firstName())}</div>
@@ -7217,13 +7261,10 @@ function preludeShow() {
       <div class="fmap pl-map" id="plMap">${fmapSvg(false)}${fmapSvg(true)}</div>
       <p class="pl-sub">${fmapText()}</p>
       <button class="btn pri pl-go" data-a="plEnter">Entrar ${ic('chev', 15)}</button>
-      <div class="tiny dim pl-skip">toque em qualquer lugar para pular</div>
     </div>
-    <i class="pl-bar"><i style="animation-duration:${calm ? 2500 : PL_MS}ms"></i></i>
   </div>`);
   const pl = $('#prelude');
-  pl.querySelector('.pl-bar i').addEventListener('animationend', () => preludeEnd());
-  pl.addEventListener('click', e => { const a = e.target.closest('a[href^="#/"]'); preludeEnd(); if (a) { e.preventDefault(); go(a.getAttribute('href').slice(2)); } });
+  pl.addEventListener('click', e => { const a = e.target.closest('a[href^="#/"]'); if (!a) return; e.preventDefault(); preludeEnd(); go(a.getAttribute('href').slice(2)); });
   requestAnimationFrame(() => { pl.classList.add('on'); setTimeout(() => fmapPlay($('#plMap')), 250); });
   pl.querySelector('.pl-go').focus({ preventScroll: true });
 }
@@ -7272,7 +7313,7 @@ async function api(method, path, body, opt = {}) {
   const tap = opt.quiet ? null : netClaim();
   if (!opt.quiet) netStart();
   let r;
-  try { r = await fetch(BASE + path, { method, headers: { 'content-type': 'application/json', ...(TOKEN ? { authorization: 'Bearer ' + TOKEN } : {}) }, body: body == null ? undefined : JSON.stringify(body) }); }
+  try { r = await fetch(BASE + path, { method, headers: { 'content-type': 'application/json', 'x-lang': LANG, ...(TOKEN ? { authorization: 'Bearer ' + TOKEN } : {}) }, body: body == null ? undefined : JSON.stringify(body) }); }
   catch { throw new Error('Sem conexão com o servidor.'); }
   finally { if (!opt.quiet) netEnd(); netRelease(tap); }
   const j = await r.json().catch(() => ({}));

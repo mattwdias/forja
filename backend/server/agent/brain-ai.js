@@ -7,6 +7,7 @@
 // (só consultar_notas, quando as notas não cabem inteiras) e sem cérebro local (ele só sabe ser o Sigo).
 const { db } = require('../db');
 const E = require('../engine');
+const { isEn } = require('../lang');
 const ess = require('./essenciais');
 const guia = require('./guia');
 const contexto = require('./contexto');
@@ -33,11 +34,22 @@ const status = () => { const c = config(); return { connected: c.on, model: c.on
 const asFunction = t => ({ type: 'function', function: { name: t.name, description: t.description, parameters: { type: 'object', properties: Object.fromEntries(Object.entries(t.input_schema.properties).map(([k, { required, ...p }]) => [k, p])), required: t.input_schema.required } } });
 
 // a parte fixa vem primeiro (regras e guia): servidores com cache de prefixo não reprocessam
+// quem usa o app em inglês: as instruções abaixo seguem em português (é a base testada), mas a resposta sai em inglês
+// e com os nomes de tela e botão que a pessoa vê (os mesmos do frontend/src/i18n-en.js)
+const EN_RULES = [
+  '# LANGUAGE: ENGLISH',
+  'The person uses Sigo in American English. Always reply in natural American English, even though the instructions below are written in Portuguese and some app data may be in Portuguese. Never answer in Portuguese unless the person writes to you in Portuguese.',
+  'When you create things with tools (habits, goals, notes, reminders...), write their titles and text in English.',
+  'The app screens and buttons appear in English. When you mention them, use these names: Início = Home (tabs Today, History) · Vision board · Metas = Goals (Identity, Action plan, Action, New goal) · Rotina = Routine (New block) · Checklist (New habit) · Diário = Journal (Scan page) · Notas = Notes (Read, Edit, Map, Scan) · Autocontrole = Self-control (tabs Vices, Channel, Egos; New vice) · Desafios = Challenges (tabs 30 days, Quests; New quest, Generate quest) · Treinos = Workouts (New plan) · Finanças = Finances (New entry, Import statement, Jars) · Vídeos = Videos · Perfil = Profile (Modules) · Assistente = Assistant (the "Talk to Sigo…" bar, Voice mode) · XP, badges, shields.',
+  'Dates: say them the American way (e.g. "Tuesday, March 3"), times in 12-hour format (e.g. 7:30 PM). Tool arguments still use YYYY-MM-DD and HH:MM.',
+  '',
+].join('\n');
 function system(u, voice, summary) {
   const tz = u.settings.timezone || 'America/Sao_Paulo';
-  const now = new Date().toLocaleString('pt-BR', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const now = new Date().toLocaleString(isEn() ? 'en-US' : 'pt-BR', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   return [
-    'Você é o assistente e guia do Sigo, um app de vida gamificado. A pessoa fala com você por texto ou por voz. Responda em português do Brasil, de um jeito direto e caloroso.',
+    ...(isEn() ? [EN_RULES] : []),
+    `Você é o assistente e guia do Sigo, um app de vida gamificado. A pessoa fala com você por texto ou por voz. ${isEn() ? 'Responda em inglês americano (veja o topo)' : 'Responda em português do Brasil'}, de um jeito direto e caloroso.`,
     'O que você faz:',
     '- Consulta os dados da pessoa (consultar), cria coisas no app (criar) e marca como feito (marcar_feito).',
     '- Guia a pessoa: explica como o app funciona, o que dá para fazer, o que fazer agora e por onde começar (veja "Como guiar" e a "Situação").',
