@@ -319,14 +319,14 @@ function sideCapacity(step = 52) {
 }
 function sideNav() {
   const groups = NAV_LADDER.map(([g, xs]) => [g, xs.filter(navOn)]).filter(([, xs]) => xs.length);
-  // altura que sobra para a escada: a janela menos logo, Canalizar, divisória, "…", perfil, avatar e margens
-  // (medido no navegador: 253 px no tamanho normal e 205 no compacto, mais o Canalizar)
+  // altura que sobra para a escada: a janela menos Canalizar, divisória, "…", o avatar (que é o Perfil) e margens
+  // (medido no navegador: 155 px no tamanho normal e 111 no compacto, mais o Canalizar)
   const fits = (step, sep, fixed) => { // quantos ícones cabem, contando as divisórias entre os degraus
     let room = innerHeight - fixed - (modOn('channelings') ? step : 0), n = 0;
     for (const [i, [, xs]] of groups.entries()) { if (i) room -= sep; for (const _ of xs) { if (room < step) return n; room -= step; n++; } }
     return n;
   };
-  const total = groups.reduce((a, [, xs]) => a + xs.length, 0), dense = fits(52, 13, 253) < total, cap = dense ? fits(40, 9, 205) : total;
+  const total = groups.reduce((a, [, xs]) => a + xs.length, 0), dense = fits(52, 13, 155) < total, cap = dense ? fits(40, 9, 111) : total;
   let left = cap; const shown = [], rest = [];
   for (const [g, xs] of groups) { const take = xs.slice(0, Math.max(0, left)); left -= take.length; if (take.length) shown.push([g, take]); rest.push(...xs.slice(take.length)); }
   return { groups: shown, rest, dense };
@@ -339,14 +339,12 @@ function shell(content) {
   const nav = sideNav(), moreOn = nav.rest.some(x => x[0] === nk), moreList = nav.rest, ch = modOn('channelings'); lastCap = JSON.stringify(nav);
   return `<div class="layout">
     <aside class="side${nav.dense ? ' dense' : ''}" aria-label="Navegação principal">
-      <a class="logo" href="#/dashboard" title="${APP}">${ic('flame', 22)}</a>
       ${ch ? `<button class="navbtn channel" data-a="channel" aria-label="Canalizar">${ic('rocket')}<span class="tip">Canalizar</span></button>` : ''}
       <div class="sep"></div>
       ${nav.groups.map(([g, xs], i) => (i ? '<div class="sep nsep"></div>' : '') + xs.map(nb(g)).join('')).join('')}
       <button class="navbtn ${moreOn ? 'on' : ''}" data-a="more" aria-label="Mais telas">${ic('dots')}<span class="tip">${moreList.length ? 'Mais telas' : 'Mais'}</span></button>
       <div class="grow"></div>
-      <a class="navbtn ${r === 'profile' ? 'on' : ''}" href="#/profile" aria-label="Perfil">${ic('user')}<span class="tip">Perfil</span></a>
-      <a href="#/profile" class="avatar" style="${S.user.avatar ? `background-image:url(${S.user.avatar})` : ''}" title="${esc(S.user.name)} · Nível ${L.level}">${S.user.avatar ? '' : esc((S.user.name || '?')[0].toUpperCase())}<span class="lv">${L.level}</span></a>
+      <a class="navbtn side-me ${r === 'profile' ? 'on' : ''}" href="#/profile" aria-label="Perfil · ${esc(S.user.name)} · Nível ${L.level}"><span class="avatar" style="${S.user.avatar ? `background-image:url(${S.user.avatar})` : ''}">${S.user.avatar ? '' : esc((S.user.name || '?')[0].toUpperCase())}<span class="lv">${L.level}</span></span><span class="tip">Perfil <small>Nível ${L.level}</small></span></a>
     </aside>
     <main class="main fade-in">${content}</main>
     <nav class="bottombar" aria-label="Navegação">

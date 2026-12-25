@@ -161,8 +161,30 @@ ROUTES['vision-board'] = () => {
   return `
   ${head('Meus objetivos', 'Vision board', `<button class="btn pri" data-a="visNew">${ic('plus', 16)} Adicionar</button>`, 'vision-board')}
   <div class="row wrap mb12">${years.map(x => `<button class="chip ${x === y ? 'on' : ''}" data-a="vYear" data-v="${x}">${x}</button>`).join('')}</div>
-  ${items.length ? `<div class="vboard">${items.map(visCard).join('')}</div>` : `<div class="card">${empty('image', `Quadro de ${y} em branco`, 'Adicione imagens, frases e textos que representam suas metas. Cada imagem pede uma legenda: o que ela significa para você?', `<button class="btn pri" data-a="visNew">${ic('plus', 16)} Adicionar</button>`)}</div>`}`;
+  ${items.length ? vbWrap(items) : `<div class="card">${empty('image', `Quadro de ${y} em branco`, 'Adicione imagens, frases e textos que representam suas metas. Cada imagem pede uma legenda: o que ela significa para você?', `<button class="btn pri" data-a="visNew">${ic('plus', 16)} Adicionar</button>`)}</div>`}`;
 };
+// tudo ou nada: o quadro só aparece quando todas as fotos carregaram (ou desistiram depois das tentativas).
+// Enquanto isso, um carregando só, com a contagem. Fotos já vistas (VB_OK) não fazem o carregando voltar a cada render.
+const VB_OK = new Set();
+function vbWrap(items) {
+  const srcs = items.filter(v => v.kind === 'image').map(v => mu(v.image)), wait = srcs.some(x => !VB_OK.has(x));
+  const sk = [62, 40, 52, 46, 58, 38].map(h => `<i style="height:${h * 3}px"></i>`).join('');
+  return `<div class="vb-wrap${wait ? ' wait' : ''}">${wait ? `<div class="vb-load" role="status" aria-live="polite"><div class="vb-sk">${sk}</div><div class="vb-pill"><span class="vb-spin"></span>Carregando o quadro <b id="vbN">0 de ${srcs.length}</b></div></div>` : ''}<div class="vboard">${items.map(visCard).join('')}</div></div>`;
+}
+function vbCheck() {
+  const w = $('.vb-wrap.wait'); if (!w) return;
+  const imgs = [...w.querySelectorAll('.vboard img')], done = imgs.filter(i => i.classList.contains('img-ok') || i.classList.contains('img-fail'));
+  const n = $('#vbN'); if (n) n.textContent = `${done.length} de ${imgs.length}`;
+  if (done.length < imgs.length) return;
+  imgs.forEach(i => { if (i.classList.contains('img-ok')) VB_OK.add(i.getAttribute('src').replace(/[?&]r=\d+$/, '')); });
+  vbShow(w);
+}
+const vbShow = w => { w.classList.remove('wait'); w.classList.add('vb-in'); w.querySelector('.vb-load')?.remove(); };
+['load', 'error'].forEach(ev => document.addEventListener(ev, e => { if (e.target.tagName === 'IMG' && e.target.closest('.vb-wrap.wait')) setTimeout(vbCheck, 0); }, true));
+// rede ruim: depois de 40 s mostra o que tiver (as que falharam ficam com "Tentar de novo")
+const _renderVb = render;
+render = function () { _renderVb(); const w = $('.vb-wrap.wait'); if (w) { vbCheck(); setTimeout(() => { if (w.isConnected && w.classList.contains('wait')) vbShow(w); }, 40000); } };
+
 function visCard(v) {
   const g = v.goal_id && goalById(v.goal_id), c = AREA_COLORS[v.area] || '#94a3b8';
   const foot = `<div class="vfoot">${areaTag(v.area)}${g ? `<span class="tag">${ic('target', 11)} ${esc(g.title)}</span>` : ''}</div>`;

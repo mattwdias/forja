@@ -48,31 +48,15 @@ addEventListener('scroll', () => {
 }, { passive: true });
 addEventListener('hashchange', () => { document.body.classList.remove('scroll-down'); scrollY0 = 0; });
 
-/* ---------- botões flutuantes: mic (modo voz) em todas as telas; chat ao lado dele, só no Início ---------- */
-function fabDraw(id, show, make) {
-  let b = $('#' + id);
-  if (!show) { if (b) b.remove(); return; }
-  if (!b) { b = make(); b.id = id; document.body.appendChild(b); } // depois do #music: o CSS sobe o botão quando o player está aberto
-}
-function vzFabDraw() {
-  const base = S && S.onboarded && modOn('assistant') && route() !== 'assistant' && !(typeof VOICE !== 'undefined' && VOICE.on);
-  fabDraw('vzFab', base, () => { const b = document.createElement('button'); b.dataset.a = 'asVoice'; b.title = 'Modo voz'; b.setAttribute('aria-label', 'Abrir o modo voz'); b.innerHTML = ic('mic', 22); return b; });
-  fabDraw('chatFab', base && route() === 'dashboard', () => { const b = document.createElement('button'); b.dataset.a = 'asChat'; b.title = 'Chat com o Forja'; b.setAttribute('aria-label', 'Abrir o chat'); b.innerHTML = ic('chat', 21); return b; });
-}
-A.asChat = () => go('assistant');
+/* ---------- o chat e o mic moram na barra do Início (views8.js): sem botões flutuantes ---------- */
+A.asChat = () => { if (route() !== 'dashboard') { AS.open = true; return go('dashboard'); } hcOpen(true); $('#asInput')?.focus(); }; // abre o chat do Início
 
-/* ---------- barra "Fale com o Forja" no Início: a mensagem abre uma conversa nova no chat ---------- */
-document.addEventListener('submit', e => {
-  if (e.target.id !== 'askf') return;
-  e.preventDefault();
-  const q = $('#askq'), t = q ? q.value.trim() : ''; if (!t) return go('assistant');
-  AS.pending = t; go('assistant'); // ROUTES.assistant manda a mensagem depois de montar a tela
-});
+/* ---------- barra "Fale com o Forja" no Início: mandar abre o painel da conversa ali mesmo (views8.js) ---------- */
+document.addEventListener('submit', e => { if (e.target.id !== 'askf') return; e.preventDefault(); A.asSendBtn(); });
 
 /* ---------- depois de cada render: os botões flutuantes ---------- */
 const _render13 = render;
 render = function () {
   _render13();
-  vzFabDraw();
   mqPump(); // fotos em fila (views1.js)
 };

@@ -9,7 +9,7 @@ P.volume = 'M11 5L6 9H2v6h4l5 4zM15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 
 P.mute = 'M11 5L6 9H2v6h4l5 4zM23 9l-6 6M17 9l6 6';
 TIPS.assistant = ['Roteiro do dia: na primeira vez que você abre o chat ou o modo voz no dia, a Forja diz o que falta hoje em Checklist, Metas, Rotina e Diário. Diga "bora" e ela te guia um item por vez, marcando o que você fizer. Depois, é só pedir "me guia no dia". O chat abre pela barra Fale com o Forja ou pelo botão ao lado do mic, no Início.', 'Não sabe por onde começar? Pergunte "por onde eu começo?" ou "o que faço agora?": o assistente olha o que você já montou e sugere o próximo passo.', 'O assistente consulta seus dados, cria metas, hábitos, lembretes e o resto, e marca o que você fez. Editar e apagar ficam nas telas, e ele diz onde.', 'Peça lembretes do jeito que você fala: "me lembra de pagar a fatura dia 15 às 9h". Eles avisam com som e notificação enquanto o app está aberto.', 'Toque em <b>Modo voz</b> para conversar sem as mãos: ele ouve o tempo todo, para de falar quando você fala e, com a palavra de ativação ligada, acorda quando você diz "Forja". Ouvir e falar rodam no seu aparelho.', 'Anexe fotos, PDFs ou arquivos de texto pelo clipe, arrastando para o chat ou colando uma imagem. Com a IA ligada, ela lê o anexo e pode transformar em nota; sem IA, eles ficam guardados na conversa.', 'Conversas e Lembretes ficam nos botões dos cantos, de lado, para o chat ter a tela toda.'];
 
-const AS = { convs: null, cid: null, msgs: [], busy: false, drawer: null, loadedFor: null, files: [], ai: null, personas: null, persona: null, pending: null };
+const AS = { convs: null, cid: null, msgs: [], busy: false, loadedFor: null, files: [], ai: null, personas: null, persona: null, open: false, animEnd: 0 };
 // persona da conversa aberta (ou a escolhida para a próxima conversa nova); null = Forja
 const asPersona = () => AS.cid ? ((AS.convs || []).find(c => c.id === AS.cid) || {}).persona || null : (AS.persona && (AS.personas || []).find(p => p.id === AS.persona)) || null;
 const asAv = () => { const p = asPersona(); return `<div class="as-av">${p && p.icon ? `<span style="font-size:15px">${esc(p.icon)}</span>` : ic('sparkle', 15)}</div>`; };
@@ -20,7 +20,7 @@ const canListen = () => !!SR && isSecureContext, canSpeak = () => 'speechSynthes
 async function asLoadConvs() { AS.convs = await api('GET', '/api/assistant/conversations').catch(() => []); }
 async function asOpen(id) {
   AS.cid = id; AS.msgs = id ? (await api('GET', '/api/assistant/conversations/' + id)).messages : [];
-  if (route() === 'assistant') { render(); asScroll(); }
+  asPaint();
 }
 async function asSend(text, voice) {
   text = String(text || '').trim();
@@ -39,7 +39,7 @@ async function asSend(text, voice) {
     AS.msgs.pop(); d.reply._anim = !voice; AS.msgs.push(d.message, d.reply);
     AS.busy = false;
     if ((d.reply.created || []).length || (d.reply.tools || []).some(t => /complete_|append_|create_|^criar$|^marcar_feito$/.test(t.name))) refreshQuiet();
-    if (isNew) { await asLoadConvs(); if (route() === 'assistant') { render(); asScroll(); } } else drawMsgs();
+    if (isNew) { await asLoadConvs(); asPaint(); } else drawMsgs();
     return d.reply;
   } catch (e) { AS.msgs.pop(); AS.busy = false; drawMsgs(); toast(esc(e.message), 'bad'); return null; }
 }
@@ -82,6 +82,7 @@ function animateWords(root) {
     while (walker.nextNode()) if (walker.currentNode.nodeValue.trim()) nodes.push(walker.currentNode);
     const total = nodes.reduce((n, t) => n + t.nodeValue.split(/\s+/).filter(Boolean).length, 0);
     const step = Math.max(12, Math.min(45, 2600 / Math.max(1, total))); let i = 0;
+    AS.animEnd = Date.now() + total * step + 400;
     for (const t of nodes) {
       const frag = document.createDocumentFragment();
       for (const part of t.nodeValue.split(/(\s+)/)) {
@@ -93,7 +94,8 @@ function animateWords(root) {
     }
   });
 }
-async function refreshQuiet() { try { const st = await api('GET', '/api/state', null, { quiet: true }); S = toS(st); if (route() !== 'assistant') render(); else drawSide(); } catch { } }
+// a IA mexeu nos dados: redesenha a tela (XP, checklist) depois que a resposta terminar de entrar
+async function refreshQuiet() { try { const st = await api('GET', '/api/state', null, { quiet: true }); S = toS(st); setTimeout(render, Math.max(0, AS.animEnd - Date.now())); } catch { } }
 
 /* ---------- tela ---------- */
 const asMd = s => typeof mdToHtml === 'function' ? mdToHtml(s) : esc(s).replace(/\n/g, '<br>');
@@ -148,31 +150,16 @@ function drawMsgs() {
   asScroll();
 }
 const asScroll = () => { const b = $('#asMsgs'); if (b) b.scrollTop = b.scrollHeight; };
-function remindersHtml() {
-  const rs = (S.reminders || []).filter(r => !r.done_at), done = (S.reminders || []).filter(r => r.done_at);
-  const perm = 'Notification' in window ? Notification.permission : 'unsupported';
-  return `<div class="row" style="gap:6px"><input class="input" id="remNew" placeholder="Ex.: pagar a luz amanhã às 9h" style="flex:1;min-width:0"><button class="btn sm pri" data-a="remAdd" aria-label="Adicionar lembrete">${ic('plus', 14)}</button></div>
-    <div class="col mt12" style="gap:6px">${rs.length ? rs.map(r => `<div class="item" style="align-items:center;padding:8px 10px"><button class="check" data-a="remDone" data-id="${r.id}" aria-label="Feito"></button><div style="flex:1;min-width:0"><div class="small lbl" style="overflow-wrap:anywhere">${esc(r.text)}</div><div class="tiny ${r.overdue ? 'bad' : 'muted'}">${esc(r.when)}</div></div><button class="iconbtn" data-a="remDel" data-id="${r.id}" aria-label="Apagar">${ic('trash', 14)}</button></div>`).join('') : '<div class="small muted">Nada pendente. Peça no chat: "me lembra de…"</div>'}</div>
-    ${done.length ? `<div class="tiny muted mt12">Feitos nas últimas 24h: ${done.map(r => `<button class="linkbtn" data-a="remUndo" data-id="${r.id}" title="Voltar para pendente">${esc(r.text)}</button>`).join(', ')}</div>` : ''}
-    ${perm === 'default' ? `<button class="btn sm block mt12" data-a="remPerm">${ic('bell', 14)} Ativar notificações</button>` : perm === 'denied' ? '<div class="tiny muted mt12">Notificações bloqueadas no navegador: os avisos aparecem só dentro do app.</div>' : ''}`;
+// cabeçalho do painel: com quem você fala, o título da conversa, nova conversa e recolher (no Faísca: modo voz)
+function hcHead(full) {
+  const per = asPersona(), title = AS.cid ? ((AS.convs || []).find(c => c.id === AS.cid) || {}).title : '';
+  return `${asAv()}<div class="hc-ttl"><b>${per ? esc(per.name) : APP}</b>${title ? `<span>${esc(title)}</span>` : ''}</div>
+    <button type="button" class="iconbtn" data-a="asNew" title="Nova conversa" aria-label="Nova conversa">${ic('plus', 16)}</button>
+    <button type="button" class="iconbtn" data-a="hcMax" title="${AS.max ? 'Sair da tela cheia (Esc)' : 'Tela cheia'}" aria-label="${AS.max ? 'Sair da tela cheia' : 'Tela cheia'}" aria-pressed="${!!AS.max}">${ic(AS.max ? 'shrink' : 'expand', 16)}</button>
+    ${full ? '' : `<button type="button" class="iconbtn hc-fold" data-a="hcClose" title="Recolher" aria-label="Recolher a conversa">${ic('chevd', 16)}</button>`}`;
 }
-function histHtml() {
-  const convs = AS.convs || [];
-  return `<button class="btn sm block" data-a="asNew">${ic('plus', 14)} Nova conversa</button>
-    <div class="col mt12" style="gap:4px">${convs.length ? convs.map(c => `<div class="as-conv ${c.id === AS.cid ? 'on' : ''}"><button data-a="asOpen" data-id="${c.id}" style="flex:1;min-width:0;text-align:left"><div class="small lbl" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.persona ? `<span title="${esc(c.persona.name)}">${c.persona.icon ? esc(c.persona.icon) : ic('sparkle', 12)}</span> ` : ''}${esc(c.title)}</div><div class="tiny muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.last_message)}</div></button><button class="iconbtn" data-a="asDel" data-id="${c.id}" aria-label="Apagar conversa">${ic('trash', 13)}</button></div>`).join('') : '<div class="small muted">Nenhuma conversa ainda.</div>'}</div>`;
-}
-const pendingRem = () => (S.reminders || []).filter(r => !r.done_at);
-function drawerHtml() {
-  if (!AS.drawer) return '';
-  const rem = AS.drawer === 'rem';
-  return `<div class="as-scrim" data-a="asDrawer" data-d=""></div><aside class="as-drawer ${rem ? 'right' : 'left'}" role="dialog" aria-label="${rem ? 'Lembretes' : 'Conversas'}">
-    <div class="row between mb12"><div class="lbl">${ic(rem ? 'bell' : 'history', 15)} ${rem ? 'Lembretes' : 'Conversas'}</div><button class="iconbtn" data-a="asDrawer" data-d="" aria-label="Fechar">${ic('x', 15)}</button></div>
-    <div id="asDrawerBody">${rem ? remindersHtml() : histHtml()}</div></aside>`;
-}
-function drawSide() {
-  const n = pendingRem().length, b = $('#asRemBadge'); if (b) { b.textContent = n; b.style.display = n ? '' : 'none'; }
-  const d = $('#asDrawerBody'); if (d) d.innerHTML = AS.drawer === 'rem' ? remindersHtml() : histHtml();
-}
+function drawSide() { const h = $('#hcHead'); if (h) h.innerHTML = hcHead(!!h.closest('.hc.full')); }
+const asPaint = () => { drawSide(); drawMsgs(); };
 function drawFiles() {
   const box = $('#asFiles'); if (!box) return;
   box.innerHTML = AS.files.map((f, i) => `<div class="as-chip ${f.status}">${f.preview ? `<img src="${f.preview}" alt="">` : ic(fileIcon(f.mime), 15)}<span>${esc(f.name)}</span>${f.status === 'up' ? '<i class="spin"></i>' : f.status === 'err' ? `<b class="bad">erro</b>` : ''}<button data-a="asFileDel" data-i="${i}" aria-label="Tirar anexo">${ic('x', 12)}</button></div>`).join('');
@@ -249,7 +236,7 @@ document.addEventListener('change', async e => {
   catch (err) { toast(esc(err.message), 'bad'); }
   finally { box.style.display = ''; m.querySelector('#dscanBusy')?.remove(); }
 });
-A.finStmtChat = async el => { closeModal(); Object.assign(AS, { loadedFor: S.apiUser.id, convs: null, drawer: null, files: [] }); await asOpen(el.dataset.id); go('assistant'); setTimeout(asScroll, 80); };
+A.finStmtChat = async el => { closeModal(); Object.assign(AS, { loadedFor: S.apiUser.id, convs: null, files: [], open: true }); await asOpen(el.dataset.id); go('dashboard'); setTimeout(asScroll, 80); };
 async function asAddFiles(list) {
   for (const file of [...list].slice(0, 10 - AS.files.length)) {
     if (tooBig(file)) { toast(`${esc(file.name)} passa de 4 MB.`, 'bad'); continue; }
@@ -263,84 +250,98 @@ async function asAddFiles(list) {
   }
 }
 
-ROUTES.assistant = () => {
+/* ---------- o chat mora no Início: a barra "Fale com o Forja" é o campo de mensagem ----------
+   Ao mandar (ou tocar no botão de chat), o painel desliza para baixo e abre espaço para a conversa em cima da barra.
+   Não há mais tela de chat: #/assistant abre o Início com o painel aberto (views15.js). O Faísca (companion.js)
+   usa o mesmo painel, aberto e na altura toda (homeChat(true)). */
+function asInit() {
   // outra conta: zera tudo (a persona escolhida em Personas → Conversar vale só na primeira vez desta conta)
   if (AS.loadedFor !== S.apiUser.id) { const keep = AS.loadedFor === null ? AS.persona : null; AS.loadedFor = S.apiUser.id; AS.convs = null; AS.cid = null; AS.msgs = []; AS.files = []; AS.personas = null; AS.persona = keep; }
-  if (AS.personas === null) { AS.personas = []; api('GET', '/api/personas').then(r => { AS.personas = r; if (route() === 'assistant') { render(); } }).catch(() => { }); }
-  if (AS.convs === null) { AS.convs = []; asLoadConvs().then(() => { if (route() === 'assistant') drawSide(); }); }
-  if (!AS.ai) { AS.ai = {}; api('GET', '/api/assistant').then(r => { AS.ai = r; if (route() === 'assistant' && !AS.msgs.length) drawMsgs(); }).catch(() => { }); }
-  if (/voz=1/.test(location.hash)) setTimeout(() => { history.replaceState(null, '', '#/assistant'); A.asVoice(); }, 300);
-  if (AS.pending) { const t = AS.pending; AS.pending = null; setTimeout(() => { AS.cid = null; AS.msgs = []; drawMsgs(); asSend(t); }, 0); } // veio da barra "Fale com o Forja" do Início: conversa nova
-  else if (modOn('assistant') && !AS.persona && !AS.cid && !AS.msgs.length) rtKick();
-  const n = pendingRem().length, title = AS.cid ? ((AS.convs || []).find(c => c.id === AS.cid) || {}).title : '', per = asPersona();
-  const full = AS.full;
-  return `<div class="as-wrap${full ? ' as-full' : ''}">
-    <div class="as-top">
-      <button class="as-corner" data-a="asDrawer" data-d="hist" title="Conversas">${ic('history', 17)}<span>Conversas</span></button>
-      <div class="as-title"><span class="eyebrow">${per ? `${per.icon ? esc(per.icon) + ' ' : ''}${esc(per.name)}` : 'Assistente'}</span>${title ? `<span class="tiny muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(title)}</span>` : ''}</div>
-      <div class="row" style="gap:6px">
-        <button class="as-corner" data-a="asFull" title="${full ? 'Sair da tela cheia (Esc)' : 'Tela cheia'}" aria-label="${full ? 'Sair da tela cheia' : 'Tela cheia'}" aria-pressed="${!!full}">${ic(full ? 'shrink' : 'expand', 17)}</button>
-        <button class="as-corner" data-a="asNew" title="Nova conversa" aria-label="Nova conversa">${ic('plus', 17)}</button>
-        <button class="as-corner" data-a="asDrawer" data-d="rem" title="Lembretes">${ic('bell', 17)}<span>Lembretes</span><em id="asRemBadge" style="${n ? '' : 'display:none'}">${n}</em></button>
-        <button class="btn sm pri" data-a="asVoice">${ic('mic', 15)} <span class="hide-sm">Modo voz</span></button>
-      </div>
-    </div>
-    <div class="as-chat" id="asChat">
-      <div id="asMsgs" class="as-msgs"></div>
-      <div class="as-compose-wrap">
-        <div id="asFiles" class="as-files" style="display:none"></div>
-        <div class="as-compose">
-          <button class="iconbtn as-clip" data-a="asAttach" aria-label="Anexar arquivo" title="Anexar (ou arraste e solte, ou cole uma imagem)">${ic('clip', 18)}</button>
-          <input type="file" id="asFile" multiple hidden>
-          <textarea id="asInput" class="input" rows="1" placeholder="${innerWidth < 760 ? 'Mensagem…' : per ? `Mensagem para ${esc(per.name)}…` : 'Pergunte, peça um lembrete ou anexe um arquivo…'}" aria-label="Mensagem"></textarea>
-          ${canDictate() ? `<button class="iconbtn as-mic" data-a="asDictate" aria-label="Ditar">${ic('mic', 18)}</button>` : ''}
-          <button class="btn pri as-send" data-a="asSendBtn" aria-label="Enviar">${ic('send', 16)}</button>
-        </div>
-      </div>
-      <div class="as-drop">${ic('clip', 22)} Solte para anexar</div>
-    </div>
-  </div>${drawerHtml()}`;
+  if (AS.personas === null) { AS.personas = []; api('GET', '/api/personas').then(r => { AS.personas = r; asPaint(); }).catch(() => { }); }
+  if (AS.convs === null) { AS.convs = []; asLoadConvs().then(drawSide); }
+  if (!AS.ai) { AS.ai = {}; api('GET', '/api/assistant').then(r => { AS.ai = r; if (!AS.msgs.length) drawMsgs(); }).catch(() => { }); }
+}
+function homeChat(full) {
+  asInit();
+  const per = asPersona(), open = full || AS.open;
+  return `<section class="hc${open ? ' open' : ''}${full ? ' full' : ''}${AS.max ? ' max' : ''}" id="hc" aria-label="Conversa com a ${APP}">
+    <div class="hc-body"><div class="hc-inner">
+      <div class="hc-head" id="hcHead">${hcHead(full)}</div>
+      <div id="asMsgs" class="as-msgs hc-msgs"></div>
+    </div></div>
+    <div id="asFiles" class="as-files" style="display:none"></div>
+    <form class="askbar hc-bar" id="askf" aria-label="Fale com a ${APP}">
+      <span class="askbar-ic">${per && per.icon ? `<span style="font-size:16px">${esc(per.icon)}</span>` : ic('sparkle', 17)}</span>
+      <textarea id="asInput" class="askbar-in" rows="1" enterkeyhint="send" autocomplete="off" placeholder="${per ? `Mensagem para ${esc(per.name)}…` : `Fale com o ${APP}…`}" aria-label="Mensagem" title="Marque um hábito, pergunte o que falta hoje, mande uma foto"></textarea>
+      <button type="button" class="iconbtn as-clip" data-a="asAttach" aria-label="Anexar arquivo" title="Anexar (ou arraste e solte, ou cole uma imagem)">${ic('clip', 17)}</button>
+      <input type="file" id="asFile" multiple hidden>
+      <button type="button" class="iconbtn hc-mic" data-a="asVoice" aria-label="Modo voz" title="Modo voz: falar com o ${APP}">${ic('mic', 17)}</button>
+      <button type="submit" class="btn pri sm" aria-label="Enviar">${ic('chat', 15)} <span class="hide-sm">Enviar</span></button>
+    </form>
+    <div class="as-drop">${ic('clip', 22)} Solte para anexar</div>
+  </section>`;
+}
+ROUTES.assistant = () => homeChat(true); // só o Faísca chega aqui
+// abre o painel (sem redesenhar a tela, para o deslize aparecer); kick: puxa o roteiro do dia se a conversa está vazia
+function hcOpen(kick) {
+  AS.open = true;
+  const h = $('#hc'); if (!h) return;
+  if (!h.classList.contains('open')) { h.classList.add('open'); asPaint(); if (!h.classList.contains('full')) h.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+  if (kick && modOn('assistant') && !AS.persona && !AS.cid && !AS.msgs.length) rtKick();
+}
+A.hcClose = () => { if (AS.max) hcMaxSet(false); AS.open = false; $('#hc')?.classList.remove('open'); };
+/* ---------- tela cheia: o painel cobre o app (sem barra lateral nem barra de baixo), só a conversa ----------
+   Também pede a tela cheia do navegador quando há suporte, como as Notas (views6.js). Esc sai. */
+function hcMaxSet(on) {
+  AS.max = on; document.body.classList.toggle('hc-max', on);
+  const h = $('#hc'); if (h) { h.classList.toggle('max', on); if (on) { h.classList.add('open'); AS.open = true; } }
+  if (!on && AS.fs) { AS.fs = false; if (fsEl()) { const ex = document.exitFullscreen || document.webkitExitFullscreen, p = ex && ex.call(document); if (p && p.catch) p.catch(() => { }); } }
+  drawSide(); drawMsgs(); $('#asInput')?.focus();
+}
+A.hcMax = () => {
+  if (AS.max) return hcMaxSet(false);
+  const d = document.documentElement, req = d.requestFullscreen || d.webkitRequestFullscreen; // pedido ainda dentro do toque
+  if (req && !fsEl()) { AS.fs = true; try { const p = req.call(d); if (p && p.catch) p.catch(() => { AS.fs = false; }); } catch { AS.fs = false; } }
+  hcMaxSet(true);
 };
-// depois de desenhar a tela, preenche as mensagens e liga o campo de texto
+// Esc do navegador sai da tela cheia dele: o painel sai junto; Esc no app também; trocar de tela sai
+['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { if (!fsEl() && AS.fs) { AS.fs = false; if (AS.max) hcMaxSet(false); } }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && AS.max && !$('#overlay') && !$('#more') && !(typeof VOICE !== 'undefined' && VOICE.on)) hcMaxSet(false); });
+window.addEventListener('hashchange', () => { if (AS.max) hcMaxSet(false); });
+// depois de desenhar a tela: preenche as mensagens e liga o campo de texto (o rascunho e o foco sobrevivem ao redesenho)
 const _render8 = render;
 render = function () {
-  const draft = $('#asInput')?.value;
+  const i0 = $('#asInput'), draft = i0 ? i0.value : '', had = i0 && document.activeElement === i0;
   _render8();
-  if (draft && $('#asInput')) $('#asInput').value = draft;
-  document.body.classList.toggle('r-assist', route() === 'assistant');
-  if (route() !== 'assistant' || !S || !S.onboarded) return;
-  drawMsgs();
-  const t = $('#asInput'); if (!t) return;
-  t.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); A.asSendBtn(); } };
-  t.oninput = () => { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 160) + 'px'; };
+  const t = $('#asInput'); if (!t || !S || !S.onboarded) return;
+  if (draft) t.value = draft;
+  const grow = () => { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 140) + 'px'; };
+  if (draft) grow(); if (had) t.focus();
+  asPaint();
+  t.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); A.asSendBtn(); } };
+  t.oninput = grow;
   t.onpaste = e => { const fs = [...(e.clipboardData?.files || [])]; if (fs.length) { e.preventDefault(); asAddFiles(fs); } };
   const inp = $('#asFile'); if (inp) inp.onchange = () => { asAddFiles(inp.files); inp.value = ''; };
-  const chat = $('#asChat'); if (chat) {
+  const chat = $('#hc'); if (chat) {
     chat.ondragover = e => { if ([...(e.dataTransfer?.types || [])].includes('Files')) { e.preventDefault(); chat.classList.add('drag'); } };
     chat.ondragleave = e => { if (e.target === chat || !chat.contains(e.relatedTarget)) chat.classList.remove('drag'); };
     chat.ondrop = e => { e.preventDefault(); chat.classList.remove('drag'); if (e.dataTransfer?.files?.length) asAddFiles(e.dataTransfer.files); };
   }
   drawFiles();
 };
-A.asSendBtn = () => { const t = $('#asInput'); if (!t) return; const v = t.value; t.value = ''; t.style.height = 'auto'; asSend(v); t.focus(); };
-A.asSuggest = el => asSend(el.dataset.t);
-A.asNew = () => { const p = asPersona(); AS.persona = p && !p.deleted ? p.id : null; AS.cid = null; AS.msgs = []; AS.drawer = null; render(); $('#asInput')?.focus(); }; // a conversa nova continua com a mesma persona
+A.asSendBtn = () => {
+  const t = $('#asInput'); if (!t) return; const v = t.value;
+  if (!v.trim() && !AS.files.some(f => f.id)) { hcOpen(true); t.focus(); return; } // barra vazia: só abre a conversa
+  t.value = ''; t.style.height = 'auto'; hcOpen(false); asSend(v); t.focus();
+};
+A.asSuggest = el => { hcOpen(false); asSend(el.dataset.t); };
+A.asNew = () => { const p = asPersona(); AS.persona = p && !p.deleted ? p.id : null; AS.cid = null; AS.msgs = []; asPaint(); $('#asInput')?.focus(); }; // a conversa nova continua com a mesma persona
 A.asPersona = el => { AS.persona = el.dataset.id || null; render(); $('#asInput')?.focus(); };
-A.asOpen = el => { AS.drawer = null; asOpen(el.dataset.id); };
-A.asDel = async el => { if (!confirm('Apagar esta conversa e os anexos dela?')) return; await api('DELETE', '/api/assistant/conversations/' + el.dataset.id); if (AS.cid === el.dataset.id) { AS.cid = null; AS.msgs = []; } await asLoadConvs(); render(); };
-A.asDrawer = el => { AS.drawer = el.dataset.d || null; render(); if (AS.drawer === 'rem') setTimeout(() => $('#remNew')?.focus(), 50); };
-A.asRemOpen = () => { AS.drawer = 'rem'; if (route() === 'assistant') render(); else go('assistant'); };
 A.asAttach = () => $('#asFile')?.click();
 A.asFileDel = el => { AS.files.splice(+el.dataset.i, 1); drawFiles(); };
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && AS.drawer && route() === 'assistant' && !TOUR?.on) { AS.drawer = null; render(); } });
 
 /* ---------- lembretes ---------- */
-A.remAdd = async () => { const i = $('#remNew'); const v = i && i.value.trim(); if (!v) return; await act('POST', '/api/reminders', { text: v }, 'Lembrete criado'); };
 A.remDone = el => act('POST', `/api/reminders/${el.dataset.id}/done`, null, 'Feito');
-A.remUndo = el => act('POST', `/api/reminders/${el.dataset.id}/undone`, null, 'Voltou para pendente');
-A.remDel = el => act('DELETE', `/api/reminders/${el.dataset.id}`, null, 'Lembrete apagado');
-A.remPerm = async () => { const p = await Notification.requestPermission(); toast(p === 'granted' ? 'Notificações ativadas' : 'Notificações não permitidas'); render(); };
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'remNew') { e.preventDefault(); A.remAdd(); } });
 
 // aviso dos lembretes que venceram (enquanto o app está aberto)
 async function notifyDue() {
@@ -356,7 +357,6 @@ async function notifyDue() {
     if (VOICE.on) speak(`Lembrete: ${r.text}`);
     api('POST', `/api/reminders/${r.id}/notified`, null, { quiet: true }).catch(() => {});
   }
-  if (due.length && route() === 'assistant') drawSide();
 }
 setInterval(notifyDue, 15000);
 setInterval(() => { if (S && modOn('assistant') && document.visibilityState === 'visible') api('GET', '/api/reminders?status=all', null, { quiet: true }).then(rs => { const keep = (S.reminders || []).filter(x => x.done_at && Date.now() - Date.parse(x.done_at) < 864e5); S.reminders = rs.filter(r => !r.done_at).concat(keep); notifyDue(); }).catch(() => {}); }, 60000);
@@ -379,30 +379,8 @@ function rtKick() {
     RT.at = Date.now();
     AS.convs = [r.conversation, ...(AS.convs || []).filter(c => c.id !== r.conversation.id)];
     // só toma a tela se a pessoa ainda não começou outra conversa
-    if (!AS.cid && !AS.msgs.length && !AS.persona) { AS.cid = r.conversation.id; AS.msgs = [r.message]; if (route() === 'assistant') render(); }
+    if (!AS.cid && !AS.msgs.length && !AS.persona) { AS.cid = r.conversation.id; AS.msgs = [r.message]; asPaint(); }
     return r.message;
   }).catch(() => null);
   return RT.p;
 }
-/* ---------- tela cheia do chat ----------
-   O chat cobre o app (classe as-full): sem barra lateral, sem barra de baixo, só a conversa.
-   Também pede a tela cheia do navegador quando há suporte, como as Notas (views6.js). Esc sai. */
-function asFullRender() {
-  const i = $('#asInput'), had = i && document.activeElement === i, txt = i ? i.value : '';
-  render();
-  const n = $('#asInput'); if (n) { n.value = txt; if (had || AS.full) n.focus(); }
-}
-function asFsExit() {
-  if (!AS.fs) return; AS.fs = false;
-  if (fsEl()) { const ex = document.exitFullscreen || document.webkitExitFullscreen, p = ex && ex.call(document); if (p && p.catch) p.catch(() => {}); }
-}
-A.asFull = () => {
-  if (AS.full) { AS.full = false; asFsExit(); return asFullRender(); }
-  const d = document.documentElement, req = d.requestFullscreen || d.webkitRequestFullscreen; // pedido ainda dentro do toque
-  if (req && !fsEl()) { AS.fs = true; try { const p = req.call(d); if (p && p.catch) p.catch(() => { AS.fs = false; }); } catch { AS.fs = false; } }
-  AS.full = true; asFullRender();
-};
-// Esc do navegador sai da tela cheia dele: o chat sai junto
-['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { if (!fsEl() && AS.fs) { AS.fs = false; if (AS.full && route() === 'assistant') { AS.full = false; asFullRender(); } } }));
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && AS.full && route() === 'assistant' && !AS.drawer && !$('#overlay') && !$('#more') && !(typeof VOICE !== 'undefined' && VOICE.on)) A.asFull(); });
-window.addEventListener('hashchange', () => { if (AS.full && route() !== 'assistant') { AS.full = false; asFsExit(); } });

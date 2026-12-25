@@ -5,6 +5,7 @@
 // arquivos e este por último, antes do client.js. Aqui só muda a casca (shell) e a tela fica presa no chat.
 // Links para outras telas abrem a Forja completa (index.html) na mesma janela.
 const CP_NAME = 'Faísca';
+window.FORJA_CP = true; // o chat é a tela do Faísca: #/assistant não vira Início (views15.js)
 
 // a casca: no lugar da barra lateral, um topo enxuto e o cartão de hoje em cima do chat
 function shell(content) {
@@ -42,7 +43,8 @@ function cpToday() {
 // a tela fica sempre no chat; outro endereço (de um botão ou da IA) volta para ele
 const _renderCp = render;
 render = function () {
-  if (S && S.onboarded && route() !== 'assistant') history.replaceState(null, '', '#/assistant');
+  if (S && S.onboarded && /voz=1/.test(location.hash)) setTimeout(() => A.asVoice(), 300); // atalho "Modo voz"
+  if (S && S.onboarded && (route() !== 'assistant' || location.hash.includes('?'))) history.replaceState(null, '', '#/assistant');
   _renderCp();
   if (S && S.onboarded) document.title = CP_NAME;
 };

@@ -96,3 +96,15 @@ render = function () {
   _render15();
   fmapWatch();
 };
+
+/* ---------- o chat não é mais uma tela: #/assistant abre o Início com o painel da conversa aberto ----------
+   Links antigos (mapa, Personas, respostas da IA) e o atalho "Assistente por voz" do app instalado (?voz=1).
+   Fica aqui, no último render do app, para rodar antes de qualquer outro olhar a rota. O Faísca fica no chat. */
+const _render16 = render;
+render = function () {
+  if (S && S.onboarded && !window.FORJA_CP && /^#\/(assistant|assistente)(\?|$)/.test(location.hash)) {
+    const voz = /voz=1/.test(location.hash); AS.open = true; history.replaceState(null, '', '#/dashboard');
+    if (voz) setTimeout(() => A.asVoice(), 300);
+  }
+  _render16();
+};

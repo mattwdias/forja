@@ -26,11 +26,11 @@ Algumas telas juntam outras em **abas** no topo: **Início** (Hoje e Histórico)
 
 - Desligar um módulo tira a tela do menu e do Início e pausa as regras dele (Diário desligado não tira XP por dia sem diário). Os dados ficam guardados e voltam quando você religar.
 - Três conjuntos prontos: **Essencial** (núcleo + diário, treinos, finanças e assistente), **Equilibrado** e **Completo**. Quem cria conta escolhe um no começo.
-- **Barra lateral em escada:** a ordem é fixa e conta a história do sistema, de cima para baixo, com uma divisória entre os degraus: **Início** | **Vision board**, **Metas** (direção: o porquê) | **Rotina**, **Checklist** (execução: o dia) | **Diário**, **Notas** (reflexão) | **Autocontrole**, **Desafios**, **Treinos** (força) | **Finanças**, **Vídeos** (recursos) | **Perfil**, embaixo. Passando o mouse, o ícone mostra o nome e o degrau. Telas de módulos desligados somem da escada. Em janela baixa os ícones ficam menores para caber; só o que mesmo assim não couber vai para o **…**. Checklist e Diário mostram um ponto enquanto houver algo pendente hoje.
-- O **Assistente** não é uma tela do menu: é outro jeito de mexer em tudo. No **Início**, a barra **Fale com o Forja** (logo abaixo da saudação) manda a mensagem e abre o chat numa conversa nova, já com a resposta; o botão de **chat** ao lado do mic abre o chat. O botão redondo do **modo voz** flutua no canto de baixo de todas as telas (com o Assistente ligado), acima do player de música.
+- **Barra lateral em escada:** a ordem é fixa e conta a história do sistema, de cima para baixo, com uma divisória entre os degraus: **Início** | **Vision board**, **Metas** (direção: o porquê) | **Rotina**, **Checklist** (execução: o dia) | **Diário**, **Notas** (reflexão) | **Autocontrole**, **Desafios**, **Treinos** (força) | **Finanças**, **Vídeos** (recursos) | **Perfil**, embaixo. Passando o mouse, o ícone mostra o nome e o degrau. Embaixo, o **avatar** (com o nível) é o Perfil; em cima, o **Canalizar**. Telas de módulos desligados somem da escada. Em janela baixa os ícones ficam menores para caber; só o que mesmo assim não couber vai para o **…**. Checklist e Diário mostram um ponto enquanto houver algo pendente hoje.
+- O **Assistente** não é uma tela: é a barra **Fale com o Forja**, no **Início**, logo abaixo da saudação. Fechada, é só a barra (campo, **mic** do modo voz e **Enviar**). Ao mandar uma mensagem (ou tocar em Enviar com ela vazia), ela desliza para baixo e abre a conversa ali mesmo, em cima do campo, já com a resposta; a conversa continua até você tocar em **+** (nova conversa). A seta recolhe de volta para a barra. Quando a IA marca ou cria algo, o Início se atualiza na hora. Endereços antigos (`#/assistant`) abrem o Início com a conversa aberta.
 - **Roteiro do dia:** na primeira vez do dia que você abre o chat ou o modo voz, a Forja abre uma conversa "Roteiro de hoje" dizendo o que falta hoje nas telas de todo dia (**Checklist**, **Metas**, **Rotina** e **Diário**, as que estiverem ligadas) e qual é o primeiro passo. No modo voz, ela fala. Diga **bora** e ela te guia um item por vez: diz o que fazer e onde, e marca ou registra o que você contar que fez ("treinei a ficha A" já registra o treino com os exercícios da ficha). **Agora não** encerra sem insistir; depois é só pedir "me guia no dia" ou "o que falta". O roteiro sai dos seus dados, em ordem de horário: hábitos do checklist, ações das metas com prazo, treino, gastos do dia, desafio, recaída a revisar (sempre, pelo prazo de 24 h), quest e, à noite, diário e Egos. Pela API: `GET /api/assistant/roteiro`.
-- **Tela cheia**: o botão de setas no topo do chat esconde a barra lateral e a de baixo e deixa só a conversa, para focar. Esc ou o mesmo botão sai. Sair da tela do Assistente também sai da tela cheia.
-- **Modo voz**: conversa sem as mãos, explicado logo abaixo. Diga "encerrar", "tchau" ou "sair" para fechar. No celular instalado, segure o ícone e escolha "Assistente por voz".
+- **Tela cheia**: o botão de setas no topo da conversa cobre o app e deixa só a conversa, para focar. Esc ou o mesmo botão sai; trocar de tela também.
+- **Modo voz**: o mic da barra do Início; conversa sem as mãos, explicado logo abaixo. Ao fechar, a conversa falada fica na barra. Diga "encerrar", "tchau" ou "sair" para fechar. No celular instalado, segure o ícone e escolha "Assistente por voz".
 - Notas com a tag `privada` não aparecem nas buscas do assistente nem são lidas no modo voz; só abrem pedindo o título exato. A migração marca assim as notas de Reflexões.
 
 ### Personas
@@ -67,13 +67,11 @@ Na primeira vez, o modo voz baixa os modelos (cerca de 170 MB no celular). O **s
 
 **Velocidade:** no processador, ouvir uma frase de 2 a 3 s leva ~2,2 s, e a resposta chega ~3 s depois que você para de falar. A voz ainda demora mais um pouco, porque o Kokoro no processador gera o som 1,5 vez mais devagar que o tempo real. Com a placa de vídeo deve ser bem mais rápido, mas isso ainda não foi medido: nos testes, a placa de vídeo não chegou a ser usada (a causa está sendo investigada). O painel do modo voz mostra onde cada parte está rodando ("ouvido: placa de vídeo" ou "processador"); se a placa de vídeo falhar, o motivo aparece no console do navegador.
 
-**Anexos**: clipe no campo de mensagem, arrastar e soltar no chat ou colar uma imagem (até 10 arquivos). Fotos e prints são reduzidos no aparelho antes de subir (lado maior de 1800 px), sem perder a leitura do texto; PDFs e outros arquivos vão até 4 MB, o limite de uma chamada na AWS. Com a IA ligada, ela lê fotos (PNG, JPG, WebP, GIF), PDFs com texto e arquivos de texto (.txt, .md, .csv, .json), e depois dá para pedir "cria uma nota com isso". PDF escaneado (só imagem) ainda não é lido: mande a foto da página. Sem IA, os arquivos ficam guardados na conversa e o assistente só confirma o recebimento. Por curl: `POST /api/assistant/attachments` com o arquivo no corpo (`--data-binary @foto.jpg`, `Content-Type` e `X-Filename`) e depois `attachment_ids` em `/api/assistant/messages`.
-
-Conversas e Lembretes ficam nos botões dos cantos do topo e abrem de lado, para o chat ocupar a tela.
+**Anexos**: clipe no campo de mensagem (aparece com a conversa aberta), arrastar e soltar no chat ou colar uma imagem (até 10 arquivos). Fotos e prints são reduzidos no aparelho antes de subir (lado maior de 1800 px), sem perder a leitura do texto; PDFs e outros arquivos vão até 4 MB, o limite de uma chamada na AWS. Com a IA ligada, ela lê fotos (PNG, JPG, WebP, GIF), PDFs com texto e arquivos de texto (.txt, .md, .csv, .json), e depois dá para pedir "cria uma nota com isso". PDF escaneado (só imagem) ainda não é lido: mande a foto da página. Sem IA, os arquivos ficam guardados na conversa e o assistente só confirma o recebimento. Por curl: `POST /api/assistant/attachments` com o arquivo no corpo (`--data-binary @foto.jpg`, `Content-Type` e `X-Filename`) e depois `attachment_ids` em `/api/assistant/messages`.
 
 **A resposta chega aos poucos:** enquanto a IA trabalha, o indicador mostra o que ela está fazendo ("consultou finanças…", "criou lembrete…"), e a resposta entra palavra por palavra, com um fade suave (sem animação se o sistema pede menos movimento). Por baixo, `POST /api/assistant/messages` com `stream: true` responde em NDJSON, uma linha por evento, e manda um sinal a cada 10 s para a conexão não cair em respostas longas.
 
-**Lembretes** entendem datas faladas: "amanhã às 10h", "sexta de manhã", "dia 15", "18/12 às 14h30", "daqui a 20 minutos". Aparecem no Início e na tela do assistente e avisam com som, aviso na tela e notificação **enquanto o app está aberto** (em segundo plano, o navegador não garante o aviso).
+**Lembretes** entendem datas faladas: "amanhã às 10h", "sexta de manhã", "dia 15", "18/12 às 14h30", "daqui a 20 minutos". Os pendentes aparecem num cartão do Início (o círculo marca como feito) e avisam com som, aviso na tela e notificação **enquanto o app está aberto** (em segundo plano, o navegador não garante o aviso).
 
 ### Ligar a IA
 
@@ -114,10 +112,9 @@ O que muda com **https**: o iPhone instala mesmo em http, mas o Android só ofer
 
 **Como o app fica no celular** (testado no tamanho do iPhone SE, 375×667):
 
-- A barra de baixo fica presa na borda da tela. **Mais** abre uma folha de baixo com as telas que não estão na barra, na ordem da escada, e, embaixo, Tour, Dicas, Sobre e Sair. No Início, o botão de chat fica ao lado do mic.
+- A barra de baixo fica presa na borda da tela. **Mais** abre uma folha de baixo com as telas que não estão na barra, na ordem da escada, e, embaixo, Tour, Dicas, Sobre e Sair.
 - As janelas (novo hábito, nova meta etc.) sobem de baixo, na largura toda.
 - O destaque de cada tela fica compacto, com o anel pequeno ao lado do título. No Checklist, os hábitos de hoje vêm primeiro e o resumo do dia (combo, últimos 7 dias e sequência) fica logo abaixo.
-- O botão do modo voz sai da frente quando você rola para baixo e volta quando rola para cima.
 - Os campos de texto usam letra de 16px, e com isso o Safari não amplia a tela quando você toca neles.
 - Nas Notas, as pastas e as tags viram faixas que rolam para o lado.
 
@@ -126,7 +123,7 @@ O que muda com **https**: o iPhone instala mesmo em http, mas o Android só ofer
 Um app à parte, só para conversar: abre em `companion.html` (no menu **…** da Forja, **Abrir o Faísca**) e instala com nome e ícone próprios (no iPhone, Safari → Compartilhar → Adicionar à Tela de Início; no Android, Chrome → Instalar app). Usa o mesmo login, a mesma conta e os mesmos dados: o que você marca num aparece no outro.
 
 - Em cima, o **cartão de hoje**: nível e XP do dia, o checklist (feitos/total) e o bloco da rotina de agora (até que horas) ou o próximo. O botão embaixo marca o próximo hábito do checklist. Tocar num cartão abre a tela dele na Forja.
-- Embaixo, o **chat** do Assistente, com conversas, lembretes, anexos, personas e o **Modo voz**. O atalho **Modo voz** do ícone (segurar no Android) já abre falando.
+- Embaixo, a mesma conversa da barra do Início, sempre aberta e na altura toda, com anexos, personas, tela cheia e o **mic** do modo voz. O atalho **Modo voz** do ícone (segurar no Android) já abre falando.
 - Link para outra tela (numa resposta da IA, por exemplo) abre a Forja completa nessa tela; **Forja**, no topo, também.
 
 ## Regras de XP
@@ -156,7 +153,7 @@ As regras ficam no servidor (`backend/server/engine.js`, também em `GET /api/ru
 
 O painel do dia, com a saudação pela hora no seu fuso (bom dia até 12h, boa tarde até 18h, boa noite depois). O cartão de cima é o destaque: o **anel do nível** (quanto falta para o próximo), o XP de hoje e a barra do checklist, com um tracinho por item. O chip **Próximo** marca o próximo item do checklist ali mesmo, e **Agora** mostra o bloco da rotina em andamento. À direita ficam sequência, o vício em foco, o placar dos Egos e o diário de hoje, cada um levando à sua tela.
 
-Embaixo: o checklist do dia, a rotina como linha do tempo (o bloco atual aceso, com quanto falta), metas com a próxima ação de cada uma, quests, lembretes (com o Assistente ligado), os últimos 7 dias de XP e o Canalizar. Logo abaixo da saudação fica a barra **Fale com o Forja** (veja Módulos).
+Embaixo: o checklist do dia, a rotina como linha do tempo (o bloco atual aceso, com quanto falta), metas com a próxima ação de cada uma, quests, lembretes pendentes (com o Assistente ligado), os últimos 7 dias de XP e o Canalizar. Logo abaixo da saudação fica a barra **Fale com o Forja**, que vira a conversa com o Assistente (veja Módulos).
 
 No fim, **Como o Forja se conecta** desenha a escada: Vision board → Metas → Rotina → Checklist → XP e nível; Notas e Diário ajustam as metas; Treinos, Desafios e Autocontrole (pelo Canalizar) também somam XP; e a IA é o anel em volta de tudo. Só aparecem os módulos ligados. A animação roda uma vez quando o cartão aparece na tela (as caixas surgem, as linhas se desenham e uma luz corre por elas); o botão de recarregar no canto mostra de novo. Com **reduzir movimento** ligado no aparelho, o desenho já aparece completo. Tocar numa caixa abre a tela.
 
@@ -174,7 +171,7 @@ Marcar um item desenha o check, faz o "+5 XP" subir da linha e anda o anel. Iten
 
 O primeiro degrau da escada (`#/vision-board`): imagens e frases do que você quer viver, um quadro por ano, cada uma ligada a uma meta. O porquê antes do como.
 
-As fotos carregam no máximo 4 por vez, com um brilho no lugar enquanto chegam. Se uma não vier, o app tenta de novo sozinho (até 3 vezes); se ainda assim falhar, aparece **A imagem não carregou** com **Tentar de novo**.
+O quadro aparece **inteiro ou nada**: enquanto as fotos chegam (no máximo 4 por vez), fica um carregando só, com a contagem ("Carregando o quadro 3 de 8"), e quando todas chegaram o quadro entra de uma vez. Fotos já vistas não fazem o carregando voltar. Com rede ruim, depois de 40 s ele mostra o que tiver. Se uma foto não vier, o app tenta de novo sozinho (até 3 vezes); se ainda assim falhar, aparece **A imagem não carregou** com **Tentar de novo**.
 
 ## Metas
 
