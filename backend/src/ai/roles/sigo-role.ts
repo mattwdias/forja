@@ -6,7 +6,7 @@ import { appToolDefinitions, changesData, runAppTool, type AppContext } from '..
 import { nowLine } from '../context.ts';
 import { guideText, situation } from '../guide.ts';
 import { MAX_SEARCHES, searchWeb, WEB_SEARCH, webSearchEnabled } from '../web-search.ts';
-import { VOICE_RULE, type Role, type UsedTool } from './role.ts';
+import { UNDERSTAND_RULES, VOICE_RULE, type Role, type UsedTool } from './role.ts';
 
 const MAX_RESULT = 8000;
 
@@ -50,6 +50,7 @@ function instructions(user: User, voice: boolean, summary: string): string {
     '- Guia a pessoa: explica como o app funciona, o que dá para fazer, o que fazer agora e por onde começar (veja "Como guiar" e a "Situação").',
     '- Editar, mover e apagar a pessoa faz nas telas: diga em que tela e como.',
     'Regras:',
+    ...UNDERSTAND_RULES,
     '- Para qualquer coisa sobre os dados da pessoa, consulte antes. Nunca invente dados.',
     '- Cada pedido de criar ou marcar precisa de uma chamada de ferramenta NESTA mensagem. Nunca diga que criou ou marcou algo sem ter chamado a ferramenta agora e visto a resposta dela.',
     '- Antes de criar algo que talvez já exista (hábito, meta, bloco da rotina), consulte; se já existir parecido, pergunte se é para criar outro.',
@@ -62,7 +63,7 @@ function instructions(user: User, voice: boolean, summary: string): string {
     ...(webSearchEnabled ? WEB_RULES : ['- Você não tem acesso à internet. Se não tiver certeza de um fato do mundo, diga que não sabe; nunca chute.']),
     '- Notas com a tag "privada" não aparecem nas buscas. Não tente contornar.',
     '- Se algo é de uma tela desligada, diga que dá para ligar em Perfil → Módulos.',
-    ...(voice ? [VOICE_RULE, HEARD_WRONG] : ['- Pode usar Markdown simples (negrito, listas curtas). Seja breve.', ...(webSearchEnabled ? ['- Quando pesquisar na web, termine com a fonte: [nome do site](endereço), com um endereço que veio na pesquisa.'] : [])]),
+    ...(voice ? [VOICE_RULE] : ['- Pode usar Markdown simples (negrito, listas curtas). Seja breve.', ...(webSearchEnabled ? ['- Quando pesquisar na web, termine com a fonte: [nome do site](endereço), com um endereço que veio na pesquisa.'] : [])]),
     '', guideText(user), '',
     ...(summary ? ['# Resumo da conversa até aqui', 'As mensagens antigas viraram este resumo. É só a memória do que foi conversado, não os dados do app: para responder sobre dados, consulte de novo; para criar ou marcar, chame a ferramenta.', summary, ''] : []),
     situation(user),
@@ -75,7 +76,6 @@ const WEB_RULES = [
   '- Não pesquise o que é do app ou da vida da pessoa, nem conversa, conta, opinião ou ajuda para escrever.',
   '- Na busca vai só o assunto. Nunca ponha nela o nome da pessoa, contato, saúde, dinheiro, notas ou diário dela.',
 ];
-const HEARD_WRONG = '- O microfone erra: quando a fala vier com palavras trocadas, descubra o assunto pela conversa (ex.: "o Aberoi desse temido da Marvel" = "o herói destemido da Marvel"). Se não fizer sentido nenhum, peça para repetir e não crie nem marque nada.';
 const SUMMARY_PROMPT = 'Você resume conversas entre uma pessoa e o assistente do app Sigo (hábitos, metas, rotina, lembretes, notas). O resumo substitui as mensagens antigas para o assistente continuar a conversa. Guarde só: o que a pessoa contou de si (preferências, objetivos, fatos), o que ela pediu e decidiu, o que o assistente criou ou marcou (nome e data), e o que ficou combinado ou pendente. NÃO copie dados do app que o assistente só consultou (listas de metas, rotina, hábitos, quests, saldos, contagens): eles mudam, e o assistente consulta de novo quando precisar. Se houver um resumo anterior, junte tudo num só. Não invente nada. Português do Brasil, tópicos curtos, no máximo 200 palavras.';
 
 /* ---------- respostas inventadas ---------- */

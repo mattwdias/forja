@@ -3,6 +3,7 @@
 // Se a IA falhar, quem responde é o cérebro local (local/local-brain.ts). Persona não tem cérebro local: ele só sabe ser o Sigo.
 import type { AttachmentDto, CreatedItem } from '../../../shared/api.types.ts';
 import { config } from '../config.ts';
+import { isEn } from '../lib/lang.ts';
 import { isObject, messageOf } from '../lib/util.ts';
 import type { LoadedPersona } from '../modules/personas/personas.service.ts';
 import type { AppContext } from './app-tools.ts';
@@ -16,7 +17,7 @@ import { WEB_SEARCH } from './web-search.ts';
 
 const MAX_ROUNDS = 6; // rodadas de ferramentas por mensagem (consultar e depois criar conta duas)
 const TOOLS_ROOM = 5000; // tokens guardados para as ferramentas desta mensagem
-const ANSWER = { normal: 2000, voice: 400, files: 6000 }; // tamanho máximo da resposta; com anexo cabe um extrato inteiro numa chamada
+const ANSWER = { normal: 2000, files: 6000 }; // tamanho máximo da resposta e do que o modelo pensa antes dela (com 1000, a voz às vezes vinha cortada ou vazia); com anexo cabe um extrato inteiro numa chamada
 
 export interface Turn {
   context: AppContext;
@@ -62,7 +63,7 @@ export async function respond(turn: Turn): Promise<Answer> {
 }
 
 async function converse({ context: { user, source }, text, attachments, conversationId, messageId, onTool }: Turn, role: Role, used: UsedTool[]): Promise<Answer> {
-  const voice = source === 'voice', maxAnswer = attachments.length ? ANSWER.files : voice ? ANSWER.voice : ANSWER.normal;
+  const voice = source === 'voice', maxAnswer = attachments.length ? ANSWER.files : ANSWER.normal;
   const tools = role.tools.map(asFunction), toolTokens = textTokens(JSON.stringify(tools));
   const question: ChatMessage = { role: 'user', content: withAttachments(user, stamp(user, Date.now()) + (text.trim() || 'O que tem neste anexo?'), attachments) };
 
@@ -73,7 +74,7 @@ async function converse({ context: { user, source }, text, attachments, conversa
   const past = tools.length ? history.messages : history.messages.filter(message => message.role !== 'tool' && !('tool_calls' in message));
   const messages: ChatMessage[] = [system(role.instructions(history.summary)), ...past, question], turnStart = messages.length;
 
-  let promptTokens = 0, rechecked = false;
+  let promptTokens = 0, rechecked = false, wasEmpty = false;
   const ask = async (choice?: 'none'): Promise<Reply> => {
     shrinkToolAnswers(messages, turnStart, TOKEN_LIMIT - maxAnswer - toolTokens);
     const reply = await chat(messages, { max_tokens: maxAnswer, timeout: voice ? 30000 : 90000, ...(tools.length ? { tools, tool_choice: choice } : {}) });
@@ -81,7 +82,7 @@ async function converse({ context: { user, source }, text, attachments, conversa
     return reply;
   };
   const finish = ({ content }: Reply): Answer => ({
-    ...answered(role.intent, content || 'Pronto.', 'ai'), tools: used, created: used.flatMap(createdItem), model: config.llm.model,
+    ...answered(role.intent, content || emptyAnswer(used), 'ai'), tools: used, created: used.flatMap(createdItem), model: config.llm.model,
     context: { limit: TOKEN_LIMIT, prompt_tokens: promptTokens || undefined, compacted: history.compacted },
   });
 
@@ -89,6 +90,12 @@ async function converse({ context: { user, source }, text, attachments, conversa
     const reply = await ask();
     if (reply.toolCalls.length) {
       messages.push(...await runTools(reply, role, used, onTool));
+      continue;
+    }
+    if (!wasEmpty && (!reply.content || (voice && reply.cut))) {
+      console.warn(`  resposta ${reply.content ? 'cortada' : 'vazia'}; pedindo de novo`);
+      messages.push({ role: 'user', content: WAS_EMPTY });
+      wasEmpty = true;
       continue;
     }
     const problem = rechecked ? null : role.recheck(reply.content, used);
@@ -101,6 +108,9 @@ async function converse({ context: { user, source }, text, attachments, conversa
   messages.push({ role: 'user', content: OUT_OF_ROUNDS });
   return finish(await ask('none'));
 }
+const WAS_EMPTY = '[sistema] Sua resposta não chegou inteira. Se a pessoa pediu para criar ou marcar algo e isso ainda não foi feito, chame a ferramenta agora. Depois responda, em poucas palavras. Se não entendeu uma palavra, pergunte.';
+/** Vazia de novo: só diz que fez se fez. */
+const emptyAnswer = (used: UsedTool[]): string => (changesMade(used).length ? (isEn() ? 'Done.' : 'Pronto.') : isEn() ? "I couldn't answer that. Can you say it another way?" : 'Não consegui responder. Pode falar de outro jeito?');
 const OUT_OF_ROUNDS = '[sistema] Acabaram as chamadas de ferramenta desta mensagem. Responda só com o que as respostas das ferramentas confirmaram. Se ficou algo por fazer, diga o quê e que a pessoa pode pedir para continuar.';
 
 const summarizeFor = (role: Role): Summarize => (previous, conversation) => complete([

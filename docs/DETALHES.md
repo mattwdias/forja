@@ -18,6 +18,7 @@ Endereços e ids antigos em português (`#/financas`, módulo `financas`) contin
 
 ## IA
 
+- **Entender com erro.** A pessoa digita errado, e a voz vem sem vírgula e com palavras trocadas. As regras estão em `UNDERSTAND_RULES` (`backend/src/ai/roles/role.ts`) e valem para o Sigo e para as personas: ler pela conversa, trocar a palavra estranha pela que soa parecida e, na dúvida, perguntar em vez de criar. Resposta vazia ou cortada é pedida de novo uma vez; se falhar, ele diz que não conseguiu, nunca "Pronto".
 - O modelo atual (Muse Glimmer 1.5) não deixa desligar o raciocínio, e os tokens dele contam dentro de `max_tokens`.
 - `ai/context.ts` estima ~3,2 caracteres por token (~2% acima do que o OpenRouter conta). O resumo da conversa guarda só o que foi conversado, nunca dados do app: com dados, a IA respondia do resumo em vez de consultar.
 - As mensagens do histórico levam um carimbo `[data hora]` depois de pausas de mais de 30 min. `unstamp` tira o carimbo se a IA o imitar.

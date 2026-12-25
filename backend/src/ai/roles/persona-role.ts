@@ -8,7 +8,7 @@ import { noteAsText, type LoadedPersona } from '../../modules/personas/personas.
 import type { ToolDefinition } from '../app-tools.ts';
 import { nowLine } from '../context.ts';
 import { matches } from '../match.ts';
-import { VOICE_RULE, type Role } from './role.ts';
+import { UNDERSTAND_RULES, VOICE_RULE, type Role } from './role.ts';
 
 const MAX_PROMPT = 12000;
 const READ_MAX = 16000; // caracteres lidos por chamada (~5 mil tokens)
@@ -34,6 +34,7 @@ function instructions(user: User, { name, prompt, knowledge: { notes, mode } }: 
     isEn() ? '- Reply in American English (the person uses the app in English), unless they write in another language or ask for one.' : '- Responda em português do Brasil, a não ser que a pessoa escreva em outra língua ou peça outra.',
     hasNotes ? '- A base de conhecimento são notas da própria pessoa. Use-as como fonte principal sobre ela (o que pensa, faz, já decidiu). Quando usar uma nota, cite o título. Se a resposta não estiver nas notas, diga isso e responda com conhecimento geral, deixando claro que é geral. Nunca invente o que está numa nota.' : '- Não há notas ligadas a esta persona: responda com o seu conhecimento.',
     '- Se vier foto, PDF ou documento, leia e responda sobre ele.',
+    ...UNDERSTAND_RULES,
     voice ? VOICE_RULE : '- Pode usar Markdown (negrito, listas, tabelas, blocos de código).',
     ...(hasNotes ? ['', '# Base de conhecimento: notas da pessoa', ...(mode === 'inline' ? notes.map(noteAsText) : ['As notas são muitas para virem inteiras: aqui só estão os títulos, e você NÃO sabe o que está escrito nelas. Antes de responder qualquer coisa sobre a pessoa ou sobre o que as notas dizem, chame consultar_notas (por título ou assunto) e responda só com o que voltou. Nunca diga o que uma nota diz sem ter lido. As notas que existem:', ...notes.map(noteLine)])] : []),
     '',
