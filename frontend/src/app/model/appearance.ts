@@ -18,3 +18,6 @@ export const ACCENTS: { name: string; color: string }[] = [
 ];
 
 export type AppearanceSettings = Pick<Settings, 'accent_color' | 'background_preset' | 'background_dim' | 'background_url'>;
+
+/** Tamanho em que as fotos sobem para o servidor. */
+export const AVATAR = { side: 320, quality: .85 }, BACKGROUND_PHOTO = { side: 1600, quality: .78 };

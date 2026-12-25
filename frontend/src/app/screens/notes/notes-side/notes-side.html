@@ -1,4 +1,4 @@
-<div class="nsearch"><span class="dim"><sigo-icon name="search" [size]="15" /></span><input class="input" placeholder="Buscar em todas as notas" [value]="notes.query()" (keydown.enter)="notes.search($any($event.target).value)"></div>
+<sigo-search-field placeholder="Buscar em todas as notas" [value]="notes.query()" (searched)="notes.search($event)" />
 <div class="nfolders mt12">
   <button class="nf" [class.on]="!notes.vault() && notes.folder() === null" (click)="notes.openFolder(null)"><sigo-icon name="grid" [size]="14" /><span>Todas</span><i>{{ notes.folders().total || '' }}</i></button>
   @for (folder of notes.folders().folders; track folder.name) {

@@ -459,20 +459,6 @@ body:has(.nfull) {
   min-width: 200px;
 }
 
-.nsearch {
-  position: relative;
-}
-
-.nsearch>span {
-  position: absolute;
-  left: 11px;
-  top: 11px;
-}
-
-.nsearch .input {
-  padding-left: 34px;
-}
-
 .ntags {
   gap: 5px;
 }

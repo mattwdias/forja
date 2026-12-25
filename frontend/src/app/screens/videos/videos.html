@@ -1,0 +1,32 @@
+<sigo-page-head eyebrow="Curadoria · sem rolagem infinita" heading="Vídeos" tips="videos">
+  @if (shorts().enabled) { <button class="btn sh-chip" (click)="watchingShorts.set(true)"><sigo-icon name="play" [size]="14" /> Shorts · {{ shorts().minutes }} min</button> }
+  <button class="btn" (click)="videos.update()"><sigo-icon name="refresh" [size]="15" /> Atualizar</button>
+  <button class="btn" (click)="manage()"><sigo-icon name="list" [size]="15" /> Canais</button>
+</sigo-page-head>
+
+<div class="row mb12 vid-search">
+  <sigo-search-field placeholder="Buscar em todos os vídeos guardados" [value]="videos.query()" (searched)="videos.search($event)" />
+  @if (videos.query()) { <button class="btn sm" (click)="videos.search('')">Limpar</button> }
+</div>
+@if (!videos.query()) {
+  <div class="row wrap mb12">
+    @for (category of videos.categories(); track category.id) { <button class="chip" [class.on]="videos.tab() === category.id" (click)="videos.openTab(category.id)">{{ category.name }}</button> }
+    <button class="chip" [class.on]="videos.tab() === favorites" (click)="videos.openTab(favorites)">★ Favoritos</button>
+  </div>
+}
+
+@if (videos.list(); as list) {
+  @if (!list.length) { <div class="card"><sigo-empty icon="film" [heading]="empty().heading" [text]="empty().text" /></div> }
+  @else if (videos.query() || videos.tab() === favorites) {
+    <div class="vgrid">@for (video of list; track video.youtube_id) { <sigo-video-card [video]="video" (opened)="play(video)" (starred)="videos.toggleFavorite(video)" /> }</div>
+  } @else {
+    @for (shelf of shelves(); track shelf.channel) {
+      <section class="vshelf">
+        <div class="vshelf-h"><b>{{ shelf.channel }}</b><span class="tiny muted">{{ shelf.videos.length }} {{ plural(shelf.videos.length, 'vídeo', 'vídeos') }}</span></div>
+        <div class="vrow">@for (video of shelf.videos; track video.youtube_id) { <sigo-video-card [video]="video" shelf (opened)="play(video)" (starred)="videos.toggleFavorite(video)" /> }</div>
+      </section>
+    }
+  }
+} @else { <sigo-loading text="Carregando vídeos…" /> }
+
+@if (watchingShorts()) { <sigo-shorts (closed)="watchingShorts.set(false)" /> }

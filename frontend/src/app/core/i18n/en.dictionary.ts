@@ -358,7 +358,6 @@ Na semana = This week
 Navegação = Navigation
 Navegação principal = Main navigation
 Nenhum = None
-Ninguém vence de quem está brincando = Nobody beats someone who's having fun
 No fim do dia, registre quem dominou: vale +# XP. = At the end of the day, log who was in control: it's worth +# XP.
 No máximo # XP a menos por dia. Desmarcar um item só devolve o que ele deu. = At most # XP lost per day. Unchecking an item only takes back what it gave.
 No nível # dá para fazer prestígio: volta ao nível # com uma estrela. = At level # you can prestige: you go back to level # with a star.

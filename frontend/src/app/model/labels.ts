@@ -50,8 +50,8 @@ export const PLAN_FIELDS: { key: PlanField; label: string; hint: string }[] = [
   { key: 'expected_feeling', label: 'Como vou me sentir ao concluir?', hint: 'Emoção ou sensação esperada' },
 ];
 
-/** Cor de cada categoria de finanças; as chaves são as categorias do formulário. */
-export const FINANCE_COLORS: Record<string, string> = {
+
+const FINANCE_COLORS: Record<string, string> = {
   'Alimentação': '#fb923c', Transporte: '#60a5fa', Moradia: '#a78bfa', 'Saúde': '#f87171', 'Educação': '#fbbf24', Lazer: '#34d399',
   Roupas: '#f472b6', Assinaturas: '#2dd4bf', Contas: '#94a3b8', 'Salário': '#4ade80', Freela: '#22d3ee', Outros: '#a8a29e',
 };

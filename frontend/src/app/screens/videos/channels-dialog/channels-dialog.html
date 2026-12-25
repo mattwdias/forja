@@ -1,0 +1,26 @@
+<sigo-modal-head heading="Canais da curadoria" sub="Só o que você escolher aparece. Nada de recomendação." />
+@for (category of videos.categories(); track category.id) {
+  <div class="card mb12 vch">
+    <div class="row between"><b>{{ category.name }}</b><button class="iconbtn" (click)="removeCategory(category)" title="Apagar categoria"><sigo-icon name="trash" [size]="14" /></button></div>
+    @for (item of category.channels; track item.id) {
+      <div class="row between small vch-row">
+        <span><span translate="no">{{ item.name }}</span>&ngsp;<span class="dim">· {{ item.videos }} vídeos@if (item.last_error) {&ngsp;· <span class="bad">falhou ao atualizar</span>}</span></span>
+        <button class="iconbtn" (click)="videos.removeChannel(item)" title="Remover canal"><sigo-icon name="x" [size]="14" /></button>
+      </div>
+    } @empty { <div class="small dim">Sem canais.</div> }
+  </div>
+}
+<div class="card vch">
+  <div class="flabel mb8">Adicionar canal</div>
+  <input class="input" [(ngModel)]="address" placeholder="ID do canal (UC…) ou link youtube.com/channel/UC…">
+  <input class="input mt8" [(ngModel)]="name" placeholder="Nome (opcional)">
+  <div class="row mt8">
+    <select class="input fill" [(ngModel)]="category">
+      @for (item of videos.categories(); track item.id) { <option [value]="item.id">{{ item.name }}</option> }
+      <option [value]="newCategory">+ Nova categoria…</option>
+    </select>
+    <button class="btn pri" (click)="add()">Adicionar</button>
+  </div>
+  @if (category() === newCategory) { <input class="input mt8" [(ngModel)]="categoryName" placeholder="Nome da nova categoria"> }
+  <p class="tiny dim mt8">O YouTube identifica canais por um ID que começa com UC. Na página do canal: ver código-fonte e procurar por "channelId".</p>
+</div>

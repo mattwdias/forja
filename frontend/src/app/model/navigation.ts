@@ -32,6 +32,8 @@ const TITLES: Record<string, string> = {
   profile: 'Perfil', personas: 'Personas', calendar: 'Histórico', channelings: 'Canalização', egos: 'Egos', quests: 'Quests',
 };
 export const screenTitle = (id: string) => TITLES[id] ?? id;
+const MODULE_ICON: Record<string, IconName> = { ...Object.fromEntries(NAV_SCREENS.map(screen => [screen.id, screen.icon])), profile: 'user', assistant: 'chat' };
+export const moduleIcon = (id: string): IconName => MODULE_ICON[id] ?? 'grid';
 
 /** Endereços antigos, em português, continuam funcionando: #/financas abre #/finance. */
 export const ROUTE_ALIASES: Record<string, string> = {

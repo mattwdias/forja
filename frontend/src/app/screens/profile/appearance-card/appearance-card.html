@@ -1,0 +1,26 @@
+<div class="row between wrap"><div><div class="lbl">Deixe o app com a sua cara</div><div class="small muted">A cor de destaque vale para o app inteiro. Para o fundo, qualquer foto serve: o app corta no centro, em pé ou deitada.</div></div><button class="btn sm" (click)="reset()">Voltar tudo ao padrão</button></div>
+
+<div class="flabel mt16 mb8">Cor de destaque</div>
+<div class="row wrap">
+  @for (accent of accents; track accent.color) { <button class="swl" [class.on]="settings().accent_color === accent.color" (click)="profile.save({ accent_color: accent.color })"><i [style.background]="accent.color"></i>{{ accent.name }}</button> }
+  <label class="swl" [class.on]="customAccent()" title="Qualquer cor"><i class="rainbow"></i>Outra<input #color type="color" [value]="settings().accent_color" (change)="profile.save({ accent_color: color.value })"></label>
+</div>
+
+<div class="flabel mt24 mb8">Foto de perfil</div>
+<div class="ptiles">
+  <button class="ptile" [class.on]="!avatar()" (click)="profile.removePhoto('avatar')"><div class="pv"><span class="pf-letter">{{ letter() }}</span></div><span>Inicial</span></button>
+  @if (avatar()) { <div class="ptile on"><div class="pv"><span class="pf-photo" [style.background-image]="'url(' + avatar() + ')'"></span></div><span>A sua</span></div> }
+  <label class="ptile up" sigoFile accept="image/*" (picked)="setAvatar($event)"><div class="pv"><sigo-icon name="upload" [size]="22" /></div><span>{{ avatar() ? 'Trocar' : 'Enviar foto' }}</span></label>
+</div>
+
+<div class="flabel mt24 mb8">Fundo do app</div>
+<div class="ptiles">
+  <button class="ptile" [class.on]="background() === 'none'" (click)="setBackground('none')"><div class="pv"><span class="ph plain"></span><b class="aa">Aa</b></div><span>Nenhum</span></button>
+  @for (option of backgrounds; track option.id) { <button class="ptile" [class.on]="background() === option.id" (click)="setBackground(option.id)"><div class="pv"><span class="ph" [style.background-image]="option.css"></span><b class="aa">Aa</b></div><span>{{ option.name }}</span></button> }
+  @if (photo()) { <button class="ptile" [class.on]="background() === 'photo'" (click)="setBackground('photo')"><div class="pv"><span class="ph" [style.background-image]="'url(' + photo() + ')'"></span><b class="aa">Aa</b></div><span>A sua</span></button> }
+  <label class="ptile up" sigoFile accept="image/*" (picked)="setPhoto($event)"><div class="pv"><sigo-icon name="image" [size]="22" /></div><span>{{ photo() ? 'Trocar foto' : 'Enviar foto' }}</span></label>
+</div>
+@if (background() !== 'none') {
+  <div class="row mt16 pf-dim"><span class="small muted nowrap">Escurecer o fundo</span><input #dim type="range" min="0.3" max="0.92" step="0.02" [value]="settings().background_dim" (change)="profile.save({ background_dim: +dim.value })" aria-label="Escurecer o fundo"><span class="small muted">{{ round(settings().background_dim * 100) }}%</span></div>
+}
+@if (photo()) { <button class="btn sm mt12" (click)="profile.removePhoto('background')"><sigo-icon name="trash" [size]="13" /> Apagar minha foto de fundo</button> }

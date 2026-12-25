@@ -1,0 +1,12 @@
+<div class="row between wrap gap12"><div><div class="lbl">Escolha o que aparece no app</div><div class="small muted">Desligar só esconde a tela e pausa as regras dela. Seus dados ficam guardados e voltam quando você religar.</div></div><span class="tag">{{ activeCount() }} de {{ extensions().length }} extensões ligadas</span></div>
+<div class="row wrap mt16 gap8">@for (preset of presets(); track preset.id) { <button class="chip" [class.on]="preset.current" (click)="profile.applyPreset(preset.id, preset.name)" [title]="preset.description">{{ preset.name }}</button> }</div>
+<div class="tiny muted mt12">Sempre ligados: @for (module of core(); track module.id) {&ngsp;<span class="chip pf-core"><sigo-icon [name]="iconOf(module.id)" [size]="12" /> {{ module.name }}</span>}</div>
+<div class="grid g2 mt16 gap8">
+  @for (module of extensions(); track module.id) {
+    <div class="item">
+      <span [class]="life().isOn(module.id) ? 'acc' : 'muted'"><sigo-icon [name]="iconOf(module.id)" [size]="18" /></span>
+      <div class="fill"><div class="lbl">{{ module.name }}</div><div class="tiny muted">{{ module.description }}</div></div>
+      <sigo-switch [on]="life().isOn(module.id)" [label]="module.name" (toggled)="profile.setModule(module.id, $event, module.name)" />
+    </div>
+  }
+</div>

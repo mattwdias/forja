@@ -1,0 +1,82 @@
+<sigo-page-head eyebrow="Sua conta" heading="Perfil e ajustes" tips="profile" />
+
+<sigo-hero>
+  <sigo-hero-ring [value]="progress().xp_in_level / progress().xp_for_next_level">
+    <label class="avatar pf-av" title="Trocar foto de perfil" [style.background-image]="avatar() ? 'url(' + avatar() + ')' : null" sigoFile accept="image/*" (picked)="setAvatar($event)">{{ avatar() ? '' : letter() }}<span class="lv pf-pen"><sigo-icon name="edit" [size]="11" [stroke]="2.4" /></span></label>
+  </sigo-hero-ring>
+  <div class="hx-body">
+    <div class="eyebrow" [style.color]="tier().color"><sigo-icon name="bolt" [size]="12" /> {{ tier().name }}{{ progress().prestige ? ' · ' + '★'.repeat(progress().prestige) : '' }}</div>
+    <div class="row gap6"><div class="hx-title">{{ life().user.name || 'Sem nome' }}</div><button class="iconbtn" (click)="editName()" aria-label="Editar nome"><sigo-icon name="edit" [size]="16" /></button></div>
+    <div class="row wrap mt8 gap6"><span class="chip"><b>Nível {{ progress().level }}</b></span><span class="chip">{{ progress().xp_in_level }} / {{ progress().xp_for_next_level }} XP</span><span class="chip">faltam {{ progress().xp_for_next_level - progress().xp_in_level }} para o {{ progress().level + 1 }}</span></div>
+    <hr class="divider">
+    <div class="marks pf-tiers">
+      @for (tier of tiers(); track tier.level; let first = $first) {
+        @if (!first) { <i class="mark-line" [class.on]="tier.reached"></i> }
+        <div class="mark" [class.on]="tier.reached" [class.next]="tier.next" [style.--tc]="tier.color" [title]="tier.name + ' · nível ' + tier.level"><span><sigo-icon [name]="tier.reached ? 'star' : 'lock'" [size]="17" /></span><b>{{ tier.name }}</b><small class="tiny muted">nv {{ tier.level }}</small></div>
+      }
+    </div>
+    <div class="row mt16"><button class="btn sm" (click)="share()"><sigo-icon name="share" [size]="14" /> Compartilhar progresso</button></div>
+  </div>
+  <div class="hx-stats">
+    <div class="eyebrow">Esta semana</div>
+    <sigo-stat icon="trend" color="#4ade80" label="XP ganho" note="7 dias">+<sigo-count [value]="week().gained" /></sigo-stat>
+    <sigo-stat icon="alert" color="#f87171" label="XP perdido" [note]="'saldo ' + signed(week().gained - week().lost)">−{{ week().lost }}</sigo-stat>
+    <sigo-stat icon="bolt" color="var(--accent)" label="XP total" [note]="earnedBadges() + ' de ' + life().badges.length + ' medalhas'"><sigo-count [value]="progress().total" /></sigo-stat>
+  </div>
+</sigo-hero>
+
+<div class="section-label">Estatísticas gerais</div>
+<div class="grid g6">
+  @for (stat of stats(); track stat.label) { <div class="card pf-stat" [style.--c]="stat.color"><span class="si"><sigo-icon [name]="stat.icon" [size]="18" /></span><div class="mid mt12"><sigo-count [value]="stat.value" /></div><div class="tiny muted">{{ stat.label }}</div></div> }
+</div>
+
+<div class="section-label">Personalização</div>
+<sigo-appearance-card />
+<div class="section-label">Módulos</div>
+<sigo-modules-card id="modulesCard" />
+
+<div class="grid g2 mt16 pf-columns">
+  <div class="col">
+    @if (life().isOn('diary')) {
+      <div class="card"><div class="row between"><div><div class="lbl">Diário de papel</div><div class="small muted">Ligue se você escreve num caderno. O diário do app para de dar e de tirar XP.</div></div><sigo-switch [on]="settings().paper_diary" label="Diário de papel" (toggled)="profile.save({ paper_diary: $event })" /></div></div>
+    }
+    <div class="card">
+      <div class="row between mb12"><div><div class="lbl">Sons do app</div><div class="small muted">Toque num som para ouvir.</div></div><sigo-switch [on]="settings().sounds_enabled" label="Sons do app" (toggled)="profile.save({ sounds_enabled: $event })" /></div>
+      <div class="grid g3">@for (item of sounds; track item.id) { <button class="card link pf-sound" (click)="sound.play(item.id, { force: true })"><div class="small lbl">{{ item.name }}</div><div class="tiny muted">{{ item.text }}</div></button> }</div>
+    </div>
+    <sigo-media-card />
+    <sigo-account-card />
+    <div class="card">
+      <div class="ctitle">Prestígio</div>
+      <p class="small muted">No nível {{ rules().prestige_level }} dá para voltar ao 1 com uma estrela. É irreversível, e é a prova de que você dominou o ciclo inteiro.</p>
+      <div class="row mt12">@for (star of [1, 2, 3]; track star) { <span class="chip" [class.acc]="progress().prestige >= star">{{ '★'.repeat(star) }} Prestígio {{ 'I'.repeat(star) }}</span> }</div>
+      <button class="btn mt12" [class.pri]="canPrestige()" (click)="prestige()" [disabled]="!canPrestige()">{{ canPrestige() ? 'Fazer prestígio' : progress().prestige >= rules().prestige_max ? 'Prestígio máximo' : 'Disponível no nível ' + rules().prestige_level }}</button>
+    </div>
+  </div>
+  <div class="col">
+    <div class="card">
+      <div class="ctitle">Como se perde XP</div>
+      @for (loss of losses(); track loss.name) { <div class="item"><div class="fill"><div class="lbl small">{{ loss.name }}</div><div class="tiny muted">{{ loss.text }}</div></div><b class="bad">{{ loss.xp }}</b></div> }
+      <div class="small muted mt12">No máximo {{ rules().daily_loss_cap }} XP a menos por dia. Desmarcar um item só devolve o que ele deu.</div>
+    </div>
+    <div class="card">
+      <div class="ctitle">Fuso horário</div>
+      <p class="small muted mb12">É o fuso que decide o que é "hoje": quando o checklist zera e quando o XP entra e sai. Agora são {{ now() }}.</p>
+      <div class="row">
+        <select #zone class="input" (change)="profile.save({ timezone: zone.value })" aria-label="Fuso horário">@for (option of timeZones(); track option[0]) { <option [value]="option[0]" [selected]="option[0] === settings().timezone">{{ option[1] }}</option> }</select>
+        <button class="btn sm" (click)="useDeviceZone()">Usar o do aparelho</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ctitle">Sua cidade</div>
+      <p class="small muted mb12">Usada em Gerar quest, para sugerir eventos e lugares perto de você.</p>
+      <input #city class="input" [value]="settings().city" (change)="profile.save({ city: city.value.trim() }, 'Cidade salva')" placeholder="Ex.: São Paulo" maxlength="80" aria-label="Sua cidade">
+    </div>
+    <sigo-api-card />
+    <div class="card"><div class="ctitle">Idioma</div><p class="small muted mb12">O app inteiro troca de língua. Conversas, notas e o que você escreveu ficam como estão.</p><sigo-language-switch /></div>
+    <sigo-data-card />
+  </div>
+</div>
+
+<div class="section-label">Conquistas · {{ earnedBadges() }} de {{ life().badges.length }} medalhas</div>
+<sigo-badges-card />

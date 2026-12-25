@@ -245,6 +245,80 @@
   }
 }
 
-.card .lang-sw:not(.mt16) {
+.card .lang-sw {
   justify-content: flex-start;
+}
+
+.avatar .lv.pf-pen {
+  padding: 3px;
+  line-height: 0;
+}
+
+.pf-columns {
+  align-items: start;
+}
+
+.pf-columns>.col {
+  gap: 14px;
+}
+
+.pf-sound {
+  padding: 10px;
+  text-align: left;
+}
+
+.pf-email {
+  overflow-wrap: anywhere;
+}
+
+.pf-shorts sigo-field {
+  margin: 0;
+}
+
+.pf-core {
+  padding: 2px 9px;
+  font-size: 11px;
+  cursor: default;
+}
+
+.pf-curl {
+  min-height: 90px;
+  font-size: 12px;
+}
+
+.pf-dim {
+  gap: 14px;
+  max-width: 460px;
+}
+
+.pf-letter {
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.pf-photo {
+  display: block;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: center/cover;
+}
+
+.ptile .ph.plain {
+  background: #0b0b0d;
+}
+
+.swl .rainbow {
+  background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red);
+}
+
+.swl input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.badge .dim {
+  margin-top: 3px;
 }

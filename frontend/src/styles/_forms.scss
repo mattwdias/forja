@@ -153,3 +153,19 @@ textarea.input.short {
 .input.date {
   max-width: 200px;
 }
+
+/* busca com a lupa dentro */
+.search-field {
+  position: relative;
+  display: block;
+}
+
+.search-field>span {
+  position: absolute;
+  left: 11px;
+  top: 11px;
+}
+
+.search-field .input {
+  padding-left: 34px;
+}
