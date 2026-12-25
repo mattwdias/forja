@@ -1257,6 +1257,31 @@ body.hc-max .main.fade-in{animation:none} /* opacidade animada no .main prenderi
   .hc.max{padding:10px 10px max(10px,env(safe-area-inset-bottom))}
 }
 @media (prefers-reduced-motion:reduce){.hc,.hc-body,.hc-inner{transition:none}}
+
+/* ===== prelúdio (views15.js): ao entrar na conta, "Como o Forja se conecta" na tela toda, antes do Início ===== */
+.pl{position:fixed;inset:0;z-index:140;display:grid;place-items:center;overflow:auto;padding:max(24px,env(safe-area-inset-top)) 20px max(30px,env(safe-area-inset-bottom));background:radial-gradient(900px 520px at 50% 38%,rgba(var(--accent-rgb),.10),transparent 70%),#07070a;opacity:0;transition:opacity .45s ease,transform .5s cubic-bezier(.2,.8,.2,1);cursor:pointer}
+.pl.on{opacity:1}
+.pl.out{opacity:0;transform:scale(1.04);pointer-events:none}
+.pl-in{width:min(1040px,100%);text-align:center}
+.pl-h{font-size:clamp(26px,4vw,40px);letter-spacing:-.02em;margin:6px 0 0}
+.pl .eyebrow{transform:translateY(6px);opacity:0;transition:.5s .1s}
+.pl.on .eyebrow{transform:none;opacity:1}
+.pl-map{margin-top:clamp(14px,3vh,30px)}
+.pl .fm-svg{margin-inline:auto}
+.pl .fm-d{max-height:52vh}
+.pl-sub{max-width:640px;margin:clamp(12px,2.5vh,22px) auto 0;color:var(--muted);font-size:14.5px;line-height:1.55;opacity:0;transition:opacity .6s 2.6s}
+.pl.on .pl-sub{opacity:1}
+.pl-go{margin-top:clamp(14px,3vh,26px)}
+.pl-skip{margin-top:10px}
+.pl-bar{position:fixed;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.06)}
+.pl-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent-2),var(--accent));box-shadow:0 0 10px rgba(var(--accent-rgb),.6);animation:plBar linear forwards}
+@keyframes plBar{to{width:100%}}
+@media (max-width:760px){
+  .pl{place-items:start center}
+  .pl .fm-m{height:min(54vh,600px);width:auto;max-width:100%}
+  .pl-sub{font-size:13.5px}
+}
+@media (prefers-reduced-motion:reduce){.pl,.pl .eyebrow,.pl-sub{transition:none}}
 </style></head><body>
 <div id="bgimg"></div><div id="bgshade"></div><div id="app"></div><div id="toasts" aria-live="polite"></div><div id="shorts"></div><div id="music" class="off"><div class="mu-ui"></div><div class="mu-hidden"><div id="muPlayer"></div></div></div>
 <script>
@@ -5029,7 +5054,7 @@ ROUTES.dashboard = () => {
       <div class="feed mt12">${recent.length ? recent.map(e => `<div class="fi"><div><div class="small lbl">${esc(e.reason)}</div><div class="tiny muted">${fmtShort(e.day)} · ${tsHM(e.ts)}</div></div><b class="${e.amount > 0 ? 'good' : 'bad'}">${e.amount > 0 ? '+' : ''}${e.amount}</b></div>`).join('') : '<div class="muted small">Seu histórico de XP aparece aqui.</div>'}</div></div>
     ${modOn('channelings') ? `<button class="card link hx-cta" data-a="channel"><span class="hx-ctaic">${ic('rocket', 26)}</span><div><div class="mid">Canalizar</div><div class="muted small">Bateu o impulso? Transforme em ação agora. +${RULES.channelFirst} XP na primeira do dia.</div></div></button>` : ''}
   </div>
-  ${homeMap()}`;
+`;
 };
 
 /* ============ CHECKLIST ============ */
@@ -5377,7 +5402,7 @@ A.more = el => {
   const items = mobile ? NAV_ALL().filter(x => navOn(x) && !bottomKeys().includes(x[0])).concat([['profile', 'Perfil', 'user']]) : sideNav().rest;
   const d = document.createElement('div'); d.className = 'moremenu' + (mobile ? ' sheet' : ''); d.id = 'more';
   const r0 = route(), nk = navKeyOf(r0);
-  const acts = `<a href="companion.html" title="App só de chat e voz, instalável à parte">${ic('chat', 17)} Abrir o Faísca (companion)</a><button data-a="tour">${ic('compass', 17)} Tour pelo app</button>${TIPS[r0] ? `<button data-a="tips" data-k="${r0}">${ic('help', 17)} Dicas desta tela</button>` : ''}<button data-a="about">${ic('compass', 17)} Sobre o app</button>${pwaInstalled() ? '' : `<button data-a="installApp">${ic('download', 17)} Instalar como app</button>`}<button data-a="logout">${ic('logout', 17)} Sair da conta</button>`;
+  const acts = `<a href="companion.html" title="App só de chat e voz, instalável à parte">${ic('chat', 17)} Abrir o Faísca (companion)</a><button data-a="prelude">${ic('flame', 17)} Como o Forja se conecta</button><button data-a="tour">${ic('compass', 17)} Tour pelo app</button>${TIPS[r0] ? `<button data-a="tips" data-k="${r0}">${ic('help', 17)} Dicas desta tela</button>` : ''}<button data-a="about">${ic('compass', 17)} Sobre o app</button>${pwaInstalled() ? '' : `<button data-a="installApp">${ic('download', 17)} Instalar como app</button>`}<button data-a="logout">${ic('logout', 17)} Sair da conta</button>`;
   if (mobile) {
     // celular: folha que sobe de baixo, telas em grade de 4 (cabe tudo sem rolar no iPhone SE)
     d.innerHTML = `<div class="mm-grab"></div><div class="mm-grid">${items.map(([k, l, i]) => `<a href="#/${k}" class="${nk === k ? 'on' : ''}">${ic(i, 22)}<span>${l}</span></a>`).join('')}</div><hr><div class="mm-acts">${acts}</div>`;
@@ -5577,7 +5602,7 @@ const FMAP_EDGES = [ // de, para, rótulo
   ['notes', 'goals', 'ideias'], ['diary', 'goals', 'reflexão'],
   ['workouts', 'xp', '+XP'], ['challenges', 'xp', '+XP'], ['vices', 'xp', 'canalizar'],
 ];
-const FMAP = { done: false, obs: null };
+const FMAP = { done: false };
 const FMAP_STEP = 360; // ms entre um passo e o próximo
 
 function fmapSvg(mobile) {
@@ -5619,15 +5644,6 @@ function fmapSvg(mobile) {
     ${ring}${edges}${boxes}</svg>`;
 }
 
-function homeMap() {
-  const extra = [modOn('notes') || modOn('diary') ? 'Notas e Diário ajustam as metas' : '', ['vices', 'challenges', 'workouts'].some(modOn) ? 'Autocontrole, Desafios e Treinos também somam XP' : '', modOn('assistant') ? 'a IA atravessa tudo, por chat e voz' : ''].filter(Boolean);
-  return `<div class="card mt16 fmap${FMAP.done ? ' go done' : ''}" id="fmap">
-    <div class="ctitle"><span>Como o Forja se conecta</span><button class="iconbtn" data-a="fmapReplay" title="Ver a animação de novo" aria-label="Ver a animação de novo">${ic('refresh', 16)}</button></div>
-    ${fmapSvg(false)}${fmapSvg(true)}
-    <div class="small muted mt8">Do porquê ao dia a dia: o Vision board dá sentido às Metas, que viram blocos na Rotina e hábitos no Checklist. Cada item feito vale XP, que sobe o seu nível.${extra.length ? ' ' + extra.join('; ').replace(/^./, c => c.toUpperCase()) + '.' : ''} Toque numa caixa para abrir a tela.</div>
-  </div>`;
-}
-
 function fmapPlay(el) {
   el.classList.remove('go', 'done'); void el.offsetWidth; el.classList.add('go');
   FMAP.done = true;
@@ -5638,20 +5654,42 @@ function fmapPlay(el) {
     svg.querySelectorAll('.fm-p').forEach(c => setTimeout(() => { if (!c.isConnected) return; c.querySelectorAll('animateMotion,animate').forEach(a => { try { a.beginElement(); } catch { } }); }, (+c.dataset.t + 1) * FMAP_STEP + 250));
   });
 }
-function fmapWatch() {
-  if (FMAP.obs) { FMAP.obs.disconnect(); FMAP.obs = null; }
-  const el = $('#fmap'); if (!el || FMAP.done) return;
-  if (!('IntersectionObserver' in window)) return fmapPlay(el);
-  FMAP.obs = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { FMAP.obs.disconnect(); FMAP.obs = null; fmapPlay(el); } }, { threshold: 0.35 });
-  FMAP.obs.observe(el);
-}
-A.fmapReplay = () => { const el = $('#fmap'); if (el) fmapPlay(el); };
-
-const _render15 = render;
-render = function () {
-  _render15();
-  fmapWatch();
+const fmapText = () => {
+  const extra = [modOn('notes') || modOn('diary') ? 'Notas e Diário ajustam as metas' : '', ['vices', 'challenges', 'workouts'].some(modOn) ? 'Autocontrole, Desafios e Treinos também somam XP' : '', modOn('assistant') ? 'a IA atravessa tudo, por chat e voz' : ''].filter(Boolean);
+  return `Do porquê ao dia a dia: o Vision board dá sentido às Metas, que viram blocos na Rotina e hábitos no Checklist. Cada item feito vale XP, que sobe o seu nível.${extra.length ? ' ' + extra.join('; ').replace(/^./, c => c.toUpperCase()) + '.' : ''}`;
 };
+
+/* ---------- prelúdio: logo depois de entrar na conta, o mapa ocupa a tela e se desenha; depois, o Início ----------
+   Toque em qualquer lugar, Enter, Esc ou "Entrar" pulam; tocar numa caixa abre a tela dela. A barra de baixo mostra
+   quanto falta e, quando enche, o prelúdio sai sozinho. Mais → "Como o Forja se conecta" mostra de novo. */
+const PL_MS = 6200;
+function preludeShow() {
+  if (!S || !S.onboarded || window.FORJA_CP || $('#prelude')) return;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.body.insertAdjacentHTML('beforeend', `<div id="prelude" class="pl" role="dialog" aria-modal="true" aria-label="Como o ${APP} se conecta">
+    <div class="pl-in">
+      <div class="eyebrow">${greeting()}, ${esc(firstName())}</div>
+      <h1 class="pl-h">Como o ${APP} se conecta</h1>
+      <div class="fmap pl-map" id="plMap">${fmapSvg(false)}${fmapSvg(true)}</div>
+      <p class="pl-sub">${fmapText()}</p>
+      <button class="btn pri pl-go" data-a="plEnter">Entrar ${ic('chev', 15)}</button>
+      <div class="tiny dim pl-skip">toque em qualquer lugar para pular</div>
+    </div>
+    <i class="pl-bar"><i style="animation-duration:${calm ? 2500 : PL_MS}ms"></i></i>
+  </div>`);
+  const pl = $('#prelude');
+  pl.querySelector('.pl-bar i').addEventListener('animationend', () => preludeEnd());
+  pl.addEventListener('click', e => { const a = e.target.closest('a[href^="#/"]'); preludeEnd(); if (a) { e.preventDefault(); go(a.getAttribute('href').slice(2)); } });
+  requestAnimationFrame(() => { pl.classList.add('on'); setTimeout(() => fmapPlay($('#plMap')), 250); });
+  pl.querySelector('.pl-go').focus({ preventScroll: true });
+}
+function preludeEnd() {
+  const pl = $('#prelude'); if (!pl || pl.classList.contains('out')) return;
+  pl.classList.add('out'); setTimeout(() => pl.remove(), 520);
+}
+A.plEnter = () => preludeEnd();
+A.prelude = () => { $('#more')?.remove(); preludeShow(); };
+document.addEventListener('keydown', e => { if ($('#prelude') && ['Enter', 'Escape', ' '].includes(e.key)) { e.preventDefault(); e.stopPropagation(); preludeEnd(); } }, true);
 
 /* ---------- o chat não é mais uma tela: #/assistant abre o Início com o painel da conversa aberto ----------
    Links antigos (mapa, Personas, respostas da IA) e o atalho "Assistente por voz" do app instalado (?voz=1).
@@ -5887,6 +5925,7 @@ document.addEventListener('submit', async e => {
     const r = await api('POST', m === 'register' ? '/api/auth/register' : '/api/auth/login', body);
     if (r.verification_required) { UI.auth = { mode: 'sent', email: r.email }; return render(); }
     setToken(r.token); await refresh();
+    if (typeof preludeShow === 'function') preludeShow(); // ao entrar: o prelúdio "Como o Forja se conecta" (views15.js)
   } catch (err) {
     if (err.code === 'email_not_verified') { UI.auth = { mode: 'sent', email: body.email }; render(); return toast('Confirme seu e-mail para entrar.', 'bad'); }
     toast(esc(err.message), 'bad');

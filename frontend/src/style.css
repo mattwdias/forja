@@ -1251,3 +1251,28 @@ body.hc-max .main.fade-in{animation:none} /* opacidade animada no .main prenderi
   .hc.max{padding:10px 10px max(10px,env(safe-area-inset-bottom))}
 }
 @media (prefers-reduced-motion:reduce){.hc,.hc-body,.hc-inner{transition:none}}
+
+/* ===== prelúdio (views15.js): ao entrar na conta, "Como o Forja se conecta" na tela toda, antes do Início ===== */
+.pl{position:fixed;inset:0;z-index:140;display:grid;place-items:center;overflow:auto;padding:max(24px,env(safe-area-inset-top)) 20px max(30px,env(safe-area-inset-bottom));background:radial-gradient(900px 520px at 50% 38%,rgba(var(--accent-rgb),.10),transparent 70%),#07070a;opacity:0;transition:opacity .45s ease,transform .5s cubic-bezier(.2,.8,.2,1);cursor:pointer}
+.pl.on{opacity:1}
+.pl.out{opacity:0;transform:scale(1.04);pointer-events:none}
+.pl-in{width:min(1040px,100%);text-align:center}
+.pl-h{font-size:clamp(26px,4vw,40px);letter-spacing:-.02em;margin:6px 0 0}
+.pl .eyebrow{transform:translateY(6px);opacity:0;transition:.5s .1s}
+.pl.on .eyebrow{transform:none;opacity:1}
+.pl-map{margin-top:clamp(14px,3vh,30px)}
+.pl .fm-svg{margin-inline:auto}
+.pl .fm-d{max-height:52vh}
+.pl-sub{max-width:640px;margin:clamp(12px,2.5vh,22px) auto 0;color:var(--muted);font-size:14.5px;line-height:1.55;opacity:0;transition:opacity .6s 2.6s}
+.pl.on .pl-sub{opacity:1}
+.pl-go{margin-top:clamp(14px,3vh,26px)}
+.pl-skip{margin-top:10px}
+.pl-bar{position:fixed;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.06)}
+.pl-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent-2),var(--accent));box-shadow:0 0 10px rgba(var(--accent-rgb),.6);animation:plBar linear forwards}
+@keyframes plBar{to{width:100%}}
+@media (max-width:760px){
+  .pl{place-items:start center}
+  .pl .fm-m{height:min(54vh,600px);width:auto;max-width:100%}
+  .pl-sub{font-size:13.5px}
+}
+@media (prefers-reduced-motion:reduce){.pl,.pl .eyebrow,.pl-sub{transition:none}}
