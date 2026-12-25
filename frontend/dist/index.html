@@ -5740,7 +5740,7 @@ const VZ_KEY = 'forja.voz';
 const VZ_DEF = { engine: 'local', voice: 'pf_dora', speed: 1.05, wake: true, stt: 'base', device: 'auto' };
 let VZC = { ...VZ_DEF }; try { Object.assign(VZC, JSON.parse(localStorage.getItem(VZ_KEY) || '{}')); } catch { }
 const vzSave = () => { try { localStorage.setItem(VZ_KEY, JSON.stringify(VZC)); } catch { } };
-const VZ_VOICES = EN ? [['af_heart', 'Heart'], ['af_bella', 'Bella'], ['am_michael', 'Michael']] : [['pf_dora', 'Dora'], ['pm_alex', 'Alex'], ['pm_santa', 'Santa']];
+const VZ_VOICES = EN ? [['am_michael', 'Michael'], ['af_heart', 'Heart'], ['af_bella', 'Bella']] : [['pf_dora', 'Dora'], ['pm_alex', 'Alex'], ['pm_santa', 'Santa']];
 // a voz guardada tem de ser da língua do app (quem troca de idioma não fica com a voz do outro)
 if (!VZ_VOICES.some(v => v[0] === VZC.voice)) VZC.voice = VZ_VOICES[0][0];
 const VZ_LANG = EN ? 'en-US' : 'pt-BR';
