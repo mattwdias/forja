@@ -164,6 +164,8 @@ Marcar um item desenha o check, faz o "+5 XP" subir da linha e anda o anel. Iten
 
 O primeiro degrau da escada (`#/vision-board`): imagens e frases do que você quer viver, um quadro por ano, cada uma ligada a uma meta. O porquê antes do como.
 
+As fotos carregam no máximo 4 por vez, com um brilho no lugar enquanto chegam. Se uma não vier, o app tenta de novo sozinho (até 3 vezes); se ainda assim falhar, aparece **A imagem não carregou** com **Tentar de novo**.
+
 ## Metas
 
 O cartão de cima junta a cadeia: um anel por meta (as prioridades da semana, ou as ativas), na cor da área da vida, com a média no meio; a identidade (quem eu sou, o que sustento e o que rejeito); e a semana, com as prioridades, o foco e a revisão.

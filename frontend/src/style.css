@@ -1190,3 +1190,10 @@ a,button,[data-a],label,summary{-webkit-tap-highlight-color:transparent;touch-ac
   .main{padding-left:10px;padding-right:10px}
   .bottombar a,.bottombar button:not(.center){min-width:54px}
 }
+
+/* fotos do servidor: brilho enquanto carregam e aviso se não vierem (core.js) */
+.vcard img:not(.img-ok){min-height:180px;background:linear-gradient(100deg,rgba(255,255,255,.03) 30%,rgba(255,255,255,.09) 50%,rgba(255,255,255,.03) 70%) 0 0/300% 100%;animation:imgShim 1.4s linear infinite;color:transparent}
+.vcard img.img-fail{display:none}
+@keyframes imgShim{from{background-position:100% 0}to{background-position:0 0}}
+.img-err{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:180px;padding:16px;text-align:center;color:var(--muted);font-size:13px;background:rgba(255,255,255,.03)}
+@media (prefers-reduced-motion:reduce){.vcard img:not(.img-ok){animation:none}}

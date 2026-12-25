@@ -74,4 +74,5 @@ const _render13 = render;
 render = function () {
   _render13();
   vzFabDraw();
+  mqPump(); // fotos em fila (views1.js)
 };
