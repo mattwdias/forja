@@ -7,3 +7,5 @@ backend/import/vida-pessoal/
 backend/import/vida-pessoal-vision/
 .DS_Store
 .env
+frontend/dist/
+frontend/.angular/

@@ -1,0 +1,186 @@
+/* vision board */
+
+.vboard {
+  columns: 3 260px;
+  column-gap: 14px;
+}
+
+.vcard {
+  break-inside: avoid;
+  margin-bottom: 14px;
+  border-radius: var(--r);
+  overflow: hidden;
+  background: var(--card);
+  border: 1px solid var(--line);
+  cursor: pointer;
+  transition: .15s;
+  backdrop-filter: blur(14px);
+}
+
+.vcard:hover {
+  border-color: var(--line-2);
+  transform: translateY(-2px);
+}
+
+.vcard img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.vcap {
+  padding: 14px;
+}
+
+.vcap p {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.vq .q {
+  font-size: 19px;
+  line-height: 1.4;
+  color: var(--txt);
+  font-weight: 600;
+  margin: 6px 0 8px;
+}
+
+.vfoot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+@media (hover: none) {
+  .vcard:hover {
+    transform: none;
+  }
+}
+
+/* fotos do servidor: brilho enquanto carregam e aviso se não vierem (core.js) */
+
+.vcard img:not(.img-ok) {
+  min-height: 180px;
+  background: linear-gradient(100deg, rgba(255, 255, 255, .03) 30%, rgba(255, 255, 255, .09) 50%, rgba(255, 255, 255, .03) 70%) 0 0/300% 100%;
+  animation: imgShim 1.4s linear infinite;
+  color: transparent;
+}
+
+.vcard img.img-fail {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vcard img:not(.img-ok) {
+    animation: none;
+  }
+}
+
+/* Vision board: um carregando só para o quadro todo (tudo ou nada) */
+
+.vb-wrap {
+  position: relative;
+}
+
+.vb-wrap.wait .vboard {
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+.vb-wrap.vb-in .vboard {
+  animation: vbIn .5s cubic-bezier(.2, .8, .2, 1);
+}
+
+.vb-load {
+  position: relative;
+}
+
+.vb-sk {
+  columns: 3 260px;
+  column-gap: 14px;
+}
+
+.vb-sk i {
+  display: block;
+  break-inside: avoid;
+  margin-bottom: 14px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: linear-gradient(100deg, rgba(255, 255, 255, .025) 30%, rgba(255, 255, 255, .08) 50%, rgba(255, 255, 255, .025) 70%) 0 0/300% 100%, rgba(16, 16, 20, .62);
+  backdrop-filter: blur(10px);
+  animation: imgShim 1.4s linear infinite;
+}
+
+.vb-pill {
+  position: absolute;
+  left: 50%;
+  top: 120px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: rgba(16, 16, 20, .88);
+  border: 1px solid var(--line-2);
+  backdrop-filter: blur(12px);
+  font-size: 14px;
+  color: var(--muted);
+  white-space: nowrap;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .4);
+}
+
+.vb-pill b {
+  color: var(--txt);
+  font-variant-numeric: tabular-nums;
+}
+
+.vb-spin {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid rgba(var(--accent-rgb), .25);
+  border-top-color: var(--accent);
+  animation: vbSpin .8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vb-sk i,
+  .vb-spin {
+    animation: none;
+  }
+  .vb-wrap.vb-in .vboard {
+    animation: none;
+  }
+}
+
+@keyframes imgShim {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+@keyframes vbIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes vbSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}

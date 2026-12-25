@@ -1,0 +1,122 @@
+/* shorts */
+
+#shorts {
+  display: none;
+}
+
+#shorts.on {
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  background: #050506;
+}
+
+.sh-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.sh-top b {
+  flex: 1;
+  font-size: 16px;
+}
+
+.sh-clock {
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(var(--accent-rgb), .15);
+  color: var(--accent);
+}
+
+.sh-clock.low {
+  background: rgba(248, 113, 113, .18);
+  color: var(--bad);
+}
+
+.sh-body {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 14px;
+  min-height: 0;
+}
+
+.sh-stage {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-height: 0;
+}
+
+.sh-frame {
+  height: calc(100% - 56px);
+  aspect-ratio: 9/16;
+  max-width: 92vw;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #000;
+  border: 1px solid var(--line);
+}
+
+.sh-frame iframe,
+.sh-frame>div {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.sh-cap {
+  max-width: 420px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sh-cap b {
+  font-size: 14px;
+}
+
+.sh-cap span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.sh-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sh-nav .iconbtn {
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--line-2);
+  border-radius: 50%;
+}
+
+.sh-msg {
+  max-width: 420px;
+}
+
+@media (max-width: 760px) {
+  .sh-nav {
+    position: absolute;
+    right: 10px;
+    bottom: 90px;
+  }
+  .sh-body {
+    padding: 8px;
+  }
+}

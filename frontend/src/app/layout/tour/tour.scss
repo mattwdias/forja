@@ -1,0 +1,75 @@
+/* tour */
+
+#tour {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  pointer-events: none;
+}
+
+#tour .tour-block {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+}
+
+#tour .tour-dim {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, .62);
+}
+
+#tour .tour-spot {
+  position: absolute;
+  border-radius: 16px;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, .62);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  animation: tourPulse 1.6s infinite;
+  transition: all .25s ease;
+}
+
+#tour .tour-card {
+  position: absolute;
+  pointer-events: auto;
+  background: var(--card-solid);
+  border: 1px solid var(--line-2);
+  border-radius: 18px;
+  padding: 16px 16px 14px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .55);
+  transition: left .25s ease, top .25s ease;
+}
+
+.tour-dots {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+
+.tour-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--line-2);
+}
+
+.tour-dots i.done {
+  background: rgba(var(--accent-rgb), .45);
+}
+
+.tour-dots i.on {
+  background: var(--accent);
+  width: 16px;
+  border-radius: 4px;
+}
+
+@keyframes tourPulse {
+  0%,
+  100% {
+    outline-color: rgba(var(--accent-rgb), 1);
+  }
+  50% {
+    outline-color: rgba(var(--accent-rgb), .35);
+  }
+}

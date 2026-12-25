@@ -1,0 +1,59 @@
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { ApiService, type HttpMethod } from './api.service';
+import { SoundService } from './sound.service';
+import { type Toast, ToastService } from './toast.service';
+import { NetworkActivity } from '../core/network-activity';
+import { setTimeZone } from '../core/dates';
+import { LifeState } from '../model/life-state';
+import type { Effects, StateDto, WriteResult } from '../model/api.types';
+
+/** Guarda o retrato dos dados da pessoa. Toda escrita passa por `write`: chama a API, mostra o XP e recarrega o retrato. */
+@Injectable({ providedIn: 'root' })
+export class StateService {
+  private readonly api = inject(ApiService);
+  private readonly toast = inject(ToastService);
+  private readonly sound = inject(SoundService);
+  private readonly activity = inject(NetworkActivity);
+  private readonly current = signal<LifeState | null>(null);
+
+  /** null até entrar na conta */
+  readonly state = this.current.asReadonly();
+  /** Para as telas, que só abrem com a pessoa dentro. */
+  readonly life = computed(() => this.current()!);
+
+  async refresh({ quiet = false } = {}): Promise<void> {
+    const dto = await this.api.request<StateDto>('GET', '/api/state', undefined, { quiet });
+    setTimeZone(dto.settings.timezone);
+    this.sound.enabled = dto.settings.sounds_enabled;
+    this.current.set(new LifeState(dto));
+  }
+
+  clear(): void { this.current.set(null); }
+
+  /** Devolve null se a API recusou (o motivo já apareceu num aviso). */
+  async write<T = unknown>(method: HttpMethod, path: string, body?: unknown, done?: string | Toast): Promise<WriteResult<T> | null> {
+    const finished = this.activity.start(); // o spinner segue até o retrato novo chegar
+    try {
+      const result = await this.api.request<WriteResult<T>>(method, path, body, { quiet: true });
+      this.celebrate(result.effects);
+      if (done && !result.effects?.xp_events.length) this.toast.show(done);
+      await this.refresh({ quiet: true });
+      return result;
+    } catch (error) {
+      if (!this.api.token()) this.clear();
+      this.toast.error(error);
+      return null;
+    } finally { finished(); }
+  }
+
+  private celebrate(effects?: Effects): void {
+    if (!effects) return;
+    effects.xp_events.forEach(({ amount, reason }, i) =>
+      setTimeout(() => this.toast.show({ lead: `${amount > 0 ? '+' : ''}${amount} XP`, tone: amount > 0 ? 'plus' : 'minus', text: reason }), i * 250));
+    if (effects.xp_events.length) this.sound.play(effects.xp_delta >= 0 ? 'gain' : 'lose');
+    const level = effects.level_up;
+    if (level) setTimeout(() => { this.sound.play('levelup'); this.toast.show({ lead: `Nível ${level.to}!`, tone: 'plus', text: 'Você subiu de nível.' }); }, 500);
+    effects.new_badges.forEach((badge, i) =>
+      setTimeout(() => { this.sound.play('badge'); this.toast.show({ icon: 'trophy', text: 'Medalha nova:', name: badge.name }); }, 900 + i * 500));
+  }
+}

@@ -1,0 +1,147 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--txt);
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+::selection {
+  background: rgba(var(--accent-rgb), .35);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #2a2a30;
+  border-radius: 8px;
+}
+
+/* bolinha escura: com o destaque branco a branca sumia */
+
+input[type=range] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+input[type=color] {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  background: none;
+  padding: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+code {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 12px;
+  background: rgba(255, 255, 255, .07);
+  padding: 1px 5px;
+  border-radius: 5px;
+}
+
+details summary::-webkit-details-marker {
+  color: var(--muted);
+}
+
+@media print {
+  body {
+    background: #fff;
+    color: #000;
+  }
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 3px;
+  z-index: 400;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .2s;
+  background: linear-gradient(90deg, transparent 0%, var(--accent) 35%, #fff 50%, var(--accent) 65%, transparent 100%);
+  background-size: 45% 100%;
+  background-repeat: no-repeat;
+  box-shadow: 0 0 10px rgba(var(--accent-rgb), .6);
+}
+
+/* celular: telas pequenas (iPhone SE: 375×667) */
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+a,
+button,
+[data-a],
+label,
+summary {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+@media (max-width: 760px) {
+  input:not([type=checkbox]):not([type=radio]):not([type=range]),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+  [data-a=noteGo] {
+    min-height: 34px;
+  }
+}
+
+/* elementos dos componentes: ou são o próprio cartão/anel (block), ou somem do layout (contents) */
+sigo-hero,
+sigo-hero-ring,
+sigo-multi-ring,
+sigo-donut,
+sigo-empty,
+sigo-home-chat {
+  display: block;
+}
+
+:where(sigo-icon, sigo-stat, sigo-switch, sigo-count, sigo-check, sigo-tabs, sigo-loading, sigo-modal-actions) {
+  display: contents;
+}

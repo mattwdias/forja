@@ -1,0 +1,139 @@
+#asVoice {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: radial-gradient(ellipse at 50% 35%, rgba(var(--accent-rgb), .2), transparent 60%), #09090b;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 24px 22px calc(24px + env(safe-area-inset-bottom));
+  text-align: center;
+}
+
+.av-top {
+  position: absolute;
+  top: calc(14px + env(safe-area-inset-top));
+  left: 18px;
+  right: 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.av-orb {
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  border: 0;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  color: #1a0d05;
+  background: radial-gradient(circle at 30% 30%, var(--accent-2), var(--accent));
+  box-shadow: 0 0 0 0 rgba(var(--accent-rgb), .5);
+  transition: transform .2s;
+}
+
+.av-orb.listening {
+  animation: avPulse 1.4s infinite;
+}
+
+.av-orb.thinking {
+  animation: avSpin 1.2s linear infinite;
+  opacity: .85;
+}
+
+.av-orb.speaking {
+  animation: avTalk .9s ease-in-out infinite;
+}
+
+.av-orb.idle {
+  opacity: .7;
+}
+
+.av-state {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.av-heard {
+  min-height: 22px;
+  color: var(--muted);
+  font-size: 15px;
+  max-width: 520px;
+}
+
+.av-reply {
+  max-width: 560px;
+  font-size: 17px;
+  line-height: 1.55;
+  max-height: 34vh;
+  overflow: auto;
+}
+
+.av-stop {
+  margin-top: 6px;
+}
+
+.av-orb {
+  --lv: 0;
+  transform: scale(calc(1 + var(--lv) * .22));
+}
+
+.av-orb.hearing {
+  animation: avPulse .8s infinite;
+}
+
+.av-orb.sleeping {
+  opacity: .55;
+  filter: saturate(.6);
+  animation: avBreath 4s ease-in-out infinite;
+}
+
+.av-orb.loading {
+  background: conic-gradient(var(--accent) calc(var(--pct, 0) * 1%), rgba(255, 255, 255, .08) 0);
+  color: var(--text);
+  animation: none;
+}
+
+.av-orb.loading svg {
+  opacity: .8;
+}
+
+.av-cfg {
+  position: absolute;
+  right: 16px;
+  top: calc(56px + env(safe-area-inset-top));
+  width: min(360px, calc(100vw - 32px));
+  max-height: calc(100vh - 90px);
+  overflow: auto;
+  text-align: left;
+  z-index: 2;
+  background: var(--card-solid);
+}
+
+.av-cfg .field label {
+  text-align: left;
+}
+
+@keyframes avTalk {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.07);
+  }
+}
+
+@keyframes avBreath {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(var(--accent-rgb), 0);
+  }
+  50% {
+    box-shadow: 0 0 30px 6px rgba(var(--accent-rgb), .18);
+  }
+}

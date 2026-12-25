@@ -1,0 +1,114 @@
+/* Quests */
+
+.qc {
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(420px 170px at 0% 0%, color-mix(in srgb, var(--c) 13%, transparent), transparent 70%), var(--card);
+}
+
+.qc::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 18px;
+  bottom: 18px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--c);
+  box-shadow: 0 0 12px var(--c);
+}
+
+.qc.qdone {
+  opacity: .85;
+}
+
+.qc.qdone::before {
+  opacity: .5;
+}
+
+.qc-diff {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  padding: 4px 9px;
+  border-radius: 8px;
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 32%, transparent);
+}
+
+.qc-main {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-top: 12px;
+}
+
+.qc-t {
+  font-size: 18px;
+  font-weight: 750;
+  letter-spacing: -.02em;
+  margin: 0 0 4px;
+  line-height: 1.25;
+}
+
+.qc .mini-ring b {
+  font-size: 12.5px;
+}
+
+.qc-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.qc-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .03);
+  border: 1px solid var(--line);
+  font-size: 13.5px;
+}
+
+.qc-step .check {
+  width: 24px;
+  height: 24px;
+  flex-basis: 24px;
+  border-radius: 8px;
+}
+
+.qc-step.done span {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.qc-step.done {
+  background: color-mix(in srgb, var(--c) 6%, transparent);
+  border-color: color-mix(in srgb, var(--c) 22%, transparent);
+}
+
+.qc-step .check.on {
+  background: var(--c);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--c) 60%, transparent);
+}
+
+.qc-won {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--good);
+}
+
+.wk .qc-t {
+  margin-top: 10px;
+}

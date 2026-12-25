@@ -1,0 +1,259 @@
+/* medalhas */
+
+.badges {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 10px;
+}
+
+.badge {
+  text-align: center;
+  padding: 12px 6px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .02);
+  cursor: default;
+}
+
+.badge .bi {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  margin: 0 auto 7px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, .05);
+  color: var(--dim);
+  border: 1px solid var(--line);
+}
+
+.badge.got .bi {
+  background: radial-gradient(circle at 35% 30%, #fff, var(--rc, var(--accent)) 70%);
+  color: #111;
+  border-color: transparent;
+  box-shadow: 0 0 18px var(--rc, var(--accent));
+}
+
+.badge .bn {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--dim);
+  line-height: 1.25;
+}
+
+.badge.got .bn {
+  color: var(--txt);
+}
+
+.rar-comum {
+  --rc: #cbd5e1;
+}
+
+.rar-raro {
+  --rc: #60a5fa;
+}
+
+.rar-epico {
+  --rc: #c084fc;
+}
+
+.rar-lendario {
+  --rc: #fbbf24;
+}
+
+/* personalização */
+
+.ptiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.ptile {
+  width: 104px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.ptile .pv {
+  position: relative;
+  width: 104px;
+  height: 72px;
+  border-radius: 14px;
+  border: 1.5px solid var(--line-2);
+  background: rgba(255, 255, 255, .04);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: var(--txt);
+  transition: .15s;
+}
+
+.ptile:hover .pv {
+  border-color: rgba(255, 255, 255, .3);
+}
+
+.ptile.on {
+  color: var(--txt);
+}
+
+.ptile.on .pv {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .25);
+}
+
+.ptile.up .pv {
+  border-style: dashed;
+}
+
+.ptile .ph {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+}
+
+.ptile .aa {
+  position: relative;
+  font-size: 17px;
+  color: #fff;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, .6);
+}
+
+.swl {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.swl i {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: block;
+}
+
+.swl.on {
+  color: var(--txt);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .2);
+}
+
+/* perfil */
+
+.avatar.pf-av {
+  width: 128px;
+  height: 128px;
+  font-size: 46px;
+  cursor: pointer;
+  border: 3px solid rgba(255, 255, 255, .14);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+}
+
+.avatar.pf-av .lv {
+  right: 6px;
+  bottom: 6px;
+}
+
+.pf-tiers .mark.on span {
+  background: radial-gradient(circle at 35% 30%, #fff, var(--tc) 70%);
+  box-shadow: 0 0 16px var(--tc);
+}
+
+.pf-tiers .mark b {
+  font-size: 12.5px;
+}
+
+.pf-tiers .mark small {
+  margin-top: -6px;
+}
+
+.pf-tiers .mark-line {
+  margin-top: 22px;
+}
+
+.pf-stat .si {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 30%, transparent);
+}
+
+.pf-stat .mid {
+  font-size: 28px;
+  font-weight: 850;
+}
+
+@media (max-width: 760px) {
+  .avatar.pf-av {
+    width: 110px;
+    height: 110px;
+  }
+  .pf-tiers .mark span {
+    width: 38px;
+    height: 38px;
+  }
+}
+
+.swl.is-loading {
+  color: transparent !important;
+  position: relative;
+}
+
+.swl.is-loading>* {
+  opacity: 0;
+}
+
+.ptile.is-loading::after {
+  left: auto;
+  top: 14px;
+  right: 14px;
+  margin: 0;
+}
+
+.ptile.is-loading {
+  opacity: .85;
+}
+
+@media (max-width: 760px) {
+  .hx .avatar.pf-av {
+    width: 70px;
+    height: 70px;
+    font-size: 26px;
+  }
+}
+
+/* seletor de idioma (i18n.js): login e Perfil */
+
+.lang-sw {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.card .lang-sw:not(.mt16) {
+  justify-content: flex-start;
+}

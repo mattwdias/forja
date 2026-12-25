@@ -1,0 +1,14 @@
+// Design system do Sigo: as peças que todas as telas dividem. O que é de uma tela só mora no .scss da pasta dela.
+@use 'tokens';
+@use 'base';
+@use 'utilities';
+@use 'header';
+@use 'cards';
+@use 'buttons';
+@use 'forms';
+@use 'lists';
+@use 'charts';
+@use 'hero';
+@use 'markdown';
+@use 'media';
+@use 'feedback';

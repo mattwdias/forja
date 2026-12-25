@@ -1,0 +1,149 @@
+.spin {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--line-2);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: avSpin .8s linear infinite;
+  flex: none;
+}
+
+/* carregando: barra no topo e spinner no botão */
+
+body.net-busy {
+  cursor: progress;
+}
+
+body.net-busy::before {
+  opacity: 1;
+  animation: netBar 1s ease-in-out infinite;
+}
+
+.ld {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 26px 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.net-busy::before {
+    animation: none;
+    background-size: 100% 100%;
+    opacity: .7;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes pop {
+  from {
+    transform: translateY(8px) scale(.98);
+    opacity: 0;
+  }
+}
+
+@keyframes avPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(var(--accent-rgb), .55);
+  }
+  100% {
+    box-shadow: 0 0 0 34px rgba(var(--accent-rgb), 0);
+  }
+}
+
+@keyframes avSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes cardIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes vcFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes vcPulse {
+  from {
+    opacity: .6;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+@keyframes vcBar {
+  from {
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  to {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+}
+
+@keyframes chFlick {
+  from {
+    transform: translateY(0) scaleY(1);
+  }
+  to {
+    transform: translateY(-2px) scaleY(1.04);
+  }
+}
+
+@keyframes xwUp {
+  from {
+    transform: scaleY(0);
+    transform-origin: bottom;
+  }
+  to {
+    transform: scaleY(1);
+    transform-origin: bottom;
+  }
+}
+
+@keyframes netBar {
+  from {
+    background-position: -50% 0;
+  }
+  to {
+    background-position: 150% 0;
+  }
+}
+
+@keyframes sheetUp {
+  from {
+    transform: translateY(40px);
+    opacity: .4;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}

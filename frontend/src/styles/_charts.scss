@@ -1,0 +1,363 @@
+/* progress */
+
+.prog {
+  height: 8px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, .08);
+  overflow: hidden;
+}
+
+.prog>i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  transition: width .5s;
+}
+
+/* calendário */
+
+.cal {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.cal .dh {
+  font-size: 10px;
+  text-align: center;
+  color: var(--dim);
+  font-weight: 700;
+  letter-spacing: .1em;
+}
+
+.cal .d {
+  height: 58px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .035);
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 5px 7px;
+  font-size: 11px;
+  color: var(--muted);
+  cursor: pointer;
+  position: relative;
+}
+
+.cal .d.today {
+  border-color: var(--accent);
+  color: var(--txt);
+}
+
+.cal .d.l1 {
+  background: rgba(var(--accent-rgb), .18);
+  color: var(--txt);
+}
+
+.cal .d.l2 {
+  background: rgba(var(--accent-rgb), .38);
+  color: var(--txt);
+}
+
+.cal .d.l3 {
+  background: rgba(var(--accent-rgb), .7);
+  color: #1b0c03;
+  font-weight: 700;
+}
+
+.cal .d.sel {
+  outline: 2px solid #fff;
+  outline-offset: 1px;
+}
+
+.cal .d .eg {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.cal .d.out {
+  visibility: hidden;
+}
+
+/* svg chart */
+
+.chart text {
+  fill: var(--dim);
+  font-size: 10px;
+}
+
+@media (max-width: 760px) {
+  .cal .d {
+    height: 44px;
+    padding: 3px 5px;
+  }
+}
+
+.prog>i {
+  box-shadow: 0 0 10px rgba(var(--accent-rgb), .35);
+}
+
+.bar {
+  height: 4px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, .08);
+  margin-top: 7px;
+  overflow: hidden;
+  max-width: 260px;
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--accent-2), var(--accent));
+  transition: width .5s cubic-bezier(.22, 1, .36, 1);
+}
+
+/* últimos 14 dias do checklist */
+
+.day-dots {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.day-dot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.day-dot i {
+  position: relative;
+  width: 100%;
+  max-width: 34px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 750;
+  color: var(--muted);
+  background: conic-gradient(rgba(var(--accent-rgb), .55) calc(var(--p) * 1%), rgba(255, 255, 255, .07) 0);
+}
+
+.day-dot i::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: #131317;
+  z-index: 0;
+}
+
+.day-dot i {
+  isolation: isolate;
+}
+
+.day-dot i::before {
+  z-index: -1;
+}
+
+.day-dot b {
+  font-size: 10px;
+  color: var(--dim);
+  font-weight: 700;
+}
+
+.day-dot.full i {
+  background: linear-gradient(145deg, var(--accent-2), var(--accent));
+  color: #1a0d05;
+  box-shadow: 0 0 10px rgba(var(--accent-rgb), .35);
+}
+
+.day-dot.full i::before {
+  display: none;
+}
+
+.day-dot.part i {
+  color: var(--txt);
+}
+
+.day-dot.miss i {
+  background: rgba(239, 68, 68, .55);
+}
+
+.day-dot.miss i {
+  color: #fecaca;
+}
+
+.day-dot.rest i {
+  background: rgba(255, 255, 255, .04);
+}
+
+.day-dot.rest i::before {
+  background: transparent;
+  border: 1.5px dashed rgba(255, 255, 255, .16);
+}
+
+.day-dot.none i {
+  background: transparent;
+  color: rgba(255, 255, 255, .25);
+}
+
+.day-dot.none i::before {
+  display: none;
+}
+
+.day-dot.today i {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.day-dot.today b {
+  color: var(--txt);
+}
+
+.xw {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+  height: 120px;
+}
+
+.xw-c {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.xw-n {
+  font-size: 10.5px;
+  color: var(--muted);
+  font-weight: 700;
+  height: 13px;
+}
+
+.xw-bar {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  max-width: 30px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .04);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+}
+
+.xw-bar i {
+  display: block;
+  width: 100%;
+  border-radius: 8px 8px 3px 3px;
+  background: linear-gradient(180deg, var(--accent-2), rgba(var(--accent-rgb), .45));
+  animation: xwUp .8s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+.xw-bar em {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(248, 113, 113, .7);
+  border-radius: 3px;
+}
+
+.xw-c b {
+  font-size: 10.5px;
+  color: var(--dim);
+}
+
+.xw-c.today b {
+  color: var(--txt);
+}
+
+.xw-c.today .xw-bar {
+  box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), .4);
+}
+
+@media (max-width: 760px) {
+  .day-dots {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .day-dot:nth-child(-n+7) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xw-bar i {
+    animation: none !important;
+  }
+}
+
+/* faixa de dias com qualquer quantidade */
+
+.day-dots.dd {
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+}
+
+.day-dots.dd[data-week] {
+  max-width: 440px;
+}
+
+.day-dot.eg-g i {
+  background: var(--good);
+  color: #06240f;
+  box-shadow: 0 0 10px rgba(74, 222, 128, .35);
+}
+
+.day-dot.eg-g i::before {
+  display: none;
+}
+
+.day-dot.eg-b i {
+  background: var(--bad);
+  color: #2a0707;
+  box-shadow: 0 0 10px rgba(248, 113, 113, .35);
+}
+
+.day-dot.eg-b i::before {
+  display: none;
+}
+
+.xw.y12 {
+  grid-template-columns: repeat(12, 1fr);
+  gap: 6px;
+  height: 150px;
+}
+
+.xw.y12 .xw-c b {
+  text-transform: capitalize;
+}
+
+@media (max-width: 760px) {
+  .day-dots.dd {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+  .day-dots.dd .day-dot {
+    display: flex;
+  }
+  .day-dots.dd .day-dot:nth-last-child(n+8) {
+    display: none;
+  }
+  .xw.y12 {
+    gap: 3px;
+  }
+  .xw.y12 .xw-c b {
+    font-size: 9px;
+  }
+}

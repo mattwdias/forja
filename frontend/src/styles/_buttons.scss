@@ -1,0 +1,379 @@
+.helpbtn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid var(--line-2);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.helpbtn:hover {
+  color: var(--txt);
+}
+
+/* buttons */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 15px;
+  border-radius: 12px;
+  font-weight: 650;
+  border: 1px solid var(--line-2);
+  background: rgba(255, 255, 255, .05);
+  transition: .15s;
+  white-space: nowrap;
+}
+
+.btn:hover {
+  background: rgba(255, 255, 255, .09);
+}
+
+.btn.pri {
+  background: linear-gradient(180deg, var(--accent-2), var(--accent));
+  color: #1b0c03;
+  border-color: transparent;
+  box-shadow: 0 8px 22px rgba(var(--accent-rgb), .28);
+}
+
+.btn.pri:hover {
+  filter: brightness(1.06);
+}
+
+.btn.white {
+  background: #f4f2ef;
+  color: #111;
+  border-color: transparent;
+}
+
+.btn.danger {
+  color: var(--bad);
+  border-color: rgba(248, 113, 113, .35);
+  background: rgba(248, 113, 113, .08);
+}
+
+.btn.sm {
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: 12px;
+}
+
+.btn.block {
+  width: 100%;
+}
+
+.btn:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.iconbtn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: inline-grid;
+  place-items: center;
+  color: var(--muted);
+  border: 1px solid transparent;
+}
+
+.iconbtn:hover {
+  background: rgba(255, 255, 255, .06);
+  color: var(--txt);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  background: rgba(255, 255, 255, .03);
+}
+
+.chip.on {
+  background: #f4f2ef;
+  color: #111;
+  border-color: transparent;
+}
+
+.chip.acc {
+  color: var(--accent);
+  border-color: rgba(var(--accent-rgb), .4);
+  background: rgba(var(--accent-rgb), .08);
+}
+
+.tag {
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, .07);
+  color: var(--muted);
+}
+
+.tag.acc {
+  background: rgba(var(--accent-rgb), .15);
+  color: var(--accent);
+}
+
+.tag.good {
+  background: rgba(74, 222, 128, .12);
+  color: var(--good);
+}
+
+.tag.bad {
+  background: rgba(248, 113, 113, .12);
+  color: var(--bad);
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .04);
+  border: 1px solid var(--line);
+  margin-bottom: 14px;
+}
+
+.tabs button {
+  flex: 1;
+  padding: 9px 12px;
+  border-radius: 10px;
+  color: var(--muted);
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.tabs button.on {
+  background: rgba(255, 255, 255, .1);
+  color: var(--txt);
+}
+
+.chip.emo {
+  cursor: pointer;
+}
+
+@media print {
+  .btn,
+  .iconbtn {
+    display: none !important;
+  }
+}
+
+.linkbtn {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--muted);
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+
+/* realce ao clicar e entrada dos cartões */
+
+.btn,
+.chip,
+.iconbtn,
+.helpbtn {
+  position: relative;
+  overflow: hidden;
+  transition: transform .12s ease, filter .15s, box-shadow .15s, background .15s, border-color .15s, color .15s;
+}
+
+.btn:hover,
+.chip:hover,
+.iconbtn:hover,
+.helpbtn:hover {
+  filter: brightness(1.12);
+}
+
+.btn:active,
+.chip:active,
+.iconbtn:active,
+.helpbtn:active {
+  transform: translateY(1px) scale(.975);
+}
+
+.btn.pri:active {
+  box-shadow: 0 0 0 5px rgba(var(--accent-rgb), .22);
+}
+
+.ripple {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 255, 255, .35) 0%, rgba(255, 255, 255, .12) 40%, transparent 70%);
+  transform: scale(0);
+  animation: ripple .6s cubic-bezier(.22, 1, .36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ripple {
+    animation: none !important;
+  }
+}
+
+/* botões de destaque com brilho e o Canalizar "vivo" */
+
+.btn.pri {
+  background: radial-gradient(circle at 40% 30%, rgba(255, 255, 255, .95), var(--accent-2) 45%, var(--accent));
+  border-color: transparent;
+  box-shadow: 0 0 20px -4px rgba(var(--accent-rgb), .6), inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 -2px 6px rgba(0, 0, 0, .22);
+}
+
+.btn.pri:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 0 28px -4px rgba(var(--accent-rgb), .75), inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 -2px 6px rgba(0, 0, 0, .22);
+}
+
+.helpbtn {
+  background: rgba(12, 12, 15, .6);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: rgba(255, 255, 255, .85);
+}
+
+.tabs {
+  background: rgba(12, 12, 15, .62);
+  border-color: var(--line-2);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.tabs button.on {
+  background: rgba(255, 255, 255, .12);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+
+.chip {
+  background: rgba(255, 255, 255, .045);
+}
+
+.chip b {
+  font-weight: 800;
+}
+
+.is-loading {
+  pointer-events: none;
+  --spc: #fff;
+  --spb: rgba(255, 255, 255, .22);
+}
+
+.btn.pri.is-loading,
+.btn.white.is-loading,
+.chip.on.is-loading,
+.check.on.is-loading {
+  --spc: #141418;
+  --spb: rgba(0, 0, 0, .18);
+}
+
+/* controles pequenos: o conteúdo some e o spinner fica no lugar, sem mudar o tamanho */
+
+.btn.is-loading,
+.chip.is-loading,
+.iconbtn.is-loading,
+.check.is-loading,
+.helpbtn.is-loading,
+label.btn.is-loading {
+  color: transparent !important;
+  position: relative;
+}
+
+.btn.is-loading>*,
+.chip.is-loading>*,
+.iconbtn.is-loading>*,
+.check.is-loading>*,
+.helpbtn.is-loading>* {
+  opacity: 0;
+}
+
+.is-loading::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border-radius: 50%;
+  border: 2px solid var(--spb);
+  border-top-color: var(--spc);
+  animation: avSpin .7s linear infinite;
+  z-index: 2;
+}
+
+.check.is-loading::after,
+.iconbtn.is-loading::after {
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+}
+
+.stat.is-loading::after,
+.item.is-loading::after {
+  left: auto;
+  top: 14px;
+  right: 14px;
+  margin: 0;
+}
+
+.stat.is-loading {
+  opacity: .85;
+}
+
+.tag.warn {
+  color: #fdba74;
+  border-color: rgba(251, 146, 60, .4);
+}
+
+@media (max-width: 760px) {
+  .btn {
+    min-height: 40px;
+  }
+  .btn.sm {
+    min-height: 36px;
+    padding: 7px 12px;
+    font-size: 13px;
+  }
+  .iconbtn {
+    width: 38px;
+    height: 38px;
+  }
+  button.chip,
+  a.chip,
+  .chip[data-a] {
+    min-height: 34px;
+  }
+  .helpbtn {
+    position: relative;
+  }
+  .helpbtn::before {
+    content: '';
+    position: absolute;
+    inset: -8px;
+  }
+}
+
+@keyframes ripple {
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}

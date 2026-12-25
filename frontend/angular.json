@@ -1,0 +1,50 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "cli": { "packageManager": "npm", "analytics": false },
+  "projects": {
+    "sigo": {
+      "projectType": "application",
+      "schematics": {
+        "@schematics/angular:component": { "style": "scss", "skipTests": true }
+      },
+      "root": "",
+      "sourceRoot": "src",
+      "prefix": "sigo",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "src/main.ts",
+            "index": "src/index.html",
+            "outputPath": { "base": "dist", "browser": "" },
+            "tsConfig": "tsconfig.app.json",
+            "webWorkerTsConfig": "tsconfig.worker.json",
+            "inlineStyleLanguage": "scss",
+            "stylePreprocessorOptions": { "includePaths": ["src/styles"] },
+            "assets": [{ "glob": "**/*", "input": "public" }],
+            "styles": ["src/styles/index.scss"]
+          },
+          "configurations": {
+            "production": {
+              "optimization": { "scripts": true, "fonts": false, "styles": { "minify": true, "inlineCritical": false } },
+              "outputHashing": "all",
+              "budgets": [{ "type": "initial", "maximumWarning": "900kB", "maximumError": "1.5MB" }]
+            },
+            "development": { "optimization": false, "extractLicenses": false, "sourceMap": true }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": { "proxyConfig": "proxy.conf.json" },
+          "configurations": {
+            "production": { "buildTarget": "sigo:build:production" },
+            "development": { "buildTarget": "sigo:build:development" }
+          },
+          "defaultConfiguration": "development"
+        }
+      }
+    }
+  }
+}
