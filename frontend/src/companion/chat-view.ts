@@ -1,4 +1,5 @@
 import { escapeHtml, markdownToHtml } from '../app/core/markdown';
+import { revealWords } from '../app/core/reveal-words';
 import { find } from './dom';
 import { ICON, MARK } from './icons';
 import { RequestError, type Session } from './session';
@@ -91,6 +92,7 @@ export class ChatView {
     try {
       const reply = await this.session.ask(text, byVoice, () => (byVoice ? this.voice.think(TEXT.checking) : this.status(TEXT.checking)));
       bubble.innerHTML = toHtml(reply.content);
+      revealWords(bubble);
       this.finish();
       if (byVoice) await this.voice.answer(reply);
     } catch (error) {
