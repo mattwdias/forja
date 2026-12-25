@@ -1,0 +1,19 @@
+<div class="row between gap8">
+  <div class="row wrap gap6"><span class="tag acc">{{ plan().goal || 'Treino' }}</span>@if (timesThisWeek(); as times) { <span class="tag good"><sigo-icon name="check" [size]="11" [stroke]="3" /> feita {{ times > 1 ? times + '× ' : '' }}na semana</span> }</div>
+  <div class="row">
+    <button class="iconbtn" (click)="edit()" [attr.aria-label]="'Editar ' + plan().name"><sigo-icon name="edit" [size]="15" /></button>
+    <button class="iconbtn" (click)="remove()" [attr.aria-label]="'Excluir ' + plan().name"><sigo-icon name="trash" [size]="15" /></button>
+  </div>
+</div>
+<h3 class="card-title">{{ plan().name }}</h3>
+<div class="wk-ex">
+  @for (exercise of plan().exercises; track $index) {
+    <div>
+      <span class="wk-ic" [class.cardio]="exercise.kind === 'cardio'"><sigo-icon [name]="exercise.kind === 'cardio' ? 'heart' : 'dumbbell'" [size]="13" /></span>
+      <span class="wk-n">{{ exercise.name }}</span>
+      @if (exercise.kind === 'cardio') { <span class="wk-v"><b>{{ exercise.reps }}</b> min</span> }
+      @else { <span class="wk-v"><b>{{ exercise.sets }}×{{ exercise.reps }}</b> · {{ exercise.weight_kg }} kg{{ exercise.rir === null ? '' : ' · RIR ' + exercise.rir }}</span> }
+    </div>
+  }
+</div>
+<div class="row between mt16 gap8"><span class="small muted">{{ summary() }}</span><button class="btn pri sm" (click)="start()"><sigo-icon name="play" [size]="13" /> Começar</button></div>

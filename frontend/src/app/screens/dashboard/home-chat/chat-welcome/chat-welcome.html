@@ -16,5 +16,5 @@
     : 'Eu consulto seus dados e respondo, crio lembretes e anoto ideias. Por enquanto sem IA: entendo frases comuns em português.' }}</p>
 }
 @if (starters().length) {
-  <div class="row wrap mt16 gap8 center-row">@for (text of starters(); track text) { <button class="chip" (click)="suggested.emit(text)">{{ text }}</button> }</div>
+  <div class="row wrap mt16 gap8 center">@for (text of starters(); track text) { <button class="chip" (click)="suggested.emit(text)">{{ text }}</button> }</div>
 }

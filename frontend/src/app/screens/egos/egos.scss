@@ -44,6 +44,10 @@
   justify-content: flex-end;
 }
 
+.eg-side.sb>div {
+  text-align: right;
+}
+
 .eg-n {
   font-size: 72px;
   font-weight: 850;
@@ -232,7 +236,7 @@
     flex-direction: column-reverse;
   }
   .eg-side.sb>div {
-    text-align: center !important;
+    text-align: center;
   }
   .eg-n {
     font-size: 52px;
@@ -245,4 +249,13 @@
     animation: none !important;
     transition: none !important;
   }
+}
+
+.eg-title {
+  font-size: 21px;
+  margin: 2px 0 0;
+}
+
+.eg-aside {
+  gap: 14px;
 }

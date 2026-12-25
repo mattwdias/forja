@@ -79,3 +79,41 @@
     text-align: right;
   }
 }
+
+.wk .card-title {
+  margin-top: 10px;
+}
+
+.wk-select {
+  width: auto;
+  padding: 6px 10px;
+}
+
+/* janelas da ficha e do treino em andamento */
+
+.wk-row {
+  padding: 12px;
+  margin-bottom: 8px;
+}
+
+.wk-row .field {
+  margin: 0;
+}
+
+.wk-clock {
+  padding: 12px;
+}
+
+.wk-clock b {
+  color: var(--txt);
+}
+
+.wk-kg,
+.wk-reps {
+  padding: 6px;
+  width: 64px;
+}
+
+.wk-kg {
+  width: 80px;
+}

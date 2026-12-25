@@ -245,15 +245,6 @@
   }
 }
 
-/* seletor de idioma (i18n.js): login e Perfil */
-
-.lang-sw {
-  display: flex;
-  gap: 8px;
-  justify-content: center;
-  flex-wrap: wrap;
-}
-
 .card .lang-sw:not(.mt16) {
   justify-content: flex-start;
 }

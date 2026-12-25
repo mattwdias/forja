@@ -1,0 +1,30 @@
+<sigo-modal-head [heading]="plan() ? 'Editar ficha' : 'Nova ficha'" />
+<div class="grid g3">
+  <sigo-field class="span2" label="Nome da ficha"><input class="input" [(ngModel)]="name" placeholder="Ex: Treino A, Peito e tríceps"></sigo-field>
+  <sigo-field label="Duração (min)"><input class="input" type="number" [(ngModel)]="minutes"></sigo-field>
+</div>
+<div class="grid g2">
+  <sigo-field label="Objetivo" note="(opcional)"><input class="input" [(ngModel)]="goal" placeholder="Ex: hipertrofia"></sigo-field>
+  <sigo-field label="Descanso entre séries"><select class="input" [(ngModel)]="rest">@for (option of rests; track option[0]) { <option [ngValue]="option[0]">{{ option[1] }}</option> }</select></sigo-field>
+</div>
+<div class="flabel mb8">Exercícios</div>
+@for (exercise of exercises(); track exercise) {
+  <div class="card wk-row">
+    <div class="row">
+      <input class="input fill" [(ngModel)]="exercise.name" [placeholder]="'Exercício ' + ($index + 1) + ' (ex: supino reto)'">
+      <sigo-segment [options]="kinds" [(value)]="exercise.kind" />
+      <button class="iconbtn" (click)="removeExercise(exercise)" aria-label="Remover"><sigo-icon name="x" [size]="16" /></button>
+    </div>
+    <div class="grid g4 mt8">
+      @if (exercise.kind === 'cardio') { <sigo-field label="Minutos"><input class="input" type="number" [(ngModel)]="exercise.reps"></sigo-field> }
+      @else {
+        <sigo-field label="Séries"><input class="input" type="number" [(ngModel)]="exercise.sets"></sigo-field>
+        <sigo-field label="Reps"><input class="input" type="number" [(ngModel)]="exercise.reps"></sigo-field>
+        <sigo-field label="Carga kg"><input class="input" type="number" step="0.5" [(ngModel)]="exercise.weight_kg"></sigo-field>
+        <sigo-field label="RIR"><input class="input" type="number" [(ngModel)]="exercise.rir"></sigo-field>
+      }
+    </div>
+  </div>
+}
+<button class="btn sm" (click)="addExercise()"><sigo-icon name="plus" [size]="14" /> Adicionar exercício</button>
+<sigo-modal-actions><button class="btn" (click)="modal.close()">Cancelar</button><button class="btn pri" (click)="save()">{{ plan() ? 'Salvar' : 'Criar ficha' }}</button></sigo-modal-actions>

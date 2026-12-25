@@ -1,4 +1,4 @@
-import type { BlockCategory, Difficulty, Frequency, HabitDto, LifeArea, PlanField, Rarity } from './api.types';
+import type { BlockCategory, Difficulty, Frequency, HabitDto, LifeArea, PlanField, QuestDto, Rarity } from './api.types';
 import { shortDay } from '../core/format';
 import { WEEK_ORDER, WEEKDAYS } from '../core/dates';
 
@@ -26,6 +26,9 @@ export const WEEKDAY_OPTIONS_FROM_SUNDAY: Option<number>[] = WEEKDAYS.map((name,
 export const DIFFICULTIES: Option<Difficulty>[] = [['easy', 'Fácil'], ['normal', 'Normal'], ['hard', 'Difícil'], ['legendary', 'Lendário']];
 export const DIFFICULTY_LABEL = Object.fromEntries(DIFFICULTIES) as Record<Difficulty, string>;
 export const DIFFICULTY_COLOR: Record<Difficulty, string> = { easy: '#4ade80', normal: '#60a5fa', hard: '#fb923c', legendary: '#c084fc' };
+
+export const REPEATS: Option<QuestDto['repeat']>[] = [['once', 'Pontual'], ['weekly', 'Semanal'], ['monthly', 'Mensal'], ['yearly', 'Anual']];
+export const REPEAT_LABEL = Object.fromEntries(REPEATS) as Record<QuestDto['repeat'], string>;
 
 export const BLOCK_CATEGORIES: Option<BlockCategory>[] = [
   ['work', 'Trabalho'], ['exercise', 'Exercício'], ['study', 'Estudo'], ['leisure', 'Lazer'], ['routine', 'Rotina'], ['other', 'Outro'],

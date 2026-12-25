@@ -3,7 +3,12 @@
 .qc {
   position: relative;
   overflow: hidden;
-  background: radial-gradient(420px 170px at 0% 0%, color-mix(in srgb, var(--c) 13%, transparent), transparent 70%), var(--card);
+}
+
+@media (min-width: 761px) {
+  .qc {
+    background: radial-gradient(420px 170px at 0% 0%, color-mix(in srgb, var(--c) 13%, transparent), transparent 70%), var(--card);
+  }
 }
 
 .qc::before {
@@ -46,14 +51,6 @@
   gap: 14px;
   align-items: center;
   margin-top: 12px;
-}
-
-.qc-t {
-  font-size: 18px;
-  font-weight: 750;
-  letter-spacing: -.02em;
-  margin: 0 0 4px;
-  line-height: 1.25;
 }
 
 .qc .mini-ring b {
@@ -109,6 +106,34 @@
   color: var(--good);
 }
 
-.wk .qc-t {
-  margin-top: 10px;
+/* janelas de criar e gerar */
+
+.qf-detail {
+  min-height: 60px;
+}
+
+.qf-steps {
+  min-height: 80px;
+}
+
+.qf-due {
+  max-width: 200px;
+}
+
+.qg-wait {
+  text-align: center;
+  padding: 28px;
+}
+
+.qg-title {
+  font-size: 17px;
+  margin: 10px 0 4px;
+}
+
+.qg-steps {
+  padding-left: 20px;
+}
+
+.qg-steps li {
+  padding: 2px 0;
 }

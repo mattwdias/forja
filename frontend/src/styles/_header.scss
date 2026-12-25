@@ -41,6 +41,14 @@
   font-weight: 600;
 }
 
+.eyebrow.good {
+  color: var(--good);
+}
+
+.eyebrow.bad {
+  color: var(--bad);
+}
+
 .ptitle {
   font-size: 28px;
   font-weight: 750;

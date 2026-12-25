@@ -57,6 +57,7 @@ export class LifeState {
   /* ---------- pessoa e módulos ---------- */
   get firstName(): string { return (this.user.name || 'você').split(' ')[0]; }
   egoName(side: EgoSide): string { return side === 'good' ? this.settings.good_ego_name || 'Titã' : this.settings.bad_ego_name || 'Sombra'; }
+  egoProfile(side: EgoSide): string { return (side === 'good' ? this.settings.good_ego_profile : this.settings.bad_ego_profile) || ''; }
   isOn(module: string): boolean { return CORE_MODULES.includes(module) || this.settings.modules?.[module] !== false; }
   get pendingReminders() { return this.dto.reminders.filter(reminder => !reminder.done_at); }
 

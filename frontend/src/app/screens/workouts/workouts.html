@@ -1,0 +1,55 @@
+<sigo-page-head [eyebrow]="eyebrow()" heading="Treinos e evolução" tips="workouts"><button class="btn pri" (click)="add()"><sigo-icon name="plus" [size]="16" /> Nova ficha</button></sigo-page-head>
+
+<sigo-hero>
+  <sigo-hero-ring [value]="plans().length ? covered() / plans().length : 0">
+    <div class="hx-eb"><sigo-icon name="dumbbell" [size]="13" /> semana</div>
+    <div class="hx-num"><sigo-count [value]="thisWeek().length" /></div>
+    <div class="hx-cap">{{ plural(thisWeek().length, 'treino feito', 'treinos feitos') }}</div>
+  </sigo-hero-ring>
+  <div class="hx-body">
+    <div class="eyebrow">Esta semana</div>
+    @if (plans().length; as total) { <div class="hx-title"><span class="acc">{{ covered() }}</span> de {{ total }} {{ plural(total, 'ficha feita', 'fichas feitas') }}</div> }
+    @else { <div class="hx-title">Monte sua primeira ficha</div> }
+    <div class="small muted mt8">
+      @if (sessions()[0]; as last) { Último treino: {{ last.name }}, {{ daysAgo(last.day) }}. O anel fecha quando todas as fichas forem feitas na semana. }
+      @else { Crie uma ficha e comece um treino por ela. Cada treino vale +{{ xp() }} XP. }
+    </div>
+    <hr class="divider">
+    <div class="eyebrow mb8">Últimos 7 dias</div>
+    <sigo-day-dots [days]="days()" [mark]="mark()" />
+  </div>
+  <div class="hx-stats">
+    <sigo-stat icon="trend" color="#4ade80" label="Volume na semana" [note]="comparison()">{{ integer(volume()) }} <small>kg</small></sigo-stat>
+    <sigo-stat icon="clock" color="#60a5fa" label="Tempo treinando" note="nesta semana"><sigo-count [value]="minutes()" />&ngsp;<small>min</small></sigo-stat>
+    <sigo-stat icon="trophy" color="#facc15" label="Treinos no total" [note]="'+' + sessions().length * xp() + ' XP com treino'"><sigo-count [value]="sessions().length" /></sigo-stat>
+  </div>
+</sigo-hero>
+
+<sigo-tabs [options]="tabs" [(value)]="tab" />
+@switch (tab()) {
+  @case ('plans') {
+    @if (plans().length) {
+      <div class="grid g2">@for (plan of plans(); track plan.id) { <sigo-plan-card [plan]="plan" [timesThisWeek]="timesThisWeek(plan.id)" /> }</div>
+    } @else {
+      <div class="card"><sigo-empty icon="dumbbell" heading="Nenhuma ficha ainda" text="Crie sua primeira ficha de treino e ela aparece aqui."><button class="btn pri mt16" (click)="add()"><sigo-icon name="plus" [size]="16" /> Nova ficha</button></sigo-empty></div>
+    }
+  }
+  @case ('history') {
+    <div class="card dy-list">
+      @for (session of sessions(); track session.id) {
+        <div class="dy-row static">
+          <sigo-date-block [day]="session.day" />
+          <span class="dy-txt">
+            <span class="row between gap8"><b>{{ session.name }}</b><span class="tag good">+{{ xp() }}</span></span>
+            <span class="wk-hist">
+              <span><sigo-icon name="clock" [size]="12" /> {{ session.duration_minutes }} min</span>
+              <span><sigo-icon name="list" [size]="12" /> {{ setsDone(session) }} {{ plural(setsDone(session), 'série', 'séries') }}</span>
+              @if (session.volume_kg > 0) { <span><sigo-icon name="dumbbell" [size]="12" /> {{ integer(session.volume_kg) }} kg</span> }
+            </span>
+          </span>
+        </div>
+      } @empty { <sigo-empty icon="history" heading="Sem treinos registrados" text="Comece um treino por uma ficha e ele aparece aqui." /> }
+    </div>
+  }
+  @case ('evolution') { <sigo-evolution /> }
+}
