@@ -702,6 +702,7 @@ registrar a reflexão = log the reflection
 registrar a vida = log your life
 respirar, escolher, agir, registrar = breathe, choose, act, log
 saldo +# = balance +#
+saldo -# = balance -#
 sino suave = soft bell
 termina em Jan # = ends Jan #
 tom neutro = neutral tone

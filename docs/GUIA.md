@@ -129,7 +129,7 @@ O que muda com **https**: o iPhone instala mesmo em http, mas o Android só ofer
 
 ## Idioma
 
-O app funciona em **português (Brasil)** e em **inglês (EUA)**. Na primeira vez, segue a língua do aparelho; para trocar, use **Idioma** em Perfil ou os botões embaixo da tela de login (a página recarrega na língua escolhida). Mudam os textos do app, as datas, os nomes de meses e dias e a moeda (real em português, dólar em inglês). Em inglês, também: os dados de exemplo, os e-mails, as mensagens do servidor, as respostas do assistente (com ou sem IA), o roteiro do dia, as quests sugeridas, os lembretes falados ("remind me to call mom tomorrow at 6pm") e a voz (vozes americanas, e o microfone ouve inglês). Conversas, notas, diário e o que você escreveu ficam como estão.
+O app funciona em **português (Brasil)** e em **inglês (EUA)**. Na primeira vez, segue a língua do aparelho; para trocar, use **Idioma**, no começo do Perfil, ou os botões embaixo da tela de login (a página recarrega na língua escolhida). Mudam os textos do app, as datas, os nomes de meses e dias e a moeda (real em português, dólar em inglês). Em inglês, também: os dados de exemplo, os e-mails, as mensagens do servidor, as respostas do assistente (com ou sem IA), o roteiro do dia, as quests sugeridas, os lembretes falados ("remind me to call mom tomorrow at 6pm") e a voz (vozes americanas, e o microfone ouve inglês). Conversas, notas, diário e o que você escreveu ficam como estão.
 
 ## Sigo Companion
 
