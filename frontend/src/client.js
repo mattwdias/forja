@@ -164,6 +164,7 @@ document.addEventListener('submit', async e => {
     const r = await api('POST', m === 'register' ? '/api/auth/register' : '/api/auth/login', body);
     if (r.verification_required) { UI.auth = { mode: 'sent', email: r.email }; return render(); }
     setToken(r.token); await refresh();
+    if (typeof preludeShow === 'function') preludeShow(); // ao entrar: o prelúdio "Como o Forja se conecta" (views15.js)
   } catch (err) {
     if (err.code === 'email_not_verified') { UI.auth = { mode: 'sent', email: body.email }; render(); return toast('Confirme seu e-mail para entrar.', 'bad'); }
     toast(esc(err.message), 'bad');

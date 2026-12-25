@@ -21,7 +21,7 @@ const FMAP_EDGES = [ // de, para, rótulo
   ['notes', 'goals', 'ideias'], ['diary', 'goals', 'reflexão'],
   ['workouts', 'xp', '+XP'], ['challenges', 'xp', '+XP'], ['vices', 'xp', 'canalizar'],
 ];
-const FMAP = { done: false, obs: null };
+const FMAP = { done: false };
 const FMAP_STEP = 360; // ms entre um passo e o próximo
 
 function fmapSvg(mobile) {
@@ -63,15 +63,6 @@ function fmapSvg(mobile) {
     ${ring}${edges}${boxes}</svg>`;
 }
 
-function homeMap() {
-  const extra = [modOn('notes') || modOn('diary') ? 'Notas e Diário ajustam as metas' : '', ['vices', 'challenges', 'workouts'].some(modOn) ? 'Autocontrole, Desafios e Treinos também somam XP' : '', modOn('assistant') ? 'a IA atravessa tudo, por chat e voz' : ''].filter(Boolean);
-  return `<div class="card mt16 fmap${FMAP.done ? ' go done' : ''}" id="fmap">
-    <div class="ctitle"><span>Como o Forja se conecta</span><button class="iconbtn" data-a="fmapReplay" title="Ver a animação de novo" aria-label="Ver a animação de novo">${ic('refresh', 16)}</button></div>
-    ${fmapSvg(false)}${fmapSvg(true)}
-    <div class="small muted mt8">Do porquê ao dia a dia: o Vision board dá sentido às Metas, que viram blocos na Rotina e hábitos no Checklist. Cada item feito vale XP, que sobe o seu nível.${extra.length ? ' ' + extra.join('; ').replace(/^./, c => c.toUpperCase()) + '.' : ''} Toque numa caixa para abrir a tela.</div>
-  </div>`;
-}
-
 function fmapPlay(el) {
   el.classList.remove('go', 'done'); void el.offsetWidth; el.classList.add('go');
   FMAP.done = true;
@@ -82,20 +73,42 @@ function fmapPlay(el) {
     svg.querySelectorAll('.fm-p').forEach(c => setTimeout(() => { if (!c.isConnected) return; c.querySelectorAll('animateMotion,animate').forEach(a => { try { a.beginElement(); } catch { } }); }, (+c.dataset.t + 1) * FMAP_STEP + 250));
   });
 }
-function fmapWatch() {
-  if (FMAP.obs) { FMAP.obs.disconnect(); FMAP.obs = null; }
-  const el = $('#fmap'); if (!el || FMAP.done) return;
-  if (!('IntersectionObserver' in window)) return fmapPlay(el);
-  FMAP.obs = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { FMAP.obs.disconnect(); FMAP.obs = null; fmapPlay(el); } }, { threshold: 0.35 });
-  FMAP.obs.observe(el);
-}
-A.fmapReplay = () => { const el = $('#fmap'); if (el) fmapPlay(el); };
-
-const _render15 = render;
-render = function () {
-  _render15();
-  fmapWatch();
+const fmapText = () => {
+  const extra = [modOn('notes') || modOn('diary') ? 'Notas e Diário ajustam as metas' : '', ['vices', 'challenges', 'workouts'].some(modOn) ? 'Autocontrole, Desafios e Treinos também somam XP' : '', modOn('assistant') ? 'a IA atravessa tudo, por chat e voz' : ''].filter(Boolean);
+  return `Do porquê ao dia a dia: o Vision board dá sentido às Metas, que viram blocos na Rotina e hábitos no Checklist. Cada item feito vale XP, que sobe o seu nível.${extra.length ? ' ' + extra.join('; ').replace(/^./, c => c.toUpperCase()) + '.' : ''}`;
 };
+
+/* ---------- prelúdio: logo depois de entrar na conta, o mapa ocupa a tela e se desenha; depois, o Início ----------
+   Toque em qualquer lugar, Enter, Esc ou "Entrar" pulam; tocar numa caixa abre a tela dela. A barra de baixo mostra
+   quanto falta e, quando enche, o prelúdio sai sozinho. Mais → "Como o Forja se conecta" mostra de novo. */
+const PL_MS = 6200;
+function preludeShow() {
+  if (!S || !S.onboarded || window.FORJA_CP || $('#prelude')) return;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.body.insertAdjacentHTML('beforeend', `<div id="prelude" class="pl" role="dialog" aria-modal="true" aria-label="Como o ${APP} se conecta">
+    <div class="pl-in">
+      <div class="eyebrow">${greeting()}, ${esc(firstName())}</div>
+      <h1 class="pl-h">Como o ${APP} se conecta</h1>
+      <div class="fmap pl-map" id="plMap">${fmapSvg(false)}${fmapSvg(true)}</div>
+      <p class="pl-sub">${fmapText()}</p>
+      <button class="btn pri pl-go" data-a="plEnter">Entrar ${ic('chev', 15)}</button>
+      <div class="tiny dim pl-skip">toque em qualquer lugar para pular</div>
+    </div>
+    <i class="pl-bar"><i style="animation-duration:${calm ? 2500 : PL_MS}ms"></i></i>
+  </div>`);
+  const pl = $('#prelude');
+  pl.querySelector('.pl-bar i').addEventListener('animationend', () => preludeEnd());
+  pl.addEventListener('click', e => { const a = e.target.closest('a[href^="#/"]'); preludeEnd(); if (a) { e.preventDefault(); go(a.getAttribute('href').slice(2)); } });
+  requestAnimationFrame(() => { pl.classList.add('on'); setTimeout(() => fmapPlay($('#plMap')), 250); });
+  pl.querySelector('.pl-go').focus({ preventScroll: true });
+}
+function preludeEnd() {
+  const pl = $('#prelude'); if (!pl || pl.classList.contains('out')) return;
+  pl.classList.add('out'); setTimeout(() => pl.remove(), 520);
+}
+A.plEnter = () => preludeEnd();
+A.prelude = () => { $('#more')?.remove(); preludeShow(); };
+document.addEventListener('keydown', e => { if ($('#prelude') && ['Enter', 'Escape', ' '].includes(e.key)) { e.preventDefault(); e.stopPropagation(); preludeEnd(); } }, true);
 
 /* ---------- o chat não é mais uma tela: #/assistant abre o Início com o painel da conversa aberto ----------
    Links antigos (mapa, Personas, respostas da IA) e o atalho "Assistente por voz" do app instalado (?voz=1).
