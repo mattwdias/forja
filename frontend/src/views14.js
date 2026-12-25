@@ -133,4 +133,4 @@ A.psSave = async () => {
 };
 A.psDel = el => { const p = PS.list.find(x => x.id === el.dataset.id); confirmBox('Apagar persona?', `"${esc(p ? p.name : '')}" some. As notas não mudam, e as conversas com ela ficam no histórico, só para leitura.`, 'Apagar', async () => { await api('DELETE', '/api/personas/' + el.dataset.id); toast('Persona apagada'); await psLoad(); }); };
 // abre o Assistente numa conversa nova com a persona (vazio = Forja)
-A.psChat = el => { Object.assign(AS, { cid: null, msgs: [], drawer: null, persona: el.dataset.id || null }); go('assistant'); setTimeout(() => $('#asInput')?.focus(), 60); };
+A.psChat = el => { Object.assign(AS, { cid: null, msgs: [], persona: el.dataset.id || null, open: true }); go('dashboard'); setTimeout(() => $('#asInput')?.focus(), 60); };

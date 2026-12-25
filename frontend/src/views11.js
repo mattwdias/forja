@@ -147,7 +147,7 @@ ROUTES.dashboard = () => {
   ].filter(Boolean);
   return `
   ${head(fmtDay(k).toUpperCase(), `${greeting()}, ${esc(firstName())}`, '', 'dashboard')}
-  ${modOn('assistant') ? `<form class="askbar" id="askf" role="search" aria-label="Fale com o Forja"><span class="askbar-ic">${ic('sparkle', 17)}</span><input id="askq" class="askbar-in" autocomplete="off" enterkeyhint="send" placeholder="Fale com o Forja…" title="Marque um hábito, crie um lembrete, pergunte o que falta hoje"><button type="submit" class="btn pri sm">${ic('chat', 15)} <span class="hide-sm">Enviar</span></button></form>` : ''}
+  ${modOn('assistant') ? homeChat() : ''}
   <div class="card hero">
     <div class="hx">
       <a href="#/profile" class="hx-ringlink" title="Nível ${L.level} · ${tr[1]}">${heroRing('level', L.cur / L.need, `<div class="hx-eb" style="color:${tr[2]}">${ic('bolt', 13)} ${tr[1]}</div><div class="hx-num">${L.level}</div><div class="hx-cap">nível${S.user.prestige ? ` <span class="acc">${'★'.repeat(S.user.prestige)}</span>` : ''}</div>`, 210)}</a>
@@ -176,9 +176,8 @@ ROUTES.dashboard = () => {
       ${qa.length ? qa.slice(0, 3).map(q => { const n = q.steps.length, d = q.steps.filter(s => s.done).length; return `<div class="hg"><div class="row between small" style="gap:10px"><span class="lbl hg-t">${esc(q.title)}</span><span class="tag">${RULES.quest[q.diff]} XP</span></div>${n ? `<div class="mt8">${prog(d / n * 100)}</div><div class="tiny muted mt8">${d} de ${n} passos</div>` : ''}</div>`; }).join('') : '<div class="muted small">Nenhuma quest em andamento. É o desafio que te faz crescer.</div>'}</a>`
       : `<div class="card">${xpWeek()}</div>`}
   </div>
-  ${modOn('assistant') ? `<div class="mt16">
-    <button class="card link" data-a="asRemOpen" style="text-align:left"><div class="ctitle"><span>Lembretes</span>${ic('bell', 16)}</div>
-      ${rs.length ? rs.map(r => `<div class="row between small" style="padding:4px 0;gap:10px"><span class="lbl" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.text)}</span><span class="${r.overdue ? 'bad' : 'muted'}" style="white-space:nowrap">${esc(r.when)}</span></div>`).join('') : '<div class="muted small">Nada pendente. Diga ao assistente: "me lembra de…"</div>'}</button>
+  ${modOn('assistant') && rs.length ? `<div class="card mt16"><div class="ctitle"><span>Lembretes</span>${ic('bell', 16)}</div>
+      ${rs.map(r => `<div class="row small" style="padding:4px 0;gap:10px;align-items:center"><button class="check" data-a="remDone" data-id="${r.id}" aria-label="Feito"></button><span class="lbl" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.text)}</span><span class="${r.overdue ? 'bad' : 'muted'}" style="white-space:nowrap">${esc(r.when)}</span></div>`).join('')}
   </div>` : ''}
   <div class="grid g2 mt16">
     <div class="card">${modOn('quests') ? xpWeek() : '<div class="ctitle">Recente</div>'}
