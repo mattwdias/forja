@@ -20,6 +20,8 @@ export interface UserMessage { role: 'system' | 'user'; content: string | Part[]
 export interface ToolMessage { role: 'tool'; tool_call_id: string; content: string }
 export type ChatMessage = UserMessage | ToolMessage | { role: 'assistant'; content: string; tool_calls?: ToolCall[] };
 export interface FunctionTool { type: 'function'; function: { name: string; description: string; parameters: object } }
+/** Ferramenta que o próprio OpenRouter roda. */
+export interface ServerTool { type: `openrouter:${string}`; parameters: object }
 
 /** O texto da pessoa com os anexos: imagem vai como imagem, PDF como arquivo, texto como texto. */
 export function withAttachments(user: User, text: string, attachments: AttachmentDto[]): string | Part[] {
@@ -35,19 +37,22 @@ function attachmentPart(mime: string, name: string, data: Buffer): Part {
 }
 
 /* ---------- chamada ---------- */
-export interface ChatOptions { max_tokens: number; temperature?: number; tools?: FunctionTool[]; tool_choice?: 'none'; timeout?: number }
+export interface ChatOptions { max_tokens: number; temperature?: number; tools?: (FunctionTool | ServerTool)[]; tool_choice?: 'none' | 'required'; timeout?: number }
 export interface Reply {
   /** já sem o raciocínio e sem o carimbo de hora */
   content: string;
   raw: string;
   toolCalls: ToolCall[];
+  /** as páginas que a pesquisa na web achou */
+  sources: Source[];
   /** quanto a conversa ocupou de verdade */
   promptTokens: number;
   /** passou do tamanho máximo: a última chamada de ferramenta pode ter vindo pela metade */
   cut: boolean;
 }
+export interface Source { title: string; url: string; content: string }
 interface Completion {
-  choices?: { message?: { content?: string | null; tool_calls?: ToolCall[] }; finish_reason?: string }[];
+  choices?: { message?: { content?: string | null; tool_calls?: ToolCall[]; annotations?: { url_citation?: Partial<Source> }[] }; finish_reason?: string }[];
   usage?: { prompt_tokens?: number };
   error?: { message?: string };
 }
@@ -73,7 +78,8 @@ export async function chat(messages: ChatMessage[], { max_tokens, temperature = 
   if (!response.ok || error) throw new Error(`IA ${response.status}: ${error?.message || response.statusText}`);
   if (!choice?.message) throw new Error('IA respondeu sem mensagem');
   const raw = choice.message.content || '';
-  return { content: clean(raw), raw, toolCalls: choice.message.tool_calls ?? [], promptTokens: usage?.prompt_tokens ?? 0, cut: choice.finish_reason === 'length' };
+  const sources = (choice.message.annotations ?? []).flatMap(({ url_citation: { title = '', url = '', content = '' } = {} }) => url && content ? [{ title, url, content }] : []);
+  return { content: clean(raw), raw, toolCalls: choice.message.tool_calls ?? [], sources, promptTokens: usage?.prompt_tokens ?? 0, cut: choice.finish_reason === 'length' };
 }
 const clean = (text: string): string => unstamp(text.replace(/<think>[\s\S]*?<\/think>/g, '')).trim();
 

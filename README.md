@@ -66,6 +66,7 @@ Se o `npm install` reclamar ao compilar o `better-sqlite3` (acontece com versõe
 | `FORJA_VIA_CDN` | (vazia) | `1` liga a exigência do `FORJA_ORIGIN_SECRET`. A pilha põe `1` com o CloudFront e `0` sem ele (aí o site vem direto do API Gateway) |
 | `FORJA_TRUST_PROXY` | (vazia) | Quantos proxies na frente (para o IP real no limite de tentativas). Na AWS: `2` com o CloudFront, `1` sem ele |
 | `FORJA_LOG` | (vazia) | `1` imprime uma linha por chamada: `[finance] POST /api/finance/entries 201 84ms` (na AWS é sempre ligado) |
+| `FORJA_LLM_WEB` | (ligada) | Pesquisa na web do assistente, só pelo OpenRouter (US$ 0,001 por pesquisa, fora os tokens). `off` desliga |
 | `FORJA_LLM_PDF` | `pdf-text` | Como o OpenRouter lê PDFs: `pdf-text` (grátis, só texto) ou `mistral-ocr` (pago, lê escaneados) |
 
 As variáveis podem ficar num arquivo `.env` na raiz (`NOME=valor`, uma por linha). Ele está no `.gitignore`, então a chave não vai para o git. Veja "Ligar a IA" no [GUIA](docs/GUIA.md#ligar-a-ia).

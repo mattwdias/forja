@@ -21,9 +21,13 @@ export function toolText({ name, args }: ToolUse): string {
     case 'consultar': return `consultou ${noun(args?.o_que || 'dados')}`;
     case 'criar': return `criou ${noun(args?.tipo)}`;
     case 'marcar_feito': return `marcou ${noun(args?.tipo)}`;
+    case 'pesquisar_web': return 'pesquisou na web';
     default: return `consultou ${t(LOCAL_TOOLS[name] ?? name)}`;
   }
 }
+
+/** O que ele está fazendo agora. A pesquisa leva uns segundos, e o aviso chega antes dela. */
+export const toolStatus = (tool: ToolUse): string => tool.name === 'pesquisar_web' ? 'pesquisando na web…' : `${toolText(tool)}…`;
 
 /** Sugestões para começar com cada modelo de persona. */
 export const PERSONA_STARTERS: Record<string, string[]> = {

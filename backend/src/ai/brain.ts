@@ -12,6 +12,7 @@ import { answerLocally } from './local/local-brain.ts';
 import { personaRole } from './roles/persona-role.ts';
 import { system, type Role, type UsedTool } from './roles/role.ts';
 import { changesMade, sigoRole } from './roles/sigo-role.ts';
+import { WEB_SEARCH } from './web-search.ts';
 
 const MAX_ROUNDS = 6; // rodadas de ferramentas por mensagem (consultar e depois criar conta duas)
 const TOOLS_ROOM = 5000; // tokens guardados para as ferramentas desta mensagem
@@ -116,10 +117,12 @@ async function runTools({ raw, toolCalls, cut }: Reply, role: Role, used: UsedTo
     const { name } = call.function, args = parseArgs(call.function.arguments);
     let result: unknown;
     if (args) {
+      const slow = name === WEB_SEARCH.name; // a pesquisa leva uns segundos: a tela avisa antes
       try {
+        if (slow) onTool?.(name, args);
         result = await role.run(name, args);
         used.push({ name, args, result });
-        onTool?.(name, args);
+        if (!slow) onTool?.(name, args);
       } catch (error) { result = { error: messageOf(error) }; }
     } else result = { error: cut ? CALL_CUT : CALL_BROKEN };
     // há provedor que recusa JSON quebrado no histórico

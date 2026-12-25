@@ -1,9 +1,9 @@
 import type { AnswerDto, AttachmentDto, ToolUse } from '../../../../shared/api.types.ts';
 import type { InnerApi } from '../../ai/api-client.ts';
-import { appToolDefinitions } from '../../ai/app-tools.ts';
 import { respond, type Answer } from '../../ai/brain.ts';
 import { TOKEN_LIMIT } from '../../ai/context.ts';
 import { aiEnabled, aiStatus } from '../../ai/llm.ts';
+import { sigoTools } from '../../ai/roles/sigo-role.ts';
 import { toolDefinitions } from '../../ai/tools.ts';
 import { transcribe, type PageKind } from '../../ai/transcribe.ts';
 import { owned, transaction } from '../../db/db.ts';
@@ -26,10 +26,10 @@ export function requireAssistant(user: User): void {
 export function status(user: User) {
   const { connected, model, provider } = aiStatus();
   return {
-    brain: connected ? 'ai' : 'local', ai_connected: connected, model, provider, tools: (connected ? appToolDefinitions(user) : toolDefinitions(user)).length,
+    brain: connected ? 'ai' : 'local', ai_connected: connected, model, provider, tools: (connected ? sigoTools(user) : toolDefinitions(user)).length,
     context_limit: connected ? TOKEN_LIMIT : null, enabled: isModuleOn(user, 'assistant'),
     note: connected
-      ? 'A IA entende o pedido, lê fotos e PDFs anexados, consulta seus dados, cria e marca como feito, e explica como usar o app. Editar e apagar ficam nas telas. Conversas longas viram resumo para caber no limite. Se ela falhar, responde o cérebro local.'
+      ? 'A IA entende o pedido, lê fotos e PDFs anexados, consulta seus dados, cria e marca como feito, pesquisa na web o que não sabe, e explica como usar o app. Editar e apagar ficam nas telas. Conversas longas viram resumo para caber no limite. Se ela falhar, responde o cérebro local.'
       : 'Sem IA plugada: o cérebro local entende frases comuns em português e usa as ferramentas para consultar e mudar seus dados.',
   };
 }
