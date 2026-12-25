@@ -141,3 +141,75 @@
 .av-detail {
   max-width: 440px;
 }
+
+.av-cal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  max-width: 520px;
+}
+
+.av-phrase {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.av-steps {
+  display: flex;
+  gap: 8px;
+}
+
+.av-steps i {
+  width: 28px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, .16);
+}
+
+.av-steps i.on {
+  background: var(--accent);
+}
+
+.av-level {
+  width: min(220px, 60%);
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, .08);
+}
+
+.av-level i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  transition: transform .1s linear;
+}
+
+.av-problem {
+  min-height: 40px;
+}
+
+.av-test {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  font-size: 17px;
+  color: var(--muted);
+}
+
+.av-test.ok {
+  color: var(--text);
+}
+
+.av-rigor {
+  width: min(360px, 100%);
+}
+
+.av-rigor .seg {
+  justify-content: center;
+}

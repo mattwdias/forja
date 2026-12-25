@@ -5,9 +5,11 @@ import { BrowserVoice, canUseBrowserRecognition, type Dictation, hasBrowserRecog
 import { voiceCrashed, voiceStarted, voiceStopped } from '../voice/crash-guard';
 import { isLightDevice, isMobileDevice } from '../voice/device';
 import { Ear } from '../voice/ear';
+import type { VoiceSample } from '../voice/enrollment';
 import { Mouth } from '../voice/mouth';
-import { lighter, loadVoiceSettings, saveVoiceSettings, SYSTEM_VOICE, voiceDevice } from '../voice/settings';
+import { lighter, loadVoiceSettings, saveVoiceSettings, SYSTEM_VOICE, voiceDevice, voiceFilter } from '../voice/settings';
 import { VoiceAudio } from '../voice/voice-audio';
+import { loadVoiceprint } from '../voice/voiceprint-store';
 import { TEXT } from './texts';
 
 export type Phase = 'listen' | 'think' | 'speak';
@@ -18,10 +20,12 @@ export interface VoiceEvents {
   onLevel(level: number): void;
   onStop(reason: string): void;
 }
+/** Quem está lendo as frases da calibragem (calibration.ts). */
+export interface Calibration { onReady(): void; onSample(sample: VoiceSample): void; onFailed(): void }
 
 const IDLE_MS = 3 * 60_000; // ninguém fala há 3 min: desliga (bateria)
 const QUICK_END_MS = 1_000, MAX_WAIT_MS = 5_000;
-const LABEL: Record<Phase, string> = { listen: TEXT.listening, think: TEXT.thinking, speak: TEXT.speaking };
+const OTHER_VOICE_MS = 2_500;
 /** Em inglês, voz masculina americana (Michael); em português, a Dora. */
 const VOICE = EN ? 'am_michael' : 'pf_dora';
 
@@ -35,6 +39,10 @@ export class VoiceConversation {
   private phase: Phase = 'listen';
   private audio: VoiceAudio | null = null;
   private dictation: Dictation | null = null;
+  private calibration: Calibration | null = null;
+  /** o modelo de "Só a minha voz" não abriu */
+  private filterFailed = false;
+  private otherVoice: ReturnType<typeof setTimeout> | undefined;
   private idle: ReturnType<typeof setTimeout> | undefined;
   /** quantas vezes seguidas o reconhecimento do navegador acabou logo ao começar */
   private quickEnds = 0;
@@ -44,9 +52,13 @@ export class VoiceConversation {
   private readonly mouth = new Mouth(BASE_PATH);
   private readonly ear = new Ear(BASE_PATH, {
     onReady: () => { void this.useEar(); if (this.on) this.startMouth(); },
-    onFailed: message => { console.warn('voz: ouvido local falhou:', message); this.audio?.closeMicrophone(); this.listenWithBrowser(); },
+    onFailed: message => { console.warn('voz: ouvido local falhou:', message); this.calibration?.onFailed(); this.audio?.closeMicrophone(); this.listenWithBrowser(); },
+    onOtherVoice: () => this.ignoreOtherVoice(),
+    onEnrolling: () => this.calibration?.onReady(),
+    onSample: sample => this.calibration?.onSample(sample),
+    onFilterFailed: () => this.onFilterFailed(),
     onSpeechStart: () => { if (this.on && this.phase === 'speak') this.silence(); if (this.on && this.phase !== 'think') this.enter('listen'); },
-    onText: text => { if (this.on && text && this.phase === 'listen') this.events.onText(text); },
+    onText: text => { if (this.on && text && !this.calibration && this.phase === 'listen') this.events.onText(text); },
     onLevel: level => { if (this.on && this.phase === 'listen') this.events.onLevel(level); },
   });
 
@@ -72,15 +84,17 @@ export class VoiceConversation {
     void this.keepAwake();
     if (this.settings.engine === 'browser') return this.listenWithBrowser();
     voiceStarted();
-    if (this.ear.state === 'off') this.ear.start({ stt: this.settings.stt, device: voiceDevice(this.settings.device), lang: LANGUAGE });
+    if (this.ear.state === 'off') { this.filterFailed = false; this.ear.start({ stt: this.settings.stt, device: voiceDevice(this.settings.device), lang: LANGUAGE, filter: voiceFilter(this.settings) }); }
     if (!isMobileDevice() || this.ear.state === 'ready') this.startMouth(); // no celular, um modelo de cada vez: a voz só abre depois do ouvido
     if (this.ear.state === 'ready') void this.useEar(); else this.listenWithBrowser();
   }
   stop(reason = ''): void {
     if (!this.on) return;
     this.on = false;
+    this.calibration = null;
     voiceStopped();
     clearTimeout(this.idle);
+    clearTimeout(this.otherVoice);
     this.dropDictation();
     this.silence();
     this.ear.listen(false);
@@ -88,6 +102,48 @@ export class VoiceConversation {
     if (isLightDevice()) { this.ear.stop(); this.mouth.stop(); } // devolve a memória: senão o Safari fecha a página em segundo plano
     void this.wakeLock?.release().catch(() => undefined);
     this.events.onStop(reason);
+  }
+
+  /* ---------- só a minha voz ---------- */
+
+  /** Precisa do reconhecimento no aparelho: o do navegador não separa quem fala. */
+  get canFilter(): boolean { return this.settings.engine === 'local' && this.ear.state !== 'error'; }
+  get onlyMe(): boolean { return !!voiceFilter(this.settings); }
+  /** Liga ou desliga. Devolve false se ainda falta calibrar. */
+  setOnlyMe(on: boolean): boolean {
+    if (on && !loadVoiceprint()) return false;
+    saveVoiceSettings(this.settings = { ...this.settings, onlyMe: on });
+    this.filterFailed = false;
+    this.ear.only(voiceFilter(this.settings));
+    if (!this.on || this.phase !== 'listen') return true;
+    if (this.ear.state === 'loading') { this.dropDictation(); this.listenWithBrowser(); } // quem ouve ainda é o navegador: para, ou volta
+    else this.events.onPhase('listen', on ? TEXT.onlyMeOn : TEXT.onlyMeOff);
+    return true;
+  }
+  /** O que se fala vai para a calibragem, não para a conversa. `null` termina. */
+  calibrate(calibration: Calibration | null): void {
+    this.calibration = calibration;
+    if (!calibration) { this.ear.enroll(false); return this.listen(); }
+    this.silence();
+    this.dropDictation();
+    this.enter('listen');
+    if (this.ear.state === 'ready') this.ear.enroll(true); // senão, começa quando o ouvido abrir (useEar)
+  }
+  private onFilterFailed(): void {
+    if (this.calibration) return this.calibration.onFailed();
+    this.filterFailed = true;
+    if (this.on && this.phase === 'listen') this.events.onPhase('listen', this.listening);
+  }
+  /** Ligado, mas sem poder separar as vozes: diz que ouve qualquer uma. */
+  private get listening(): string {
+    const cannotFilter = this.settings.engine === 'browser' || this.ear.state === 'error' || this.filterFailed;
+    return this.onlyMe && cannotFilter ? TEXT.onlyMeOff : TEXT.listening;
+  }
+  private ignoreOtherVoice(): void {
+    if (!this.on || this.phase !== 'listen') return;
+    this.events.onPhase('listen', TEXT.otherVoice);
+    clearTimeout(this.otherVoice);
+    this.otherVoice = setTimeout(() => { if (this.on && this.phase === 'listen') this.events.onPhase('listen', TEXT.listening); }, OTHER_VOICE_MS);
   }
 
   think(label = TEXT.thinking): void { if (this.on) this.enter('think', label); }
@@ -100,7 +156,7 @@ export class VoiceConversation {
     if (this.on && this.phase === 'speak') this.listen();
   }
 
-  private enter(phase: Phase, label = LABEL[phase]): void {
+  private enter(phase: Phase, label = { listen: this.listening, think: TEXT.thinking, speak: TEXT.speaking }[phase]): void {
     this.phase = phase;
     this.ear.strict(phase === 'speak');
     clearTimeout(this.idle);
@@ -131,6 +187,7 @@ export class VoiceConversation {
       if (!this.on) return this.audio.closeMicrophone();
       this.ear.connect(this.audio.microphonePort());
       this.ear.listen(true);
+      if (this.calibration) this.ear.enroll(true);
       if (this.phase === 'listen') this.enter('listen');
     } catch (error) {
       this.audio.closeMicrophone();
@@ -140,6 +197,9 @@ export class VoiceConversation {
 
   private listenWithBrowser(): void {
     if (!this.on || this.audio?.listening || this.phase !== 'listen' || this.dictation) return;
+    // o navegador ouviria qualquer um: com "Só a minha voz" ou calibrando, espera o ouvido do aparelho
+    if (this.ear.state === 'loading' && (this.calibration || this.onlyMe)) return this.events.onPhase('listen', TEXT.preparing);
+    if (this.calibration) return; // o ouvido não abriu: as frases lidas não podem virar conversa
     if (!hasBrowserRecognition) return this.events.onPhase('listen', this.ear.state === 'loading' ? TEXT.preparing : TEXT.noRecognition);
     this.enter('listen');
     const started = Date.now(), dictation = this.dictation = recognizeOnce(LOCALE, partial => { if (partial) this.events.onPhase('listen', partial); });

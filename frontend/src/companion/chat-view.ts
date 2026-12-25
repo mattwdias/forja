@@ -1,5 +1,6 @@
 import { escapeHtml, markdownToHtml } from '../app/core/markdown';
 import { revealWords } from '../app/core/reveal-words';
+import { openCalibration } from './calibration';
 import { find } from './dom';
 import { ICON, MARK } from './icons';
 import { RequestError, type Session } from './session';
@@ -14,6 +15,7 @@ const toHtml = (text: string) => markdownToHtml(text, { appPage: './' });
 /** A conversa: mensagens, campo de texto e o modo voz, que troca o campo por um orbe. */
 export class ChatView {
   private busy = false;
+  private closeCalibration: (() => void) | null = null;
   private readonly log: HTMLElement;
   private readonly bar: HTMLElement;
   private readonly statusLine: HTMLElement;
@@ -21,10 +23,10 @@ export class ChatView {
     onPhase: (phase, label) => { const orb = this.bar.querySelector<HTMLElement>('.voice'); if (orb) orb.dataset['s'] = phase; this.status(label); },
     onText: text => void this.send(text, true),
     onLevel: level => { const orb = this.bar.querySelector<HTMLElement>('.orb'); if (orb) orb.style.transform = `scale(${(0.92 + level * 0.18).toFixed(3)})`; },
-    onStop: reason => { this.showComposer(); this.status(reason); },
+    onStop: reason => { this.closeCalibration?.(); this.showComposer(); this.status(reason); },
   }, text => this.session.phonemes(text));
 
-  constructor(root: HTMLElement, private readonly session: Session, onSignOut: () => void) {
+  constructor(private readonly root: HTMLElement, private readonly session: Session, onSignOut: () => void) {
     root.innerHTML = `<header>${MARK}<b>Sigo</b>
         <button class="ib" id="fresh" title="${TEXT.newChat}" aria-label="${TEXT.newChat}">${ICON.plus}</button>
         <button class="ib" id="out" title="${TEXT.leave}" aria-label="${TEXT.leave}">${ICON.leave}</button></header>
@@ -47,8 +49,14 @@ export class ChatView {
   startVoice(): void {
     if (this.busy) return;
     if (!VoiceConversation.supported) return this.status(TEXT.noRecognition);
-    this.bar.innerHTML = `<div class="voice" data-s="listen"><div class="orb" aria-hidden="true"></div><button class="stop" title="${TEXT.stop}" aria-label="${TEXT.stop}">${ICON.stop}</button></div>`;
-    find('.stop', this.bar).onclick = () => this.voice.stop();
+    this.bar.innerHTML = `<div class="voice" data-s="listen"><button class="stop only" title="${TEXT.onlyMe}" aria-label="${TEXT.onlyMe}" ${this.voice.canFilter ? '' : 'hidden'}>${ICON.onlyMe}</button><div class="orb" aria-hidden="true"></div><button class="stop" title="${TEXT.stop}" aria-label="${TEXT.stop}">${ICON.stop}</button></div>`;
+    find('.stop:not(.only)', this.bar).onclick = () => this.voice.stop();
+    const only = find<HTMLButtonElement>('.only', this.bar), mark = () => only.setAttribute('aria-pressed', String(this.voice.onlyMe));
+    only.onclick = () => {
+      if (!this.voice.setOnlyMe(!this.voice.onlyMe)) this.closeCalibration = openCalibration(this.root, this.voice, mark);
+      mark();
+    };
+    mark();
     this.voice.start();
   }
 

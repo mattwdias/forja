@@ -7,6 +7,7 @@
       <button class="iconbtn" (click)="voice.toggleMuted()" [attr.aria-label]="voice.muted() ? 'Ligar som' : 'Silenciar'"><sigo-icon [name]="voice.muted() ? 'mute' : 'volume'" [size]="18" /></button>
     </div>
   </div>
+  @if (voice.calibrating()) { <sigo-voice-calibration /> } @else {
   <button [class]="'av-orb ' + state" (click)="voice.tap()" [attr.aria-label]="label()" [style.--pct]="voice.download().percent" [style.--lv]="level()"><sigo-icon [name]="icon()" [size]="40" /></button>
   <div class="av-state">{{ label() }}</div>
   @if (detail()) { <div class="small muted av-detail">{{ detail() }}</div> }
@@ -16,5 +17,6 @@
     @else if (showHint()) { <span class="muted">Fale normalmente: "como está meu dia", "me lembra de…", "fiz o treino". Diga "pode dormir" para eu esperar o "Sigo" de novo.</span> }
   </div>
   <button class="btn av-stop" (click)="voice.stop()"><sigo-icon name="stop" [size]="14" /> Encerrar</button>
-  @if (settingsOpen()) { <sigo-voice-settings (closed)="settingsOpen.set(false)" /> }
+  }
+  @if (settingsOpen() && !voice.calibrating()) { <sigo-voice-settings (closed)="settingsOpen.set(false)" /> }
 </div>

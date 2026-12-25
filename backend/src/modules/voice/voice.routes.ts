@@ -17,6 +17,7 @@ const MODELS = [
   { id: 'stt-tiny', task: 'ouvir (ultra leve)', repo: 'onnx-community/whisper-tiny', params: '39M', size_mb: { webgpu: 120, wasm: 66 } },
   { id: 'stt-base', task: 'ouvir (padrão)', repo: 'onnx-community/whisper-base', params: '74M', size_mb: { webgpu: 206, wasm: 77 } },
   { id: 'stt-small', task: 'ouvir (preciso)', repo: 'onnx-community/whisper-small', params: '244M', size_mb: { webgpu: 410, wasm: 249 } },
+  { id: 'speaker', task: 'reconhecer a voz da pessoa (Só a minha voz)', repo: 'onnx-community/wespeaker-voxceleb-resnet34-LM', params: '6.6M', size_mb: { wasm: 6.7 } },
   { id: 'tts', task: 'falar', repo: 'onnx-community/Kokoro-82M-v1.0-ONNX', params: '82M', size_mb: { webgpu: 326, wasm: 92 }, voices: {
     pf_dora: 'Dora (feminina)', pm_alex: 'Alex (masculina)', pm_santa: 'Santa (masculina)', af_heart: 'Heart (en-US, female)', af_bella: 'Bella (en-US, female)', am_michael: 'Michael (en-US, male)',
   } },

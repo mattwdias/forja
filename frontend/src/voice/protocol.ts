@@ -1,3 +1,6 @@
+import type { VoiceSample } from './enrollment';
+import type { VoiceFilter } from './voiceprint';
+
 /** Mensagens entre a página e os workers de voz (src/workers). Tudo roda no aparelho: só o texto vai para o servidor. */
 
 export type Device = 'auto' | 'webgpu' | 'wasm';
@@ -5,23 +8,32 @@ export type UsedDevice = Exclude<Device, 'auto'>;
 export type SpeechModel = 'tiny' | 'base' | 'small';
 export type VoiceLanguage = 'pt' | 'en';
 
-export interface DownloadProgress { type: 'progress'; who: 'vad' | 'stt' | 'tts'; file: string; loaded: number; total: number }
+export interface DownloadProgress { type: 'progress'; who: 'vad' | 'stt' | 'spk' | 'tts'; file: string; loaded: number; total: number }
 export interface Warning { type: 'warn'; message: string }
 
-/** Ouvido: detector de fala (Silero) + transcrição (Whisper). */
+/** Ouvido: detector de fala (Silero) + transcrição (Whisper) e, em "Só a minha voz", quem está falando (WeSpeaker). */
 export type EarCommand =
-  | { type: 'init'; stt: SpeechModel; device: Device; lang: VoiceLanguage }
+  | { type: 'init'; stt: SpeechModel; device: Device; lang: VoiceLanguage; filter: VoiceFilter | null }
   /** canal por onde chegam os quadros do microfone, direto da AudioWorklet */
   | { type: 'mic'; port: MessagePort }
   | { type: 'listen'; on: boolean }
   /** enquanto o Sigo fala, só uma voz clara e contínua conta como fala (não o eco) */
-  | { type: 'strict'; on: boolean };
+  | { type: 'strict'; on: boolean }
+  /** só esta voz conta (null: qualquer uma) */
+  | { type: 'filter'; filter: VoiceFilter | null }
+  /** calibragem: cada fala volta como `sample`, sem texto */
+  | { type: 'enroll'; on: boolean };
 export type EarEvent =
   | DownloadProgress | Warning
   | { type: 'ready'; device: UsedDevice; model: string }
-  | { type: 'error'; where: 'load' | 'stt' | 'vad'; message: string }
+  | { type: 'error'; where: 'load' | 'stt' | 'vad' | 'speaker'; message: string }
   | { type: 'level'; v: number; p: number }
   | { type: 'start' } | { type: 'end' }
+  /** com filtro: alguém começou a falar, ainda não se sabe quem. Se for a voz certa, vem `start`; se não, `other` */
+  | { type: 'maybe' } | { type: 'other' }
+  /** o modelo abriu: já dá para ler as frases da calibragem */
+  | { type: 'enrolling' }
+  | { type: 'sample' } & VoiceSample
   /** barulho curto demais para ser fala */
   | { type: 'misfire' }
   | { type: 'text'; text: string; ms: number; dur: number };

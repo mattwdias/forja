@@ -19,7 +19,8 @@ interface Loader<T> { from_pretrained(repository: string, options: LoadOptions):
 export interface Transformers {
   env: { allowLocalModels: boolean; remoteHost: string; backends?: { onnx?: { wasm?: { wasmPaths?: unknown } } } };
   Tensor: new (type: 'float32' | 'int64', data: Float32Array | BigInt64Array, dims: number[]) => Tensor;
-  AutoModel: Loader<Model<{ output: Tensor; stateN: Tensor }>>;
+  AutoModel: { from_pretrained<Output>(repository: string, options: LoadOptions): Promise<Model<Output>> };
+  AutoProcessor: Loader<(audio: Float32Array) => Promise<ModelInputs>>;
   AutoTokenizer: Loader<(text: string, options: { truncation: boolean }) => { input_ids: Tensor }>;
   StyleTextToSpeech2Model: Loader<Model<{ waveform: Tensor }>>;
   pipeline(task: 'automatic-speech-recognition', repository: string, options: LoadOptions): Promise<Transcriber>;
