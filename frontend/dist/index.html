@@ -331,6 +331,9 @@ details summary::-webkit-details-marker{color:var(--muted)}
 .gn:hover circle{filter:brightness(1.3)}
 .ngraph{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}.ngraph.drag{cursor:grabbing}
 .ngraph.hl .gn:not(.on),.ngraph.hl .nge line:not(.on){opacity:.12}.ngraph.hl .gn.on,.ngraph.hl .gn.on text,.ngraph .gn:hover text{opacity:1}
+.ngraph .gn.dim,.ngraph.hl .gn.dim,.ngraph.hl .gn.dim.on{opacity:.08;pointer-events:none}.ngraph .gn.dim text{display:none}
+.ngraph .nge line.dim,.ngraph.hl .nge line.dim,.ngraph.hl .nge line.dim.on{opacity:.05}
+.nleg{display:inline-flex;align-items:center;gap:6px;background:none;border:0;padding:3px 7px;margin:-3px -7px;border-radius:8px;color:inherit;font:inherit;cursor:pointer;transition:opacity .15s,background .15s}.nleg:hover{background:rgba(255,255,255,.07)}.nleg.off{opacity:.4;text-decoration:line-through}
 /* nota em tela cheia: o próprio cartão cobre a tela, em Ler e em Editar */
 body:has(.nfull){overflow:hidden}
 body:has(.nfull) .main.fade-in{animation:none} /* opacidade animada no .main prenderia o cartão abaixo da barra lateral e do player */
@@ -3314,13 +3317,14 @@ function notesMap() {
   if (!G.nodes.length) return `<div class="card">${empty('map', 'Nada para mapear ainda', 'Crie notas e ligue-as a metas, hábitos e rotina. As conexões aparecem aqui.')}</div>`;
   const L = notesLayout(G), { nodes, edges } = L, P = ngProject(L, cam), { W, H } = NG;
   const color = n => (LINK_TYPES[n.type] || [, , '#94a3b8'])[2];
-  const legend = Object.entries(LINK_TYPES).filter(([t]) => nodes.some(n => n.type === t)).map(([t, [l, , c]]) => `<span class="row" style="gap:6px"><i class="dot" style="background:${c}"></i>${l}</span>`).join('');
+  const off = ngOff(), dimN = n => off.has(n.type), dimE = e => dimN(nodes[e.a]) || dimN(nodes[e.b]) || (e.kind === 'wiki' && off.has('wiki'));
+  const legend = Object.entries(LINK_TYPES).filter(([t]) => nodes.some(n => n.type === t)).map(([t, [l, , c]]) => `<button class="nleg ${off.has(t) ? 'off' : ''}" data-a="mapType" data-t="${t}" aria-pressed="${!off.has(t)}" title="${off.has(t) ? 'Mostrar' : 'Apagar'} ${esc(l)}"><i class="dot" style="background:${c}"></i>${l}</button>`).join('');
   const order = nodes.map((_, i) => i).sort((a, b) => P[b].z - P[a].z); // de trás para a frente
   setTimeout(ngBind, 0);
-  return `<div class="card hl"><div class="row wrap small muted mb8" style="gap:14px">${legend}<span class="row" style="gap:6px"><i style="width:18px;border-top:2px dashed var(--line-2)"></i>citada no texto</span><button class="btn sm" id="ng2d" data-a="ngFlat" style="margin-left:auto;${cam.target ? '' : 'visibility:hidden'}">${ic('map', 14)} Voltar ao 2D</button></div>
+  return `<div class="card hl"><div class="row wrap small muted mb8" style="gap:14px">${legend}<button class="nleg ${off.has('wiki') ? 'off' : ''}" data-a="mapType" data-t="wiki" aria-pressed="${!off.has('wiki')}" title="${off.has('wiki') ? 'Mostrar' : 'Apagar'} citações no texto"><i style="width:18px;border-top:2px dashed var(--line-2)"></i>citada no texto</button><button class="btn sm" id="ng2d" data-a="ngFlat" style="margin-left:auto;${cam.target ? '' : 'visibility:hidden'}">${ic('map', 14)} Voltar ao 2D</button></div>
     <svg class="ngraph" viewBox="0 0 ${W} ${H}" width="100%"><g class="nge">
-      ${edges.map((e, k) => { const a = P[e.a], b = P[e.b]; return `<line data-e="${k}" x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" opacity="${Math.min(a.o, b.o).toFixed(2)}" stroke="${e.kind === 'wiki' ? 'rgba(255,255,255,.22)' : color(nodes[e.b])}" stroke-opacity="${e.kind === 'wiki' ? 1 : .55}" stroke-width="${e.kind === 'wiki' ? 1.2 : 1.8}" ${e.kind === 'wiki' ? 'stroke-dasharray="4 4"' : ''}/>`; }).join('')}
-      </g><g class="ngn">${order.map(i => { const n = nodes[i], q = P[i], r = n.r * q.f; return `<g class="gn" data-i="${i}" data-a="noteGo" data-type="${n.type}" data-id="${esc(n.ref_id)}" data-screen="${n.screen || ''}" opacity="${q.o.toFixed(2)}" style="cursor:pointer"><circle cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="${r.toFixed(1)}" fill="${color(n)}" ${n.type === 'note' ? '' : 'fill-opacity=".25" stroke-width="2" stroke="' + color(n) + '"'}/><text x="${q.x.toFixed(1)}" y="${(q.y + r + 13).toFixed(1)}" text-anchor="middle" font-size="${ngFont(q).toFixed(1)}" opacity="${ngLabel(q)}" fill="${n.type === 'note' ? 'var(--txt)' : 'var(--muted)'}">${esc(n.label.length > 26 ? n.label.slice(0, 25) + '…' : n.label)}</text><title>${esc((LINK_TYPES[n.type] || ['Item'])[0] + ': ' + n.label)}</title></g>`; }).join('')}</g>
+      ${edges.map((e, k) => { const a = P[e.a], b = P[e.b]; return `<line data-e="${k}" ${dimE(e) ? 'class="dim" ' : ''}x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" opacity="${Math.min(a.o, b.o).toFixed(2)}" stroke="${e.kind === 'wiki' ? 'rgba(255,255,255,.22)' : color(nodes[e.b])}" stroke-opacity="${e.kind === 'wiki' ? 1 : .55}" stroke-width="${e.kind === 'wiki' ? 1.2 : 1.8}" ${e.kind === 'wiki' ? 'stroke-dasharray="4 4"' : ''}/>`; }).join('')}
+      </g><g class="ngn">${order.map(i => { const n = nodes[i], q = P[i], r = n.r * q.f; return `<g class="gn${dimN(n) ? ' dim' : ''}" data-i="${i}" data-a="noteGo" data-type="${n.type}" data-id="${esc(n.ref_id)}" data-screen="${n.screen || ''}" opacity="${q.o.toFixed(2)}" style="cursor:pointer"><circle cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="${r.toFixed(1)}" fill="${color(n)}" ${n.type === 'note' ? '' : 'fill-opacity=".25" stroke-width="2" stroke="' + color(n) + '"'}/><text x="${q.x.toFixed(1)}" y="${(q.y + r + 13).toFixed(1)}" text-anchor="middle" font-size="${ngFont(q).toFixed(1)}" opacity="${ngLabel(q)}" fill="${n.type === 'note' ? 'var(--txt)' : 'var(--muted)'}">${esc(n.label.length > 26 ? n.label.slice(0, 25) + '…' : n.label)}</text><title>${esc((LINK_TYPES[n.type] || ['Item'])[0] + ': ' + n.label)}</title></g>`; }).join('')}</g>
     </svg><div class="small muted mt8">Toque num ponto para abrir. Arraste para girar em 3D; duplo clique ou "Voltar ao 2D" para achatar. Notas soltas aparecem sem linhas: ligue-as a algo em "Ligar a…".</div></div>`;
 }
 function ngFrame(svg) {
@@ -3345,6 +3349,9 @@ function ngTo(svg, t1) { // t1 = 1 infla para o 3D; t1 = 0 achata e volta a câm
   requestAnimationFrame(step);
 }
 A.ngFlat = () => { const svg = $('.ngraph'); if (svg) ngTo(svg, 0); };
+// legenda clicável: apaga um tipo de ponto (ou as citações no texto) no 2D e no 3D; fica salvo no aparelho
+const ngOff = () => { try { return new Set(JSON.parse(localStorage.getItem('forja.mapOff') || '[]')); } catch { return new Set(); } };
+A.mapType = el => { const off = ngOff(), t = el.dataset.t; off.has(t) ? off.delete(t) : off.add(t); localStorage.setItem('forja.mapOff', JSON.stringify([...off])); render(); };
 function ngHl(svg, g) { // passar por cima acende o ponto e as conexões dele
   svg.classList.toggle('hl', !!g); svg.querySelectorAll('.on').forEach(x => x.classList.remove('on')); if (!g) return;
   const L = UI.n.graph._lay, i = +g.dataset.i, near = L.adj[i];
