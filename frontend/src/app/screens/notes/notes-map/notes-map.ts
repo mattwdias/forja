@@ -1,7 +1,7 @@
 import { Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
 import { clamp } from '../../../core/format';
+import type { NoteGraph, NoteLinkType } from '../../../model/api.types';
 import { LINK_KIND, LINK_TYPES } from '../../../model/note-links';
-import type { NoteGraph, NoteLinkType } from '../../../service/note.service';
 import { Empty } from '../../../ui/empty/empty';
 import { Icon } from '../../../ui/icon/icon';
 import { NotesStore } from '../notes-store.service';

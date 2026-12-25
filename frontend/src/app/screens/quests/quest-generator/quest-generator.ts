@@ -1,7 +1,8 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { shortDay } from '../../../core/format';
+import type { QuestDraft } from '../../../model/api.types';
 import { DIFFICULTY_LABEL, type Option } from '../../../model/labels';
-import { type QuestDraft, QuestService } from '../../../service/quest.service';
+import { QuestService } from '../../../service/quest.service';
 import { StateService } from '../../../service/state.service';
 import { Field } from '../../../ui/field/field';
 import { Icon } from '../../../ui/icon/icon';
@@ -25,7 +26,7 @@ export class QuestGenerator {
   protected readonly busy = signal(false);
   protected readonly problem = signal('');
 
-  protected readonly categoryName = computed(() => this.life().catalog.quest_categories[this.draft()?.category ?? '']?.[0]);
+  protected readonly categoryName = computed(() => this.life().catalog.quest_categories[this.draft()!.category][0]);
   protected readonly worth = computed(() => { const { difficulty } = this.draft()!; return `${DIFFICULTY_LABEL[difficulty]} · ${this.life().rules.quest_completed[difficulty]} XP`; });
   protected readonly origin = computed(() => {
     const quest = this.draft()!;

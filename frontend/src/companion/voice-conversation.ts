@@ -1,10 +1,9 @@
 import { BASE_PATH } from '../app/core/base-path';
 import { EN, LANGUAGE, LOCALE } from '../app/core/i18n/language';
-import type { MessageDto } from '../app/model/assistant.types';
+import type { MessageDto, SpokenSentence } from '../app/model/api.types';
 import { BrowserVoice, type Dictation, hasBrowserRecognition, isMicrophoneDenied, recognizeOnce } from '../voice/browser-speech';
 import { Ear } from '../voice/ear';
 import { Mouth } from '../voice/mouth';
-import type { SpokenSentence } from '../voice/protocol';
 import { isMobileDevice, loadVoiceSettings } from '../voice/settings';
 import { VoiceAudio } from '../voice/voice-audio';
 import { TEXT } from './texts';

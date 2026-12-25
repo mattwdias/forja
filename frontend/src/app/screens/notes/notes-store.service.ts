@@ -1,10 +1,11 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { t } from '../../core/i18n/translator';
+import type { Note, NoteBundle, NoteFolders, NoteGraph, NoteImport, NoteLink, NoteSummary } from '../../model/api.types';
 import { LINK_KIND } from '../../model/note-links';
 import { ApiError, ConnectionError } from '../../service/api.service';
 import { ConnectionService } from '../../service/connection.service';
 import { NavigationService } from '../../service/navigation.service';
-import { type ImportResult, type Note, type NoteBundle, type NoteDraft, type NoteFolders, type NoteGraph, type NoteLink, NoteService, type NoteSummary } from '../../service/note.service';
+import { type NoteDraft, NoteService } from '../../service/note.service';
 import { ToastService } from '../../service/toast.service';
 
 const SAVE_DELAY_MS = 900;
@@ -264,7 +265,7 @@ export class NotesStore {
       await this.imported(await this.api.importFiles(contents));
     });
   }
-  private async imported({ created, updated }: ImportResult): Promise<void> {
+  private async imported({ created, updated }: NoteImport): Promise<void> {
     this.toast.show(`${created} notas importadas${updated ? `, ${updated} atualizadas` : ''}`);
     await this.refresh();
   }

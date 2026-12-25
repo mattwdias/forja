@@ -43,6 +43,3 @@ export type MouthEvent =
 /** O microfone chega a 16 kHz, em quadros deste tamanho (32 ms). */
 export const FRAME_SAMPLES = 512;
 export const SAMPLE_RATE = 16000;
-
-/** Frase pronta para falar: o texto e os fonemas que o servidor calculou. */
-export interface SpokenSentence { text: string; ps?: string }

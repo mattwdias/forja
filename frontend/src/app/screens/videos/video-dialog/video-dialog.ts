@@ -1,7 +1,8 @@
 import { Component, computed, DestroyRef, inject, input, type OnInit } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { MusicPlayerService } from '../../../layout/music-player/music-player.service';
-import { type Video, VideoService } from '../../../service/video.service';
+import type { VideoDto } from '../../../model/api.types';
+import { VideoService } from '../../../service/video.service';
 import { ModalHead } from '../../../ui/modal/modal-parts';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { VideosStore } from '../videos-store.service';
@@ -16,7 +17,7 @@ import { VideosStore } from '../videos-store.service';
     <div class="row mt12 between"><a class="btn sm" [href]="'https://www.youtube.com/watch?v=' + id()" target="_blank" rel="noopener">Abrir no YouTube</a><button class="btn sm" (click)="unwatch()">Não vi ainda</button></div>`,
 })
 export class VideoDialog implements OnInit {
-  readonly video = input.required<Video>();
+  readonly video = input.required<VideoDto>();
   private readonly videos = inject(VideoService);
   private readonly store = inject(VideosStore);
   private readonly modal = inject(ModalService);

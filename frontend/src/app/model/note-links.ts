@@ -1,4 +1,4 @@
-import type { NoteLinkType } from '../service/note.service';
+import type { NoteLinkType } from './api.types';
 import type { IconName } from '../ui/icon/icons';
 
 /** O que uma nota pode ligar: nome, ícone, cor e a tela onde mora. */

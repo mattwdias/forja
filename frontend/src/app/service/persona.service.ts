@@ -1,7 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
-import type { PersonaDto, PersonaInput, PersonaPreview, PersonaSource, PersonaTemplate } from '../model/assistant.types';
+import type { PersonaDto, PersonaInput, PersonaPreview, PersonaSource, PersonaTemplate, WriteResult } from '../model/api.types';
 import { ApiService } from './api.service';
-import type { WriteResult } from '../model/api.types';
 
 const onlyKeys = (sources: PersonaSource[]) => sources.filter(source => !source.missing).map(({ kind, value }) => ({ kind, value }));
 

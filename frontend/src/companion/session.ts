@@ -1,9 +1,7 @@
 import { BASE_PATH } from '../app/core/base-path';
 import { LANGUAGE } from '../app/core/i18n/language';
 import { readLines } from '../app/core/ndjson';
-import type { UserDto } from '../app/model/api.types';
-import type { AnswerEvent, MessageDto } from '../app/model/assistant.types';
-import type { SpokenSentence } from '../voice/protocol';
+import type { AnswerEvent, MessageDto, SpokenSentence, UserDto } from '../app/model/api.types';
 import { storage } from './dom';
 import { TEXT } from './texts';
 

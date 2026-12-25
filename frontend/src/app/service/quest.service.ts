@@ -1,13 +1,11 @@
 import { Injectable, inject } from '@angular/core';
 import { ApiService } from './api.service';
 import { StateService } from './state.service';
-import type { Difficulty, QuestDto } from '../model/api.types';
+import type { Difficulty, QuestDraft, QuestDto } from '../model/api.types';
 
 export interface QuestInput {
   title: string; detail: string; difficulty: Difficulty; repeat: QuestDto['repeat']; steps: string[]; due_day?: string; category?: string | null;
 }
-/** Rascunho da IA ou da lista pronta: só vira quest quando a pessoa aceita. */
-export interface QuestDraft extends QuestInput { due_day: string; source: 'ai' | 'list'; ai_error?: string }
 
 @Injectable({ providedIn: 'root' })
 export class QuestService {

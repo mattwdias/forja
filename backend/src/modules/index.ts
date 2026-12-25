@@ -1,0 +1,24 @@
+// Todas as telas, na ordem em que aparecem no catálogo (GET /api). Importar uma é registrar as rotas dela.
+import './auth/auth.routes.ts';
+import './core/core.routes.ts';
+import './profile/profile.routes.ts';
+import './dashboard/dashboard.routes.ts';
+import './checklist/checklist.routes.ts';
+import './diary/diary.routes.ts';
+import './quests/quests.routes.ts';
+import './vices/vices.routes.ts';
+import './routine/routine.routes.ts';
+import './challenges/challenges.routes.ts';
+import './channelings/channelings.routes.ts';
+import './egos/egos.routes.ts';
+import './calendar/calendar.routes.ts';
+import './workouts/workouts.routes.ts';
+import './finance/finance.routes.ts';
+import './goals/goals.routes.ts';
+import './vision-board/vision-board.routes.ts';
+import './videos/videos.routes.ts';
+import './notes/notes.routes.ts';
+import './assistant/assistant.routes.ts';
+import './personas/personas.routes.ts';
+import './voice/voice.routes.ts';
+import './meta.routes.ts';

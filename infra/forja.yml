@@ -103,7 +103,7 @@ Resources:
     DependsOn: AppLogs
     Properties:
       FunctionName: forja-backend-app
-      Description: Todas as telas (módulos em backend/server/modules), menos assistente e voz
+      Description: Todas as telas (módulos em backend/src/modules), menos assistente e voz
       Runtime: nodejs22.x
       Architectures: [arm64]
       Handler: lambda.handler
@@ -141,7 +141,7 @@ Resources:
       Environment: { Variables: { FORJA_STORE: dynamo, FORJA_TABLE: !Ref DataTable, FORJA_TRUST_PROXY: !If [HasCdn, '2', '1'], FORJA_VIA_CDN: !If [HasCdn, '1', '0'] } }
       Code: { ZipFile: "exports.handler = awslambda.streamifyResponse(async (e, s) => s.end('deploy pendente'));" }
 
-  # ---------- API Gateway (REST): as rotas vêm do catálogo da API, geradas pelo infra/api.js no deploy ----------
+  # ---------- API Gateway (REST): as rotas vêm do catálogo da API, geradas pelo infra/api.ts no deploy ----------
   Api:
     Type: AWS::ApiGateway::RestApi
     Properties:

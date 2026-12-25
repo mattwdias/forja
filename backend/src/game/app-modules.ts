@@ -1,0 +1,70 @@
+// Módulos do app: núcleo fixo + extensões que a pessoa liga e desliga. Desligar esconde a tela e pausa as regras dela;
+// os dados ficam guardados. O id é a chave da tela no app (#/diary, #/quests…), do prefixo da API e da pasta em modules/.
+import type { ModuleDto, ModulePreset } from '../../../shared/api.types.ts';
+import type { User } from './user.ts';
+
+export const MODULES: ModuleDto[] = [
+  { id: 'dashboard', name: 'Início', description: 'Painel do dia: XP, checklist, rotina e estado.', core: true },
+  { id: 'checklist', name: 'Checklist', description: 'Hábitos do dia, sequência e escudos.', core: true },
+  { id: 'vision-board', name: 'Vision board', description: 'Imagens e frases do que você quer viver, ligadas às metas.', core: true },
+  { id: 'goals', name: 'Metas', description: 'Identidade, metas, planos de ação e a semana.', core: true },
+  { id: 'routine', name: 'Rotina', description: 'Blocos do dia ligados às metas.', core: true },
+  { id: 'profile', name: 'Perfil', description: 'Conta, personalização, módulos e dados.', core: true },
+  { id: 'assistant', name: 'Assistente', description: 'Chat e voz que consulta seus dados, cria lembretes e anota ideias.' },
+  { id: 'diary', name: 'Diário', description: 'Escrita do dia, gratidão e emoções. Desligado, para de tirar XP por dia sem diário.' },
+  { id: 'notes', name: 'Notas', description: 'Notas livres em Markdown, ligadas a metas e hábitos, com mapa.' },
+  { id: 'vices', name: 'Autocontrole', description: 'Vícios (dias limpo, recaídas e revisão), Canalização do impulso e Egos (seu lado forte contra o fraco).' },
+  { id: 'challenges', name: 'Desafios', description: 'Desafios de 30 dias com regras fixas e Quests com etapas e dificuldade.' },
+  { id: 'workouts', name: 'Treinos', description: 'Fichas, sessões e volume.' },
+  { id: 'finance', name: 'Finanças', description: 'Entradas, saídas, recorrentes e caixinhas.' },
+  { id: 'videos', name: 'Vídeos', description: 'Curadoria de canais e Shorts com tempo limitado.' },
+];
+const EXTENSIONS = MODULES.filter(module => !module.core);
+
+/** Telas que viraram abas de outra: ligam e desligam junto com ela. Mudou aqui, mude em frontend/src/app/model/navigation.ts. */
+const PARENT: Record<string, string> = { channelings: 'vices', egos: 'vices', quests: 'challenges', calendar: 'dashboard' };
+/** Ids em português, de antes da tradução: continuam aceitos. */
+const OLD_NAMES: Record<string, string> = {
+  inicio: 'dashboard', metas: 'goals', rotina: 'routine', perfil: 'profile', assistente: 'assistant', diario: 'diary', notas: 'notes', vicios: 'vices', canalizacao: 'channelings', desafios: 'challenges', treinos: 'workouts', financas: 'finance', calendario: 'calendar', visao: 'vision-board',
+};
+
+export const MODULE_PRESETS: Record<string, ModulePreset> = {
+  essential: { name: 'Essencial', description: 'O núcleo (vision board, metas, rotina e hábitos) mais diário, treinos, finanças e assistente.', on: ['diary', 'workouts', 'finance', 'assistant'] },
+  balanced: { name: 'Equilibrado', description: 'Núcleo + assistente, diário, notas, autocontrole, desafios, treinos e finanças.', on: ['assistant', 'diary', 'notes', 'vices', 'challenges', 'workouts', 'finance'] },
+  complete: { name: 'Completo', description: 'Tudo ligado.', on: EXTENSIONS.map(module => module.id) },
+};
+
+export const currentName = (id: string): string => OLD_NAMES[id] ?? id;
+/** O módulo que liga e desliga este id (a tela que contém a aba, se for uma aba). */
+const switchOf = (id: string): string => PARENT[currentName(id)] ?? currentName(id);
+/** O módulo e as abas dele. */
+const withTabs = (id: string): string[] => [id, ...Object.keys(PARENT).filter(tab => PARENT[tab] === id)];
+
+export const findModule = (id: string): ModuleDto | undefined => MODULES.find(module => module.id === switchOf(id));
+
+/** Ligado se alguma das partes estava ligada (quem usava só Quests continua vendo Desafios); sem escolha, fica ligado. */
+export function isModuleOn(user: User, id: string): boolean {
+  const module = findModule(id), choices = user.settings.modules;
+  if (!module || module.core) return true;
+  return choices[module.id] !== false || withTabs(module.id).some(part => choices[part] === true);
+}
+export const modulesOf = (user: User) => MODULES.map(module => ({ ...module, core: !!module.core, enabled: isModuleOn(user, module.id) }));
+/** O estado de cada id, incluindo as abas: é por aqui que o app esconde e mostra. */
+export const moduleStates = (user: User): Record<string, boolean> =>
+  Object.fromEntries([...MODULES.map(module => module.id), ...Object.keys(PARENT)].map(id => [id, isModuleOn(user, id)]));
+
+export function setModules(user: User, choices: Record<string, unknown>): void {
+  const next = { ...user.settings.modules };
+  for (const [id, on] of Object.entries(choices)) {
+    const module = findModule(id);
+    if (module && !module.core) for (const part of withTabs(module.id)) next[part] = !!on;
+  }
+  user.settings.modules = next;
+}
+/** false se o conjunto não existe. */
+export function applyPreset(user: User, name: string): boolean {
+  const preset = MODULE_PRESETS[name];
+  if (!preset) return false;
+  user.settings.modules = Object.fromEntries(EXTENSIONS.flatMap(module => withTabs(module.id).map(part => [part, preset.on.includes(module.id)])));
+  return true;
+}

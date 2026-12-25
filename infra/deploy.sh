@@ -21,9 +21,9 @@ npm run build --silent
 echo "== 2/5 Pacote das Lambdas"
 mkdir -p "$WORK/pkg/backend"
 cp package.json package-lock.json "$WORK/pkg/"
-cp backend/package.json backend/lambda.js "$WORK/pkg/backend/"
-cp -R backend/server "$WORK/pkg/backend/server"
-cp -R frontend/dist "$WORK/pkg/backend/site"  # sem CDN o site vem da Lambda (app.js)
+cp backend/package.json "$WORK/pkg/backend/"
+npm -w backend run bundle --silent -- --log-level=warning --outfile="$WORK/pkg/backend/lambda.mjs"  # todo o TypeScript num arquivo só
+cp -R frontend/dist "$WORK/pkg/backend/site"  # sem CDN o site vem da Lambda (http/app.ts)
 # --ignore-scripts: o better-sqlite3 já traz o binário pronto para Linux (prebuilds/), nada a compilar
 (cd "$WORK/pkg" && npm ci --omit=dev --workspace backend --include-workspace-root=false --ignore-scripts --no-audit --no-fund --loglevel=error)
 # só o binário do SQLite da Lambda (linux-arm64) vai junto
@@ -39,7 +39,7 @@ done
 for fn in app assistant voice; do aws lambda wait function-updated-v2 --function-name "forja-backend-$fn"; done
 
 echo "== 3/5 Rotas do API Gateway"
-node infra/api.js "$REGION" "$ACCOUNT" > "$WORK/api.json"
+node infra/api.ts "$REGION" "$ACCOUNT" > "$WORK/api.json"
 aws apigateway put-rest-api --rest-api-id "$API" --mode overwrite --fail-on-warnings --body "fileb://$WORK/api.json" --query name --output text >/dev/null
 aws apigateway create-deployment --rest-api-id "$API" --stage-name prod --description "$ID" --query id --output text >/dev/null
 # limite por segundo na API toda: protege a conta (e o grátis) de abuso
@@ -48,7 +48,7 @@ aws apigateway update-stage --rest-api-id "$API" --stage-name prod --patch-opera
 
 echo "== 4/5 Site"
 # ai/ são os modelos de voz (enviados uma vez pelo bootstrap): ficam fora do --delete
-# (as mesmas regras de cache do app.js: o que tem hash no nome nunca muda; páginas e workers são conferidos sempre)
+# (as mesmas regras de cache do http/app.ts: o que tem hash no nome nunca muda; páginas e workers são conferidos sempre)
 SITE="s3://$BUCKET/site"; HASHED=(--include 'main-*' --include 'styles-*' --include 'chunk-*'); FRESH=(--include '*.html' --include 'sw.js' --include 'voz-*.js')
 aws s3 cp frontend/dist "$SITE" --recursive --exclude '*' "${HASHED[@]}" --cache-control 'public, max-age=31536000, immutable' --only-show-errors
 aws s3 sync frontend/dist "$SITE" --exclude 'main-*' --exclude 'styles-*' --exclude 'chunk-*' --exclude '*.html' --exclude 'sw.js' --exclude 'voz-*.js' --cache-control 'public, max-age=3600' --only-show-errors

@@ -2,9 +2,9 @@ import { afterRenderEffect, Component, computed, DestroyRef, ElementRef, inject,
 import { Fullscreen } from '../../../core/fullscreen';
 import { LOCALE } from '../../../core/i18n/language';
 import { t } from '../../../core/i18n/translator';
+import type { Note, NoteLink } from '../../../model/api.types';
 import type { Option } from '../../../model/labels';
 import { ConnectionService } from '../../../service/connection.service';
-import type { Note, NoteLink } from '../../../service/note.service';
 import { Icon } from '../../../ui/icon/icon';
 import { Markdown } from '../../../ui/markdown/markdown';
 import { ModalService } from '../../../ui/modal/modal.service';

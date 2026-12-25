@@ -1,5 +1,5 @@
 import { clamp } from '../../../core/format';
-import type { NoteGraph } from '../../../service/note.service';
+import type { NoteGraph } from '../../../model/api.types';
 
 export const MAP_WIDTH = 1100, MAP_HEIGHT = 640;
 /** até onde um ponto pode ir a partir do centro, e a distância da câmera */

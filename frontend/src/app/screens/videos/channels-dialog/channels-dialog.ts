@@ -1,6 +1,6 @@
 import { Component, inject, linkedSignal, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import type { VideoCategory } from '../../../service/video.service';
+import type { VideoCategoryDto } from '../../../model/api.types';
 import { Icon } from '../../../ui/icon/icon';
 import { ModalHead } from '../../../ui/modal/modal-parts';
 import { ModalService } from '../../../ui/modal/modal.service';
@@ -26,7 +26,7 @@ export class ChannelsDialog {
     this.name.set('');
     this.categoryName.set('');
   }
-  protected async removeCategory(category: VideoCategory): Promise<void> {
+  protected async removeCategory(category: VideoCategoryDto): Promise<void> {
     if (await this.modal.confirm({ title: 'Apagar categoria?', text: 'Os canais e vídeos guardados dela também saem.', ok: 'Apagar' })) await this.videos.removeCategory(category);
   }
 }

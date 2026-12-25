@@ -1,8 +1,8 @@
 import { Component, ViewEncapsulation, computed, inject, signal, viewChild } from '@angular/core';
 import { plural } from '../../core/format';
+import type { VideoDto } from '../../model/api.types';
 import { ConnectionService } from '../../service/connection.service';
 import { StateService } from '../../service/state.service';
-import type { Video } from '../../service/video.service';
 import { Empty } from '../../ui/empty/empty';
 import { Icon } from '../../ui/icon/icon';
 import { LoadError } from '../../ui/load-error/load-error';
@@ -37,7 +37,7 @@ export class Videos {
 
   /** Uma linha por canal, na ordem do vídeo mais recente de cada um. */
   protected readonly shelves = computed(() => {
-    const channels = new Map<string, Video[]>();
+    const channels = new Map<string, VideoDto[]>();
     for (const video of this.videos.list() ?? []) channels.set(video.channel, [...channels.get(video.channel) ?? [], video]);
     return [...channels].map(([channel, videos]) => ({ channel, videos }));
   });
@@ -50,7 +50,7 @@ export class Videos {
     inject(ConnectionService).whenBack(() => void this.videos.refresh());
   }
 
-  protected play(video: Video): void { this.modal.open(VideoDialog, { inputs: { video }, wide: true }); }
+  protected play(video: VideoDto): void { this.modal.open(VideoDialog, { inputs: { video }, wide: true }); }
   protected manage(): void { this.modal.open(ChannelsDialog, { wide: true }); }
   /** "/" ou Ctrl/Cmd+K levam à busca. */
   protected onKey(event: KeyboardEvent): void {

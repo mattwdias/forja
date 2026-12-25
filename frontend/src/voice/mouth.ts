@@ -1,5 +1,6 @@
 import type { EngineState } from './ear';
-import type { Device, DownloadProgress, MouthCommand, MouthEvent, SpokenSentence, UsedDevice } from './protocol';
+import type { SpokenSentence } from '../app/model/api.types';
+import type { Device, DownloadProgress, MouthCommand, MouthEvent, UsedDevice } from './protocol';
 import type { VoiceAudio } from './voice-audio';
 
 /** `failed`: nenhuma frase saiu, use a voz do navegador; `stopped`: alguém interrompeu. */

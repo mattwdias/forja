@@ -1,6 +1,6 @@
-# Forja API
+# Sigo API
 
-API REST do Forja. Tudo que o app faz passa por aqui, então um agente de IA consegue usar o sistema inteiro com curl.
+API REST do Sigo. Tudo que o app faz passa por aqui, então um agente de IA consegue usar o sistema inteiro com curl.
 
 - **Base:** `http://localhost:3000` (ou o endereço onde o servidor roda)
 - **Catálogo vivo:** `GET /api` devolve todas as rotas com corpo de exemplo, em JSON. É o melhor ponto de partida para um agente.

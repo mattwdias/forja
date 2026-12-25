@@ -1,6 +1,7 @@
 import { Component, inject, resource } from '@angular/core';
 import { LOCALE } from '../../../core/i18n/language';
-import { type ApiToken, AuthService } from '../../../service/auth.service';
+import type { ApiTokenDto } from '../../../model/api.types';
+import { AuthService } from '../../../service/auth.service';
 import { ConnectionService } from '../../../service/connection.service';
 import { ToastService } from '../../../service/toast.service';
 import { LoadError } from '../../../ui/load-error/load-error';
@@ -29,10 +30,10 @@ export class TokenList {
   protected readonly tokens = resource({ loader: () => this.auth.tokens() });
   constructor() { inject(ConnectionService).reloadWhenBack(this.tokens); }
 
-  protected describe({ kind, created_at, last_used_at }: ApiToken): string {
+  protected describe({ kind, created_at, last_used_at }: ApiTokenDto): string {
     return `${kind === 'api' ? 'API, sem validade' : 'sessão'} · criado ${new Date(created_at).toLocaleDateString(LOCALE)}${last_used_at ? ` · usado ${new Date(last_used_at).toLocaleString(LOCALE)}` : ''}`;
   }
-  protected async revoke(token: ApiToken): Promise<void> {
+  protected async revoke(token: ApiTokenDto): Promise<void> {
     try { await this.auth.revokeToken(token.id); this.toast.show('Token revogado'); this.tokens.reload(); } catch (error) { this.toast.error(error); }
   }
 }
