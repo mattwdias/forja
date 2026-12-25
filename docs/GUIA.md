@@ -121,6 +121,14 @@ O que muda com **https**: o iPhone instala mesmo em http, mas o Android só ofer
 - Os campos de texto usam letra de 16px, e com isso o Safari não amplia a tela quando você toca neles.
 - Nas Notas, as pastas e as tags viram faixas que rolam para o lado.
 
+## Faísca, o companion
+
+Um app à parte, só para conversar: abre em `companion.html` (no menu **…** da Forja, **Abrir o Faísca**) e instala com nome e ícone próprios (no iPhone, Safari → Compartilhar → Adicionar à Tela de Início; no Android, Chrome → Instalar app). Usa o mesmo login, a mesma conta e os mesmos dados: o que você marca num aparece no outro.
+
+- Em cima, o **cartão de hoje**: nível e XP do dia, o checklist (feitos/total) e o bloco da rotina de agora (até que horas) ou o próximo. O botão embaixo marca o próximo hábito do checklist. Tocar num cartão abre a tela dele na Forja.
+- Embaixo, o **chat** do Assistente, com conversas, lembretes, anexos, personas e o **Modo voz**. O atalho **Modo voz** do ícone (segurar no Android) já abre falando.
+- Link para outra tela (numa resposta da IA, por exemplo) abre a Forja completa nessa tela; **Forja**, no topo, também.
+
 ## Regras de XP
 
 As regras ficam no servidor (`backend/server/engine.js`, também em `GET /api/rules`). O app e um agente via API seguem exatamente as mesmas.

@@ -2,18 +2,24 @@
 # Gera dist/index.html a partir de src/ e copia public/ (ícones, manifest e service worker do PWA) (um arquivo só, sem dependências).
 set -e
 cd "$(dirname "$0")"
-OUT=dist/index.html
 mkdir -p dist
+JS="src/core.js src/views1.js src/views2.js src/views3.js src/views4.js src/views5.js src/views6.js src/views7.js src/views8.js src/views9.js src/voz.js src/views10.js src/views11.js src/views12.js src/views13.js src/views14.js src/views15.js"
+# page <saída> <manifest> <ícone do iPhone> <nome na tela inicial> <arquivos extras antes do client.js>
+page() {
 {
 echo '<!doctype html>'
 # endereço sem a barra final (.../prod): os caminhos relativos do app sairiam do /prod, então completa a barra antes de tudo
 echo '<script>if(!/\/$|\.\w+$/.test(location.pathname))location.replace(location.pathname+"/"+location.search+location.hash)</script>'
-echo '<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b0b0d"><title>Forja</title>'
-echo '<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="alternate icon" type="image/png" sizes="192x192" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Forja">'
+echo "<html lang=\"pt-BR\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\"><meta name=\"theme-color\" content=\"#0b0b0d\"><title>$4</title>"
+echo "<link rel=\"manifest\" href=\"$2\"><link rel=\"apple-touch-icon\" href=\"$3\"><link rel=\"alternate icon\" type=\"image/png\" sizes=\"192x192\" href=\"icon-192.png\"><meta name=\"apple-mobile-web-app-capable\" content=\"yes\"><meta name=\"mobile-web-app-capable\" content=\"yes\"><meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\"><meta name=\"apple-mobile-web-app-title\" content=\"$4\">"
 echo '<link rel="icon" type="image/svg+xml" href="favicon.svg">'
 echo '<style>'; cat src/style.css; echo '</style></head><body>'
 echo '<div id="bgimg"></div><div id="bgshade"></div><div id="app"></div><div id="toasts" aria-live="polite"></div><div id="shorts"></div><div id="music" class="off"><div class="mu-ui"></div><div class="mu-hidden"><div id="muPlayer"></div></div></div>'
-echo '<script>'; cat src/core.js src/views1.js src/views2.js src/views3.js src/views4.js src/views5.js src/views6.js src/views7.js src/views8.js src/views9.js src/voz.js src/views10.js src/views11.js src/views12.js src/views13.js src/views14.js src/views15.js src/client.js; echo '</script></body></html>'
-} > $OUT
+echo '<script>'; cat $JS $5 src/client.js; echo '</script></body></html>'
+} > "$1"
+echo "ok: $1 ($(wc -c < "$1") bytes)"
+}
+page dist/index.html manifest.webmanifest apple-touch-icon.png Forja ""
+# o companion (Faísca): o mesmo app com a casca de chat (src/companion.js), manifest e ícone próprios
+page dist/companion.html companion.webmanifest companion-touch.png Faísca src/companion.js
 cp public/* dist/
-echo "ok: $OUT ($(wc -c < $OUT) bytes)"
