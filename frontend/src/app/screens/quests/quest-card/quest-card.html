@@ -1,0 +1,30 @@
+<div class="row between gap8">
+  <div class="row wrap gap6">
+    <span class="qc-diff"><sigo-icon [name]="progress().active ? 'sword' : 'trophy'" [size]="13" /> {{ progress().difficulty }} · {{ xp() }} XP</span>
+    @if (category()) { <span class="tag">{{ category() }}</span> }
+    @if (progress().repeat) { <span class="tag"><sigo-icon name="refresh" [size]="11" /> {{ progress().repeat }}</span> }
+    @if (progress().daysLeft !== null) {
+      <span class="tag" [class.bad]="progress().daysLeft! < 0" [class.warn]="progress().daysLeft! >= 0 && progress().daysLeft! <= 2"><sigo-icon name="clock" [size]="11" /> {{ progress().deadline }}</span>
+    }
+  </div>
+  <button class="iconbtn" (click)="remove()" [attr.aria-label]="'Excluir ' + quest().title"><sigo-icon name="trash" [size]="15" /></button>
+</div>
+<div class="qc-main">
+  <div class="fill"><h3 class="card-title">{{ quest().title }}</h3>@if (quest().detail) { <p class="small muted">{{ quest().detail }}</p> }</div>
+  @if (progress().steps) { <sigo-mini-ring [value]="progress().ratio" [color]="progress().color" [size]="58" [text]="progress().stepsDone + '/' + progress().steps" /> }
+</div>
+@if (progress().steps) {
+  <div class="qc-steps">
+    @for (step of quest().steps; track $index) {
+      <div class="qc-step" [class.done]="step.done">
+        <sigo-check [on]="step.done" [label]="step.title" [disabled]="!progress().active" [size]="13" (pressed)="quests.toggleStep(quest(), $index)" /><span>{{ step.title }}</span>
+      </div>
+    }
+  </div>
+}
+@if (progress().active) {
+  <div class="row mt16 gap8">
+    <button class="btn pri sm" (click)="complete()"><sigo-icon name="check" [size]="14" /> Concluir · +{{ xp() }} XP</button>
+    <button class="btn sm" (click)="abandon()">Abandonar</button>
+  </div>
+} @else { <div class="qc-won mt12"><sigo-icon name="trophy" [size]="14" /> Concluída em {{ shortDay(progress().doneOn) }} · +{{ xp() }} XP</div> }

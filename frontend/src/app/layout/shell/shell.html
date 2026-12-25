@@ -1,0 +1,46 @@
+<div class="layout">
+  <aside class="side" [class.dense]="ladder().dense" aria-label="Navegação principal">
+    @if (hasChannel()) {
+      <button class="navbtn channel" (click)="channel.open()" aria-label="Canalizar"><sigo-icon name="rocket" /><span class="tip">Canalizar</span></button>
+    }
+    <div class="sep"></div>
+    @for (group of ladder().groups; track group.name) {
+      @if (!$first) { <div class="sep nsep"></div> }
+      @for (item of group.screens; track item.id) {
+        <a class="navbtn" [class.on]="menuItem() === item.id" [routerLink]="'/' + item.id" [attr.aria-label]="item.name + (pending(item.id) ? ' · pendente hoje' : '')">
+          <sigo-icon [name]="item.icon" />
+          <span class="tip">{{ item.name }}@if (group.name) {&ngsp;<small>{{ group.name }}</small>}</span>
+          @if (pending(item.id)) { <span class="nv-dot" title="Pendente hoje"></span> }
+        </a>
+      }
+    }
+    <button class="navbtn more" [class.on]="inMoreMenu()" (click)="toggleMore($event)" aria-label="Mais telas">
+      <sigo-icon name="dots" /><span class="tip">{{ ladder().rest.length ? 'Mais telas' : 'Mais' }}</span>
+    </button>
+    <div class="grow"></div>
+    <a class="navbtn side-me" [class.on]="screen() === 'profile'" routerLink="/profile" [attr.aria-label]="'Perfil · ' + life().user.name + ' · Nível ' + level()">
+      <span class="avatar" [style.background-image]="avatar() ? 'url(' + avatar() + ')' : null">{{ avatar() ? '' : letter() }}<span class="lv">{{ level() }}</span></span>
+      <span class="tip">Perfil <small>Nível {{ level() }}</small></span>
+    </a>
+  </aside>
+
+  <main class="main" #main>
+    @if (tabs().length) {
+      <nav class="subtabs" aria-label="Abas">
+        @for (tab of tabs(); track tab[0]) {
+          <a [routerLink]="'/' + tab[0]" [class.on]="tab[0] === screen()" [attr.aria-current]="tab[0] === screen() ? 'page' : null">{{ tab[1] }}</a>
+        }
+      </nav>
+    }
+    <router-outlet />
+  </main>
+
+  <nav class="bottombar" aria-label="Navegação">
+    @for (item of bottom().left; track item.id) { <a [routerLink]="'/' + item.id" [class.on]="menuItem() === item.id"><sigo-icon [name]="item.icon" [size]="21" />{{ item.name }}</a> }
+    @if (hasChannel()) { <button class="center" (click)="channel.open()" aria-label="Canalizar"><sigo-icon name="rocket" [size]="24" /></button> }
+    @for (item of bottom().right; track item.id) { <a [routerLink]="'/' + item.id" [class.on]="menuItem() === item.id"><sigo-icon [name]="item.icon" [size]="21" />{{ item.name }}</a> }
+    <button class="more" [class.on]="!bottom().ids.includes(menuItem())" (click)="toggleMore($event)"><sigo-icon name="grid" [size]="21" />Mais</button>
+  </nav>
+</div>
+
+@if (moreAnchor(); as anchor) { <sigo-more-menu [items]="moreItems()" [anchor]="anchor" (closed)="moreAnchor.set(null)" /> }

@@ -1,0 +1,24 @@
+<div class="tour-block"></div>
+@if (spot(); as box) {
+  <div class="tour-spot" [style.left.px]="box.left - 6" [style.top.px]="box.top - 6" [style.width.px]="box.width + 12" [style.height.px]="box.height + 12"></div>
+} @else {
+  <div class="tour-dim"></div>
+}
+<div class="tour-card" role="dialog" aria-label="Tour pelo app" #card>
+  <div class="row between">
+    <div class="eyebrow">{{ step().kind === 'stop' ? 'Parada ' + tour.index() + ' de ' + (tour.steps().length - 2) : 'Tour pelo app' }}</div>
+    <button class="iconbtn" (click)="tour.end()" aria-label="Sair do tour"><sigo-icon name="x" [size]="14" /></button>
+  </div>
+  <h3>{{ step().title }}</h3>
+  <p class="small" [innerHTML]="text()"></p>
+  @switch (place()) {
+    @case ('menu') { <div class="tiny acc mt8"><sigo-icon name="dots" [size]="12" /> Fica no menu <b>{{ mobile() ? 'Mais' : 'Mais telas' }}</b>, aqui embaixo do destaque.</div> }
+    @case ('button') { <div class="tiny muted mt8">Destacado: onde tocar para abrir esta tela.</div> }
+    @case ('elsewhere') { <div class="tiny muted mt8">Para abrir: {{ mobile() ? 'barra de baixo ou menu Mais' : 'ícone na barra lateral' }}.</div> }
+  }
+  <div class="tour-dots">@for (dot of tour.steps(); track $index) { <i [class.on]="$index === tour.index()" [class.done]="$index < tour.index()"></i> }</div>
+  <div class="row between mt12">
+    <button class="btn sm" (click)="tour.previous()" [disabled]="!tour.index()" [style.visibility]="tour.index() ? null : 'hidden'">Voltar</button>
+    <button class="btn sm pri" (click)="tour.next()">{{ step().kind === 'intro' ? 'Começar' : last() ? 'Concluir' : 'Próximo' }}</button>
+  </div>
+</div>

@@ -1,0 +1,26 @@
+<sigo-modal-head heading="Gerar quest" sub="Uma sugestão para sair da zona de conforto. Nada é salvo até você aceitar." />
+<sigo-field label="Tema">
+  <div class="row wrap gap6">
+    @for (option of categories(); track option[0]) { <button type="button" class="chip" [class.on]="option[0] === category()" (click)="choose(option[0])">{{ option[1] }}</button> }
+  </div>
+</sigo-field>
+@if (busy()) { <div class="card muted small qg-wait"><sigo-icon name="sparkle" [size]="18" /> Pensando numa quest…</div> }
+@else if (problem()) { <div class="card small bad">{{ problem() }}</div> }
+@else if (draft(); as quest) {
+  <div class="card hl">
+    <div class="row wrap gap6">
+      @if (categoryName()) { <span class="tag">{{ categoryName() }}</span> }
+      <span class="tag acc">{{ worth() }}</span>
+      <span class="tag">até {{ shortDay(quest.due_day) }}</span>
+    </div>
+    <h3 class="qg-title">{{ quest.title }}</h3>
+    @if (quest.detail) { <p class="small muted">{{ quest.detail }}</p> }
+    <ol class="small mt12 qg-steps">@for (step of quest.steps; track $index) { <li>{{ step }}</li> }</ol>
+    <div class="tiny dim mt12">{{ origin() }}</div>
+  </div>
+}
+<div class="row mt16 end">
+  <button class="btn" (click)="modal.close()">Cancelar</button>
+  <button class="btn" [disabled]="busy()" (click)="suggest()"><sigo-icon name="refresh" [size]="15" /> Outra</button>
+  <button class="btn pri" [disabled]="busy() || !draft()" (click)="accept()"><sigo-icon name="check" [size]="15" /> Aceitar</button>
+</div>

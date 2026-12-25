@@ -14,10 +14,10 @@ Como o modo voz ouve e fala sem chamar IA de fora, o que já foi medido e o que 
 
 ## O caminho de uma fala
 
-1. **Microfone.** `getUserMedia` com cancelamento de eco, redução de ruído e ganho automático. Uma AudioWorklet (`forja-mic`, em `voz.js`) reduz o som para 16 kHz e manda quadros de 512 amostras (32 ms) por um `MessageChannel` direto ao worker do ouvido, sem passar pela página.
+1. **Microfone.** `getUserMedia` com cancelamento de eco, redução de ruído e ganho automático. Uma AudioWorklet (`forja-mic`, em `voz-microfone.ts`) reduz o som para 16 kHz e manda quadros de 512 amostras (32 ms) por um `MessageChannel` direto ao worker do ouvido, sem passar pela página.
 2. **Detectar fala.** O Silero VAD dá a chance de cada quadro ser voz. A fala começa com 3 quadros seguidos acima de 0,5 e termina com 20 quadros (640 ms) abaixo de 0,35. Entram também os 320 ms antes do início. Menos de 256 ms de voz é tratado como barulho, e uma fala é cortada em ~27 s (o Whisper lê até 30 s).
 3. **Transcrever.** O Whisper transcreve na língua do app (português ou inglês). Frases que ele inventa no silêncio ("legendas pela comunidade amara.org", "inscreva-se", "obrigado por assistir") são descartadas.
-4. **Decidir.** A página (`voz.js`) olha o estado: dormindo, só segue se a fala começar com "Sigo"; acordada, manda o texto ao assistente (`POST /api/assistant/messages` com `voice: true`).
+4. **Decidir.** A página (`voice-mode.service.ts`) olha o estado: dormindo, só segue se a fala começar com "Sigo"; acordada, manda o texto ao assistente (`POST /api/assistant/messages` com `voice: true`).
 5. **Responder.** O servidor devolve a resposta e, em `reply.speech`, as frases já prontas para falar, cada uma com o texto e os fonemas.
 6. **Falar.** O worker da fala gera cada frase com o Kokoro (24 kHz), e a página toca uma depois da outra. A primeira toca enquanto as outras são geradas.
 7. **Sem eco.** No Chrome, o cancelamento de eco do microfone só reconhece o som que sai por WebRTC. Por isso a voz do Sigo passa por uma conexão WebRTC local (as duas pontas no mesmo aparelho) antes de tocar. Assim dá para interromper falando, mesmo sem fone. Safari e Firefox já cancelam o eco de tudo que a página toca.
@@ -37,9 +37,12 @@ Testado no Chromium sem tela, simulando cada falha: nos quatro casos a frase sai
 
 | Arquivo | O que faz |
 |---|---|
-| `frontend/src/voz.js` | o modo voz na página: estados, palavra de ativação, interrupção, ajustes, ditado e a reserva com a voz do navegador |
-| `frontend/public/voz-ouvido.js` | worker do ouvido: VAD + Whisper |
-| `frontend/public/voz-fala.js` | worker da fala: Kokoro e as vozes |
+| `frontend/src/app/screens/dashboard/voice-mode/` | o modo voz na tela: estados, interrupção e ajustes |
+| `frontend/src/voice/` | o que o app e o companion dividem: `ear.ts` (ouvido), `mouth.ts` (fala), `voice-audio.ts` (saída sem eco), `wake-word.ts` (palavra de ativação), `browser-speech.ts` (a reserva com a voz do navegador) e `protocol.ts` (as mensagens dos workers) |
+| `frontend/src/workers/voz-ouvido.ts` | worker do ouvido: VAD + Whisper |
+| `frontend/src/workers/voz-fala.ts` | worker da fala: Kokoro e as vozes |
+| `frontend/src/workers/voz-microfone.ts` | AudioWorklet do microfone |
+| `frontend/src/workers/transformers.ts` e `model-fetch.ts` | carregam o Transformers.js e cuidam da rede dos modelos |
 | `backend/server/voz/fonemas.js` | texto → texto falável → frases → fonemas (eSpeak NG pt-br) |
 | `backend/server/voz/arquivos.js` | baixa, guarda e serve os modelos e o runtime em `/ai/...` |
 | `backend/server/routes/voice.js` | `GET /api/voice` (modelos, cache, fonemas) e `POST /api/voice/phonemize` |
@@ -64,7 +67,7 @@ Todos rodam pelo Transformers.js 4.3.2, que traz o ONNX Runtime Web. As revisõe
 
 - Vozes pt-BR: `pf_dora` (padrão), `pm_alex` e `pm_santa`. Em inglês (app em inglês): `am_michael` (padrão, masculina), `af_heart` e `af_bella`; os fonemas saem do eSpeak em `en-us`, com o mesmo ajuste do misaki para o inglês americano (`EN_FIX` em `voz/fonemas.js`). Trocou o idioma, a voz guardada passa para a padrão da língua nova. Cada voz é uma tabela de 510 × 256 números, e o estilo usado depende de quantos fonemas a frase tem.
 - No celular a fala sempre roda no processador. O ouvido tenta a placa de vídeo e cai para o processador se ela falhar.
-- **Downloads de `/ai` sem credenciais e sem cabeçalhos extras** (`frontend/public/voz-rede.js`, instalado nos dois workers antes de carregar a biblioteca). Na AWS sem CDN, `/ai` redireciona para o Hugging Face e daí para a CDN dele, que responde `Access-Control-Allow-Origin: *`. O pedido começa no mesmo site e leva credenciais; o Safari mantém isso depois do redirecionamento e bloqueia ("Credentials flag is true" no Web Inspector; no app, "Reconhecimento no aparelho falhou: Load failed (baixando onnx/model.onnx)"). O Chrome tira as credenciais e não mostra o problema, e com CDN não há redirecionamento, então o bug some e volta conforme a infraestrutura. Cabeçalhos fora da lista simples do CORS (como o `Range: bytes=0-0` que o Transformers.js manda para saber o tamanho) também são tirados, porque pediriam pré-checagem em cada salto. Os testes em `frontend/test/voz-rede.test.mjs` simulam o Safari e rodam no deploy.
+- **Downloads de `/ai` sem credenciais e sem cabeçalhos extras** (`frontend/src/workers/model-fetch.ts`, instalado pelo `transformers.ts` antes de carregar a biblioteca). Na AWS sem CDN, `/ai` redireciona para o Hugging Face e daí para a CDN dele, que responde `Access-Control-Allow-Origin: *`. O pedido começa no mesmo site e leva credenciais; o Safari mantém isso depois do redirecionamento e bloqueia ("Credentials flag is true" no Web Inspector; no app, "Reconhecimento no aparelho falhou: Load failed (baixando onnx/model.onnx)"). O Chrome tira as credenciais e não mostra o problema, e com CDN não há redirecionamento, então o bug some e volta conforme a infraestrutura. Cabeçalhos fora da lista simples do CORS (como o `Range: bytes=0-0` que o Transformers.js manda para saber o tamanho) também são tirados, porque pediriam pré-checagem em cada salto. Os testes em `frontend/test/model-fetch.test.mts` simulam o Safari e rodam no deploy.
 - No Safari do Mac, os dois usam a placa de vídeo como nos outros navegadores. Pelo processador o Kokoro levava ~7,7 s por frase, contra ~1,2 s na placa (medido no WebKit, frase de 4 s de áudio). A troca para o processador no Safari (#26) partiu de uma hipótese errada: a falha era o CORS, não o tamanho do download.
 - Quando a fala cai para a voz do navegador, o console diz o porquê ("voz: usando a voz do navegador: …"): Kokoro carregando ou com erro, fonemas que não vieram, áudio não liberado ou Kokoro que não respondeu em 25 s.
 - Download que cai no meio é tentado de novo até 3 vezes (o que já baixou fica no cache do Transformers.js). Se falhar de vez, a mensagem diz qual arquivo estava baixando.
@@ -92,7 +95,7 @@ O Kokoro precisa receber fonemas no mesmo formato em que foi treinado: a saída 
 
 `loading` → `sleeping` (esperando "Sigo") → `hearing` → `thinking` → `speaking` → `listening` (12 s) → `sleeping`.
 
-- **Palavra de ativação:** "Sigo" numa das três primeiras palavras, depois de "ei", "ok", "oi" e parecidos. Vale também o que o Whisper costuma escrever no lugar (`VZ_WAKE` em `voz.js`: cigo, sego, sigu, sigou, seego…, e "see go"/"si go" em duas palavras). Lista fechada em vez de comparação aproximada: "sigo" está a uma letra de "digo", "siga" e "sino", que começam frases comuns. Quem reconhece é o próprio Whisper, no aparelho.
+- **Palavra de ativação:** "Sigo" numa das três primeiras palavras, depois de "ei", "ok", "oi" e parecidos. Vale também o que o Whisper costuma escrever no lugar (`frontend/src/voice/wake-word.ts`: cigo, sego, sigu, sigou, seego…, e "see go"/"si go" em duas palavras). Lista fechada em vez de comparação aproximada: "sigo" está a uma letra de "digo", "siga" e "sino", que começam frases comuns. Quem reconhece é o próprio Whisper, no aparelho.
 - **Interromper:** enquanto o Sigo fala, o detector fica mais exigente (chance ≥ 0,85 por 8 quadros, 256 ms), para o eco que sobrar não contar como fala. Quando você fala por cima, a voz some em fade e o estado vira `hearing`.
 - **A fala mais nova vale:** se você fala de novo enquanto ela pensa, a resposta antiga fica só no chat, sem voz por cima.
 - **Comandos:** "encerrar", "tchau" ou "sair" fecham o modo voz; "pode dormir", "obrigado", "valeu" ou "só isso" voltam a esperar o nome.

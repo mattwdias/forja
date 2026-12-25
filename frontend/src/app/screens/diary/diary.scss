@@ -1,0 +1,42 @@
+/* Diário */
+
+.dy-today {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-align: left;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .035);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  color: var(--txt);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.dy-today:hover {
+  border-color: var(--line-2);
+}
+
+.dy-cal .d.w {
+  background: linear-gradient(160deg, rgba(var(--accent-rgb), .5), rgba(var(--accent-rgb), .22));
+  color: var(--txt);
+  font-weight: 700;
+  border-color: rgba(var(--accent-rgb), .4);
+  box-shadow: 0 0 12px rgba(var(--accent-rgb), .12);
+}
+
+.dy-cal .d.fut {
+  opacity: .45;
+}
+
+.dy-star {
+  position: absolute;
+  left: 6px;
+  bottom: 5px;
+  color: #facc15;
+  filter: drop-shadow(0 0 4px rgba(250, 204, 21, .6));
+}

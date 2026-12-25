@@ -1,0 +1,20 @@
+<sigo-modal-head [heading]="goal() ? 'Editar meta' : 'Nova meta'" sub="Específica, observável e com prazo." />
+<sigo-field label="Meta"><input #titleField class="input" [(ngModel)]="title" placeholder="Ex: correr uma meia maratona" autofocus></sigo-field>
+<sigo-field label="Área da vida"><sigo-segment [options]="areas()" [(value)]="area" /></sigo-field>
+<sigo-field label="Por quê"><input class="input" [(ngModel)]="why" placeholder="O motivo que vai te segurar nos dias difíceis"></sigo-field>
+<div class="grid g2">
+  <sigo-field label="Prazo"><input class="input" type="date" [(ngModel)]="targetDate"></sigo-field>
+  <sigo-field label="Unidade da métrica" note="(opcional)"><input class="input" [(ngModel)]="unit" placeholder="km, R$, livros…"></sigo-field>
+</div>
+<div class="grid g3">
+  <sigo-field label="Começo"><input class="input" type="number" step="any" [(ngModel)]="metricStart"></sigo-field>
+  <sigo-field label="Alvo"><input class="input" type="number" step="any" [(ngModel)]="metricTarget"></sigo-field>
+  <sigo-field label="Atual"><input class="input" type="number" step="any" [(ngModel)]="metricCurrent"></sigo-field>
+</div>
+<details class="card gl-plan" [open]="!goal()">
+  <summary class="lbl">Plano de ação <span class="small muted">(os 6 campos)</span></summary>
+  <div class="mt12">
+    @for (field of planFields; track field.key) { <sigo-field [label]="field.label"><textarea class="input" rows="2" [placeholder]="field.hint" [(ngModel)]="plan[field.key]"></textarea></sigo-field> }
+  </div>
+</details>
+<div class="row end"><button class="btn" (click)="modal.close()">Cancelar</button><button class="btn pri" (click)="save()">{{ goal() ? 'Salvar' : 'Criar meta' }}</button></div>

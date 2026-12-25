@@ -1,0 +1,113 @@
+@let life = this.life();
+<sigo-page-head [eyebrow]="dayTitle" [heading]="hello()" tips="dashboard" />
+@if (life.isOn('assistant')) { <sigo-home-chat /> }
+
+<sigo-hero>
+  <a routerLink="/profile" class="hx-ringlink" [title]="'Nível ' + progress().level + ' · ' + tier().name">
+    <sigo-hero-ring [value]="progress().xp_in_level / progress().xp_for_next_level">
+      <div class="hx-eb" [style.color]="tier().color"><sigo-icon name="bolt" [size]="13" /> {{ tier().name }}</div>
+      <div class="hx-num">{{ progress().level }}</div>
+      <div class="hx-cap">nível @if (stars()) { <span class="acc">{{ stars() }}</span> }</div>
+    </sigo-hero-ring>
+  </a>
+  <div class="hx-body">
+    <div class="eyebrow">Hoje</div>
+    <div class="hx-title"><span [class]="xp().net < 0 ? 'bad' : 'acc'">{{ xp().net < 0 ? '−' : '+' }}<sigo-count [value]="abs(xp().net)" /></span> XP</div>
+    <div class="row wrap mt8 gap6">
+      <span class="chip"><b class="good">+{{ xp().gained }}</b> ganhos</span>
+      @if (xp().lost) { <span class="chip"><b class="bad">−{{ xp().lost }}</b> perdidos</span> }
+      <span class="chip"><sigo-icon name="bolt" [size]="13" /> faltam {{ progress().xp_for_next_level - progress().xp_in_level }} para o nível {{ progress().level + 1 }}</span>
+    </div>
+    <a class="hx-ck mt16" routerLink="/checklist">
+      <div class="row between small">
+        <b>Checklist {{ status().empty ? '' : status().done + '/' + status().total }}</b>
+        <span [class]="combo() ? 'good' : 'muted'">{{ checklistNote() }}</span>
+      </div>
+      <div class="hx-seg">@for (done of marks(); track $index) { <i [class.on]="done"></i> } @empty { <i class="on"></i> }</div>
+    </a>
+    <div class="row wrap mt12 gap6">
+      @if (nextHabit(); as next) { <button class="chip acc" (click)="habits.toggle(next, $event)"><sigo-icon name="check" [size]="13" [stroke]="2.6" /> Próximo: {{ next.label }}</button> }
+      @if (nowBlock(); as block) { <a class="chip" routerLink="/routine"><span class="dot" [style.background]="block.color"></span> Agora: {{ block.name }} até {{ block.end }}</a> }
+      @for (habit of weekly(); track habit.id) { <span class="chip">{{ habit.text }}</span> }
+    </div>
+  </div>
+  <div class="hx-stats">
+    <sigo-stat link="/checklist" icon="flame" color="#fb923c" label="Sequência"
+      [note]="'recorde ' + progress().streak.best + ' · ' + progress().streak.shields + ' ' + plural(progress().streak.shields, 'escudo', 'escudos')">
+      <sigo-count [value]="progress().streak.current" />&ngsp;<small>{{ plural(progress().streak.current, 'dia', 'dias') }}</small>
+    </sigo-stat>
+    @if (life.isOn('vices')) {
+      @if (vice(); as vice) {
+        <sigo-stat link="/vices" icon="shield" color="#4ade80" [label]="vice.name" note="limpo"><sigo-count [value]="vice.days" />&ngsp;<small>dias</small></sigo-stat>
+      } @else {
+        <sigo-stat link="/vices" icon="shield" color="#4ade80" label="Vícios" note="rastreie um para ver aqui">—</sigo-stat>
+      }
+    }
+    @if (life.isOn('egos')) {
+      <sigo-stat link="/egos" icon="mask" color="#a78bfa" [label]="life.egoName('good') + ' × ' + life.egoName('bad')" [note]="life.reflections.has(day) ? 'reflexão feita' : 'registrar a reflexão'">
+        {{ votes().good }}&ngsp;<small>×</small>&ngsp;{{ votes().bad }}
+      </sigo-stat>
+    }
+    @if (life.isOn('diary')) {
+      <sigo-stat link="/diary" icon="book" color="#60a5fa" label="Diário de hoje" [note]="wroteToday() ? '+' + rules().diary_written + ' XP garantido' : 'vale +' + rules().diary_written + ' XP'">{{ wroteToday() ? 'Escrito' : 'Escrever' }}</sigo-stat>
+    }
+  </div>
+</sigo-hero>
+
+<div class="grid g2 mt16">
+  <div class="card">
+    <div class="ctitle"><span>Checklist de hoje</span><span class="tag acc">+{{ rules().habit_checked }} XP por item</span></div>
+    @for (habit of status().due.slice(0, 6); track habit.id) { <sigo-habit-row [habit]="habit" [day]="day" [compact]="true" /> } @empty {
+      <div class="bar-accent muted">Nada programado para hoje. Hábitos da semana continuam valendo.</div>
+    }
+    <a class="btn sm mt12" routerLink="/checklist">Abrir checklist <sigo-icon name="chev" [size]="14" /></a>
+  </div>
+  <a class="card link" routerLink="/routine"><div class="ctitle"><span>Rotina de hoje</span><sigo-icon name="clock" [size]="16" /></div><sigo-today-routine /></a>
+</div>
+
+<div class="grid g2 mt16">
+  <a class="card link" routerLink="/goals"><div class="ctitle"><span>Metas e próximas ações</span><sigo-icon name="target" [size]="16" /></div><sigo-next-goals /></a>
+  @if (life.isOn('quests')) {
+    <a class="card link" routerLink="/quests">
+      <div class="ctitle"><span>Quests ativas</span><sigo-icon name="sword" [size]="16" /></div>
+      @for (quest of quests(); track quest.id) {
+        <div class="hg">
+          <div class="row between small"><span class="lbl hg-t">{{ quest.title }}</span><span class="tag">{{ quest.xp_reward }} XP</span></div>
+          @if (quest.steps.length) { <sigo-progress [percent]="quest.percent" /><div class="tiny muted mt8">{{ quest.stepsText }}</div> }
+        </div>
+      } @empty { <div class="muted small">Nenhuma quest em andamento. É o desafio que te faz crescer.</div> }
+    </a>
+  } @else {
+    <div class="card"><sigo-xp-week /></div>
+  }
+</div>
+
+@if (life.isOn('assistant') && pendingReminders().length) {
+  <div class="card mt16">
+    <div class="ctitle"><span>Lembretes</span><sigo-icon name="bell" [size]="16" /></div>
+    @for (reminder of pendingReminders(); track reminder.id) {
+      <div class="row small reminder">
+        <button class="check" (click)="reminders.markDone(reminder)" aria-label="Feito"></button>
+        <span class="lbl fill ellipsis">{{ reminder.text }}</span>
+        <span class="nowrap" [class]="reminder.overdue ? 'bad' : 'muted'">{{ reminder.when }}</span>
+      </div>
+    }
+  </div>
+}
+
+<div class="grid g2 mt16">
+  <div class="card">
+    @if (life.isOn('quests')) { <sigo-xp-week /> } @else { <div class="ctitle">Recente</div> }
+    <div class="feed mt12">
+      @for (event of recent(); track event.id) {
+        <div class="fi"><div><div class="small lbl">{{ event.reason }}</div><div class="tiny muted">{{ event.when }}</div></div><b [class]="event.amount > 0 ? 'good' : 'bad'">{{ event.text }}</b></div>
+      } @empty { <div class="muted small">Seu histórico de XP aparece aqui.</div> }
+    </div>
+  </div>
+  @if (life.isOn('channelings')) {
+    <button class="card link hx-cta" (click)="channel.open()">
+      <span class="icon-hero"><sigo-icon name="rocket" [size]="26" /></span>
+      <div><div class="mid">Canalizar</div><div class="muted small">Bateu o impulso? Transforme em ação agora. +{{ rules().first_channeling_of_day }} XP na primeira do dia.</div></div>
+    </button>
+  }
+</div>

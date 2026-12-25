@@ -1,0 +1,70 @@
+<sigo-page-head eyebrow="Externalizar pensamento · registrar a vida" heading="Seu diário" tips="diary">
+  @if (canScan()) { <button class="btn" (click)="write(today(), true)" title="Foto de uma página do seu diário de papel: a IA transcreve no diário de hoje"><sigo-icon name="image" [size]="16" /> Escanear</button> }
+  <button class="btn pri" (click)="write(today())"><sigo-icon name="edit" [size]="16" /> {{ mine() ? 'Editar hoje' : 'Escrever hoje' }}</button>
+</sigo-page-head>
+
+<sigo-hero>
+  @for (key of [month().key]; track key) {
+    <sigo-hero-ring [value]="month().elapsed ? written() / month().elapsed : 0">
+      <div class="hx-eb"><sigo-icon name="book" [size]="13" /> {{ month().name }}</div>
+      <div class="hx-num"><sigo-count [value]="written()" /><small>/{{ month().elapsed || month().days.length }}</small></div>
+      <div class="hx-cap">dias escritos</div>
+    </sigo-hero-ring>
+  }
+  <div class="hx-body">
+    <div class="eyebrow">Hoje</div>
+    @if (mine(); as entry) {
+      <div class="hx-title">Hoje já está <span class="acc">escrito</span></div>
+      <button class="dy-today mt12" (click)="open(today())" translate="no">{{ entry.text }}</button>
+    } @else {
+      <div class="hx-title">Hoje ainda está <span class="acc">em branco</span></div>
+      <div class="small muted mt8">Escrever hoje vale +{{ life().rules.diary_written }} XP. Esqueceu? Dá para voltar até 3 dias, só que aí não pontua.</div>
+    }
+    <hr class="divider">
+    <div class="eyebrow mb8">Últimos 7 dias</div>
+    <sigo-day-dots [days]="week()" [mark]="mark()" />
+  </div>
+  <div class="hx-stats">
+    <sigo-stat icon="flame" color="#fb923c" label="Escrevendo seguido" [note]="streak() ? 'não deixe a sequência cair' : 'comece hoje'"><sigo-count [value]="streak()" />&ngsp;<small>{{ plural(streak(), 'dia', 'dias') }}</small></sigo-stat>
+    <sigo-stat icon="star" color="#facc15" label="Marcos" note="momentos que você marcou"><sigo-count [value]="milestones()" /></sigo-stat>
+    <sigo-stat icon="book" color="#60a5fa" label="Entradas" [note]="integer(words()) + ' palavras no total'"><sigo-count [value]="entries().length" /></sigo-stat>
+  </div>
+</sigo-hero>
+
+<div class="grid g2 mt16">
+  <div class="card">
+    <sigo-month-nav class="between mb12" [(month)]="month"><b>{{ month().title }}</b></sigo-month-nav>
+    <div class="cal dy-cal">
+      @for (name of weekdays; track $index) { <div class="dh">{{ name[0] }}</div> }
+      @for (blank of month().blanks; track $index) { <div class="d out"></div> }
+      @for (day of month().days; track day) {
+        @let entry = life().diary.get(day);
+        <div class="d" role="button" [class.w]="entry" [class.fut]="day > today()" [class.today]="day === today()" (click)="open(day)" [title]="entry ? 'Ler' : ''">{{ $index + 1 }}@if (entry?.milestone) { <span class="dy-star"><sigo-icon name="star" [size]="10" [stroke]="2.4" /></span> }</div>
+      }
+    </div>
+    <div class="small muted mt12">Escreveu {{ written() }} de {{ month().days.length }} dias. Toque num dia aceso para reler.</div>
+  </div>
+  <div class="card">
+    <div class="row between"><span class="ctitle m0">Ano {{ month().year }}</span><span class="small"><b class="num-lg">{{ yearTotal() }}</b> entradas</span></div>
+    <sigo-bars [bars]="year()" />
+    <div class="small muted mt16">Cada barra é um mês. Quanto mais alto, mais dias você parou para pensar no que viveu.</div>
+  </div>
+</div>
+
+<div class="section-label">Entradas recentes</div>
+<div class="card" [class.dy-list]="entries().length">
+  @for (entry of entries().slice(0, 8); track entry.day) {
+    <button class="dy-row" (click)="open(entry.day)">
+      <sigo-date-block [day]="entry.day" />
+      <span class="dy-txt">
+        <span class="row between gap8"><b>{{ longDay(entry.day) }}</b><span class="tiny muted">{{ daysAgo(entry.day) }}</span></span>
+        <span class="dy-ex" translate="no">{{ entry.text }}</span>
+        @if (entry.milestone) { <span class="dy-lore" translate="no"><sigo-icon name="star" [size]="12" [stroke]="2.2" /> {{ entry.milestone }}</span> }
+      </span>
+    </button>
+  } @empty {
+    <sigo-empty icon="book" heading="Nada escrito ainda" text="Escreva o primeiro dia. Ele fica guardado aqui e aceso no calendário.">
+      <button class="btn pri mt16" (click)="write(today())"><sigo-icon name="edit" [size]="16" /> Escrever hoje</button>
+    </sigo-empty>
+  }
+</div>

@@ -1,0 +1,179 @@
+/* fundo */
+
+#bgimg {
+  position: fixed;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  z-index: -2;
+  opacity: .0;
+  transition: opacity .4s;
+}
+
+#bgimg.on {
+  opacity: 1;
+}
+
+#bgshade {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(1200px 600px at 80% -10%, rgba(var(--accent-rgb), .10), transparent 60%), linear-gradient(180deg, rgba(11, 11, 13, .55), rgba(11, 11, 13, .92));
+}
+
+.grid {
+  display: grid;
+  gap: 14px;
+}
+
+.g2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.g3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.g4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.g6 {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.span2 {
+  grid-column: span 2;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.between {
+  justify-content: space-between;
+}
+
+.wrap {
+  flex-wrap: wrap;
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.dim {
+  color: var(--dim);
+}
+
+.small {
+  font-size: 12px;
+}
+
+.tiny {
+  font-size: 11px;
+}
+
+.mid {
+  font-size: 22px;
+  font-weight: 750;
+  letter-spacing: -.02em;
+}
+
+.good {
+  color: var(--good);
+}
+
+.bad {
+  color: var(--bad);
+}
+
+.acc {
+  color: var(--accent);
+}
+
+.hide {
+  display: none !important;
+}
+
+.mt8 {
+  margin-top: 8px;
+}
+
+.mt12 {
+  margin-top: 12px;
+}
+
+.mt16 {
+  margin-top: 16px;
+}
+
+.mt24 {
+  margin-top: 24px;
+}
+
+.mb8 {
+  margin-bottom: 8px;
+}
+
+.mb12 {
+  margin-bottom: 12px;
+}
+
+.fade-in {
+  animation: fade .25s;
+}
+
+@media (max-width: 980px) {
+  .g4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .g6 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .g3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .g2,
+  .g3 {
+    grid-template-columns: 1fr;
+  }
+  .span2 {
+    grid-column: auto;
+  }
+  .hide-sm {
+    display: none;
+  }
+}
+
+/* base visual: contraste em cima da foto */
+
+#bgshade::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 300px;
+  background: linear-gradient(180deg, rgba(6, 6, 8, .6), rgba(6, 6, 8, 0));
+  pointer-events: none;
+}
+
+.grid {
+  gap: 16px;
+}
+
+/* personas */
+
+.mt4 {
+  margin-top: 4px;
+}

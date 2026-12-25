@@ -1,0 +1,29 @@
+{
+  "name": "sigo-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "App web do Sigo (Angular) e o companion Faísca (TypeScript puro)",
+  "scripts": {
+    "start": "ng serve",
+    "build": "npm run check && ng build && node build-extras.mjs",
+    "check": "tsc -p tsconfig.companion.json --noEmit && tsc -p tsconfig.worker.json --noEmit",
+    "test": "node --test --experimental-strip-types 'test/*.test.mts'"
+  },
+  "dependencies": {
+    "@angular/common": "^22.3.0",
+    "@angular/compiler": "^22.3.0",
+    "@angular/core": "^22.3.0",
+    "@angular/forms": "^22.3.0",
+    "@angular/platform-browser": "^22.3.0",
+    "@angular/router": "^22.3.0",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.3.2",
+    "@angular/cli": "^22.3.2",
+    "@angular/compiler-cli": "^22.3.0",
+    "esbuild": "^0.28.2",
+    "typescript": "~6.0.2"
+  }
+}

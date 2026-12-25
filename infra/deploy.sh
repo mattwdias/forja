@@ -16,7 +16,7 @@ WORK=$(mktemp -d); trap 'rm -rf "$WORK"' EXIT
 echo "== Versão $ID ($STACK em $REGION)"
 
 echo "== 1/5 Frontend"
-bash frontend/build.sh
+npm run build --silent
 
 echo "== 2/5 Pacote das Lambdas"
 mkdir -p "$WORK/pkg/backend"
@@ -48,8 +48,12 @@ aws apigateway update-stage --rest-api-id "$API" --stage-name prod --patch-opera
 
 echo "== 4/5 Site"
 # ai/ são os modelos de voz (enviados uma vez pelo bootstrap): ficam fora do --delete
-aws s3 sync frontend/dist "s3://$BUCKET/site" --delete --exclude 'ai/*' --cache-control 'public, max-age=3600' --only-show-errors
-for f in index.html sw.js; do aws s3 cp "frontend/dist/$f" "s3://$BUCKET/site/$f" --cache-control 'no-cache' --only-show-errors; done
+# (as mesmas regras de cache do app.js: o que tem hash no nome nunca muda; páginas e workers são conferidos sempre)
+SITE="s3://$BUCKET/site"; HASHED=(--include 'main-*' --include 'styles-*' --include 'chunk-*'); FRESH=(--include '*.html' --include 'sw.js' --include 'voz-*.js')
+aws s3 cp frontend/dist "$SITE" --recursive --exclude '*' "${HASHED[@]}" --cache-control 'public, max-age=31536000, immutable' --only-show-errors
+aws s3 sync frontend/dist "$SITE" --exclude 'main-*' --exclude 'styles-*' --exclude 'chunk-*' --exclude '*.html' --exclude 'sw.js' --exclude 'voz-*.js' --cache-control 'public, max-age=3600' --only-show-errors
+aws s3 cp frontend/dist "$SITE" --recursive --exclude '*' "${FRESH[@]}" --cache-control 'no-cache' --only-show-errors
+aws s3 sync frontend/dist "$SITE" --delete --size-only --exclude 'ai/*' --only-show-errors
 [ -n "$DIST" ] && [ "$DIST" != None ] && aws cloudfront create-invalidation --distribution-id "$DIST" --paths '/*' --query Invalidation.Id --output text >/dev/null
 
 echo "== 5/5 Conferindo"

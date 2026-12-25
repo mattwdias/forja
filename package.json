@@ -2,22 +2,23 @@
   "name": "forja",
   "version": "1.0.0",
   "private": true,
-  "description": "Forja: app web + API REST + SQLite",
+  "description": "Sigo: app web (Angular) + API REST + SQLite",
   "workspaces": [
     "backend"
   ],
   "scripts": {
+    "postinstall": "[ ! -d frontend ] || npm ci --prefix frontend --no-audit --no-fund",
     "start": "npm run build --silent && npm -w backend start",
     "start:rede": "npm run build --silent && HOST=0.0.0.0 npm -w backend start",
     "dev": "npm -w backend run dev",
-    "build": "bash frontend/build.sh",
+    "build": "npm --prefix frontend run build",
     "migrar": "npm -w backend run migrar --",
     "docs": "npm -w backend run docs",
     "test": "npm -w backend test",
-    "test:unit": "node --test frontend/test/*.test.mjs",
+    "test:unit": "npm --prefix frontend test",
     "nuvem": "npm run build --silent && node backend/scripts/nuvem.js"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=22.22.3"
   }
 }

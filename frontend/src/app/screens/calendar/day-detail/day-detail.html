@@ -1,0 +1,17 @@
+<div class="ctitle">{{ title() }}</div>
+<div class="row wrap gap6">
+  <span class="tag good">+{{ xp().gained }}</span><span class="tag bad">−{{ xp().lost }}</span>
+  @if (status().total; as total) { <span class="tag">checklist {{ status().done }}/{{ total }}</span> }
+  @if (channelings(); as count) { <span class="tag">{{ count }} canalização</span> }
+  @if (winner(); as side) { <span class="tag" [class.good]="side === 'good'" [class.bad]="side === 'bad'">{{ life().egoName(side) }}</span> }
+</div>
+<div class="feed mt12">
+  @for (event of events(); track event.id) {
+    <div class="fi"><span class="small">{{ event.reason }}</span><b class="small" [class.good]="event.amount > 0" [class.bad]="event.amount <= 0">{{ event.amount > 0 ? '+' : '' }}{{ event.amount }}</b></div>
+  } @empty { <div class="muted small">Nada registrado.</div> }
+</div>
+@if (entry(); as entry) {
+  <div class="flabel mt16 mb8">Diário</div>
+  <p class="small muted clamp4" translate="no">{{ entry.text }}</p>
+  <button class="btn sm mt8" (click)="read()">Ler inteiro</button>
+}

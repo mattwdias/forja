@@ -1,0 +1,58 @@
+<sigo-page-head eyebrow="Todos os pilares, mês a mês" heading="Histórico" tips="calendar" />
+
+<sigo-hero>
+  @for (key of [month().key]; track key) {
+    <sigo-hero-ring [value]="month().elapsed ? active() / month().elapsed : 0">
+      <div class="hx-eb"><sigo-icon name="calendar" [size]="13" /> {{ month().name }}</div>
+      <div class="hx-num"><sigo-count [value]="active()" /><small>/{{ month().elapsed || month().days.length }}</small></div>
+      <div class="hx-cap">dias ativos</div>
+    </sigo-hero-ring>
+  }
+  <div class="hx-body">
+    <div class="row between gap8"><span class="eyebrow">{{ month().title }}</span><sigo-month-nav class="gap4" [size]="16" [(month)]="month" /></div>
+    <div class="hx-title"><span [class.bad]="net() < 0" [class.acc]="net() >= 0">{{ net() < 0 ? '−' : '+' }}<sigo-count [value]="abs(net())" /></span> XP no mês</div>
+    <div class="cl-bars mt16" [style.--n]="days().length">
+      @for (day of days(); track day.day) {
+        <button [class.today]="day.today" [class.sel]="day.day === selected()" (click)="chosen.set(day.day)" [title]="shortDay(day.day) + ': +' + day.gained + ' / −' + day.lost">
+          <i [style.height.%]="day.gained ? max(8, day.gained / top() * 100) : 0"></i>
+          @if (day.lost) { <em [style.height.%]="min(35, day.lost / top() * 100)"></em> }
+        </button>
+      }
+    </div>
+    <div class="row between tiny muted mt8"><span>1</span><span>{{ 'XP ganho por dia' + (lost() ? ' · vermelho é o que saiu' : '') }}</span><span>{{ days().length }}</span></div>
+  </div>
+  <div class="hx-stats">
+    @if (best(); as day) { <sigo-stat icon="bolt" color="#facc15" label="Melhor dia" [note]="longDay(day.day)">+{{ day.gained }} <small>XP</small></sigo-stat> }
+    @else { <sigo-stat icon="bolt" color="#facc15" label="Melhor dia" note="nenhum XP no mês">—</sigo-stat> }
+    @if (egos()) {
+      <sigo-stat icon="mask" color="#a78bfa" [label]="egoNames()" note="dias na reflexão do mês"><span class="good">{{ wins('good') }}</span>&ngsp;<small>×</small>&ngsp;<span class="bad">{{ wins('bad') }}</span></sigo-stat>
+    }
+    <sigo-stat icon="flame" color="#fb923c" label="Sequência" [note]="'recorde ' + streak().best" link="/checklist"><sigo-count [value]="streak().current" />&ngsp;<small>{{ plural(streak().current, 'dia', 'dias') }}</small></sigo-stat>
+  </div>
+</sigo-hero>
+
+<div class="grid g3 mt16">
+  <div class="card span2">
+    <div class="cal cl-cal">
+      @for (name of weekdays; track name) { <div class="dh">{{ name }}</div> }
+      @for (blank of month().blanks; track $index) { <div class="d out"></div> }
+      @for (day of days(); track day.day) {
+        <div class="d l{{ day.strength }}" role="button" [class.today]="day.today" [class.sel]="day.day === selected()" [class.fut]="day.future" (click)="chosen.set(day.day)">
+          <span class="cl-n">{{ $index + 1 }}</span>
+          @if (day.gained) { <span class="cl-xp">+{{ day.gained }}</span> }
+          @if (day.winner) { <span class="eg" [style.background]="day.winner === 'good' ? 'var(--good)' : 'var(--bad)'"></span> }
+        </div>
+      }
+    </div>
+    <div class="legend">
+      <span><i style="background: rgba(255, 255, 255, .08)"></i>Sem atividade</span><span><i style="background: rgba(var(--accent-rgb), .3)"></i>Ativo</span><span><i style="background: var(--accent)"></i>Dia forte · 100+ XP</span>
+      @if (egos()) { <span><i style="background: var(--good)"></i>{{ life().egoName('good') }}</span><span><i style="background: var(--bad)"></i>{{ life().egoName('bad') }}</span> }
+    </div>
+  </div>
+  <div class="card">
+    @if (selected(); as day) { <sigo-day-detail [day]="day" /> } @else {
+      <div class="ctitle">Escolha um dia</div>
+      <p class="small muted">Toque num quadrado ou numa barra. Cada dia guarda o que você registrou: checklist, diário, canalização, egos e o XP que entrou e saiu.</p>
+    }
+  </div>
+</div>

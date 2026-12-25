@@ -35,7 +35,7 @@ const asFunction = t => ({ type: 'function', function: { name: t.name, descripti
 
 // a parte fixa vem primeiro (regras e guia): servidores com cache de prefixo não reprocessam
 // quem usa o app em inglês: as instruções abaixo seguem em português (é a base testada), mas a resposta sai em inglês
-// e com os nomes de tela e botão que a pessoa vê (os mesmos do frontend/src/i18n-en.js)
+// e com os nomes de tela e botão que a pessoa vê (os mesmos do frontend/src/app/core/i18n/en.dictionary.ts)
 const EN_RULES = [
   '# LANGUAGE: ENGLISH',
   'The person uses Sigo in American English. Always reply in natural American English, even though the instructions below are written in Portuguese and some app data may be in Portuguese. Never answer in Portuguese unless the person writes to you in Portuguese.',

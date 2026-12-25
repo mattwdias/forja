@@ -1,0 +1,147 @@
+/* música de fundo */
+
+#music {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 70;
+}
+
+#music.off .mu-ui {
+  display: none;
+}
+
+.mu-hidden {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  width: 200px;
+  height: 200px;
+  opacity: 0;
+  pointer-events: none;
+  z-index: -1;
+  overflow: hidden;
+}
+
+.mu-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 220px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  background: rgba(22, 22, 26, .9);
+  border: 1px solid var(--line-2);
+  backdrop-filter: blur(14px);
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--txt);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .35);
+}
+
+.mu-pill span:last-child {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mu-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 330px;
+  padding: 10px 10px 10px 12px;
+  border-radius: 18px;
+  background: rgba(22, 22, 26, .92);
+  border: 1px solid var(--line-2);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, .4);
+}
+
+.mu-btn {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(180deg, var(--accent-2), var(--accent));
+  color: #1b0c03;
+}
+
+.mu-txt {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.mu-txt b,
+.mu-txt span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mu-txt b {
+  font-size: 12.5px;
+}
+
+.mu-txt span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.mu-vol {
+  width: 70px !important;
+}
+
+.eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+}
+
+.eq i {
+  width: 3px;
+  background: var(--accent);
+  border-radius: 2px;
+  animation: eq 1s infinite ease-in-out;
+}
+
+.eq i:nth-child(2) {
+  animation-delay: .2s;
+}
+
+.eq i:nth-child(3) {
+  animation-delay: .4s;
+}
+
+@media (max-width: 760px) {
+  #music {
+    right: 12px;
+    bottom: 84px;
+  }
+  .mu-card {
+    width: calc(100vw - 24px);
+  }
+  #music {
+    bottom: calc(76px + env(safe-area-inset-bottom)) !important;
+  }
+}
+
+@keyframes eq {
+  0%,
+  100% {
+    height: 4px;
+  }
+  50% {
+    height: 14px;
+  }
+}
+
+.mu-row {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}

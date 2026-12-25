@@ -1,0 +1,31 @@
+@if (graph().nodes.length) {
+  <div class="card hl">
+    <div class="row wrap small muted mb8 nlegend">
+      @for (item of legend(); track item.type) {
+        <button class="nleg" [class.off]="item.off" (click)="toggle(item.type)" [attr.aria-pressed]="!item.off" [title]="(item.off ? 'Mostrar ' : 'Apagar ') + item.title"><i [class]="item.type === 'wiki' ? 'nwiki' : 'dot'" [style.background]="item.color"></i>{{ item.label }}</button>
+      }
+      <button class="btn sm nflat" [class.gone]="!solid()" (click)="moveTo(0)"><sigo-icon name="map" [size]="14" /> Voltar ao 2D</button>
+    </div>
+    <svg class="ngraph" [class.hl]="hovered() !== null" [class.drag]="turning()" [attr.viewBox]="'0 0 ' + width + ' ' + height" width="100%"
+      (pointerdown)="press($event)" (pointermove)="drag($event)" (pointerup)="release()" (pointercancel)="release()" (dblclick)="flatten($event)" (pointerleave)="hovered.set(null)">
+      <g class="nge">
+        @for (line of lines(); track $index) {
+          <line [class.dim]="line.dim" [class.on]="line.on" [attr.x1]="line.x1" [attr.y1]="line.y1" [attr.x2]="line.x2" [attr.y2]="line.y2" [attr.opacity]="line.opacity"
+            [attr.stroke]="line.color" [attr.stroke-opacity]="line.wiki ? 1 : .55" [attr.stroke-width]="line.wiki ? 1.2 : 1.8" [attr.stroke-dasharray]="line.wiki ? '4 4' : null" />
+        }
+      </g>
+      <g class="ngn">
+        @for (dot of dots(); track dot.index) {
+          <g class="gn" translate="no" [class.dim]="dot.dim" [class.on]="dot.on" [attr.opacity]="dot.opacity" (click)="open(dot.index)" (pointerenter)="hover(dot.index)" (pointerleave)="hover(null)">
+            <circle [attr.cx]="dot.x" [attr.cy]="dot.y" [attr.r]="dot.radius" [attr.fill]="dot.color" [attr.fill-opacity]="dot.note ? null : .25" [attr.stroke-width]="dot.note ? null : 2" [attr.stroke]="dot.note ? null : dot.color" />
+            <text [attr.x]="dot.x" [attr.y]="dot.textY" text-anchor="middle" [attr.font-size]="dot.fontSize" [attr.opacity]="dot.textOpacity" [attr.fill]="dot.note ? 'var(--txt)' : 'var(--muted)'">{{ dot.label }}</text>
+            <title>{{ dot.title }}</title>
+          </g>
+        }
+      </g>
+    </svg>
+    <div class="small muted mt8">Toque num ponto para abrir. Arraste para girar em 3D; duplo clique ou "Voltar ao 2D" para achatar. Notas soltas aparecem sem linhas: ligue-as a algo em "Ligar a…".</div>
+  </div>
+} @else {
+  <div class="card"><sigo-empty icon="map" heading="Nada para mapear ainda" text="Crie notas e ligue-as a metas, hábitos e rotina. As conexões aparecem aqui." /></div>
+}

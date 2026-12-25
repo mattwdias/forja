@@ -1,0 +1,27 @@
+<sigo-modal-head [heading]="item() ? 'Editar item' : 'Novo item'" sub="O vision board ilustra metas que você já tem." />
+<sigo-field label="Tipo"><sigo-segment [options]="kinds" [(value)]="kind" /></sigo-field>
+@if (kind() === 'image') {
+  <sigo-field label="Imagem">
+    <div class="row"><label class="btn sm" sigoFile accept="image/*" (picked)="pick($event)"><sigo-icon name="upload" [size]="13" /> Enviar do computador</label><span class="small muted">ou cole um link:</span></div>
+    <input class="input mt8" [(ngModel)]="link" placeholder="https://…">
+    @if (preview()) { <img class="vf-preview" [src]="preview()" alt=""> }
+  </sigo-field>
+}
+<sigo-field label="Título" note="(opcional)"><input class="input" [(ngModel)]="title"></sigo-field>
+<sigo-field [label]="textLabel()"><textarea class="input" rows="3" [(ngModel)]="text"></textarea></sigo-field>
+@if (kind() === 'quote') { <sigo-field label="Autor"><input class="input" [(ngModel)]="author"></sigo-field> }
+<div class="grid g2">
+  <sigo-field label="Ano do quadro"><input class="input" type="number" [(ngModel)]="year"></sigo-field>
+  <sigo-field label="Meta ligada" note="(opcional)"><select class="input" [(ngModel)]="goalId"><option value="">Nenhuma</option>@for (goal of goals(); track goal.id) { <option [value]="goal.id">{{ goal.title }}</option> }</select></sigo-field>
+</div>
+<sigo-field label="Área"><sigo-segment [options]="areas()" [(value)]="area" /></sigo-field>
+<div class="row between">
+  @if (item()) {
+    <div class="row">
+      <button class="btn danger" (click)="remove()" aria-label="Apagar"><sigo-icon name="trash" [size]="14" /></button>
+      <button class="btn" title="Mover para trás" (click)="move(-1)"><sigo-icon name="chevl" [size]="14" /></button>
+      <button class="btn" title="Mover para frente" (click)="move(1)"><sigo-icon name="chev" [size]="14" /></button>
+    </div>
+  } @else { <span></span> }
+  <div class="row"><button class="btn" (click)="modal.close()">Cancelar</button><button class="btn pri" (click)="save()">{{ item() ? 'Salvar' : 'Adicionar' }}</button></div>
+</div>

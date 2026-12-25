@@ -1,0 +1,169 @@
+/* forms */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.field label,
+.flabel {
+  font-size: 11px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 650;
+}
+
+.input {
+  width: 100%;
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1px solid var(--line-2);
+  background: rgba(0, 0, 0, .35);
+  outline: none;
+  transition: .15s;
+}
+
+.input:focus {
+  border-color: rgba(var(--accent-rgb), .6);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .15);
+}
+
+textarea:where(.input) {
+  min-height: 110px;
+  resize: vertical;
+  line-height: 1.55;
+}
+
+.seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.seg button {
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line-2);
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.seg button.on {
+  background: #f4f2ef;
+  color: #111;
+  border-color: transparent;
+}
+
+.switch {
+  width: 44px;
+  height: 26px;
+  border-radius: 999px;
+  background: #2b2b31;
+  position: relative;
+  transition: .2s;
+  flex: 0 0 44px;
+}
+
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #bdb9b2;
+  transition: .2s;
+}
+
+.switch.on {
+  background: var(--accent);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .16);
+}
+
+.switch.on::after {
+  left: 21px;
+  background: #1b0c03;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .35);
+}
+
+@media (max-width: 760px) {
+  .input {
+    font-size: 16px;
+  }
+  .switch::before {
+    content: '';
+    position: absolute;
+    inset: -9px -6px;
+  }
+}
+
+.emo-title {
+  margin-bottom: 6px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.input.time {
+  max-width: 160px;
+}
+
+/* seletor de idioma (i18n.js): login e Perfil */
+
+.lang-sw {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.scale {
+  display: grid;
+  grid-template-columns: repeat(11, 1fr);
+  gap: 4px;
+}
+
+.scale button {
+  padding: 8px 0;
+  border-radius: 8px;
+  border: 1px solid var(--line-2);
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.scale button.on {
+  background: var(--accent);
+  color: #1b0c03;
+  border-color: transparent;
+}
+
+/* texto curto dentro de uma janela */
+.input.short {
+  min-height: 60px;
+}
+
+.input.date {
+  max-width: 200px;
+}
+
+/* busca com a lupa dentro */
+.search-field {
+  position: relative;
+  display: block;
+}
+
+.search-field>span {
+  position: absolute;
+  left: 11px;
+  top: 11px;
+}
+
+.search-field .input {
+  padding-left: 34px;
+}

@@ -1,0 +1,9 @@
+@if (item().kind === 'image') { <sigo-media-image [url]="image()" [alt]="item().title" (settled)="settled.emit()" /> }
+<div class="vcap">
+  @switch (item().kind) {
+    @case ('image') { @if (item().title) { <b>{{ item().title }}</b> } @if (item().text) { <p>{{ item().text }}</p> } }
+    @case ('quote') { <p class="q">“{{ item().text }}”</p> @if (item().author) { <div class="small muted">{{ item().author }}</div> } }
+    @case ('text') { @if (item().title) { <b class="vtitle">{{ item().title }}</b> } <p>{{ item().text }}</p> }
+  }
+  <div class="vfoot"><sigo-area-tag [area]="item().area" />@if (goal(); as goal) { <span class="tag"><sigo-icon name="target" [size]="11" /> {{ goal.title }}</span> }</div>
+</div>

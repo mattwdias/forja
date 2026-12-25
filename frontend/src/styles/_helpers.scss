@@ -1,0 +1,20 @@
+/* ajustes de uma linha só nos modelos das telas: vêm por último, para ganhar do estilo da peça */
+.gap4 { gap: 4px; }
+.gap6 { gap: 6px; }
+.gap8 { gap: 8px; }
+.gap12 { gap: 12px; }
+.gap16 { gap: 16px; }
+.end { justify-content: flex-end; }
+.center { justify-content: center; }
+.top { align-items: flex-start; }
+.fill { flex: 1; min-width: 0; }
+.ellipsis { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pre { white-space: pre-wrap; }
+.m0 { margin: 0; }
+.list { padding-left: 18px; }
+.lead-text { font-size: 16px; line-height: 1.55; }
+.center-text { text-align: center; }
+.nowrap { white-space: nowrap; }
+.bottom { align-items: flex-end; }
+.clamp4 { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.mono { font-family: ui-monospace, monospace; }

@@ -71,10 +71,10 @@ Ele cria a pilha `forja` (CloudFormation, `infra/forja.yml`), guarda a configura
 
 `.github/workflows/deploy.yml` roda o smoke (243 chamadas contra um banco de teste) e, se passar, `infra/deploy.sh`:
 
-1. gera o frontend;
+1. gera o frontend (`npm run build`: confere os tipos e monta o Angular, os workers de voz e o companion);
 2. empacota o backend para as Lambdas (o `better-sqlite3` já traz o binário pronto para Linux, nada é compilado) e troca o código das 3;
 3. gera as rotas do API Gateway a partir do catálogo e publica no estágio `prod`;
-4. envia o site para o S3 e limpa o cache do CloudFront;
+4. envia o site para o S3 (o que tem hash no nome fica um ano em cache; as páginas são conferidas sempre) e limpa o cache do CloudFront;
 5. confere `/api/health`.
 
 O GitHub entra na AWS sem chave guardada: troca um token de curta duração pela função `forja-github-deploy` (OIDC), que só aceita a branch `main` deste repositório e só pode fazer essas cinco coisas.

@@ -1,0 +1,12 @@
+<sigo-modal-head [heading]="block() ? 'Editar bloco' : 'Novo bloco'" />
+<sigo-field label="O que é"><input class="input" [(ngModel)]="name" placeholder="Ex: academia, bloco de foco, aula" autofocus></sigo-field>
+<div class="row">
+  <sigo-field class="fill" label="Começa"><input class="input" type="time" [(ngModel)]="start"></sigo-field>
+  <sigo-field class="fill" label="Termina"><input class="input" type="time" [(ngModel)]="end"></sigo-field>
+</div>
+<sigo-field label="Categoria"><sigo-segment [options]="categories" [(value)]="category" /></sigo-field>
+<sigo-field label="Em quais dias"><sigo-multi-segment [options]="weekdayOptions" [(values)]="weekdays" /></sigo-field>
+<div class="row between">
+  @if (block()) { <button class="btn danger" (click)="remove()"><sigo-icon name="trash" [size]="15" /> Excluir</button> } @else { <span></span> }
+  <div class="row"><button class="btn" (click)="modal.close()">Cancelar</button><button class="btn pri" (click)="save()">{{ block() ? 'Salvar' : 'Criar bloco' }}</button></div>
+</div>

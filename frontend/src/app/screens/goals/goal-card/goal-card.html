@@ -1,0 +1,54 @@
+<div class="row between wrap">
+  <div class="row wrap gap6">
+    <sigo-area-tag [area]="goal().area" />
+    @if (goal().status === 'achieved') { <span class="tag good">alcançada</span> } @else if (goal().status === 'dropped') { <span class="tag">deixada de lado</span> }
+    @if (deadline(); as deadline) { <span class="tag" [class.bad]="deadline.late">{{ deadline.text }}</span> }
+  </div>
+  <div class="row">
+    <button class="btn sm" (click)="showPlan()"><sigo-icon name="list" [size]="13" /> Plano de ação</button>
+    <button class="iconbtn" (click)="edit()" aria-label="Editar"><sigo-icon name="edit" [size]="15" /></button>
+    <button class="iconbtn" (click)="remove()" aria-label="Apagar"><sigo-icon name="trash" [size]="15" /></button>
+  </div>
+</div>
+<div class="gl-head">
+  <div class="fill"><h3>{{ goal().title }}</h3>@if (goal().why) { <p class="small muted">Por quê: {{ goal().why }}</p> }</div>
+  <div class="gl-pct"><sigo-count [value]="goal().progress_percent" /><small>%</small></div>
+</div>
+<div class="gl-track">
+  <i [style.width.%]="goal().progress_percent"></i>
+  @if (pace(); as pace) { <b [style.left.%]="pace.expected" [title]="'Pelo prazo, o esperado hoje é ' + round(pace.expected) + '%'"><span>hoje</span></b> }
+</div>
+<div class="row wrap small mt12 gap8">
+  @if (goal().metric.target !== null) {
+    <span class="muted">Métrica:</span><b>{{ goal().metric.current ?? goal().metric.start ?? 0 }}</b><span class="muted">de {{ goal().metric.target }} {{ goal().metric.unit }}</span>
+    @if (active()) { <button class="btn sm" (click)="updateMetric()">Atualizar</button> }
+  } @else { <span class="muted">{{ goal().actions_done }} de {{ goal().actions_total }} ações feitas</span> }
+  @if (pace(); as pace) { <span class="tag gl-pace" [class.good]="pace.onTrack" [class.bad]="!pace.onTrack">{{ pace.onTrack ? 'no ritmo' : 'atrás do ritmo' }}</span> }
+</div>
+<div class="section-label">Ações do plano</div>
+@for (action of goal().actions; track action.id) {
+  <div class="item ga-item" [class.done]="action.status === 'done'">
+    <sigo-check [on]="action.status === 'done'" [label]="action.title" [size]="16" (pressed)="goals.setActionStatus(goal(), action, action.status === 'done' ? 'todo' : 'done')" />
+    <div class="fill"><div class="lbl">{{ action.title }}</div><div class="tiny muted">{{ describe(action) }}</div></div>
+    @if (action.status !== 'done') {
+      <button class="chip" [class.acc]="action.status === 'doing'" (click)="goals.setActionStatus(goal(), action, action.status === 'doing' ? 'todo' : 'doing')">{{ action.status === 'doing' ? 'Fazendo' : 'A fazer' }}</button>
+      <button class="iconbtn" title="Levar para a rotina" (click)="schedule(action)"><sigo-icon name="clock" [size]="15" /></button>
+    }
+    <button class="iconbtn" (click)="goals.removeAction(goal(), action)" aria-label="Remover"><sigo-icon name="x" [size]="14" /></button>
+  </div>
+} @empty { <div class="small muted">Nenhuma ação ainda. O que é o próximo passo concreto?</div> }
+@if (active()) {
+  <div class="row wrap mt12">
+    <button class="btn sm" (click)="addAction()"><sigo-icon name="plus" [size]="13" /> Ação</button>
+    <button class="btn sm" (click)="addHabit()"><sigo-icon name="checksq" [size]="13" /> Hábito que sustenta</button>
+    <button class="btn sm pri" (click)="achieve()"><sigo-icon name="trophy" [size]="13" /> Alcancei</button>
+    <button class="btn sm" (click)="drop()">Deixar de lado</button>
+  </div>
+} @else { <button class="btn sm mt12" (click)="goals.move(goal(), 'reopen')">Reabrir</button> }
+@if (goal().habits.length || goal().routine_blocks.length) {
+  <div class="row wrap mt12 gap6">
+    @for (habit of goal().habits; track habit.id) { <a class="chip" routerLink="/checklist"><sigo-icon name="checksq" [size]="12" /> {{ habit.label }}</a> }
+    @for (block of goal().routine_blocks; track block.id) { <a class="chip" routerLink="/routine"><sigo-icon name="clock" [size]="12" /> {{ block.name }} · {{ weekdaysOf(block.weekdays) }} {{ block.start }}</a> }
+  </div>
+}
+@if (goal().notes.length) { <div class="row wrap mt12 gap6">@for (note of goal().notes; track note.id) { <sigo-link-chip [link]="{ type: 'note', id: note.id, label: note.title }" /> }</div> }

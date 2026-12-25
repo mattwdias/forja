@@ -1,0 +1,68 @@
+@if (progress(); as p) {
+  <sigo-page-head [eyebrow]="'Desafio ativo · dia ' + p.dayNumber + ' de ' + p.def.days" [heading]="p.def.name" tips="challenges"><button class="btn" (click)="quit()">Desistir</button></sigo-page-head>
+  <sigo-hero>
+    <sigo-hero-ring [value]="p.daysDone / p.def.days">
+      <div class="hx-eb"><sigo-icon name="flag" [size]="13" /> dia {{ p.dayNumber }}</div>
+      <div class="hx-num"><sigo-count [value]="p.daysDone" /><small>/{{ p.def.days }}</small></div>
+      <div class="hx-cap">dias cumpridos</div>
+    </sigo-hero-ring>
+    <div class="hx-body">
+      <div class="eyebrow">{{ p.def.description }}</div>
+      @if (p.daysLeft) { <div class="hx-title">{{ plural(p.daysLeft, 'Falta', 'Faltam') }} <span class="acc">{{ p.daysLeft }}</span> {{ plural(p.daysLeft, 'dia', 'dias') }} para a medalha</div> }
+      @else { <div class="hx-title">Medalha <span class="acc">garantida</span></div> }
+      <div class="row wrap mt12 gap6">
+        <span class="chip"><sigo-icon name="calendar" [size]="13" /> termina em {{ shortDay(p.lastDay) }}</span>
+        <span class="chip"><b class="acc">+{{ rules().challenge_completed }}</b> XP ao completar</span>
+      </div>
+      <hr class="divider">
+      <div class="eyebrow mb8">Os {{ p.def.days }} dias</div>
+      <div class="ch-days" [style.--n]="min(p.def.days, 15)">@for (day of p.days; track day.day) { <span [class]="day.look" [title]="day.title">{{ day.number }}</span> }</div>
+      <div class="legend"><span><i class="cur"></i>Cumprido</span><span><i class="bad"></i>Ficou de fora</span><span><i class="today"></i>Hoje</span></div>
+    </div>
+    <div class="hx-streak ch-today" [class.on]="p.todayComplete">
+      <sigo-mini-ring [value]="p.rulesDone / p.def.rules.length" [color]="p.todayComplete ? 'var(--good)' : 'var(--accent)'" [size]="96" [text]="p.rulesDone + '/' + p.def.rules.length" />
+      <div class="lbl mt12">Regras de hoje</div>
+      <div class="tiny muted">{{ (p.todayComplete ? 'Dia cumprido · +' : 'Todas valem +') + rules().challenge_day_completed + ' XP' }}</div>
+    </div>
+  </sigo-hero>
+  <div class="section-label">Regras de hoje</div>
+  <div class="card">
+    @for (rule of p.rules; track $index) {
+      <div class="item hb" [class.done]="rule.done"><sigo-check [on]="rule.done" [label]="rule.text" (pressed)="toggle($index, rule.done)" /><div class="hb-txt"><div class="lbl">{{ rule.text }}</div></div></div>
+    }
+  </div>
+} @else {
+  <sigo-page-head eyebrow="Desafios · um por vez" heading="Um desafio com começo e fim" tips="challenges" />
+  <div class="card hero">
+    <div class="ch-pick">
+      <span class="icon-hero"><sigo-icon name="flag" [size]="26" /></span>
+      <div class="fill">
+        <div class="eyebrow">Nenhum desafio ativo</div>
+        <div class="hx-title">Escolha um e comece <span class="acc">hoje</span></div>
+        <div class="small muted mt8">Cada dia com todas as regras cumpridas vale +{{ rules().challenge_day_completed }} XP. Ao completar: +{{ rules().challenge_completed }} XP e uma medalha.</div>
+      </div>
+      <div class="ch-pickn"><b>{{ won().length }}</b><span>{{ plural(won().length, 'medalha', 'medalhas') }}</span></div>
+    </div>
+  </div>
+  <div class="section-label">Escolha um desafio</div>
+  <div class="grid g2">
+    @for (def of life().catalog.challenges; track def.slug) {
+      <div class="card chc" [class.got]="won().includes(def.slug)">
+        <div class="chc-top">
+          <span class="chc-days"><b>{{ def.days }}</b><small>dias</small></span>
+          <div class="fill"><h3>{{ def.name }}</h3><p class="small muted">{{ def.description }}</p></div>
+          @if (won().includes(def.slug)) { <span class="tag good"><sigo-icon name="trophy" [size]="11" /> concluído</span> }
+        </div>
+        <div class="chc-rules">@for (rule of def.rules; track rule) { <span><sigo-icon name="check" [size]="13" [stroke]="2.6" /> {{ rule }}</span> }</div>
+        <button class="btn pri mt16" (click)="start(def)"><sigo-icon name="play" [size]="13" /> Começar hoje</button>
+      </div>
+    }
+  </div>
+}
+
+@if (medals().length) {
+  <div class="section-label">Medalhas</div>
+  <div class="ch-medals">
+    @for (def of medals(); track $index) { <span class="ch-medal"><span><sigo-icon name="trophy" [size]="18" /></span><b>{{ def.name }}</b>&ngsp;<small>{{ def.days }} dias</small></span> }
+  </div>
+}

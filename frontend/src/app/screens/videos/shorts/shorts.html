@@ -1,0 +1,18 @@
+<div class="sh-top">
+  <button class="iconbtn" (click)="closed.emit()" aria-label="Fechar"><sigo-icon name="chevl" /></button><b>Shorts</b>
+  <span class="sh-clock" [class.low]="secondsLeft() <= 30">{{ session() ? clock(secondsLeft()) : '' }}</span>
+</div>
+<div class="sh-body">
+  @if (message(); as message) {
+    <div class="sh-msg"><sigo-empty icon="clock" [heading]="message.heading" [text]="message.text"><button class="btn white mt16" (click)="closed.emit()">Voltar</button></sigo-empty></div>
+  } @else if (short(); as short) {
+    <div class="sh-stage">
+      @for (one of [short]; track one.youtube_id) { <div class="sh-frame"><div #screen></div></div> }
+      <div class="sh-cap"><b translate="no">{{ short.title }}</b><span>{{ short.channel }} · {{ position() + 1 }} de {{ deck().length }}</span></div>
+    </div>
+    <div class="sh-nav">
+      <button class="iconbtn" [disabled]="!position()" (click)="move(-1)" aria-label="Anterior"><sigo-icon name="chevl" [size]="22" /></button>
+      <button class="iconbtn" (click)="move(1)" aria-label="Próximo"><sigo-icon name="chev" [size]="22" /></button>
+    </div>
+  } @else { <sigo-loading /> }
+</div>

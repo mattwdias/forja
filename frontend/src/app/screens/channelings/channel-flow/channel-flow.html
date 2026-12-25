@@ -1,0 +1,68 @@
+<div class="mhead">
+  <div>
+    <div class="eyebrow">Canalizar · passo {{ step() }} de 4</div>
+    <div class="steps-dots">@for (n of steps; track n) { <i [class.on]="n <= step()"></i> }</div>
+  </div>
+  <button class="iconbtn" (click)="modal.close()" aria-label="Fechar"><sigo-icon name="x" /></button>
+</div>
+
+@switch (step()) {
+  @case (1) {
+    <h2>Respira e deixa a vontade passar</h2>
+    <p class="muted small">Impulso é uma onda: sobe, chega no pico e desce.</p>
+    <div class="seg mt12" id="mins">
+      @for (minutes of [3, 5, 10]; track minutes) { <button [class.on]="breathing.minutes() === minutes" (click)="breathing.restart(minutes)">{{ minutes }} min</button> }
+    </div>
+    <div class="cf-breath" [class.paused]="!breathing.running()" role="button" tabindex="0" aria-label="Respiração guiada: toque para pausar ou continuar"
+      (click)="toggleBreathing()" (keydown.enter)="toggleBreathing($event)" (keydown.space)="toggleBreathing($event)">
+      <div class="cf-ring"></div>
+      <div class="cf-orb" [style.--s]="breathing.scale().toFixed(4)"></div>
+      <div class="cf-txt"><div class="cf-clk">{{ breathingClock() }}</div><div class="cf-ph">{{ breathing.phase() }}</div></div>
+    </div>
+    <div class="tiny dim cf-hint">Toque no círculo para pausar. Com a tela apagada o tempo continua contando.</div>
+    <div class="flabel mt24 mb8">Vontade agora</div>
+    <sigo-scale [(value)]="before" />
+    <sigo-field class="mt16" label="Seu motivo pra parar">
+      <input class="input" [(ngModel)]="reason" placeholder="Ex: quero chegar nos 90 dias">
+      <span class="tiny dim">Fica guardado só neste navegador.</span>
+    </sigo-field>
+    <div class="row between">
+      <button class="btn" (click)="leaveBreathing()">Pular</button>
+      <button class="btn pri" (click)="leaveBreathing()">Passou um pouco <sigo-icon name="chev" [size]="15" /></button>
+    </div>
+  }
+  @case (2) {
+    <h2>Para onde vai essa energia?</h2>
+    <p class="muted small">Escolha algo que dê para fazer agora, em poucos minutos.</p>
+    <div class="col mt16">
+      @for (option of actions; track option) { <button class="item cf-action" [class.on]="action() === option" (click)="choose(option)">{{ option }}</button> }
+    </div>
+    <sigo-field class="mt12" label="Ou escreva a sua"><input class="input" [(ngModel)]="custom" placeholder="Ex: tocar violão"></sigo-field>
+    <div class="row between">
+      <button class="btn" (click)="step.set(1)"><sigo-icon name="chevl" [size]="15" /> Voltar</button>
+      <button class="btn pri" (click)="startAction()">Vou fazer isso <sigo-icon name="chev" [size]="15" /></button>
+    </div>
+  }
+  @case (3) {
+    <h2>Vai lá</h2>
+    <div class="card mt12 bar-accent cf-doing">{{ action() }}</div>
+    <div class="breath" style="--s:.8"><div class="t"><div class="mid">{{ doingClock() }}</div><div class="small muted">fazendo</div></div></div>
+    <div class="row between">
+      <button class="btn" (click)="leaveDoing(2)"><sigo-icon name="chevl" [size]="15" /> Voltar</button>
+      <button class="btn pri" (click)="leaveDoing(4)"><sigo-icon name="check" [size]="15" /> Fiz</button>
+    </div>
+  }
+  @case (4) {
+    <h2>E agora, como está?</h2>
+    <p class="muted small">Antes você estava em {{ before() }}.</p>
+    <div class="flabel mt16 mb8">Vontade agora</div>
+    <sigo-scale [(value)]="after" />
+    <sigo-field class="mt16" label="Observação" note="(opcional)">
+      <textarea class="input cf-note" rows="2" [(ngModel)]="note" placeholder="O que você sentiu antes de canalizar"></textarea>
+    </sigo-field>
+    <div class="row between">
+      <button class="btn" (click)="beginDoing()"><sigo-icon name="chevl" [size]="15" /> Voltar</button>
+      <button class="btn pri" (click)="save()">Registrar</button>
+    </div>
+  }
+}

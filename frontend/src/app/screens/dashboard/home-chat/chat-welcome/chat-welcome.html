@@ -1,0 +1,20 @@
+<div class="as-pick" role="radiogroup" aria-label="Falar com">
+  <span class="tiny muted">Falar com</span>
+  <button class="chip" [class.on]="!persona()" (click)="choose(null)" role="radio" [attr.aria-checked]="!persona()"><sigo-icon name="sparkle" [size]="13" /> Sigo</button>
+  @for (item of personas(); track item.id) {
+    <button class="chip" [class.on]="item.id === persona()?.id" (click)="choose(item.id)" role="radio" [attr.aria-checked]="item.id === persona()?.id" translate="no">{{ item.icon }} {{ item.name }}</button>
+  }
+  <a class="chip" routerLink="/personas" title="Criar e editar personas"><sigo-icon [name]="personas().length ? 'edit' : 'plus'" [size]="13" /> {{ personas().length ? 'Personas' : 'Criar persona' }}</a>
+</div>
+@if (persona(); as persona) {
+  <h2 translate="no">{{ persona.name }}</h2>
+  <p class="small muted mt8">{{ personaIntro() }}</p>
+} @else {
+  <h2>Oi, {{ life().firstName }}. Em que posso ajudar?</h2>
+  <p class="small muted mt8">{{ chat.aiConnected()
+    ? 'Eu te mostro como o app funciona e o que fazer agora, consulto seus dados, crio metas, hábitos, lembretes e o resto, e marco o que você fez. Pode pedir do seu jeito e mandar fotos e PDFs.'
+    : 'Eu consulto seus dados e respondo, crio lembretes e anoto ideias. Por enquanto sem IA: entendo frases comuns em português.' }}</p>
+}
+@if (starters().length) {
+  <div class="row wrap mt16 gap8 center">@for (text of starters(); track text) { <button class="chip" (click)="suggested.emit(text)">{{ text }}</button> }</div>
+}

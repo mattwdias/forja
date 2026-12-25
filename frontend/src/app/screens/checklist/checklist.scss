@@ -1,0 +1,57 @@
+.hb-pips {
+  display: flex;
+  gap: 4px;
+}
+
+.hb-pips i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .1);
+}
+
+.hb-pips i.on {
+  background: var(--accent);
+  box-shadow: 0 0 8px rgba(var(--accent-rgb), .5);
+}
+
+.hb-mine {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.hb-mine .item+.item {
+  margin-top: 0;
+}
+
+.hb-mine .item {
+  background: var(--card);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  padding: 10px 10px 10px 14px;
+}
+
+.ck-n7 {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .hb-mine {
+    grid-template-columns: 1fr;
+  }
+  .ck-n14 {
+    display: none;
+  }
+  .ck-n7 {
+    display: inline;
+  }
+}
+
+.section-label.first {
+  margin-top: 6px;
+}
+
+.hx-num.rest {
+  font-size: 44px;
+}

@@ -1,0 +1,27 @@
+<sigo-search-field placeholder="Buscar em todas as notas" [value]="notes.query()" (searched)="notes.search($event)" />
+<div class="nfolders mt12">
+  <button class="nf" [class.on]="!notes.vault() && notes.folder() === null" (click)="notes.openFolder(null)"><sigo-icon name="grid" [size]="14" /><span>Todas</span><i>{{ notes.folders().total || '' }}</i></button>
+  @for (folder of notes.folders().folders; track folder.name) {
+    <button class="nf" [class.on]="!notes.vault() && notes.folder() === folder.name" (click)="notes.openFolder(folder.name)"><sigo-icon name="book" [size]="14" /><span>{{ folder.name || 'Sem pasta' }}</span><i>{{ folder.count }}</i></button>
+  }
+  <button class="nf" [class.on]="notes.vault()" (click)="openVault()"><sigo-icon name="lock" [size]="14" /><span>Cofre</span><i></i></button>
+</div>
+@if (notes.vault()) {
+  <div class="nvault mt12">
+    <div class="row between gap8"><b class="small"><sigo-icon name="lock" [size]="13" /> Cofre aberto</b><button class="btn sm" (click)="notes.lockVault()">Trancar</button></div>
+    <div class="tiny muted mt8">Fica fora do mapa, da busca e da IA. Tranca sozinho depois de 10 minutos sem uso.</div>
+  </div>
+}
+@if (tags().length) { <div class="row wrap mt12 ntags">@for (tag of tags(); track tag.name) { <button class="chip" [class.on]="notes.tag() === tag.name" (click)="notes.toggleTag(tag.name)">#{{ tag.name }}</button> }</div> }
+<div class="nlist mt12">
+  @if (notes.list(); as list) {
+    @for (note of list; track note.id) {
+      <button class="nitem" [class.on]="notes.note()?.id === note.id" (click)="notes.open(note.id)">
+        <div class="row between gap6"><b>@if (note.pinned) { <span class="acc"><sigo-icon name="pin" [size]="12" /></span>&ngsp;}{{ note.title }}</b>@if (note.links) { <span class="tiny dim"><sigo-icon name="link" [size]="11" /> {{ note.links }}</span> }</div>
+        <span>{{ note.excerpt }}</span>
+        <small>{{ note.folder ? note.folder + ' · ' : '' }}{{ dateOf(note.updated_at) }}</small>
+      </button>
+    } @empty { <div class="small muted nnone">Nenhuma nota aqui.</div> }
+  } @else { <sigo-loading /> }
+</div>
+<label class="btn sm block mt12" sigoFile accept=".md,text/markdown" multiple (picked)="notes.importFiles($event)"><sigo-icon name="upload" [size]="13" /> Importar arquivos .md</label>

@@ -1,0 +1,68 @@
+import { Injectable, inject, signal } from '@angular/core';
+import { BASE_PATH } from '../core/base-path';
+import { LANGUAGE } from '../core/i18n/language';
+import { readLines } from '../core/ndjson';
+import { NetworkActivity } from '../core/network-activity';
+
+export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+
+export class ApiError extends Error {
+  constructor(message: string, readonly code = '', readonly status = 0) { super(message); }
+}
+
+const TOKEN_KEY = 'forja.token';
+
+/** Única porta para a API REST. O navegador guarda só o token: o resto vem do servidor. */
+@Injectable({ providedIn: 'root' })
+export class ApiService {
+  private readonly activity = inject(NetworkActivity);
+  private readonly tokenSignal = signal(readToken());
+  readonly token = this.tokenSignal.asReadonly();
+
+  setToken(token: string | null): void {
+    this.tokenSignal.set(token || '');
+    try { token ? localStorage.setItem(TOKEN_KEY, token) : localStorage.removeItem(TOKEN_KEY); } catch { /* navegação privada */ }
+  }
+
+  get<T>(path: string): Promise<T> { return this.request<T>('GET', path); }
+
+  /** `quiet`: chamada de fundo (lembretes, tempo dos Shorts), não mostra carregando. */
+  async request<T>(method: HttpMethod, path: string, body?: unknown, { quiet = false } = {}): Promise<T> {
+    const done = quiet ? null : this.activity.start();
+    let response: Response;
+    try { response = await this.fetch(method, path, body); }
+    finally { done?.(); }
+    const json = await response.json().catch(() => ({}));
+    if (!response.ok) throw this.failure(response.status, json.error);
+    return json as T;
+  }
+
+  /** Resposta em pedaços: chama `onLine` a cada linha. */
+  async stream<T>(path: string, body: unknown, onLine: (line: T) => void): Promise<void> {
+    const response = await this.fetch('POST', path, body);
+    if (!response.ok || !response.body) throw this.failure(response.status, (await response.json().catch(() => ({}))).error);
+    await readLines(response.body, onLine);
+  }
+
+  /** Manda um arquivo como está (o nome vai num cabeçalho). */
+  async upload<T>(path: string, file: File, mime: string): Promise<T> {
+    const response = await this.fetch('POST', path, file, { 'content-type': mime, 'x-filename': encodeURIComponent(file.name || 'arquivo') });
+    const json = await response.json().catch(() => ({}));
+    if (!response.ok) throw this.failure(response.status, json.error);
+    return (json as { data: T }).data;
+  }
+
+  private async fetch(method: HttpMethod, path: string, body?: unknown, extraHeaders: Record<string, string> = {}): Promise<Response> {
+    const headers: Record<string, string> = { 'content-type': 'application/json', 'x-lang': LANGUAGE, ...extraHeaders };
+    if (this.token()) headers['authorization'] = 'Bearer ' + this.token();
+    try { return await fetch(BASE_PATH + path, { method, headers, body: body == null ? undefined : body instanceof Blob ? body : JSON.stringify(body) }); }
+    catch { throw new ApiError('Sem conexão com o servidor.'); }
+  }
+
+  private failure(status: number, error?: { message?: string; code?: string }): ApiError {
+    if (status === 401 && this.token()) { this.setToken(null); return new ApiError('Sessão expirada. Entre de novo.', 'session_expired', status); }
+    return new ApiError(error?.message ?? `Erro ${status}`, error?.code, status);
+  }
+}
+
+function readToken(): string { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; } }

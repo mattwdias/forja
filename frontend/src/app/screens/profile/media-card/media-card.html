@@ -1,0 +1,13 @@
+<div class="ctitle">Shorts e música</div>
+<div class="row between"><div><div class="lbl">Aba Shorts</div><div class="small muted">Baralho finito com orçamento de tempo.</div></div><sigo-switch [on]="shorts().enabled" label="Aba Shorts" (toggled)="videos.saveShortsSettings({ enabled: $event })" /></div>
+@if (shorts().enabled) {
+  <div class="grid g3 mt12 pf-shorts">
+    <sigo-field label="Minutos"><input #minutes class="input" type="number" min="1" max="120" [value]="shorts().minutes" (change)="videos.saveShortsSettings({ minutes: +minutes.value }, 'Orçamento atualizado')"></sigo-field>
+    <sigo-field label="Espera (h)"><input #wait class="input" type="number" min="0" max="48" step="0.5" [value]="shorts().cooldown_hours" (change)="videos.saveShortsSettings({ cooldown_hours: +wait.value }, 'Espera atualizada')"></sigo-field>
+    <sigo-field label="Baralho"><input #deck class="input" type="number" min="1" max="500" [value]="shorts().deck_size" (change)="videos.saveShortsSettings({ deck_size: +deck.value }, 'Baralho atualizado')"></sigo-field>
+  </div>
+}
+<div class="row between mt16">
+  <div class="fill"><div class="lbl">Música de fundo</div><div class="small muted">{{ playlist() }}</div></div>
+  <div class="row"><button class="btn sm" (click)="editMusic()">Músicas</button><sigo-switch [on]="!!music.settings()?.enabled" label="Música de fundo" (toggled)="toggleMusic($event)" /></div>
+</div>

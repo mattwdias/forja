@@ -1,0 +1,52 @@
+@if (enabled()) {
+  <div class="row wrap gap6">
+    <select #folder class="input ps-select" (change)="add('folder', folder.value); folder.value = ''" aria-label="Pasta inteira">
+      <option value="">+ Pasta inteira…</option>
+      @for (item of folders(); track item.name) { <option [value]="item.name">{{ item.name }} ({{ item.count }})</option> }
+    </select>
+    <select #tag class="input ps-select" (change)="add('tag', tag.value); tag.value = ''" aria-label="Tag">
+      <option value="">+ Tag…</option>
+      @for (item of tags(); track item.name) { <option [value]="item.name">#{{ item.name }} ({{ item.count }})</option> }
+    </select>
+  </div>
+  <input #search class="input mt8" (input)="query.set(search.value)" placeholder="Filtrar notas por título, pasta, tag ou conteúdo…" autocomplete="off">
+  <div class="ps-res">
+    @if (notes.error(); as error) { <div class="tiny bad ps-note">{{ error.message }}</div> }
+    @else if (!notes.hasValue()) { <div class="tiny muted ps-note">Carregando suas notas…</div> }
+    @else if (!notes.value().length) { <div class="tiny muted ps-note">Você ainda não tem notas.</div> }
+    @else if (!found().length) { <div class="tiny muted ps-note">Nenhuma nota com esse texto.</div> }
+    @else {
+      <div class="tiny muted ps-res-head">{{ query().trim() ? found().length + ' de ' + notes.value().length + ' notas' : notes.value().length + ' notas' }} · toque para ligar ou desligar</div>
+      @for (note of found().slice(0, maxShown); track note.id) {
+        <button class="ps-hit" [class.on]="chosen().has(note.id)" (click)="toggle(note)" [attr.aria-pressed]="chosen().has(note.id)" [disabled]="isPrivate(note)" [title]="isPrivate(note) ? 'Notas com a tag privada nunca vão para a IA' : ''">
+          <span class="ps-box">@if (chosen().has(note.id)) { <sigo-icon name="check" [size]="12" /> }</span><span>{{ note.title }}</span>
+          @if (note.folder) { <small class="muted">{{ note.folder }}</small> } @if (isPrivate(note)) { <small class="bad">privada</small> }
+        </button>
+      }
+      @if (found().length > maxShown) { <div class="tiny muted ps-note">E mais {{ found().length - maxShown }}. Digite para filtrar.</div> }
+    }
+  </div>
+} @else { <div class="small muted">Ligue o módulo Notas em Perfil → Módulos para dar notas às personas.</div> }
+
+<div class="row wrap mt8 gap6">
+  @for (source of sources(); track source.kind + source.value) {
+    <span class="chip ps-src" [class.bad]="source.missing" [title]="explain(source)">
+      @switch (source.kind) {
+        @case ('folder') { <sigo-icon name="book" [size]="12" /> {{ source.label || source.value }} }
+        @case ('tag') { #{{ source.value }} }
+        @default { <sigo-icon name="note" [size]="12" /> {{ source.label || 'Nota' }} }
+      }
+      <button (click)="remove(source)" aria-label="Tirar"><sigo-icon name="x" [size]="11" /></button>
+    </span>
+  } @empty { <span class="small muted">Nenhuma nota ligada. Sem notas, a persona responde só com o prompt.</span> }
+</div>
+<div class="tiny muted mt8">
+  @if (preview(); as preview) {
+    @if (preview.notes.length) {
+      {{ preview.notes.length }} {{ plural(preview.notes.length, 'nota entra', 'notas entram') }}, ~{{ thousands(preview.tokens) }} tokens de {{ thousands(preview.budget) }}:
+      @if (preview.mode === 'inline') { <b>vão inteiras</b> para a IA a cada mensagem. } @else { <b>passou do espaço</b>, então a IA vê a lista de títulos e busca nas notas quando precisa. }
+      @if (preview.private_skipped) { {{ preview.private_skipped }} com a tag privada ficam de fora. }
+      <div class="mt4" translate="no">{{ titles() }}</div>
+    } @else if (sources().length) { Essas fontes não têm nenhuma nota (ou só têm notas privadas). }
+  }
+</div>

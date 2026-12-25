@@ -1,0 +1,315 @@
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { BrowserVoice, canUseBrowserRecognition, type Dictation, hasBrowserRecognition, isMicrophoneDenied, recognizeOnce } from '../../../../voice/browser-speech';
+import { Ear } from '../../../../voice/ear';
+import { Mouth } from '../../../../voice/mouth';
+import type { DownloadProgress, SpokenSentence } from '../../../../voice/protocol';
+import { canRunVoiceModels, loadVoiceSettings, mouthDevice, saveVoiceSettings, voiceFor, type VoiceSettings } from '../../../../voice/settings';
+import { VoiceAudio } from '../../../../voice/voice-audio';
+import { afterWakeWord } from '../../../../voice/wake-word';
+import { BASE_PATH } from '../../../core/base-path';
+import { LANGUAGE, LOCALE } from '../../../core/i18n/language';
+import { t } from '../../../core/i18n/translator';
+import { AssistantService } from '../../../service/assistant.service';
+import { ReminderService } from '../../../service/reminder.service';
+import { ToastService } from '../../../service/toast.service';
+import { HomeChatService } from '../home-chat/home-chat.service';
+
+/** `sleeping`: só espera ouvir "Sigo"; `hearing`: alguém está falando; `idle`: parado, espera um toque. */
+export type VoiceState = 'loading' | 'sleeping' | 'listening' | 'hearing' | 'thinking' | 'speaking' | 'idle';
+
+const AWAKE_MS = 12_000; // depois de responder, dá para continuar sem repetir "Sigo"
+const MAX_SILENCES = 3;  // no reconhecimento do navegador, que ouve uma fala por vez
+const GOODBYE = /^(encerrar|encerra|parar|para tudo|tchau|sair|at[eé] mais|desligar|stop|exit|(good)?bye)[.!]?$/i;
+const REST = /^((pode )?(dormir|descansar)|obrigad[oa]|valeu|beleza|s[oó] isso|(go to )?sleep|thanks?( you)?|that'?s (it|all))[.!]?$/i;
+const isReady = (sentence: SpokenSentence): sentence is Required<SpokenSentence> => !!sentence.ps;
+const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+/**
+ * Modo voz: escuta o tempo todo, para de falar quando a pessoa fala e, com a palavra de ativação ligada, só presta atenção
+ * depois de ouvir "Sigo". Ouvir e falar rodam no aparelho (src/voice); só o texto vai para o servidor. Se o aparelho não
+ * roda os modelos, usa o reconhecimento e a voz do navegador.
+ */
+@Injectable({ providedIn: 'root' })
+export class VoiceModeService {
+  private readonly assistant = inject(AssistantService);
+  private readonly chat = inject(HomeChatService);
+  private readonly toast = inject(ToastService);
+
+  readonly on = signal(false);
+  readonly state = signal<VoiceState>('idle');
+  readonly engine = signal<'local' | 'browser'>('local');
+  readonly heard = signal('');
+  readonly reply = signal('');
+  readonly muted = signal(false);
+  /** volume do microfone, de 0 a 1 */
+  readonly level = signal(0);
+  /** dormindo, mas ouviu alguém falar */
+  readonly stirring = signal(false);
+  readonly settings = signal<VoiceSettings>(this.loadSettings());
+  readonly engines = signal({ ear: '', mouth: '', mouthState: 'off', direct: true });
+  private readonly downloads = signal<Record<string, DownloadProgress>>({});
+  readonly download = computed(() => {
+    const files = Object.values(this.downloads()).filter(file => file.total);
+    const total = files.reduce((sum, file) => sum + file.total, 0), loaded = files.reduce((sum, file) => sum + Math.min(file.loaded, file.total), 0);
+    return { percent: total ? Math.floor(loaded / total * 100) : 0, loadedMb: Math.round(loaded / 1048576), totalMb: Math.round(total / 1048576) };
+  });
+
+  private audio: VoiceAudio | null = null;
+  private dictation: Dictation | null = null;
+  private silences = 0;
+  /** cada fala nova ganha um número: a resposta de uma fala antiga é descartada */
+  private turn = 0;
+  private sleepTimer: ReturnType<typeof setTimeout> | undefined;
+  private readonly phonemes = new Map<string, SpokenSentence[]>();
+  private readonly browserVoice = new BrowserVoice(LOCALE);
+  private readonly mouth = new Mouth(BASE_PATH, { onChange: () => this.syncEngines(), onProgress: file => this.track(file) });
+  private readonly ear = new Ear(BASE_PATH, {
+    onReady: () => { this.syncEngines(); if (this.on() && this.state() === 'loading' && this.audio?.listening) this.enter(); },
+    onFailed: message => this.onEarFailed(message),
+    onSpeechStart: () => this.onSpeechStart(),
+    onMisfire: () => this.onNothingSaid(),
+    onText: text => this.onText(text.trim()),
+    onLevel: level => { if (this.on()) this.level.set(level); },
+    onProgress: file => this.track(file),
+  });
+
+  constructor() { inject(ReminderService).announce = text => { if (this.on()) void this.say(text); }; }
+
+  /* ---------- ligar e desligar ---------- */
+
+  /** Chame dentro do toque: é o que libera o som no iPhone. */
+  async start(): Promise<void> {
+    if (!isSecureContext || !navigator.mediaDevices?.getUserMedia) return this.toast.error('O modo voz precisa de https (ou localhost) para usar o microfone.');
+    this.on.set(true);
+    this.heard.set('');
+    this.reply.set('');
+    this.silences = 0;
+    if (this.settings().engine === 'browser' || !canRunVoiceModels()) return this.startWithBrowser();
+    this.engine.set('local');
+    this.audio ??= new VoiceAudio(BASE_PATH, () => this.syncEngines());
+    void this.audio.resume();
+    this.browserVoice.unlock();
+    this.state.set('loading');
+    try {
+      this.startEar();
+      this.startMouth();
+      await this.audio.ready;
+      await this.audio.openMicrophone();
+    } catch (error) {
+      this.toast.error(error instanceof DOMException && error.name === 'NotAllowedError' ? 'Permita o microfone para usar o modo voz.' : `Microfone: ${error instanceof Error ? error.message : error}`);
+      return this.stop();
+    }
+    if (!this.on()) return this.audio.closeMicrophone();
+    this.ear.connect(this.audio.microphonePort());
+    if (this.ear.state === 'ready') this.enter();
+  }
+
+  stop(): void {
+    if (!this.on()) return;
+    this.on.set(false);
+    this.state.set('idle');
+    this.turn++;
+    clearTimeout(this.sleepTimer);
+    this.silence();
+    this.dropDictation();
+    this.closeMicrophone();
+    if (this.chat.messages().length) this.chat.open.set(true); // a conversa falada fica no painel do Início
+  }
+
+  /** Toque no círculo: acorda, interrompe a fala ou volta a dormir. */
+  tap(): void {
+    if (this.engine() === 'browser') return this.tapWithBrowser();
+    switch (this.state()) {
+      case 'sleeping': return this.wakeUp();
+      case 'speaking': this.turn++; this.silence(); return this.listen();
+      case 'listening': if (this.settings().wake) this.sleep();
+    }
+  }
+  toggleMuted(): void { this.muted.update(muted => !muted); if (this.muted()) this.silence(); }
+
+  /* ---------- ajustes ---------- */
+
+  change(changes: Partial<VoiceSettings>): void {
+    this.settings.update(settings => ({ ...settings, ...changes }));
+    saveVoiceSettings(this.settings());
+    if (changes.voice) { this.mouth.preload(changes.voice); void this.test(); }
+    if (changes.stt || changes.device) this.restartEar();
+    if (changes.device) { this.mouth.stop(); this.forgetDownloads('tts'); this.startMouth(); }
+    if (changes.engine) { this.stop(); setTimeout(() => this.start(), 100); }
+    if (changes.wake === false && this.state() === 'sleeping') this.wakeUp();
+    if (changes.wake && this.state() === 'listening') this.sleepLater();
+  }
+  async test(): Promise<void> {
+    if (this.state() !== 'listening' && this.state() !== 'sleeping') return;
+    this.ear.strict(true);
+    await this.say(t('Oi! Eu sou a voz do Sigo. É assim que eu falo.'));
+    this.ear.strict(false);
+  }
+  private loadSettings(): VoiceSettings { const settings = loadVoiceSettings(); return { ...settings, voice: voiceFor(LANGUAGE, settings.voice) }; }
+
+  /* ---------- motores ---------- */
+
+  private startEar(): void { this.ear.start({ stt: this.settings().stt, device: this.settings().device, lang: LANGUAGE }); this.syncEngines(); }
+  private startMouth(): void { this.mouth.start({ device: mouthDevice(this.settings().device), voice: this.settings().voice }); this.syncEngines(); }
+  private restartEar(): void {
+    this.ear.stop();
+    this.forgetDownloads('stt');
+    this.state.set('loading');
+    this.startEar();
+    this.ear.connect(this.audio?.microphonePort() ?? null);
+  }
+  private onEarFailed(message: string): void {
+    console.warn('voz: ouvido local falhou:', message);
+    if (!this.on()) return;
+    this.closeMicrophone();
+    const fallback = canUseBrowserRecognition();
+    this.toast.error(`Reconhecimento no aparelho falhou${message ? ': ' + message : ''}. ${fallback ? 'Usando o do navegador.' : ''}`);
+    if (fallback) void this.startWithBrowser(); else this.stop();
+  }
+  private closeMicrophone(): void { this.ear.listen(false); this.audio?.closeMicrophone(); }
+  private syncEngines(): void { this.engines.set({ ear: this.ear.device, mouth: this.mouth.device, mouthState: this.mouth.state, direct: this.audio?.direct ?? true }); }
+  private track(file: DownloadProgress): void { this.downloads.update(files => ({ ...files, [`${file.who}:${file.file}`]: file })); }
+  private forgetDownloads(who: 'stt' | 'tts'): void { this.downloads.update(files => Object.fromEntries(Object.entries(files).filter(([key]) => !key.startsWith(who)))); }
+
+  /* ---------- conversa ---------- */
+
+  private enter(): void {
+    this.ear.listen(true);
+    if (this.settings().wake) this.state.set('sleeping'); else { this.chime('wake'); this.listen(); }
+    void this.openDay();
+  }
+  /** Se foi esta abertura do modo voz que criou o roteiro de hoje, fala o roteiro (mesmo dormindo). */
+  private async openDay(): Promise<void> {
+    const started = Date.now(), alreadyWritten = this.chat.messages().length > 0, message = await this.chat.openDay();
+    if (!message || alreadyWritten || Date.now() - started > 60_000 || !this.on() || !['listening', 'sleeping'].includes(this.state())) return;
+    this.heard.set('');
+    await this.speakReply(++this.turn, message.content);
+  }
+
+  private listen(): void { this.state.set('listening'); this.sleepLater(); }
+  private sleepLater(): void {
+    clearTimeout(this.sleepTimer);
+    if (this.settings().wake) this.sleepTimer = setTimeout(() => { if (this.on() && this.state() === 'listening') this.sleep(); }, AWAKE_MS);
+  }
+  private sleep(): void { clearTimeout(this.sleepTimer); this.state.set('sleeping'); this.heard.set(''); this.chime('sleep'); }
+  private wakeUp(): void { this.heard.set(''); this.reply.set(''); this.chime('wake'); this.listen(); }
+  private chime(kind: 'wake' | 'sleep'): void { if (!this.muted()) this.audio?.chime(kind); }
+
+  private onSpeechStart(): void {
+    if (!this.on()) return;
+    if (this.state() === 'sleeping') return this.stirring.set(true); // ainda não é com o Sigo: só um sinal discreto
+    clearTimeout(this.sleepTimer);
+    if (this.state() === 'speaking') this.silence(); // falou por cima: ele para
+    this.state.set('hearing');
+  }
+  private onNothingSaid(): void {
+    this.stirring.set(false);
+    if (this.on() && this.state() === 'hearing') this.listen();
+  }
+  private onText(text: string): void {
+    if (!this.on()) return;
+    this.stirring.set(false);
+    const command = text ? afterWakeWord(text) : null;
+    if (this.state() === 'sleeping') { if (command === '') this.wakeUp(); else if (command) void this.take(command); return; }
+    if (!['hearing', 'listening', 'thinking'].includes(this.state())) return;
+    if (!text) return this.onNothingSaid();
+    if (command === '') this.wakeUp(); else void this.take(command ?? text);
+  }
+
+  private async take(text: string): Promise<void> {
+    const turn = ++this.turn;
+    clearTimeout(this.sleepTimer);
+    this.heard.set(text);
+    this.reply.set('');
+    if (GOODBYE.test(text)) { this.state.set('speaking'); await this.say(t('Até mais!')); return this.stop(); }
+    if (this.settings().wake && REST.test(text)) { this.state.set('speaking'); await this.say(t('Tá bom.')); if (this.isCurrent(turn)) this.sleep(); return; }
+    this.state.set('thinking');
+    while (this.chat.busy()) await wait(80);
+    if (!this.isCurrent(turn)) return;
+    const reply = await this.chat.send(text, { voice: true });
+    if (!this.isCurrent(turn)) return; // falou de novo enquanto eu pensava: vale a fala mais nova
+    const content = reply?.content ?? t('Não consegui responder agora.');
+    if (this.state() === 'hearing') return this.reply.set(content); // já está falando de novo: a resposta fica no chat, sem voz por cima
+    await this.speakReply(turn, content, reply?.speech);
+  }
+  private isCurrent(turn: number): boolean { return turn === this.turn && this.on(); }
+
+  private async speakReply(turn: number, content: string, speech?: SpokenSentence[]): Promise<void> {
+    clearTimeout(this.sleepTimer);
+    this.reply.set(content);
+    this.state.set('speaking');
+    this.ear.strict(true);
+    await this.say(content, speech);
+    if (!this.isCurrent(turn) || this.state() !== 'speaking') return;
+    this.ear.strict(false);
+    this.listen();
+  }
+
+  /* ---------- falar ---------- */
+
+  /** Termina quando acaba de falar ou é interrompido. */
+  private async say(text: string, speech?: SpokenSentence[]): Promise<void> {
+    if (this.muted()) return;
+    if (this.engine() === 'local' && this.mouth.state === 'ready' && this.audio) {
+      const sentences = speech?.length && speech.every(isReady) ? speech : (await this.phonemesOf(text)).filter(isReady);
+      await this.audio.resume();
+      if (sentences.length && this.audio.running) {
+        const { voice, speed } = this.settings();
+        if (await this.mouth.say(this.audio, sentences.filter(isReady), voice, speed) !== 'failed') return;
+      }
+    }
+    if (!this.muted()) await this.browserVoice.say(text);
+  }
+  private async phonemesOf(text: string): Promise<SpokenSentence[]> {
+    const key = text.slice(0, 2000), known = this.phonemes.get(key);
+    if (known) return known;
+    const sentences = await this.assistant.phonemes(key).catch(() => []);
+    if (this.phonemes.size > 200) this.phonemes.clear();
+    if (sentences.length) this.phonemes.set(key, sentences);
+    return sentences;
+  }
+  private silence(): void { this.mouth.silence(); this.browserVoice.cancel(); this.ear.strict(false); }
+
+  /* ---------- reserva: o reconhecimento do navegador, uma fala por vez ---------- */
+
+  private async startWithBrowser(): Promise<void> {
+    if (!canUseBrowserRecognition()) {
+      this.toast.error(hasBrowserRecognition ? 'O modo voz precisa de https (ou localhost) para usar o microfone.' : 'Este navegador não reconhece voz. Use Chrome no Android ou Safari no iPhone.');
+      return this.stop();
+    }
+    this.engine.set('browser');
+    this.state.set('speaking');
+    await this.say(t('Pode falar.')); // o primeiro som precisa do toque (iPhone)
+    void this.listenWithBrowser();
+  }
+  private async listenWithBrowser(): Promise<void> {
+    if (!this.on() || this.engine() !== 'browser') return;
+    this.state.set('listening');
+    this.heard.set('');
+    const dictation = this.dictation = recognizeOnce(LOCALE, partial => this.heard.set(partial));
+    if (!dictation) return this.state.set('idle');
+    const { text, error } = await dictation.result;
+    if (this.dictation !== dictation || !this.on()) return;
+    this.dictation = null;
+    if (isMicrophoneDenied(error)) { this.toast.error('Permita o microfone para usar o modo voz.'); return this.state.set('idle'); }
+    if (!text) return ++this.silences >= MAX_SILENCES ? this.state.set('idle') : this.listenWithBrowser();
+    this.silences = 0;
+    this.heard.set(text);
+    if (GOODBYE.test(text)) { await this.say(t('Até mais!')); return this.stop(); }
+    this.state.set('thinking');
+    const reply = await this.chat.send(text, { voice: true }), content = reply?.content ?? t('Não consegui responder agora.');
+    if (!this.on()) return;
+    this.reply.set(content);
+    this.state.set('speaking');
+    await this.say(content);
+    await wait(250);
+    return this.listenWithBrowser();
+  }
+  private tapWithBrowser(): void {
+    if (this.dictation) return this.dictation.stop();
+    if (this.state() === 'speaking') return this.browserVoice.cancel(); // a conversa volta a ouvir sozinha
+    this.silences = 0;
+    if (this.state() === 'idle') void this.listenWithBrowser();
+  }
+  private dropDictation(): void { const { dictation } = this; this.dictation = null; dictation?.abort(); }
+}

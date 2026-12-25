@@ -1,0 +1,20 @@
+<sigo-modal-head heading="Músicas" sub="Cole o link de um vídeo do YouTube (que permita tocar fora do site). O título vem sozinho. Elas tocam em sequência." />
+<div class="row gap8">
+  <input class="input fill" placeholder="https://www.youtube.com/watch?v=…" [(ngModel)]="link" (keydown.enter)="add()" autofocus>
+  <button class="btn pri" (click)="add()" [disabled]="adding()"><sigo-icon name="plus" [size]="15" /> Adicionar</button>
+</div>
+<div class="mt12">
+  @for (track of player.tracks(); track track.video_id; let i = $index) {
+    <div class="row between gap8 mu-row">
+      <button class="iconbtn" (click)="playOrPause(i)" title="Tocar"><sigo-icon [name]="isPlaying(i) ? 'pause' : 'play'" [size]="14" /></button>
+      <div class="fill" translate="no"><div class="lbl ellipsis" [class.acc]="i === player.index()">{{ track.title || track.video_id }}</div><div class="small muted">{{ track.artist }}</div></div>
+      <button class="iconbtn" (click)="remove(track.video_id)" title="Tirar da lista"><sigo-icon name="trash" [size]="14" /></button>
+    </div>
+  } @empty {
+    <p class="small muted">Nenhuma música ainda. Cole um link acima.</p>
+  }
+</div>
+<div class="row between mt16">
+  <div class="row"><sigo-switch [on]="music.settings()?.enabled ?? false" (toggled)="setEnabled($event)" label="Player ligado" /> <span class="small muted">Player ligado</span></div>
+  <button class="btn" (click)="modal.close()">Fechar</button>
+</div>

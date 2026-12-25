@@ -1,0 +1,138 @@
+/* respiração */
+
+.breath {
+  width: 210px;
+  height: 210px;
+  border-radius: 50%;
+  margin: 10px auto 18px;
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+
+.breath::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(var(--accent-rgb), .35), rgba(var(--accent-rgb), .05) 70%);
+  transform: scale(var(--s, .6));
+  transition: transform 4s ease-in-out;
+}
+
+.breath .t {
+  position: relative;
+  text-align: center;
+}
+
+.steps-dots {
+  display: flex;
+  gap: 6px;
+}
+
+.steps-dots i {
+  width: 22px;
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, .12);
+}
+
+.steps-dots i.on {
+  background: var(--accent);
+}
+
+/* canalizar: bola que respira dentro do anel */
+
+.cf-breath {
+  position: relative;
+  width: 252px;
+  height: 252px;
+  margin: 14px auto 16px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+}
+
+.cf-breath:focus-visible .cf-ring {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.cf-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, .08) 50%, transparent 71%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .24);
+}
+
+.cf-orb {
+  --s: .62;
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  transform: scale(var(--s));
+  will-change: transform;
+  background: radial-gradient(circle at 42% 32%, #fff, var(--accent-2) 42%, var(--accent));
+  box-shadow: 0 0 calc(18px + 26px * var(--s)) rgba(255, 255, 255, calc(.22 + .3 * var(--s))), inset 0 -6px 16px rgba(0, 0, 0, .3);
+}
+
+.cf-breath.paused .cf-orb {
+  opacity: .75;
+}
+
+.cf-txt {
+  position: relative;
+  text-align: center;
+  color: #141418;
+  pointer-events: none;
+}
+
+.cf-clk {
+  font-size: 46px;
+  font-weight: 850;
+  letter-spacing: -.03em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-ph {
+  font-size: 15px;
+  font-weight: 700;
+  margin-top: 4px;
+  opacity: .85;
+}
+
+@media (max-width: 420px) {
+  .cf-breath {
+    width: 220px;
+    height: 220px;
+  }
+  .cf-clk {
+    font-size: 40px;
+  }
+}
+
+.cf-hint {
+  margin-top: -6px;
+  text-align: center;
+}
+
+.cf-action {
+  text-align: left;
+}
+
+.cf-action.on {
+  border-color: var(--accent);
+  background: rgba(var(--accent-rgb), .1);
+}
+
+.cf-doing {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.cf-note {
+  min-height: 70px;
+}

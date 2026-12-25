@@ -1,0 +1,23 @@
+<sigo-modal-head [heading]="plan().name" sub="Marque cada série. O descanso começa sozinho. A carga já vem da última vez." />
+<div class="row between card mb12 wk-clock">
+  <span class="small muted">Tempo <b>{{ elapsed() }}</b></span>
+  <span class="small">
+    @if (resting() > 0) { <span class="acc">Descanso {{ clock(resting()) }}</span> } @else if (restEnd()) { <span class="good">Bora, próxima série</span> }
+  </span>
+</div>
+@for (group of groups(); track $index) {
+  <div class="flabel mt12 mb8">{{ group.name }}</div>
+  @for (set of group.sets; track $index) {
+    <div class="item" [class.done]="set.done">
+      <sigo-check [on]="set.done" [label]="group.name" [size]="16" (pressed)="toggle(set)" />
+      @if (group.cardio) {
+        <span class="small fill">Cardio · <input class="input wk-reps" type="number" [(ngModel)]="set.reps"> min</span>
+      } @else {
+        <span class="small fill">Série {{ $index + 1 }}</span>
+        <input class="input wk-kg" type="number" step="0.5" [(ngModel)]="set.weight_kg"><span class="tiny muted">kg</span>
+        <input class="input wk-reps" type="number" [(ngModel)]="set.reps"><span class="tiny muted">reps</span>
+      }
+    </div>
+  }
+}
+<sigo-modal-actions><button class="btn" (click)="modal.close()">Descartar</button><button class="btn pri" (click)="finish()"><sigo-icon name="check" [size]="15" /> Finalizar treino</button></sigo-modal-actions>

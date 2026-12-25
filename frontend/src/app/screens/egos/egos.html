@@ -1,0 +1,73 @@
+<sigo-page-head [eyebrow]="title" heading="Quem está no comando" tips="egos" />
+
+<div class="card hero eg-hero lead-{{ lead() }}">
+  <div class="eg-vs">
+    <div class="eg-side sg">
+      <sigo-ego-avatar side="good" [size]="64" />
+      <div><div class="eyebrow good">{{ life().egoName('good') }}</div><div class="eg-n"><sigo-count [value]="votes().good" /></div><div class="tiny muted">{{ plural(votes().good, 'voto hoje', 'votos hoje') }}</div></div>
+    </div>
+    <div class="eg-mid"><span class="eg-x">VS</span></div>
+    <div class="eg-side sb">
+      <div><div class="eyebrow bad">{{ life().egoName('bad') }}</div><div class="eg-n"><sigo-count [value]="votes().bad" /></div><div class="tiny muted">{{ plural(votes().bad, 'voto hoje', 'votos hoje') }}</div></div>
+      <sigo-ego-avatar side="bad" [size]="64" />
+    </div>
+  </div>
+  <div class="eg-tug" [style.--s]="share() + '%'"><i class="g"></i><i class="b"></i><span class="eg-knot"></span></div>
+  <div class="eg-lead">
+    @switch (lead()) {
+      @case ('good') { <b class="good">{{ life().egoName('good') }}</b> está no comando. }
+      @case ('bad') { <b class="bad">{{ life().egoName('bad') }}</b> está ganhando. Dá tempo de virar. }
+      @default { Empate. O dia ainda está em jogo. }
+    }
+  </div>
+  <div class="tiny muted mt8 center-text">Checklist, diário, canalização, quests, desafio e treino votam no {{ life().egoName('good') }}. Recaída e tarefa que passou do horário votam no {{ life().egoName('bad') }}.</div>
+</div>
+
+<div class="grid g3 mt16">
+  <div class="card span2 eg-day">
+    <div class="ctitle"><span>Hoje, hora a hora</span><span class="tag">{{ votes().list.length }} {{ plural(votes().list.length, 'voto', 'votos') }}</span></div>
+    @if (votes().list.length) {
+      <div class="tl2">
+        @for (vote of votes().list; track $index) {
+          <div class="tl2-i" [style.--c]="vote.side === 'good' ? 'var(--good)' : 'var(--bad)'">
+            <span class="tl2-h">{{ time(vote.ts) }}</span><span class="tl2-dot"></span>
+            <div class="tl2-b"><div class="row between gap8"><b>{{ vote.what }}</b><span class="tiny {{ vote.side }}">{{ life().egoName(vote.side) }}</span></div></div>
+          </div>
+        }
+      </div>
+    } @else { <div class="muted small">Nenhum voto ainda hoje. Marque uma tarefa do checklist e ela aparece aqui.</div> }
+    <div class="eg-bal">
+      <div class="row between"><span class="ctitle m0">Balanço das reflexões</span><span class="small"><b class="good num-lg">{{ wins('good') }}</b> × <b class="bad num-lg">{{ wins('bad') }}</b></span></div>
+      <div class="mt12"><sigo-day-dots [days]="days()" [mark]="mark()" /></div>
+      <div class="tiny muted mt8">Últimos 21 dias</div>
+    </div>
+  </div>
+  <div class="col eg-aside">
+    <div class="card">
+      <div class="ctitle"><span>Reflexão do dia</span><span class="tag acc">+{{ life().rules.ego_reflection }} XP</span></div>
+      <div class="lbl mb12">Quem dominou hoje?</div>
+      <div class="eg-pick">
+        <button class="sg" [class.on]="reflection() === 'good'" (click)="reflect('good')"><sigo-ego-avatar side="good" [size]="38" /><b>{{ life().egoName('good') }}</b><small>disciplina venceu</small></button>
+        <button class="sb" [class.on]="reflection() === 'bad'" (click)="reflect('bad')"><sigo-ego-avatar side="bad" [size]="38" /><b>{{ life().egoName('bad') }}</b><small>impulso venceu</small></button>
+      </div>
+      <div class="tiny muted mt8">{{ reflection() ? 'Registrado. Dá para trocar até o fim do dia, sem XP extra.' : 'Um registro por dia.' }}</div>
+    </div>
+    <div class="card eg-quote"><span class="eg-qm">“</span><p>{{ quote.text }}</p><div class="small muted mt8">{{ quote.author }}</div></div>
+  </div>
+</div>
+
+<div class="section-label">Seus egos</div>
+<div class="grid g2">
+  @for (ego of sheets(); track ego.side) {
+    <div class="card eg-sheet" [class.sg]="ego.side === 'good'" [class.sb]="ego.side === 'bad'">
+      <div class="row between">
+        <div class="row gap12">
+          <sigo-ego-avatar [side]="ego.side" [size]="44" />
+          <div><span class="eyebrow {{ ego.side }}">{{ ego.side === 'good' ? 'Seu melhor lado' : 'Seu pior lado' }}</span><h3 class="eg-title">{{ ego.name }}</h3></div>
+        </div>
+        <button class="btn sm" (click)="edit(ego.side)"><sigo-icon name="edit" [size]="13" /> Editar</button>
+      </div>
+      <p class="small mt12 pre" [class.muted]="!ego.profile">{{ ego.profile || ego.hint }}</p>
+    </div>
+  }
+</div>

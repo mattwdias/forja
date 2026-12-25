@@ -1,0 +1,15 @@
+<svg viewBox="-16 0 262 230" aria-label="Horários das recaídas">
+  <circle cx="115" cy="115" [attr.r]="radius" fill="none" stroke="rgba(255,255,255,.14)" />
+  <circle cx="115" cy="115" [attr.r]="radius - 26" fill="rgba(255,255,255,.02)" stroke="rgba(255,255,255,.05)" />
+  @for (tick of ticks; track $index) {
+    <line [attr.x1]="tick.from.x" [attr.y1]="tick.from.y" [attr.x2]="tick.to.x" [attr.y2]="tick.to.y" [attr.stroke]="tick.big ? 'rgba(255,255,255,.4)' : 'rgba(255,255,255,.16)'" [attr.stroke-width]="tick.big ? 2 : 1" />
+  }
+  <text x="115" y="14" class="vc-dl" text-anchor="middle">0h</text>
+  <text x="242" y="119" class="vc-dl" text-anchor="end">6h</text>
+  <text x="115" y="228" class="vc-dl" text-anchor="middle">12h</text>
+  <text x="-12" y="119" class="vc-dl" text-anchor="start">18h</text>
+  @for (dot of dots(); track $index) { <circle [attr.cx]="dot.x" [attr.cy]="dot.y" r="5" class="vc-dot-bad" /> }
+  <circle [attr.cx]="now().x" [attr.cy]="now().y" r="11" class="vc-now-pulse" />
+  <circle [attr.cx]="now().x" [attr.cy]="now().y" r="6" class="vc-now" />
+</svg>
+<div class="vc-dialin"><span class="small muted">{{ progress().pattern }}</span><b class="small">agora {{ hour() }}h</b></div>

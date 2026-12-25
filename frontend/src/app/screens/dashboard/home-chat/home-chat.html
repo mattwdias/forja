@@ -1,0 +1,46 @@
+@let persona = chat.persona();
+<section class="hc" [class.open]="chat.open()" [class.max]="maximized()" [class.drag]="dragging()" aria-label="Conversa com o Sigo" #panel
+  (dragover)="onDragOver($event)" (dragleave)="onDragLeave($event)" (drop)="onDrop($event)">
+  <div class="hc-body"><div class="hc-inner">
+    <div class="hc-head">
+      <sigo-chat-avatar />
+      <div class="hc-ttl" translate="no"><b>{{ persona?.name ?? 'Sigo' }}</b>@if (chat.title()) { <span>{{ chat.title() }}</span> }</div>
+      <button type="button" class="iconbtn" (click)="startNew()" title="Nova conversa" aria-label="Nova conversa"><sigo-icon name="plus" [size]="16" /></button>
+      <button type="button" class="iconbtn" (click)="toggleMaximized()" [title]="maximized() ? 'Sair da tela cheia (Esc)' : 'Tela cheia'"
+        [attr.aria-label]="maximized() ? 'Sair da tela cheia' : 'Tela cheia'" [attr.aria-pressed]="maximized()"><sigo-icon [name]="maximized() ? 'shrink' : 'expand'" [size]="16" /></button>
+      <button type="button" class="iconbtn hc-fold" (click)="close()" title="Recolher" aria-label="Recolher a conversa"><sigo-icon name="chevd" [size]="16" /></button>
+    </div>
+    <div class="as-msgs hc-msgs" #list>
+      @for (message of chat.messages(); track message.id) { <sigo-chat-message [message]="message" (suggested)="send($event)" /> } @empty {
+        <sigo-chat-welcome (suggested)="send($event)" (personaChosen)="focus()" />
+      }
+      @if (chat.busy()) {
+        <div class="as-row"><sigo-chat-avatar /><div class="as-b"><span class="as-dots"><i></i><i></i><i></i></span> <small class="muted">{{ chat.status() }}</small></div></div>
+      }
+    </div>
+  </div></div>
+
+  @if (chat.files().length) {
+    <div class="as-files">
+      @for (file of chat.files(); track file.id) {
+        <div class="as-chip" [class.err]="file.status === 'failed'">
+          @if (file.preview) { <img [src]="file.preview" alt=""> } @else { <sigo-icon [name]="fileIcon(file.mime)" [size]="15" /> }
+          <span translate="no">{{ file.name }}</span>
+          @if (file.status === 'uploading') { <i class="spin"></i> } @else if (file.status === 'failed') { <b class="bad">erro</b> }
+          <button (click)="chat.removeFile(file.id)" aria-label="Tirar anexo"><sigo-icon name="x" [size]="12" /></button>
+        </div>
+      }
+    </div>
+  }
+  <form class="askbar hc-bar" id="askf" (submit)="$event.preventDefault(); submit()" aria-label="Fale com o Sigo">
+    <span class="askbar-ic">@if (persona?.icon) { <span>{{ persona?.icon }}</span> } @else { <sigo-icon name="sparkle" [size]="17" /> }</span>
+    <textarea class="askbar-in" rows="1" enterkeyhint="send" autocomplete="off" [placeholder]="persona ? 'Mensagem para ' + persona.name + '…' : 'Fale com o Sigo…'" aria-label="Mensagem"
+      title="Marque um hábito, pergunte o que falta hoje, mande uma foto" (keydown)="onKeydown($event)" (input)="grow()" (paste)="onPaste($event)" #field></textarea>
+    <button type="button" class="iconbtn as-clip" (click)="picker.click()" aria-label="Anexar arquivo" title="Anexar (ou arraste e solte, ou cole uma imagem)"><sigo-icon name="clip" [size]="17" /></button>
+    <input type="file" multiple hidden (change)="onPick($event)" #picker>
+    <button type="button" class="iconbtn hc-mic" (click)="voice.start()" aria-label="Modo voz" title="Modo voz: falar com o Sigo"><sigo-icon name="mic" [size]="17" /></button>
+    <button type="submit" class="btn pri sm" aria-label="Enviar"><sigo-icon name="chat" [size]="15" /> <span class="hide-sm">Enviar</span></button>
+  </form>
+  <div class="as-drop"><sigo-icon name="clip" [size]="22" /> Solte para anexar</div>
+</section>
+@if (voice.on()) { <sigo-voice-mode /> }

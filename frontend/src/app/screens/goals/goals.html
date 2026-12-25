@@ -1,0 +1,39 @@
+<sigo-page-head eyebrow="Identidade → metas → planos → rotina" heading="Suas metas" tips="goals"><button class="btn pri" (click)="add()"><sigo-icon name="plus" [size]="16" /> Nova meta</button></sigo-page-head>
+
+<div class="card hero">
+  <div class="hx gl-hx">
+    <div class="gl-rings">
+      <sigo-multi-ring [items]="rings()" [size]="200"><div class="hx-num"><sigo-count [value]="average()" /><small>%</small></div><div class="hx-cap">{{ life().activeGoals.length ? 'média' : 'sem metas' }}</div></sigo-multi-ring>
+      @if (featured().length) { <div class="gl-legend">@for (goal of featured(); track goal.id) { <span [style.--c]="colors[goal.area]"><i></i><em>{{ goal.title }}</em><b>{{ goal.progress_percent }}%</b></span> }</div> }
+    </div>
+    <div class="hx-body">
+      <div class="row between"><span class="eyebrow">Identidade · o critério de tudo</span><button class="btn sm" (click)="editIdentity()"><sigo-icon name="edit" [size]="13" /> Editar</button></div>
+      <p class="gl-who">@if (identity().who_i_am; as who) { {{ who }} } @else { <span class="muted">Quem você é? Escreva em uma frase.</span> }</p>
+      <div class="gl-id">
+        <div><div class="flabel mb8 good">O que eu sustento</div><div class="row wrap gap6">@for (item of identity().i_sustain; track $index) { <span class="chip gl-sus"><sigo-icon name="check" [size]="12" [stroke]="2.6" /> {{ item }}</span> } @empty { <span class="small dim">—</span> }</div></div>
+        <div><div class="flabel mb8 bad">O que eu rejeito</div><div class="row wrap gap6">@for (item of identity().i_reject; track $index) { <span class="chip gl-rej"><sigo-icon name="x" [size]="12" [stroke]="2.6" /> {{ item }}</span> } @empty { <span class="small dim">—</span> }</div></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="row between"><span class="eyebrow">Semana de {{ shortDay(week) }}</span><button class="iconbtn" (click)="editWeek()" aria-label="Editar prioridades da semana"><sigo-icon name="edit" [size]="14" /></button></div>
+      @for (goal of priorities(); track goal.id) {
+        <div class="gl-prio" [style.--c]="colors[goal.area]">
+          <b>{{ $index + 1 }}</b><div class="fill"><div class="small lbl gl-t">{{ goal.title }}</div><div class="bar"><i [style.width.%]="goal.progress_percent" style="background: var(--c)"></i></div></div><span class="small muted">{{ goal.progress_percent }}%</span>
+        </div>
+      } @empty { <p class="small muted mt8">Escolha até {{ life().rules.max_weekly_priorities }} metas para focar esta semana.</p> }
+      @if (plan()?.focus; as focus) { <div class="bar-accent small mt12">{{ focus }}</div> }
+      @if (plan()?.review?.reviewed_at) { <div class="small good mt12"><sigo-icon name="check" [size]="13" [stroke]="2.6" /> Semana revisada</div> }
+      @else { <button class="btn sm pri mt12" (click)="review(week)">Revisar esta semana · +20 XP</button> }
+      @if (lastPlan(); as last) { @if (!last.review.reviewed_at) { <button class="btn sm mt8" (click)="review(last.week_start)">Revisar semana passada</button> } }
+    </div>
+  </div>
+</div>
+
+<sigo-tabs [options]="tabs()" [(value)]="tab" [width]="420" />
+@if (list().length) {
+  <div class="col gl-list">@for (goal of list(); track goal.id) { <sigo-goal-card [goal]="goal" /> }</div>
+} @else {
+  <div class="card">
+    <sigo-empty icon="target" heading="Nenhuma meta aqui" text="Comece por uma meta específica e observável, com prazo. Depois quebre em ações."><button class="btn pri mt16" (click)="add()"><sigo-icon name="plus" [size]="16" /> Nova meta</button></sigo-empty>
+  </div>
+}

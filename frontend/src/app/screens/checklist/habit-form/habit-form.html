@@ -1,0 +1,22 @@
+<sigo-modal-head [heading]="habit() ? 'Editar hábito' : 'Novo hábito'" sub="Pequeno e claro vence grande e vago." />
+<sigo-field label="Nome"><input class="input" [(ngModel)]="label" placeholder="Ex: treinar, ler, banho gelado" autofocus #labelField></sigo-field>
+<sigo-field label="Descrição" note="(opcional)"><input class="input" [(ngModel)]="description" placeholder="Ex: antes do café, em jejum"></sigo-field>
+<sigo-field label="Frequência"><sigo-segment [options]="frequencies" [(value)]="frequency" /></sigo-field>
+@switch (frequency()) {
+  @case ('times_per_week') { <sigo-field label="Quantas vezes por semana"><input class="input" type="number" min="1" max="7" [(ngModel)]="timesPerWeek"></sigo-field> }
+  @case ('weekdays') { <sigo-field label="Quais dias"><sigo-multi-segment [options]="weekdayOptions" [(values)]="weekdays" /></sigo-field> }
+  @case ('every_n_days') { <sigo-field label="A cada quantos dias"><input class="input" type="number" min="2" [(ngModel)]="everyDays"></sigo-field> }
+  @case ('on_date') { <sigo-field label="Data"><input class="input" type="date" [(ngModel)]="date"></sigo-field> }
+}
+<sigo-field label="Tipo"><sigo-segment [options]="types" [(value)]="type" /></sigo-field>
+@if (type() !== 'check') {
+  <div class="row">
+    <sigo-field class="fill" label="Meta"><input class="input" type="number" min="1" [(ngModel)]="goal"></sigo-field>
+    @if (type() === 'number') { <sigo-field class="fill" label="Unidade"><input class="input" [(ngModel)]="unit" placeholder="páginas, copos…"></sigo-field> }
+  </div>
+}
+<sigo-field label="Até que horas" note="(opcional)"><input class="input time" type="time" [(ngModel)]="dueTime"></sigo-field>
+<div class="row end">
+  <button class="btn" (click)="modal.close()">Cancelar</button>
+  <button class="btn pri" (click)="save()">@if (habit()) { Salvar } @else { <sigo-icon name="plus" [size]="16" /> Criar }</button>
+</div>
