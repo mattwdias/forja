@@ -99,7 +99,7 @@ const whisper = (size: SpeechModel, device: UsedDevice, lang: VoiceLanguage): En
   options: () => ({ language: lang === 'en' ? 'english' : 'portuguese', task: 'transcribe' }),
 });
 /**
- * Só inglês. No processador já é umas 10 vezes mais rápido que o Whisper base e erra menos. O tiny (28 MB) não serve: devolve
+ * Só inglês. No processador é de 4 a 10 vezes mais rápido que o Whisper base e erra menos. O tiny (28 MB) não serve: devolve
  * vazio em comandos curtos. Sem o limite do texto, o Transformers.js usa 6 por segundo de áudio e corta uma frase curta no meio.
  */
 const MOONSHINE: Engine = {
