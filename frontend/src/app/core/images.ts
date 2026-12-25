@@ -38,4 +38,3 @@ export function pickedFiles(event: Event): File[] {
   input.value = '';
   return files;
 }
-export const pickedFile = (event: Event): File | null => pickedFiles(event)[0] ?? null;

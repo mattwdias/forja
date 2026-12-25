@@ -1,6 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { pickedFile } from '../../core/images';
 import { SUGGESTED_HABITS, SUGGESTED_VICES } from '../../model/onboarding';
 import { BackupService } from '../../service/backup.service';
 import { NavigationService } from '../../service/navigation.service';
@@ -8,6 +7,7 @@ import { ProfileService } from '../../service/profile.service';
 import { StateService } from '../../service/state.service';
 import { ToastService } from '../../service/toast.service';
 import { Field } from '../../ui/field/field';
+import { FilePick } from '../../ui/file-pick/file-pick';
 import { Icon } from '../../ui/icon/icon';
 import type { IconName } from '../../ui/icon/icons';
 
@@ -19,9 +19,9 @@ const PILLARS: { icon: IconName; name: string; text: string }[] = [
 const PRESET_ICONS: Record<string, IconName> = { essential: 'target', balanced: 'grid' };
 
 /** Primeiro acesso: nome, tamanho do app, vícios para vencer e hábitos para começar. */
-@Component({ selector: 'sigo-onboarding', imports: [Field, FormsModule, Icon], templateUrl: './onboarding.html', styleUrl: './onboarding.scss' })
+@Component({ selector: 'sigo-onboarding', imports: [Field, FilePick, FormsModule, Icon], templateUrl: './onboarding.html', styleUrl: './onboarding.scss' })
 export class Onboarding {
-  private readonly backup = inject(BackupService);
+  protected readonly backup = inject(BackupService);
   private readonly navigation = inject(NavigationService);
   private readonly profile = inject(ProfileService);
   private readonly toast = inject(ToastService);
@@ -55,7 +55,6 @@ export class Onboarding {
   protected async explore(): Promise<void> {
     await this.run(() => this.profile.loadDemo(this.name().trim(), 'Dados de exemplo carregados. Explore à vontade!'));
   }
-  protected restore(event: Event): void { const file = pickedFile(event); if (file) void this.backup.restore(file); }
 
   private async run(action: () => Promise<unknown>): Promise<void> {
     try { if (await action()) await this.navigation.go('dashboard'); } catch (error) { this.toast.error(error); }

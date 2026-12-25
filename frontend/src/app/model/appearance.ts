@@ -1,5 +1,3 @@
-import type { Settings } from './api.types';
-
 export interface Background { id: string; name: string; css: string }
 /** Fundo de quem ainda não escolheu e da tela de login: a foto que vem com o app. */
 export const DEFAULT_BACKGROUND = 'estacao';
@@ -16,8 +14,6 @@ export const ACCENTS: { name: string; color: string }[] = [
   { name: 'Branco', color: '#ffffff' }, { name: 'Brasa', color: '#ff7a3d' }, { name: 'Ouro', color: '#f5b942' }, { name: 'Gelo', color: '#38bdf8' },
   { name: 'Ametista', color: '#a78bfa' }, { name: 'Jade', color: '#34d399' }, { name: 'Carmim', color: '#f43f5e' },
 ];
-
-export type AppearanceSettings = Pick<Settings, 'accent_color' | 'background_preset' | 'background_dim' | 'background_url'>;
 
 /** Tamanho em que as fotos sobem para o servidor. */
 export const AVATAR = { side: 320, quality: .85 }, BACKGROUND_PHOTO = { side: 1600, quality: .78 };

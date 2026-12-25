@@ -147,7 +147,9 @@ app.get('/media/:id', async (req, res, next) => {
 
 // o site: frontend/dist no computador; na Lambda vai junto no pacote, em backend/site (infra/deploy.sh)
 const SITE = [path.join(__dirname, '..', 'site'), path.join(__dirname, '..', '..', 'frontend', 'dist')].find(d => fs.existsSync(d));
-if (SITE) app.use(express.static(SITE, { index: 'index.html', setHeaders: (res, f) => { if (/(index\.html|sw\.js)$/.test(f)) res.set('Cache-Control', 'no-cache'); } }));
+// o que tem hash no nome nunca muda; páginas, service worker e workers de voz são conferidos a cada abertura (as mesmas regras do infra/deploy.sh)
+const siteCache = f => /^(main|styles|chunk)-/.test(f) ? 'public, max-age=31536000, immutable' : /\.(html|js)$/.test(f) ? 'no-cache' : 'public, max-age=3600';
+if (SITE) app.use(express.static(SITE, { index: 'index.html', setHeaders: (res, f) => { res.set('Cache-Control', siteCache(path.basename(f))); } }));
 app.use('/api', (req, res) => res.status(404).json({ error: { code: 'not_found', message: `No route ${req.method} ${req.originalUrl}. See GET /api for the full list.` } }));
 
 app.use((err, req, res, next) => {

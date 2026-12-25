@@ -9,7 +9,7 @@ import { Icon } from '../../../ui/icon/icon';
   imports: [Icon],
   host: { class: 'vid' },
   template: `
-    <button class="thumb" (click)="opened.emit()" [attr.aria-label]="video().title"><img [src]="video().thumbnail" alt="" loading="lazy"><span class="play"><sigo-icon name="play" [size]="22" /></span></button>
+    <button class="thumb" translate="no" (click)="opened.emit()" [attr.aria-label]="video().title"><img [src]="video().thumbnail" alt="" loading="lazy"><span class="play"><sigo-icon name="play" [size]="22" /></span></button>
     <div class="row vid-info">
       <div class="fill"><div class="lbl small vt2" translate="no">{{ video().title }}</div><div class="tiny muted mt8">{{ detail() }}</div></div>
       <button class="iconbtn vid-star" [class.on]="video().favorite" (click)="starred.emit()" [attr.aria-pressed]="video().favorite" aria-label="Favoritar"><sigo-icon name="star" [size]="17" /></button>

@@ -1,9 +1,9 @@
 // O que o assistente sabe do app para guiar a pessoa: a cadeia, o dia a dia, por onde começar e onde fica cada tela.
 // text(u) é fixo por conjunto de módulos (vai no começo do prompt, que o servidor de IA guarda em cache).
 // situacao(u) muda a cada mensagem: o que a pessoa já tem montado e o próximo passo sugerido.
-// As telas seguem o Tour pelo app (frontend/src/views9.js, TOUR_FLOW). Mudou uma tela? Mude lá e aqui.
+// As telas seguem o Tour pelo app (frontend/src/app/layout/tour/tour-stops.ts). Mudou uma tela? Mude lá e aqui.
 // Telas com abas: Início (Hoje, Histórico), Autocontrole (Vícios, Canalizar, Egos), Desafios (30 dias, Quests).
-// A barra lateral é uma escada fixa (frontend/src/views1.js, NAV_LADDER): Início · Vision board → Metas · Rotina → Checklist ·
+// A barra lateral é uma escada fixa (frontend/src/app/model/navigation.ts, NAV_LADDER): Início · Vision board → Metas · Rotina → Checklist ·
 // Diário → Notas · Autocontrole → Desafios → Treinos · Finanças → Vídeos. O Assistente não é tela do menu.
 const { db } = require('../db');
 const E = require('../engine');

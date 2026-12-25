@@ -15,7 +15,7 @@
           <button class="btn pri block" (click)="explore()"><sigo-icon name="sparkle" [size]="16" /> Explorar com dados de exemplo</button>
           <button class="btn block" (click)="move(1)">Começar do zero</button>
         </div>
-        <label class="small muted restore"><sigo-icon name="upload" [size]="14" /> Já usa o Sigo? <u>Restaurar um backup (.zip)</u><input type="file" accept=".zip,.json,application/zip,application/json" (change)="restore($event)" hidden></label>
+        <label class="small muted restore" sigoFile accept=".zip,.json,application/zip,application/json" (picked)="backup.restore($event[0])"><sigo-icon name="upload" [size]="14" /> Já usa o Sigo? <u>Restaurar um backup (.zip)</u></label>
       }
       @case ('size') {
         <h1>Do que você precisa agora?</h1>

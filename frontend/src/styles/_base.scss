@@ -145,7 +145,7 @@ sigo-home-chat {
   display: block;
 }
 
-:where(sigo-icon, sigo-stat, sigo-switch, sigo-count, sigo-check, sigo-tabs, sigo-loading, sigo-media-image) {
+:where(sigo-icon, sigo-stat, sigo-switch, sigo-count, sigo-check, sigo-tabs, sigo-loading, sigo-media-image, sigo-emotion-picker, sigo-knowledge-picker) {
   display: contents;
 }
 

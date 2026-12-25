@@ -114,7 +114,7 @@ flowchart LR
 - `backend/lambda.js` sobe o Express numa porta local na primeira chamada e repassa cada evento do API Gateway como requisição HTTP. A resposta volta em streaming, e por isso o assistente consegue mandar o texto aos poucos.
 - Na partida, tudo o que está em `/forja/env/` no SSM vira variável de ambiente. Os segredos nunca ficam no código nem na configuração da Lambda.
 - Com o CDN, o app só aceita chamadas que trazem o cabeçalho `X-Forja-Origin` com o segredo que o CloudFront põe (`backend/server/app.js`, liga com `FORJA_VIA_CDN=1`). Quem chama o API Gateway direto recebe 403 (só o `/api/health` fica livre, para a conferência do deploy).
-- Sem o CDN (`EnableCdn=false`), o API Gateway é a porta de entrada: a Lambda do app entrega também o site (vai no pacote, em `backend/site`), em `.../prod/`. Por isso o app monta os caminhos a partir do endereço da página (`BASE` em `frontend/src/core.js`, caminhos relativos no manifest e no service worker), e `/ai` responde com redirecionamento para a origem dos modelos.
+- Sem o CDN (`EnableCdn=false`), o API Gateway é a porta de entrada: a Lambda do app entrega também o site (vai no pacote, em `backend/site`), em `.../prod/`. Por isso o app monta os caminhos a partir do endereço da página (`BASE_PATH` em `frontend/src/app/core/base-path.ts`, caminhos relativos no manifest e no service worker), e `/ai` responde com redirecionamento para a origem dos modelos.
 
 ## Os dados: SQLite em memória, DynamoDB como disco
 

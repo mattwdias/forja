@@ -1,6 +1,7 @@
-// O que fica fora do Angular: os workers de voz (dist/voz-*.js) e o companion (dist/companion.html, um arquivo só).
+// Depois do Angular: os workers de voz (dist/voz-*.js), o companion (dist/companion.html, um arquivo só) e a versão do service worker.
 import { build } from 'esbuild';
-import { readFile, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { readFile, readdir, writeFile } from 'node:fs/promises';
 
 const common = { bundle: true, minify: true, target: 'es2022', legalComments: 'none' };
 
@@ -12,4 +13,18 @@ const page = (await readFile('src/companion/companion.html', 'utf8'))
   .replace('<!-- estilos -->', () => `<style>${output('.css')}</style>`)
   .replace('<!-- programa -->', () => `<script>${output('.js').replace(/<\/script/g, '<\\/script')}</script>`);
 await writeFile('dist/companion.html', page);
-console.log(`ok: dist/companion.html (${page.length} bytes) e os workers de voz`);
+
+// cada versão do app tem o seu cache: o service worker guarda a página, o programa e o estilo dela, e apaga os antigos
+const files = await readdir('dist'), app = files.filter(file => /^(main|styles)-/.test(file));
+const version = createHash('sha256').update(await readFile('dist/index.html')).update(page).digest('hex').slice(0, 12);
+const worker = await readFile('dist/sw.js', 'utf8'), stamped = worker.replace(/^const BUILD = .*$/m, `const BUILD = ${JSON.stringify({ version, files: app })};`);
+if (stamped === worker) throw new Error('sw.js: não achei a linha "const BUILD = …"');
+await writeFile('dist/sw.js', stamped);
+
+// cada tela deve baixar um arquivo só (o porquê está em src/app/shared.ts)
+for (const file of files.filter(name => name.startsWith('chunk-'))) {
+  const shared = (await readFile(`dist/${file}`, 'utf8')).match(/from"\.\/(chunk-[^"]+)"/g);
+  if (shared) throw new Error(`dist/${file} depende de outros pedaços (${shared.join(', ')}). Alguma peça é usada por mais de uma tela: ponha em src/app/shared.ts.`);
+}
+
+console.log(`ok: dist/companion.html (${page.length} bytes), os workers de voz e o service worker ${version}`);

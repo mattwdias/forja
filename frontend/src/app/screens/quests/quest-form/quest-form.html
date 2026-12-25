@@ -4,5 +4,5 @@
 <sigo-field label="Dificuldade"><sigo-segment [options]="difficulties()" [(value)]="difficulty" /></sigo-field>
 <sigo-field label="Repete"><sigo-segment [options]="repeats" [(value)]="repeat" /></sigo-field>
 <sigo-field label="Passos" note="(um por linha, opcional)"><textarea class="input qf-steps" rows="3" [(ngModel)]="steps" placeholder="Escolher o lugar&#10;Ir sozinho&#10;Puxar assunto"></textarea></sigo-field>
-<sigo-field label="Prazo" note="(opcional)"><input class="input qf-due" type="date" [(ngModel)]="due"></sigo-field>
+<sigo-field label="Prazo" note="(opcional)"><input class="input date" type="date" [(ngModel)]="due"></sigo-field>
 <div class="row end"><button class="btn" (click)="modal.close()">Cancelar</button><button class="btn pri" (click)="save()"><sigo-icon name="plus" [size]="16" /> Criar quest</button></div>

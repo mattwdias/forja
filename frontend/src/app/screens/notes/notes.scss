@@ -408,8 +408,7 @@ body:has(.nfull) {
     padding: 0 14px 2px;
     scrollbar-width: none;
   }
-  .nfolders::-webkit-scrollbar,
-  .ntagrow::-webkit-scrollbar {
+  .nfolders::-webkit-scrollbar {
     display: none;
   }
   .nf {

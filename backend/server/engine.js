@@ -105,7 +105,7 @@ const MODULES = [
   { id: 'videos', name: 'Vídeos', description: 'Curadoria de canais e Shorts com tempo limitado.' },
 ];
 // Telas que viraram abas de outra (as rotas e a API continuam as mesmas): ligam e desligam junto com a tela que as contém.
-// Mesmo padrão de TAB_PARENT em frontend/src/views1.js: mudou aqui, mude lá.
+// Mesmo padrão de PARENT em frontend/src/app/model/navigation.ts: mudou aqui, mude lá.
 const MODULE_PARENT = { channelings: 'vices', egos: 'vices', quests: 'challenges', calendar: 'dashboard' };
 const modOf = id => MODULE_PARENT[modId(id)] || modId(id);
 const modParts = id => [id, ...Object.keys(MODULE_PARENT).filter(k => MODULE_PARENT[k] === id)];

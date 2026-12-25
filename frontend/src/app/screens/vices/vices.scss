@@ -790,7 +790,11 @@
   min-height: 64px;
 }
 
-.vc-rtitle {
+.vc-hint {
+  margin-top: 6px;
+}
+
+.vc-rmodal .vc-rtitle {
   font-size: 19px;
   margin: 0;
 }

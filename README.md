@@ -41,7 +41,8 @@ Se o `npm install` reclamar ao compilar o `better-sqlite3` (acontece com versõe
 | `npm run start:rede` | Igual ao start, mas aberto para o celular no mesmo Wi-Fi (mostra o endereço) |
 | `npm run migrar` | Cria a conta preenchida com o vida-pessoal (`--email`, `--senha`, `--refazer`) |
 | `npm run dev` | Servidor reiniciando sozinho a cada mudança no backend |
-| `npm run build` | Gera `frontend/dist/index.html` e `frontend/dist/companion.html` a partir de `frontend/src` |
+| `npm run build` | Confere os tipos e gera o app web em `frontend/dist` (Angular) e o companion em `frontend/dist/companion.html` |
+| `npm --prefix frontend start` | Só o frontend, recarregando a cada mudança, em http://localhost:4200 (com o servidor em :3000) |
 | `npm run docs` | Regera `docs/API.md` a partir das rotas do código |
 | `npm test` | Passa por todas as rotas da API (com o servidor rodando) |
 | `npm run nuvem` | Abre o app deste computador usando o backend e os dados da AWS (em http://localhost:3100; precisa de credenciais AWS) |
@@ -100,16 +101,24 @@ forja/
 │   ├── scripts/nuvem.js     o app daqui com o backend da AWS (npm run nuvem)
 │   ├── scripts/migrar-vida-pessoal.js  cria a sua conta já preenchida
 │   ├── scripts/dynamo-imagens.js  AWS, uma vez: tira os bytes das imagens da carga de cada pessoa
-│   └── test/                smoke.js (API) e ui.py (navegador)
+│   └── test/                smoke.js (API)
 ├── infra/                   AWS: forja.yml (CloudFormation), bootstrap.sh (cria tudo), deploy.sh (publica), api.js (rotas do API Gateway)
 ├── .github/workflows/deploy.yml  a cada push na main: testa e publica na AWS
-├── frontend/
-│   ├── src/                 código do app web (CSS + JS, sem framework); voz.js é o modo voz; cp/ é o Faísca (companion: só login, chat e voz); i18n.js e i18n-en.js são o inglês (EUA)
-│   ├── public/              ícones, manifests (Sigo e Faísca: companion.webmanifest, companion-*.png), service worker do PWA, workers de voz (voz-ouvido.js, voz-fala.js, voz-rede.js) e a foto de fundo padrão (fundo-estacao.jpg)
-│   ├── test/                testes unitários (npm run test:unit)
-│   ├── build.sh             junta tudo em dist/index.html e dist/companion.html
-│   ├── dist/index.html      o app que o servidor entrega (dist/companion.html: o Faísca, só login, chat e voz)
-│   └── offline/             a primeira versão, sem backend (localStorage)
+├── frontend/                app web em Angular e TypeScript
+│   ├── src/app/screens/     uma pasta por tela, com .html, .ts e .scss
+│   ├── src/app/service/     as chamadas à API REST, uma classe por assunto
+│   ├── src/app/model/       tipos da API, estado da pessoa e listas fixas
+│   ├── src/app/ui/          o design system: os componentes que as telas dividem
+│   ├── src/app/layout/      o que envolve as telas: barra lateral, menu Mais, Tour, prelúdio, player
+│   ├── src/app/core/        datas, imagens, .zip, Markdown e i18n/ (o dicionário de inglês)
+│   ├── src/styles/          cores, medidas e estilos comuns
+│   ├── src/voice/           ouvir e falar no aparelho, para o app e para o companion
+│   ├── src/workers/         workers de voz (voz-ouvido, voz-fala, voz-microfone) e a rede deles
+│   ├── src/companion/       o Faísca: só login, chat e voz, em TypeScript puro
+│   ├── public/              ícones, manifests (Sigo e Faísca), service worker e a foto de fundo padrão
+│   ├── test/                testes unitários (npm run test:unit) e ui.py (o app no navegador, como uma pessoa)
+│   ├── build-extras.mjs     depois do Angular: workers, companion e a versão do service worker
+│   └── dist/                o que o servidor entrega (gerado, fora do git)
 └── docs/
     ├── API.md               um curl para cada uma das rotas
     ├── GUIA.md              como o sistema funciona: módulos, assistente, celular, XP, metas, notas, vídeos

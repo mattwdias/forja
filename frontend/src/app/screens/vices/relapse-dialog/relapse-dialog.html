@@ -8,11 +8,11 @@
     @for (name of triggers; track name) { <button class="chip" [class.on]="name === trigger()" (click)="trigger.set(name === trigger() ? '' : name)">{{ name }}</button> }
   </div>
   @if (noting()) {
-    <textarea class="input mt8" rows="2" autofocus [(ngModel)]="note" placeholder="Onde estava, o que sentiu (opcional)"></textarea>
+    <textarea class="input short mt8" rows="2" autofocus [(ngModel)]="note" placeholder="Onde estava, o que sentiu (opcional)"></textarea>
   } @else { <button class="linkbtn tiny mt8" (click)="noting.set(true)">+ adicionar uma nota</button> }
   <p class="small muted mt12">{{ consequence() }}</p>
   <button class="vc-hold" [class.holding]="holding()" [class.done]="sent()" (pointerdown)="hold($event)" (pointerup)="release()" (pointerleave)="release()" (pointercancel)="release()"
     (keydown)="holdKey($event)" (keyup)="release()" (contextmenu)="$event.preventDefault()"><i></i><span>Segure para registrar · {{ rules().relapse }} XP</span></button>
-  <div class="tiny muted center-text mt8">Segure até a barra encher. Soltar antes cancela.</div>
+  <div class="tiny muted center-text vc-hint">Segure até a barra encher. Soltar antes cancela.</div>
   <button class="btn block mt12" (click)="modal.close()">Cancelar</button>
 </div>
