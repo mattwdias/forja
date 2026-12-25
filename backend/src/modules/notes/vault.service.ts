@@ -29,7 +29,7 @@ export function vaultState(user: User) {
   return { open, until: open ? iso(user.token?.vault_until) : null, count: open ? countOf('notes', user, 'AND hidden=1') : null };
 }
 export function unlock(user: User, password: string) {
-  if (!checkPassword(password, user.password_hash)) throw new HttpError(403, 'wrong_password', 'Senha errada.'); // 403, não 401: 401 derruba a sessão no app
+  if (!checkPassword(password, user.password_hash)) throw new HttpError(403, 'wrong_password', 'Senha errada.');
   setOpenUntil(user, Date.now() + OPEN_MS);
   return vaultState(user);
 }

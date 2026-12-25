@@ -170,6 +170,17 @@ def main(p):
     step('foto de perfil', 'profile', avatar, lambda: settings()['avatar_url'])
     step('desligar módulo', 'profile', lambda: page.locator('sigo-modules-card [aria-label="Vídeos"]').click(), lambda: settings()['modules'].get('videos') is False)
     step('religar módulo', 'profile', lambda: page.locator('sigo-modules-card [aria-label="Vídeos"]').click(), lambda: settings()['modules'].get('videos') is not False)
+    fingerprint = context.new_cdp_session(page); fingerprint.send('WebAuthn.enable')
+    fingerprint.send('WebAuthn.addVirtualAuthenticator', {'options': {
+        'protocol': 'ctap2', 'transport': 'internal', 'hasResidentKey': True, 'hasUserVerification': True, 'isUserVerified': True, 'automaticPresenceSimulation': True}})
+    def set_up_biometrics():
+        page.locator('sigo-account-card').get_by_role('button', name='Entrar com biometria').click(); dialog().locator('[name=password]').fill('senha errada')
+        button('Cadastrar este aparelho').click(); page.get_by_text('Senha incorreta').wait_for(); errors[:] = [error for error in errors if '401' not in error]; dialog().locator('[name=password]').fill('segredo123')
+        button('Cadastrar este aparelho').click(); dialog().get_by_role('button', name='Remover').wait_for(); shot('biometria')
+    step('cadastrar a biometria (a senha errada não desloga)', 'profile', set_up_biometrics, lambda: len(api('auth/passkeys')) == 1)
+    def enter_with_biometrics():
+        page.evaluate("localStorage.removeItem('forja.token')"); page.reload(); button('Entrar com biometria').click(); page.locator('sigo-shell').wait_for(); leave_prelude(page)
+    step('entrar com a biometria', None, enter_with_biometrics, lambda: api('auth/passkeys')[0]['last_used_at'])
     def new_token():
         button('Criar token de API').click(); dialog().locator('input').fill('agente'); button('Criar', exact=True).click(); dialog().get_by_text('Token criado').wait_for(); shot('token')
     step('token de API', 'profile', new_token, lambda: find(api('auth/tokens'), name='agente'))

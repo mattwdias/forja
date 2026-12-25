@@ -6,14 +6,16 @@
 //   U#<usuário> / #meta                versão dos dados (ver), sobe 1 a cada gravação
 //   E#<email>   / #                    e-mail      -> usuário  (login, cadastro, esqueci a senha)
 //   T#<hash>    / #                    token       -> usuário  (sessão, token de API, link de e-mail)
+//   P#<hash>    / #                    passkey     -> usuário  (entrar com biometria)
 //   M#<id>      / #                    imagem      -> usuário  (GET /media/:id)
+//   S#<nome>    / #                    segredo que as Lambdas dividem (atributo d)
 //   B#<usuário>#<id> / #<i>            bytes da imagem/anexo, em partes (base64)
 //
 // Os bytes das imagens (media.data) ficam fora da partição da pessoa: carregar tudo a cada Lambda nova leria MB de
 // fotos e estouraria a cota grátis de leitura (25/s) e os 30 s do API Gateway. Na carga, media.data vem vazio, e
 // fill() busca só as imagens que a requisição vai usar.
 //
-// A cada requisição: descobre de quem é (token, e-mail ou token do link), confere a versão (1 leitura) e reaproveita o
+// A cada requisição: descobre de quem é (token, e-mail, token do link ou passkey), confere a versão (1 leitura) e reaproveita o
 // SQLite que ficou em memória, ou carrega tudo de novo se outra Lambda gravou antes. Triggers anotam as linhas que
 // mudaram; no fim, só elas são gravadas, numa transação que exige a versão lida (duas abas ao mesmo tempo: a segunda
 // recarrega e tenta de novo). Assim o resto do código continua síncrono e igual ao modo arquivo.
@@ -46,7 +48,7 @@ export interface UserDb {
   userId: string | null;
   version: number;
   isNew: boolean;
-  /** chaves do diretório (E#, T#, M#) já gravadas */
+  /** chaves do diretório (E#, T#, P#, M#) já gravadas */
   directory: Set<string>;
   /** linhas grandes: sk -> em quantas partes estão */
   parts: Map<string, number>;
@@ -105,6 +107,7 @@ function directoryKeys(db: Database): Set<string> {
     ...pluck('SELECT email FROM users').map(email => 'E#' + email.toLowerCase()),
     ...pluck('SELECT token_hash FROM api_tokens').map(hash => 'T#' + hash),
     ...pluck('SELECT token_hash FROM auth_tokens').map(hash => 'T#' + hash),
+    ...pluck('SELECT credential_id FROM passkeys').map(id => 'P#' + sha256(id)),
     ...pluck('SELECT id FROM media').map(id => 'M#' + id),
   ]);
 }
@@ -124,6 +127,17 @@ async function queryAll<T extends Key>(pk: string): Promise<T[]> {
     ExclusiveStartKey = page.LastEvaluatedKey;
   } while (ExclusiveStartKey);
   return items;
+}
+
+/** Um segredo igual em todas as Lambdas: nasce no primeiro uso. Se duas criarem ao mesmo tempo, vale o da primeira. */
+export async function sharedSecret(name: string): Promise<string> {
+  const Key = { pk: 'S#' + name, sk: '#' };
+  const read = async () => (await client.send(new GetCommand({ TableName, Key, ConsistentRead: true }))).Item?.d as string | undefined;
+  const known = await read();
+  if (known) return known;
+  try { await client.send(new PutCommand({ TableName, Item: { ...Key, d: randomHex(32) }, ConditionExpression: 'attribute_not_exists(pk)' })); }
+  catch (error) { if ((error as Error).name !== 'ConditionalCheckFailedException') throw error; }
+  return (await read())!;
 }
 
 const emptyUserDb = (db: Database, userId: string | null): UserDb =>
@@ -181,7 +195,7 @@ async function lock(userId: string): Promise<() => void> {
   return release;
 }
 
-export interface OwnerHints { innerCall: string; token: string; linkToken: string; email: string; mediaId: string | undefined }
+export interface OwnerHints { innerCall: string; token: string; linkToken: string; email: string; passkey: string; mediaId: string | undefined }
 
 /** Abre o banco da pessoa dona desta requisição (ou um em branco: cadastro, rotas públicas). */
 export async function open(hints: OwnerHints): Promise<UserDb> {
@@ -190,6 +204,7 @@ export async function open(hints: OwnerHints): Promise<UserDb> {
   if (hints.token) return openUser(await lookup('T#' + sha256(hints.token)));
   if (hints.linkToken) return openUser(await lookup('T#' + sha256(hints.linkToken)));
   if (hints.email) return openUser(await lookup('E#' + hints.email));
+  if (hints.passkey) return openUser(await lookup('P#' + sha256(hints.passkey)));
   if (hints.mediaId) return openUser(await lookup('M#' + hints.mediaId));
   return openUser(null);
 }

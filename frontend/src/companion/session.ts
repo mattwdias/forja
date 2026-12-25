@@ -1,7 +1,8 @@
 import { BASE_PATH } from '../app/core/base-path';
 import { LANGUAGE } from '../app/core/i18n/language';
+import { signWithPasskey } from '../app/core/passkey';
 import { readLines } from '../app/core/ndjson';
-import type { AnswerEvent, MessageDto, SpokenSentence, UserDto } from '../app/model/api.types';
+import type { AnswerEvent, MessageDto, PasskeySignInOptions, SpokenSentence, UserDto } from '../app/model/api.types';
 import { storage } from './dom';
 import { TEXT } from './texts';
 
@@ -22,11 +23,10 @@ export class Session {
   get signedIn(): boolean { return !!this.token; }
   get firstName(): string { return this.user?.name.trim().split(/\s+/)[0] ?? ''; }
 
-  async signIn(email: string, password: string): Promise<void> {
-    const { token, user } = await this.request<{ token: string; user: UserDto }>('POST', '/api/auth/login', { email, password });
-    this.token = token;
-    this.user = user;
-    storage.set(TOKEN_KEY, token);
+  signIn(email: string, password: string): Promise<void> { return this.enter('/api/auth/login', { email, password }); }
+  /** Entra com a digital ou o rosto. O cadastro do aparelho é no app: Perfil → E-mail e senha. */
+  async signInWithPasskey(): Promise<void> {
+    await this.enter('/api/auth/passkeys/login', await signWithPasskey(await this.request<PasskeySignInOptions>('POST', '/api/auth/passkeys/login/options')));
   }
   async loadUser(): Promise<void> { this.user = (await this.request<{ user: UserDto }>('GET', '/api/auth/me')).user; }
   signOut(): void {
@@ -60,6 +60,12 @@ export class Session {
     try { return (await this.request<{ data: { sentences: SpokenSentence[] } }>('POST', '/api/voice/phonemize', { text })).data.sentences; } catch { return []; }
   }
 
+  private async enter(path: string, proof: object): Promise<void> {
+    const { token, user } = await this.request<{ token: string; user: UserDto }>('POST', path, proof);
+    this.token = token;
+    this.user = user;
+    storage.set(TOKEN_KEY, token);
+  }
   private async request<T>(method: string, path: string, body?: unknown): Promise<T> {
     const response = await this.fetch(method, path, body);
     if (!response.ok) throw await this.failure(response);

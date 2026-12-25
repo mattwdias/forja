@@ -5,7 +5,7 @@ import { config } from '../config.ts';
 import { requestDb } from '../db/db.ts';
 import type * as DynamoStore from '../db/dynamo.ts';
 import type { UserDb } from '../db/dynamo.ts';
-import { sleep } from '../lib/util.ts';
+import { randomHex, sleep } from '../lib/util.ts';
 import { tokenOf } from './session.ts';
 
 // o SDK da AWS só carrega quando o modo é dynamo
@@ -30,7 +30,7 @@ export async function withStore<T>(req: Request, work: () => Promise<T>, retries
   }
 }
 
-/** O que o pedido diz sobre o dono dos dados: o token, o e-mail do login, o token de um link ou uma imagem. */
+/** O que o pedido diz sobre o dono dos dados: o token, o e-mail do login, o token de um link, a passkey ou uma imagem. */
 function ownerHints(req: Request, mediaId?: string): DynamoStore.OwnerHints {
   const body: Record<string, unknown> = req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body) ? req.body : {};
   return {
@@ -38,6 +38,7 @@ function ownerHints(req: Request, mediaId?: string): DynamoStore.OwnerHints {
     token: tokenOf(req),
     linkToken: typeof body.token === 'string' ? body.token : '',
     email: typeof body.email === 'string' ? body.email.trim().toLowerCase() : '',
+    passkey: typeof body.passkey_id === 'string' ? body.passkey_id.trim() : '',
     mediaId,
   };
 }
@@ -55,6 +56,14 @@ export async function saveNow(): Promise<void> {
 export async function loadMedia(ids: string[]): Promise<void> {
   const userDb = currentUserDb();
   if (dynamo && userDb && ids.length) await dynamo.fill(userDb, ids);
+}
+const secrets = new Map<string, Promise<string>>();
+/** Segredo para selar o que o servidor entrega e recebe de volta. No computador há um processo só: basta valer até reiniciar. */
+export function sharedSecret(name: string): Promise<string> {
+  const secret = secrets.get(name) ?? (dynamo ? dynamo.sharedSecret(name) : Promise.resolve(randomHex(32)));
+  secrets.set(name, secret);
+  secret.catch(() => secrets.delete(name)); // falhou agora: tenta de novo na próxima
+  return secret;
 }
 /** Os bytes de uma imagem pelo caminho curto, sem abrir os dados da pessoa. null = use o caminho normal. */
 export const mediaShortcut = async (id: string) => dynamo ? dynamo.mediaShortcut(id) : null;

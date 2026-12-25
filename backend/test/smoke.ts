@@ -1,8 +1,9 @@
 // Teste de fumaça: passa pelas telas pela API, como uma pessoa usaria. Precisa do servidor ligado, num banco de teste.
 //   node test/smoke.ts http://127.0.0.1:3999
 //   direto no API Gateway com CDN:  FORJA_ORIGIN_SECRET=... node test/smoke.ts https://<api>/prod
+import crypto from 'node:crypto';
 import type {
-  AnswerDto, ApiTokenDto, AssistantInfo, ChannelingDto, ConversationDto, FinanceEntryDto, GoalActionDto, GoalDto, HabitDto, MusicSettings, Note, NoteGraph, NoteImport, NoteSummary, PersonaDto, PersonaPreview,
+  AnswerDto, ApiTokenDto, AssistantInfo, ChannelingDto, ConversationDto, FinanceEntryDto, GoalActionDto, GoalDto, HabitDto, MusicSettings, Note, NoteGraph, NoteImport, NoteSummary, PasskeyDto, PasskeySignInOptions, PasskeySignUpOptions, PersonaDto, PersonaPreview,
   PersonaTemplate, QuestDraft, QuestDto, RecurringDto, ReminderDto, RoteiroStart, RoutineBlockDto, SavingsGoalDto, ShortsSession, StateDto, ViceDto, VideoCategoryDto, VideoDto, VisionItemDto, WorkoutPlanDto,
 } from '../../shared/api.types.ts';
 import { addDays } from '../src/lib/dates.ts';
@@ -417,6 +418,49 @@ async function testAttachment(conversation_id: string | undefined, aiConnected: 
   check('a mensagem leva o anexo', (aiConnected || reply.intent === 'attachments') && !!reply.content && message.attachments?.length === 1, reply);
   const file = await fetch(base + data.url, { headers: origin });
   check('o anexo abre com o nome certo', file.status === 200 && /foto%20teste/.test(file.headers.get('content-disposition') ?? ''), file.status);
+}
+
+/* ---------- entrar com biometria: um aparelho de mentira, que assina como o de verdade ---------- */
+await biometrics();
+async function biometrics(): Promise<void> {
+  const b64 = (data: Buffer | string) => Buffer.from(data).toString('base64url'), hash = (data: Buffer | string) => crypto.createHash('sha256').update(data).digest();
+  const keys = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' }), credential = crypto.randomBytes(20), passkey_id = b64(credential);
+  const VERIFIED = 0x05, ONLY_TOUCHED = 0x01, NEW = 0x40;
+  let site = '', host = '';
+  /** O que o aparelho responde. `cheat` troca uma parte, para o servidor recusar. */
+  const answer = (type: 'create' | 'get', challenge: string, cheat: { origin?: string; rpId?: string; flags?: number; key?: crypto.KeyObject } = {}) => {
+    const client = Buffer.from(JSON.stringify({ type: `webauthn.${type}`, challenge, origin: cheat.origin ?? site, crossOrigin: false }));
+    const flags = (cheat.flags ?? VERIFIED) | (type === 'create' ? NEW : 0), size = Buffer.from([0, credential.length]);
+    const data = Buffer.concat([hash(cheat.rpId ?? host), Buffer.from([flags, 0, 0, 0, 0]), ...(type === 'create' ? [Buffer.alloc(16), size, credential] : [])]);
+    return { passkey_id, client_data: b64(client), authenticator_data: b64(data), signature: b64(crypto.sign('sha256', Buffer.concat([data, hash(client)]), cheat.key ?? keys.privateKey)) };
+  };
+  const start = async () => (await as('', () => post<PasskeySignInOptions>('/api/auth/passkeys/login/options'))).challenge;
+  const enter = (body: unknown, expected: number) => as('', () => post<{ token: string }>('/api/auth/passkeys/login', body, expected));
+
+  await refuses(401, 'POST', '/api/auth/passkeys/options', { password: 'errada' });
+  await as(agent, () => refuses(401, 'POST', '/api/auth/passkeys/options', { password })); // token de API não cadastra
+  const options = await post<PasskeySignUpOptions>('/api/auth/passkeys/options', { password });
+  host = options.rp.id;
+  site = host === 'localhost' ? `http://localhost:${new URL(base).port}` : `https://${host}`;
+  const public_key = b64(keys.publicKey.export({ format: 'der', type: 'spki' })), signUp = { ...answer('create', options.challenge), public_key, name: 'iPhone' };
+  await refuses(400, 'POST', '/api/auth/passkeys', { ...signUp, ...answer('create', await start()) }); // desafio de entrar não cadastra
+  await refuses(400, 'POST', '/api/auth/passkeys', { ...signUp, ...answer('create', options.challenge, { flags: ONLY_TOUCHED }) });
+  const added = await post<PasskeyDto>('/api/auth/passkeys', signUp, 201);
+  await refuses(409, 'POST', '/api/auth/passkeys', signUp);
+  check('a biometria aparece na lista, sem a chave', JSON.stringify(await get('/api/auth/passkeys')) === JSON.stringify([added]) && !('public_key' in added), added);
+
+  const used = answer('get', await start()), session = await enter(used, 200);
+  await as(session.token, () => get('/api/dashboard'));
+  await enter(used, 401); // a mesma resposta não entra duas vezes
+  const stranger = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' }).privateKey;
+  for (const cheat of [{ origin: 'https://sigo.exemplo.com' }, { rpId: 'sigo.exemplo.com' }, { flags: ONLY_TOUCHED }, { key: stranger }]) await enter(answer('get', await start(), cheat), 401);
+  await enter(answer('get', b64(`${Date.now()}.${'0'.repeat(32)}.${'A'.repeat(43)}`)), 401); // desafio inventado
+  await enter(answer('get', options.challenge), 401); // desafio de cadastro não entra
+  await enter({ ...answer('get', await start()), passkey_id: b64(crypto.randomBytes(20)) }, 401);
+  await enter(answer('get', await start()), 200);
+
+  await call('DELETE', `/api/auth/passkeys/${added.id}`);
+  await enter(answer('get', await start()), 401);
 }
 
 /* ---------- senha, backup e sair ---------- */

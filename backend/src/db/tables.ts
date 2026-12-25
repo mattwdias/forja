@@ -18,6 +18,10 @@ export interface ApiToken extends Owned {
 }
 export type MailTokenKind = 'verify' | 'reset' | 'email';
 export interface MailToken extends Owned { kind: MailTokenKind; token_hash: string; email: string | null; created_at: Timestamp; expires_at: Timestamp; used_at: Timestamp | null }
+/** Biometria de um aparelho (passkey). `credential_id` e `public_key` em base64url; a chave privada nunca sai do aparelho. */
+export interface Passkey extends Owned {
+  credential_id: string; public_key: string; counter: number; name: string; created_at: Timestamp; last_used_at: Timestamp | null; last_challenge_at: Timestamp;
+}
 export interface Media extends Owned { kind: 'avatar' | 'background' | 'vision' | 'chat'; mime: string; data: Buffer; created_at: Timestamp; name: string | null }
 
 export interface XpRow extends Owned { ts: Timestamp; day: Day; amount: number; reason: string; pillar: Pillar; ref: string | null }
@@ -91,7 +95,7 @@ export interface PersonaRow extends Owned { name: string; icon: string; prompt: 
 export interface PersonaSourceRow { persona_id: string; user_id: string; kind: 'note' | 'folder' | 'tag'; value: string }
 
 export interface Tables {
-  users: UserTable; api_tokens: ApiToken; auth_tokens: MailToken; media: Media;
+  users: UserTable; api_tokens: ApiToken; auth_tokens: MailToken; passkeys: Passkey; media: Media;
   xp_events: XpRow; badges: Badge;
   habits: HabitRow; habit_logs: HabitLogRow; combos: Combo; diary_entries: DiaryRow; quests: QuestRow;
   vices: ViceRow; relapses: RelapseRow; channelings: ChannelingRow; ego_reflections: ReflectionRow;

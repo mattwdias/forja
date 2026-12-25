@@ -32,7 +32,7 @@ npm run docs                      # regera docs/API.md
 # testar sem tocar nos dados reais (sem IA)
 cd backend && PORT=3077 FORJA_DB=/tmp/teste.db FORJA_LLM_KEY= node src/server.ts
 node backend/test/smoke.ts http://127.0.0.1:3077                               # API inteira
-python3 frontend/test/ui.py http://127.0.0.1:3077 <pasta-de-prints> [chrome]   # telas (Playwright)
+python3 frontend/test/ui.py http://localhost:3077 <pasta-de-prints> [chrome]   # telas (Playwright); em 127.0.0.1 não há biometria
 ```
 
 O Node roda os `.ts` direto, sem compilar: importe com a extensão (`./x.ts`), use `import type` para tipos e nada de `enum` ou `private x` no construtor.
@@ -45,7 +45,7 @@ backend/src/
   server.ts lambda.ts   entradas: computador e AWS (o mesmo app Express)
   config.ts env.ts paths.ts   toda variável de ambiente é lida em config.ts, uma vez, ao carregar
   modules/<tela>/       <tela>.routes.ts (HTTP) + <tela>.service.ts (regras e banco). index.ts registra todas
-  http/                 router (moduleRoutes, catálogo), validate (read), session, store (banco por requisição), app, media, mailer, rate-limit
+  http/                 router (moduleRoutes, catálogo), validate (read), session, webauthn (biometria), store (banco por requisição), app, media, mailer, rate-limit
   db/                   schema.ts (SQL), tables.ts (tipo de cada linha), db.ts (consultas), dynamo.ts (persistência na AWS), images.ts
   game/                 regras: catalog (números), xp, habits, day-close, badges, stats, egos, app-modules, user
   ai/                   assistente (abaixo)
@@ -82,7 +82,7 @@ infra/                  forja.yml (pilha), bootstrap.sh (cria/atualiza), deploy.
 | Finanças | `finance` | finance | finance_entries, finance_recurring, savings_goals |
 | Vídeos | `videos` | videos, shorts, music | video_categories, video_channels, videos |
 | Perfil | `profile` | profile, modules, progress, xp, badges, stats, rules, catalog, onboarding | users.settings (JSON), xp_events, badges |
-| sem tela | `auth`, `core`, `voice` | auth · state, export, import, demo, data · voice | users, api_tokens, auth_tokens |
+| sem tela | `auth`, `core`, `voice` | auth · state, export, import, demo, data · voice | users, api_tokens, auth_tokens, passkeys |
 
 Desligar um módulo (Perfil → Módulos) esconde a tela e pausa as regras dela; as abas seguem a tela que as contém (`PARENT` em `game/app-modules.ts` e em `model/navigation.ts`: mude os dois).
 
@@ -171,7 +171,7 @@ navegador ─► API Gateway forja-api (prod) ─┬─ /api/assistant, /api/rem
 
 - As 3 Lambdas são Node 22 arm64 com **o mesmo pacote**: `lambda.mjs` (esbuild junta `backend/src`), `node_modules` e `site/`. A divisão é pelo jeito de rodar, não por tela. `lambda.ts` sobe o Express numa porta local e repassa cada evento.
 - **CloudFront está desligado** (`EnableCdn=false`, a conta espera liberação): por isso o site sai da Lambda. Ligado, o site vai para o S3 e a API só aceita quem traz `X-Forja-Origin`.
-- Chaves do DynamoDB: `U#<pessoa>` / `<tabela>#<rowid>` (a linha em JSON) e `/#meta` (versão); `E#<e-mail>`, `T#<hash do token>`, `M#<imagem>` → dono; `B#<pessoa>#<imagem>` (bytes, em partes).
+- Chaves do DynamoDB: `U#<pessoa>` / `<tabela>#<rowid>` (a linha em JSON) e `/#meta` (versão); `E#<e-mail>`, `T#<hash do token>`, `P#<hash da passkey>`, `M#<imagem>` → dono; `S#<nome>` (segredo que as Lambdas dividem); `B#<pessoa>#<imagem>` (bytes, em partes).
 
 **Deploy** (`.github/workflows/deploy.yml`, uns 2 min): testes unitários → build com tipos → smoke num banco de teste → `infra/deploy.sh` (pacote das Lambdas → rotas → site → `/api/health`). Mudou `forja.yml`? O deploy não aplica: rode `infra/bootstrap.sh` com credenciais de administrador.
 

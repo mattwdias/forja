@@ -2,18 +2,31 @@ import { Injectable, inject } from '@angular/core';
 import { ApiService } from './api.service';
 import { StateService } from './state.service';
 import { deviceTimeZone } from '../core/dates';
-import type { ApiTokenDto } from '../model/api.types';
+import { createPasskey, PasskeyError, type PasskeyFailure, signWithPasskey } from '../core/passkey';
+import type { ApiTokenDto, PasskeyDto, PasskeySignInOptions, PasskeySignUpOptions } from '../model/api.types';
 
 export interface Credentials { email: string; password: string; name?: string }
 interface Session { token: string; verification_required?: boolean; email?: string }
 
-/** Entrar, criar conta, senha esquecida, links do e-mail e tokens de API. */
+const PASSKEY_FAILURES: Record<PasskeyFailure, string> = {
+  cancelled: 'Biometria cancelada, ou ainda não cadastrada neste aparelho.', already_added: 'Este aparelho já está cadastrado.',
+  wrong_address: 'A biometria só funciona no endereço oficial do Sigo.', failed: 'O aparelho não conseguiu usar a biometria. Tente de novo.',
+};
+/** O erro do aparelho com um texto para a pessoa. */
+const explained = (error: unknown): never => { throw error instanceof PasskeyError ? new Error(PASSKEY_FAILURES[error.reason]) : error; };
+
+/** Entrar, criar conta, senha esquecida, links do e-mail, biometria e tokens de API. */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly api = inject(ApiService);
   private readonly store = inject(StateService);
 
   async login(credentials: Credentials): Promise<void> { await this.enter(await this.post<Session>('login', credentials)); }
+  /** Entra com a digital ou o rosto, sem digitar nada. */
+  async loginWithPasskey(): Promise<void> {
+    const answer = await signWithPasskey(await this.post<PasskeySignInOptions>('passkeys/login/options')).catch(explained);
+    await this.enter(await this.post<Session>('passkeys/login', answer));
+  }
   /** Devolve o e-mail a confirmar, ou null se a conta já entrou. */
   async register(credentials: Credentials): Promise<string | null> {
     const session = await this.post<Session>('register', { ...credentials, timezone: deviceTimeZone() });
@@ -39,6 +52,14 @@ export class AuthService {
 
   async changeEmail(newEmail: string, password: string) { return (await this.post<{ data: { pending: boolean; email: string } }>('email', { new_email: newEmail, password })).data; }
   changePassword(current: string, next: string) { return this.post('password', { current_password: current, new_password: next }); }
+
+  passkeys() { return this.api.get<PasskeyDto[]>('/api/auth/passkeys'); }
+  /** Cadastra a biometria deste aparelho. */
+  async addPasskey(password: string, name: string): Promise<void> {
+    const { data } = await this.post<{ data: PasskeySignUpOptions }>('passkeys/options', { password });
+    await this.post('passkeys', { ...await createPasskey(data).catch(explained), name });
+  }
+  removePasskey(id: string) { return this.api.request('DELETE', `/api/auth/passkeys/${id}`); }
 
   tokens() { return this.api.get<ApiTokenDto[]>('/api/auth/tokens'); }
   async createToken(name: string) { return (await this.post<{ data: { token: string } }>('tokens', { name })).data.token; }
