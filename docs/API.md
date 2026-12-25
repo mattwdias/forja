@@ -110,6 +110,12 @@ curl -s "$BASE/api/health"
 | `POST` | `/api/auth/tokens` | Cria um token de API sem validade, para um agente de IA ou script. O valor só aparece nesta resposta. |
 | `GET` | `/api/auth/tokens` | Lista os tokens ativos (sem o valor). |
 | `DELETE` | `/api/auth/tokens/:id` | Revoga um token. |
+| `POST` | `/api/auth/passkeys/login/options` | Começa a entrada com biometria: devolve o desafio que o aparelho assina. Vale 5 minutos e uma vez só. *(sem token)* |
+| `POST` | `/api/auth/passkeys/login` | Entra com a biometria: confere a assinatura do aparelho e devolve um token de sessão (30 dias), como o login com senha. *(sem token)* |
+| `GET` | `/api/auth/passkeys` | Aparelhos em que a pessoa entra com biometria. |
+| `POST` | `/api/auth/passkeys/options` | Começa o cadastro da biometria deste aparelho (pede a senha). Só em sessão de login: token de API não cadastra. |
+| `POST` | `/api/auth/passkeys` | Guarda a biometria que o aparelho acabou de criar: só a chave pública, que não serve para entrar. |
+| `DELETE` | `/api/auth/passkeys/:id` | Remove a biometria de um aparelho: ele volta a pedir a senha. |
 
 **POST /api/auth/verify-email** — Confirma o e-mail do cadastro com o token do link recebido por e-mail e já devolve um token de sessão.
 
@@ -219,6 +225,52 @@ curl -s "$BASE/api/auth/tokens" \
 
 ```bash
 curl -s -X DELETE "$BASE/api/auth/tokens/ID" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+**POST /api/auth/passkeys/login/options** — Começa a entrada com biometria: devolve o desafio que o aparelho assina. Vale 5 minutos e uma vez só.
+
+```bash
+curl -s -X POST "$BASE/api/auth/passkeys/login/options"
+```
+
+**POST /api/auth/passkeys/login** — Entra com a biometria: confere a assinatura do aparelho e devolve um token de sessão (30 dias), como o login com senha.
+
+```bash
+curl -s -X POST "$BASE/api/auth/passkeys/login" \
+  -H 'Content-Type: application/json' \
+  -d '{"passkey_id":"id da passkey em base64url","client_data":"clientDataJSON em base64url","authenticator_data":"authenticatorData em base64url","signature":"assinatura em base64url"}'
+```
+
+**GET /api/auth/passkeys** — Aparelhos em que a pessoa entra com biometria.
+
+```bash
+curl -s "$BASE/api/auth/passkeys" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+**POST /api/auth/passkeys/options** — Começa o cadastro da biometria deste aparelho (pede a senha). Só em sessão de login: token de API não cadastra.
+
+```bash
+curl -s -X POST "$BASE/api/auth/passkeys/options" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"password":"senhaatual"}'
+```
+
+**POST /api/auth/passkeys** — Guarda a biometria que o aparelho acabou de criar: só a chave pública, que não serve para entrar.
+
+```bash
+curl -s -X POST "$BASE/api/auth/passkeys" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"passkey_id":"id da passkey em base64url","public_key":"chave pública (SPKI) em base64url","client_data":"clientDataJSON em base64url","authenticator_data":"authenticatorData em base64url","name":"iPhone"}'
+```
+
+**DELETE /api/auth/passkeys/:id** — Remove a biometria de um aparelho: ele volta a pedir a senha.
+
+```bash
+curl -s -X DELETE "$BASE/api/auth/passkeys/ID" \
   -H "Authorization: Bearer $TOKEN"
 ```
 

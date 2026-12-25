@@ -31,6 +31,15 @@ export interface Settings {
 }
 export interface ApiTokenDto { id: string; name: string; kind: 'api' | 'session'; current: boolean; created_at: string; last_used_at: string | null; expires_at: string | null }
 
+/** Um aparelho em que a pessoa entra com biometria (passkey). */
+export interface PasskeyDto { id: string; name: string; created_at: string; last_used_at: string | null }
+export interface PasskeySignInOptions { challenge: string; rp_id: string; timeout_ms: number }
+export interface PasskeySignUpOptions {
+  challenge: string; rp: { id: string; name: string }; user: { id: string; name: string; display_name: string };
+  /** passkeys que a pessoa já tem: o aparelho não cria outra */
+  known: string[]; timeout_ms: number;
+}
+
 /* ---------- progresso e catálogo ---------- */
 export interface Progress {
   level: number; xp_in_level: number; xp_for_next_level: number; percent: number; total: number; tier: string;

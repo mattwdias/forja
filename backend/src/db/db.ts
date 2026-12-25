@@ -67,7 +67,7 @@ const LABELS: Partial<Record<OwnedTable, string>> = {
   habits: 'Habit', quests: 'Quest', vices: 'Vice', relapses: 'Relapse', channelings: 'Channeling', challenges: 'Challenge', routine_blocks: 'Block',
   workout_plans: 'Plan', workout_sessions: 'Session', finance_entries: 'Entry', finance_recurring: 'Recurring', savings_goals: 'Savings goal',
   goals: 'Goal', goal_actions: 'Action', vision_items: 'Vision item', video_categories: 'Category', video_channels: 'Channel', notes: 'Note',
-  reminders: 'Reminder', chat_conversations: 'Conversation', personas: 'Persona', api_tokens: 'Token',
+  reminders: 'Reminder', chat_conversations: 'Conversation', personas: 'Persona', api_tokens: 'Token', passkeys: 'Passkey',
 };
 /** A linha, só se for da pessoa. Senão, 404. */
 export function owned<T extends OwnedTable>(table: T, id: string, user: Owner): Tables[T] {

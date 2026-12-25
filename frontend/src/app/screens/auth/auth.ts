@@ -1,5 +1,6 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, resource, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { canUsePasskey } from '../../core/passkey';
 import { PreludeService } from '../../layout/prelude/prelude.service';
 import { ApiError } from '../../service/api.service';
 import { AuthService } from '../../service/auth.service';
@@ -40,6 +41,8 @@ export class Auth {
 
   protected readonly name = signal('');
   protected readonly password = signal('');
+  protected readonly biometrics = resource({ loader: canUsePasskey });
+  protected readonly waiting = signal(false);
 
   protected async submit(): Promise<void> {
     const mode = this.mode(), email = this.flow.email().trim(), password = this.password();
@@ -67,6 +70,11 @@ export class Auth {
     }
   }
 
+  protected async enterWithBiometrics(): Promise<void> {
+    this.waiting.set(true);
+    try { await this.auth.loginWithPasskey(); this.prelude.show(); } catch (error) { this.toast.error(error); }
+    finally { this.waiting.set(false); }
+  }
   protected async resend(): Promise<void> {
     try {
       await this.auth.resendVerification(this.flow.email());

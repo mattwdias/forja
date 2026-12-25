@@ -2,10 +2,11 @@ import { Component, computed, inject } from '@angular/core';
 import { StateService } from '../../../service/state.service';
 import { Icon } from '../../../ui/icon/icon';
 import { ModalService } from '../../../ui/modal/modal.service';
+import { Biometrics } from './biometrics';
 import { EmailForm } from './email-form';
 import { PasswordForm } from './password-form';
 
-/** E-mail e senha da conta. */
+/** E-mail, senha e biometria da conta. */
 @Component({
   selector: 'sigo-account-card',
   imports: [Icon],
@@ -16,6 +17,7 @@ import { PasswordForm } from './password-form';
     <div class="col">
       <button class="btn block" (click)="changeEmail()"><sigo-icon name="edit" [size]="14" /> Trocar e-mail</button>
       <button class="btn block" (click)="changePassword()"><sigo-icon name="key" [size]="14" /> Trocar senha</button>
+      <button class="btn block" (click)="openBiometrics()"><sigo-icon name="fingerprint" [size]="14" /> Entrar com biometria</button>
     </div>`,
 })
 export class AccountCard {
@@ -24,4 +26,5 @@ export class AccountCard {
   protected readonly email = computed(() => this.life().user.email);
   protected changeEmail(): void { this.modal.open(EmailForm); }
   protected changePassword(): void { this.modal.open(PasswordForm); }
+  protected openBiometrics(): void { this.modal.open(Biometrics); }
 }

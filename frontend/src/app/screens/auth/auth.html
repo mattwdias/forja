@@ -31,6 +31,9 @@
     }
 
     @if (mode() === 'login') {
+      @if (biometrics.value()) {
+        <button class="btn block mt12" [disabled]="waiting()" (click)="enterWithBiometrics()"><sigo-icon name="fingerprint" [size]="16" /> Entrar com biometria</button>
+      }
       <p class="small muted mt16 center-text"><a href="#" (click)="go($event, 'forgot')" class="acc">Esqueci a senha</a></p>
       <p class="small muted mt16 center-text">Primeira vez? <a href="#" (click)="go($event, 'register')" class="acc">Criar conta</a></p>
     }

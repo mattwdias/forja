@@ -6,6 +6,7 @@ export const ICON = {
   send: icon('<path d="M12 19V5M6 11l6-6 6 6"/>', 2.2),
   stop: icon('<rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor" stroke="none"/>'),
   plus: icon('<path d="M12 5v14M5 12h14"/>'),
+  fingerprint: icon('<path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4M14 13.12c0 2.38 0 6.38-1 8.88M17.29 21.02c.12-.6.43-2.3.5-3.02M2 12a10 10 0 0 1 18-6M2 16h.01M21.8 16c.2-2 .13-5.35 0-6M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2M8.65 22c.21-.66.45-1.32.57-2M9 6.8a6 6 0 0 1 9 5.2v2"/>'),
   leave: icon('<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/>'),
 };
 /** O símbolo do Sigo, na cor do texto, como dentro do app (o laranja fica no ícone instalado). */

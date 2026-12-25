@@ -396,6 +396,18 @@ CREATE TABLE IF NOT EXISTS auth_tokens (
   used_at    INTEGER
 );
 CREATE INDEX IF NOT EXISTS idx_auth_tokens_user ON auth_tokens(user_id, kind);
+-- entrar com a biometria do aparelho (passkey, http/webauthn.ts): só a chave pública fica aqui
+CREATE TABLE IF NOT EXISTS passkeys (
+  id                TEXT PRIMARY KEY,
+  user_id           TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  credential_id     TEXT NOT NULL UNIQUE,      -- o id que o aparelho deu (base64url)
+  public_key        TEXT NOT NULL,             -- SPKI em base64url
+  counter           INTEGER NOT NULL DEFAULT 0, -- quantas vezes assinou; 0 para sempre nos aparelhos que não contam (Apple)
+  name              TEXT NOT NULL DEFAULT '',
+  created_at        INTEGER NOT NULL,
+  last_used_at      INTEGER,
+  last_challenge_at INTEGER NOT NULL DEFAULT 0  -- hora do último desafio aceito: o mesmo não entra duas vezes
+);
 `;
 
 export function createSchema(db: Database): void {

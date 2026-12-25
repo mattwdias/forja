@@ -29,6 +29,16 @@ Endereços e ids antigos em português (`#/financas`, módulo `financas`) contin
 
 Prompt próprio e notas ligadas (nota, pasta ou tag) como base de conhecimento, sem as ferramentas do app e sem o cérebro local. As notas vão inteiras até 40% do limite de contexto; passando disso, por `consultar_notas`, e a resposta dada sem leitura é conferida, porque o modelo inventa o conteúdo pelo título. A persona fica presa à conversa (`chat_conversations.persona_id`): apagada, a conversa vira só leitura. Os modelos prontos ficam em `modules/personas/persona-templates.ts`.
 
+## Entrar com biometria (passkey)
+
+Serve só para entrar: nada pede a digital ao abrir o app já logado, e o cofre continua na senha. O navegador fala com o aparelho (`app/core/passkey.ts`, usado também pelo Companion); o servidor confere em `http/webauthn.ts`, sem biblioteca.
+
+- A passkey fica presa ao host de `FORJA_PUBLIC_URL`. No computador, abra por `localhost`: em `127.0.0.1` ou pelo IP da rede o navegador recusa.
+- O desafio não é gravado: leva a hora e um selo do servidor (`sharedSecret`, no DynamoDB em `S#passkeys`), vale 5 minutos e não entra duas vezes (`last_challenge_at`). Pedir um desafio é livre, então não pode custar gravação.
+- No modo `dynamo`, o dono sai do `passkey_id` do corpo (`P#` no diretório), como o login faz com `email`.
+- "Esqueci a senha" apaga as passkeys da conta, junto com as sessões. Elas não vão no backup.
+- Para testar sem aparelho: o Chrome tem um leitor virtual (DevTools → WebAuthn, ou `WebAuthn.addVirtualAuthenticator`, como em `frontend/test/ui.py`).
+
 ## Notas no cofre
 
 Abre com a senha do login, só em sessão de login (`api_tokens.vault_until`), nunca por token de API, e tranca depois de 10 minutos sem uso. Quem confere é `modules/notes/vault.service.ts` (`isVaultOpen`, `requireVault`). O backup leva o cofre, então só sai com ele aberto.

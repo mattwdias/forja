@@ -17,11 +17,11 @@ const LINKS: Record<MailTokenKind, { page: string; lifetime: number }> = {
 };
 const isEmail = (text: string): boolean => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(text);
 const cleanEmail = (text: string): string => text.trim().toLowerCase();
-const wrongPassword = (message: string) => new HttpError(401, 'invalid_credentials', message);
+export const wrongPassword = (message: string) => new HttpError(401, 'invalid_credentials', message);
 
 const accountOf = (email: string) => one<UserTable>('SELECT * FROM users WHERE email = ?', cleanEmail(email));
 /** A sessão nova e quem entrou. */
-const signIn = (userId: string) => ({ ...issueToken(userId), user: userDto(loadUser(userId)!) });
+export const signIn = (userId: string) => ({ ...issueToken(userId), user: userDto(loadUser(userId)!) });
 
 /* ---------- links por e-mail ---------- */
 /** Cria um link novo e invalida os anteriores do mesmo tipo. */
@@ -80,12 +80,13 @@ export async function forgotPassword(email: string) {
   if (account && !sentJustNow(account.id, 'reset')) await sendMail('reset', account.email, newLink(account.id, 'reset'));
   return { sent: true };
 }
-/** Encerra as sessões abertas e já abre uma nova. */
+/** Encerra as sessões abertas, tira as biometrias (alguém com a senha antiga pode ter cadastrado a dele) e já abre uma nova. */
 export function resetPassword(token: string, password: string) {
   if (password.length < MIN_PASSWORD) throw badRequest(`A senha precisa ter pelo menos ${MIN_PASSWORD} caracteres`);
   const { user_id } = consumeToken(token, 'reset');
   run('UPDATE users SET password_hash = ?, email_verified_at = COALESCE(email_verified_at, ?) WHERE id = ?', hashPassword(password), Date.now(), user_id);
   run("DELETE FROM api_tokens WHERE user_id = ? AND kind = 'session'", user_id);
+  run('DELETE FROM passkeys WHERE user_id = ?', user_id);
   return signIn(user_id);
 }
 export function changePassword(user: User, current: string, next: string) {

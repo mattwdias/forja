@@ -70,7 +70,8 @@ export class ApiService {
   }
 
   private failure(status: number, error?: { message?: string; code?: string }): ApiError {
-    if (status === 401 && this.token()) { this.setToken(null); return new ApiError('Sessão expirada. Entre de novo.', 'session_expired', status); }
+    // senha errada num formulário de quem já está dentro também é 401, mas a sessão continua valendo
+    if (status === 401 && error?.code !== 'invalid_credentials' && this.token()) { this.setToken(null); return new ApiError('Sessão expirada. Entre de novo.', 'session_expired', status); }
     return new ApiError(error?.message ?? `Erro ${status}`, error?.code, status);
   }
 }

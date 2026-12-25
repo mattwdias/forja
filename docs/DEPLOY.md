@@ -92,7 +92,7 @@ aws ssm put-parameter --name /forja/env/FORJA_LLM_KEY --type SecureString --valu
 | Parâmetro | O quê |
 |---|---|
 | `FORJA_ORIGIN_SECRET` | segredo que o CloudFront manda à API; sem ele a API recusa (criado pelo bootstrap) |
-| `FORJA_PUBLIC_URL` | endereço do site, usado nos links dos e-mails |
+| `FORJA_PUBLIC_URL` | endereço do site: vai nos links dos e-mails, e a biometria fica presa a ele (mudou o endereço, cada pessoa cadastra de novo) |
 | `FORJA_MAIL_FROM` | remetente dos e-mails (verificado no SES). Sem ele, cadastro não pede confirmação e "esqueci a senha" fica desligado |
 | `FORJA_LLM_KEY` | liga a IA do assistente |
 

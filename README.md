@@ -59,7 +59,7 @@ Se o `npm install` reclamar ao compilar o `better-sqlite3` (acontece com versõe
 | `FORJA_LLM_URL` | `https://openrouter.ai/api/v1` | Outro servidor de IA com API no formato OpenAI (o servidor próprio, por exemplo) |
 | `FORJA_LLM_CONTEXT` | `32000` | Tokens que cabem numa mensagem para a IA (instruções, conversa e resposta). Passou disso, as mensagens antigas viram resumo |
 | `FORJA_MAIL_FROM` | (vazia) | Remetente dos e-mails da conta (`Sigo <voce@dominio.com>`, verificado no Amazon SES). Vazia: sem confirmação de e-mail nem "esqueci a senha". `console` imprime os e-mails no terminal (para testar) |
-| `FORJA_PUBLIC_URL` | `http://localhost:<PORT>` | Endereço do app usado nos links dos e-mails |
+| `FORJA_PUBLIC_URL` | `http://localhost:<PORT>` | Endereço do app: vai nos links dos e-mails, e a biometria só funciona nele |
 | `FORJA_STORE` | `file` | `dynamo` guarda os dados no DynamoDB (na AWS; veja [docs/DEPLOY.md](docs/DEPLOY.md)) |
 | `FORJA_TABLE` | `forja-data` | Tabela do DynamoDB (modo `dynamo`) |
 | `FORJA_ORIGIN_SECRET` | (vazia) | Na AWS com CDN: só aceita chamadas que trazem este segredo no cabeçalho `X-Forja-Origin` (o CloudFront manda) |

@@ -1,6 +1,7 @@
 import { EN, setLanguage } from '../app/core/i18n/language';
+import { canUsePasskey, PasskeyError } from '../app/core/passkey';
 import { find } from './dom';
-import { MARK } from './icons';
+import { ICON, MARK } from './icons';
 import { RequestError, type Session } from './session';
 import { TEXT } from './texts';
 
@@ -14,21 +15,27 @@ export function showLogin(root: HTMLElement, session: Session, onSignedIn: () =>
       <input name="password" type="password" autocomplete="current-password" placeholder="${TEXT.password}" required>
       <div class="err" role="alert"></div>
       <button class="go" type="submit">${TEXT.enter}</button>
+      <button class="bio" type="button" hidden>${ICON.fingerprint}${TEXT.biometrics}</button>
     </form>
     <div class="foot"><a href="./">${TEXT.create}</a><button type="button" id="lang" translate="no">${TEXT.otherLanguage}</button></div>
   </main>`;
-  const form = find<HTMLFormElement>('form', root), button = find<HTMLButtonElement>('.go', form);
+  const form = find<HTMLFormElement>('form', root), button = find<HTMLButtonElement>('.go', form), biometrics = find<HTMLButtonElement>('.bio', form);
   const value = (name: string) => find<HTMLInputElement>(`[name=${name}]`, form).value;
   find('#lang', root).onclick = () => setLanguage(EN ? 'pt' : 'en');
-  form.onsubmit = async event => {
+  void canUsePasskey().then(available => { biometrics.hidden = !available; });
+
+  const enter = async (signIn: () => Promise<void>): Promise<void> => {
+    button.disabled = biometrics.disabled = true;
+    try { await signIn(); onSignedIn(); }
+    catch (error) {
+      button.disabled = biometrics.disabled = false;
+      find('.err', form).textContent = error instanceof PasskeyError ? TEXT.biometricsOff : error instanceof RequestError ? REASONS[error.code] ?? error.message : String(error);
+    }
+  };
+  biometrics.onclick = () => enter(() => session.signInWithPasskey());
+  form.onsubmit = event => {
     event.preventDefault();
     const email = value('email').trim(), password = value('password');
-    if (!email || !password) return;
-    button.disabled = true;
-    try { await session.signIn(email, password); onSignedIn(); }
-    catch (error) {
-      button.disabled = false;
-      find('.err', form).textContent = error instanceof RequestError ? REASONS[error.code] ?? error.message : String(error);
-    }
+    if (email && password) void enter(() => session.signIn(email, password));
   };
 }

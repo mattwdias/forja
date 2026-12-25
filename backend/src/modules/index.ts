@@ -1,5 +1,6 @@
 // Todas as telas, na ordem em que aparecem no catálogo (GET /api). Importar uma é registrar as rotas dela.
 import './auth/auth.routes.ts';
+import './auth/passkeys.routes.ts';
 import './core/core.routes.ts';
 import './profile/profile.routes.ts';
 import './dashboard/dashboard.routes.ts';
