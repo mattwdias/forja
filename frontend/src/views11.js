@@ -184,7 +184,8 @@ ROUTES.dashboard = () => {
     <div class="card">${modOn('quests') ? xpWeek() : '<div class="ctitle">Recente</div>'}
       <div class="feed mt12">${recent.length ? recent.map(e => `<div class="fi"><div><div class="small lbl">${esc(e.reason)}</div><div class="tiny muted">${fmtShort(e.day)} · ${tsHM(e.ts)}</div></div><b class="${e.amount > 0 ? 'good' : 'bad'}">${e.amount > 0 ? '+' : ''}${e.amount}</b></div>`).join('') : '<div class="muted small">Seu histórico de XP aparece aqui.</div>'}</div></div>
     ${modOn('channelings') ? `<button class="card link hx-cta" data-a="channel"><span class="hx-ctaic">${ic('rocket', 26)}</span><div><div class="mid">Canalizar</div><div class="muted small">Bateu o impulso? Transforme em ação agora. +${RULES.channelFirst} XP na primeira do dia.</div></div></button>` : ''}
-  </div>`;
+  </div>
+  ${homeMap()}`;
 };
 
 /* ============ CHECKLIST ============ */
