@@ -8,7 +8,7 @@ Como o modo voz ouve e fala sem chamar IA de fora, o que já foi medido e o que 
 |---|---|
 | Ouvir (fala → texto) | no aparelho: Silero VAD + Whisper |
 | Falar (texto → som) | no aparelho: Kokoro 82M. Os fonemas são feitos no servidor do Sigo |
-| Entender o pedido, usar ferramentas, ler PDFs, documentos e imagens | a IA (`backend/server/agent/brain-ai.js`). Por enquanto, Muse Glimmer 1.5 pelo OpenRouter, só para testar; depois, o servidor de IA próprio. Sem IA, ou se ela falhar, responde o cérebro local (`brain-local.js`). Veja "Ligar a IA" no [GUIA](GUIA.md#ligar-a-ia) |
+| Entender o pedido, usar ferramentas, ler PDFs, documentos e imagens | a IA (`backend/src/ai/brain.ts`). Por enquanto, Muse Glimmer 1.5 pelo OpenRouter, só para testar; depois, o servidor de IA próprio. Sem IA, ou se ela falhar, responde o cérebro local (`brain-local.js`). Veja "Ligar a IA" no [GUIA](GUIA.md#ligar-a-ia) |
 
 **Não há OCR no app.** Fotos de documentos, de notas de papel e PDFs vão direto para a IA, que lê sozinha. Um OCR no aparelho seria mais um download de centenas de MB (o GLM-OCR, por exemplo, tem 0,9 bilhão de parâmetros e uns 635 MB em q4) para fazer pior o que a IA já faz. O app fica só com o que precisa ser imediato: ouvir e falar.
 
@@ -43,9 +43,9 @@ Testado no Chromium sem tela, simulando cada falha: nos quatro casos a frase sai
 | `frontend/src/workers/voz-fala.ts` | worker da fala: Kokoro e as vozes |
 | `frontend/src/workers/voz-microfone.ts` | AudioWorklet do microfone |
 | `frontend/src/workers/transformers.ts` e `model-fetch.ts` | carregam o Transformers.js e cuidam da rede dos modelos |
-| `backend/server/voz/fonemas.js` | texto → texto falável → frases → fonemas (eSpeak NG pt-br) |
-| `backend/server/voz/arquivos.js` | baixa, guarda e serve os modelos e o runtime em `/ai/...` |
-| `backend/server/routes/voice.js` | `GET /api/voice` (modelos, cache, fonemas) e `POST /api/voice/phonemize` |
+| `backend/src/voice/phonemes.ts` | texto → texto falável → frases → fonemas (eSpeak NG pt-br) |
+| `backend/src/voice/model-files.ts` | baixa, guarda e serve os modelos e o runtime em `/ai/...` |
+| `backend/src/modules/voice/voice.routes.ts` | `GET /api/voice` (modelos, cache, fonemas) e `POST /api/voice/phonemize` |
 | `frontend/public/sw.js` | o service worker não guarda nada de `/ai/` e só apaga os próprios caches (`forja-shell-*`) |
 
 Mensagens entre a página e os workers:
@@ -57,7 +57,7 @@ Mensagens entre a página e os workers:
 
 ## Modelos
 
-Todos rodam pelo Transformers.js 4.3.2, que traz o ONNX Runtime Web. As revisões ficam fixadas em `backend/server/voz/arquivos.js` (as que foram testadas). Para trocar um modelo, mude a revisão ali e teste de novo.
+Todos rodam pelo Transformers.js 4.3.2, que traz o ONNX Runtime Web. As revisões ficam fixadas em `backend/src/voice/model-files.ts` (as que foram testadas). Para trocar um modelo, mude a revisão ali e teste de novo.
 
 | Modelo | Repositório | Placa de vídeo (WebGPU) | Processador (WebAssembly) |
 |---|---|---|---|
@@ -65,7 +65,7 @@ Todos rodam pelo Transformers.js 4.3.2, que traz o ONNX Runtime Web. As revisõe
 | Whisper tiny, base (padrão) ou small | `onnx-community/whisper-*` | encoder fp32 (small: fp16) + decoder q4 | encoder e decoder q8 |
 | Kokoro 82M v1.0 | `onnx-community/Kokoro-82M-v1.0-ONNX` | fp32, 326 MB | q8, 92 MB |
 
-- Vozes pt-BR: `pf_dora` (padrão), `pm_alex` e `pm_santa`. Em inglês (app em inglês): `am_michael` (padrão, masculina), `af_heart` e `af_bella`; os fonemas saem do eSpeak em `en-us`, com o mesmo ajuste do misaki para o inglês americano (`EN_FIX` em `voz/fonemas.js`). Trocou o idioma, a voz guardada passa para a padrão da língua nova. Cada voz é uma tabela de 510 × 256 números, e o estilo usado depende de quantos fonemas a frase tem.
+- Vozes pt-BR: `pf_dora` (padrão), `pm_alex` e `pm_santa`. Em inglês (app em inglês): `am_michael` (padrão, masculina), `af_heart` e `af_bella`; os fonemas saem do eSpeak em `en-us`, com o mesmo ajuste do misaki para o inglês americano (`ENGLISH_FIXES` em `voice/phonemes.ts`). Trocou o idioma, a voz guardada passa para a padrão da língua nova. Cada voz é uma tabela de 510 × 256 números, e o estilo usado depende de quantos fonemas a frase tem.
 - No celular a fala sempre roda no processador. O ouvido tenta a placa de vídeo e cai para o processador se ela falhar.
 - **Downloads de `/ai` sem credenciais e sem cabeçalhos extras** (`frontend/src/workers/model-fetch.ts`, instalado pelo `transformers.ts` antes de carregar a biblioteca). Na AWS sem CDN, `/ai` redireciona para o Hugging Face e daí para a CDN dele, que responde `Access-Control-Allow-Origin: *`. O pedido começa no mesmo site e leva credenciais; o Safari mantém isso depois do redirecionamento e bloqueia ("Credentials flag is true" no Web Inspector; no app, "Reconhecimento no aparelho falhou: Load failed (baixando onnx/model.onnx)"). O Chrome tira as credenciais e não mostra o problema, e com CDN não há redirecionamento, então o bug some e volta conforme a infraestrutura. Cabeçalhos fora da lista simples do CORS (como o `Range: bytes=0-0` que o Transformers.js manda para saber o tamanho) também são tirados, porque pediriam pré-checagem em cada salto. Os testes em `frontend/test/model-fetch.test.mts` simulam o Safari e rodam no deploy.
 - No Safari do Mac, os dois usam a placa de vídeo como nos outros navegadores. Pelo processador o Kokoro levava ~7,7 s por frase, contra ~1,2 s na placa (medido no WebKit, frase de 4 s de áudio). A troca para o processador no Safari (#26) partiu de uma hipótese errada: a falha era o CORS, não o tamanho do download.
@@ -144,4 +144,4 @@ O processador usa um núcleo só porque a página não tem isolamento de origem 
 
 ## Na AWS
 
-Na nuvem não há servidor ligado para baixar e guardar os modelos. Eles ficam no S3, nos mesmos caminhos que o app pede (`/ai/hf/<repo>/resolve/main/<arquivo>` e `/ai/npm/<pacote>`), e o CloudFront entrega como se fosse o proxy: os aparelhos continuam sem falar com o Hugging Face nem com o jsDelivr. O `infra/bootstrap.sh` com `MODELS=1` envia o que está em `backend/data/ai` (as revisões fixadas em `voz/arquivos.js`). Modelo que nunca foi baixado no computador não existe na nuvem: use-o uma vez no `npm start` e rode o bootstrap de novo com `MODELS=1`. Os fonemas (eSpeak NG, GPL-3) rodam na Lambda `forja-backend-voice`, só no servidor, como antes.
+Na nuvem não há servidor ligado para baixar e guardar os modelos. Eles ficam no S3, nos mesmos caminhos que o app pede (`/ai/hf/<repo>/resolve/main/<arquivo>` e `/ai/npm/<pacote>`), e o CloudFront entrega como se fosse o proxy: os aparelhos continuam sem falar com o Hugging Face nem com o jsDelivr. O `infra/bootstrap.sh` com `MODELS=1` envia o que está em `backend/data/ai` (as revisões fixadas em `voice/model-files.ts`). Modelo que nunca foi baixado no computador não existe na nuvem: use-o uma vez no `npm start` e rode o bootstrap de novo com `MODELS=1`. Os fonemas (eSpeak NG, GPL-3) rodam na Lambda `forja-backend-voice`, só no servidor, como antes.

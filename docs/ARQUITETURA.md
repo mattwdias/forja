@@ -69,11 +69,11 @@ navegador --HTTPS--> CloudFront --+--> S3 site/                    app, ícones,
 | CDN | CloudFront (distribuição "Sigo") | HTTPS, entrega o site com cache, manda `/api` e `/media` para a API com o cabeçalho secreto | `infra/forja.yml` (`Distribution`) |
 | Site | S3, prefixo `site/` | o app (`frontend/dist`) e os modelos de voz (`site/ai/`) | `infra/deploy.sh` (passo 4), `infra/bootstrap.sh` (`MODELS=1`) |
 | Pacotes | S3, prefixo `releases/` | o zip de cada versão das Lambdas, apagado depois de 14 dias | `infra/deploy.sh` (passo 2) |
-| API | API Gateway REST `forja-api`, estágio `prod` | uma rota por módulo, cada uma ligada à Lambda daquele módulo, com resposta em streaming | `infra/api.js` (gerado do catálogo `GET /api`) |
-| Backend | Lambdas `forja-backend-app`, `-assistant`, `-voice` | o mesmo Express de sempre, dentro da Lambda | `backend/lambda.js` |
-| Dados | DynamoDB `forja-data` | os dados de cada pessoa, linha por linha | `backend/server/store-dynamo.js` |
-| Configuração | SSM `/forja/env/*` | chave da IA, segredo do CloudFront, remetente, endereço do site | `backend/lambda.js` (`loadEnv`) |
-| E-mail | SES | confirmar e-mail, esqueci a senha, trocar e-mail | `backend/server/mailer.js` |
+| API | API Gateway REST `forja-api`, estágio `prod` | uma rota por módulo, cada uma ligada à Lambda daquele módulo, com resposta em streaming | `infra/api.ts` (gerado do catálogo `GET /api`) |
+| Backend | Lambdas `forja-backend-app`, `-assistant`, `-voice` | o mesmo Express de sempre, dentro da Lambda | `backend/src/lambda.ts` |
+| Dados | DynamoDB `forja-data` | os dados de cada pessoa, linha por linha | `backend/src/db/dynamo.ts` |
+| Configuração | SSM `/forja/env/*` | chave da IA, segredo do CloudFront, remetente, endereço do site | `backend/src/lambda.ts` (`loadSettings`) |
+| E-mail | SES | confirmar e-mail, esqueci a senha, trocar e-mail | `backend/src/http/mailer.ts` |
 | Logs | CloudWatch `/aws/lambda/forja-backend-*` | uma linha por chamada: `[finance] POST /api/finance/entries 201 84ms` | `infra/forja.yml` (`*Logs`) |
 | Deploy | IAM `forja-github-deploy` (OIDC) | o GitHub Actions entra na AWS sem chave guardada | `.github/workflows/deploy.yml`, `infra/forja.yml` (`GitHubRole`) |
 | Alerta | AWS Budgets `forja-mensal` | e-mail se o gasto do mês passar de 50% de US$ 1, ou se a previsão passar de US$ 1 | `infra/forja.yml` (`Budget`) |
@@ -84,9 +84,9 @@ Toda a infraestrutura está num único arquivo de CloudFormation (`infra/forja.y
 
 ### Um nome por tela, em todas as peças
 
-A tela `#/finance` chama `/api/finance/...`. No API Gateway essa é a rota `/api/finance`. No código é `backend/server/modules/finance.js`, e nos logs aparece como `[finance]`. Assim, quem investiga um erro acha a mesma palavra em todo lugar.
+A tela `#/finance` chama `/api/finance/...`. No API Gateway essa é a rota `/api/finance`. No código é `backend/src/modules/finance/`, e nos logs aparece como `[finance]`. Assim, quem investiga um erro acha a mesma palavra em todo lugar.
 
-As rotas do API Gateway não são escritas à mão. A cada deploy, `infra/api.js` lê o catálogo de rotas do app e cria duas rotas para cada prefixo: `/api/<prefixo>` e `/api/<prefixo>/{proxy+}`. Módulo novo no código vira rota nova na AWS sem mexer na infraestrutura.
+As rotas do API Gateway não são escritas à mão. A cada deploy, `infra/api.ts` lê o catálogo de rotas do app e cria duas rotas para cada prefixo: `/api/<prefixo>` e `/api/<prefixo>/{proxy+}`. Módulo novo no código vira rota nova na AWS sem mexer na infraestrutura.
 
 ### Três Lambdas, divididas pelo jeito de rodar
 
@@ -104,16 +104,16 @@ Não há uma Lambda por tela: seriam 20 partidas a frio em vez de uma, e cada La
 
 ```mermaid
 flowchart LR
-    gw["API Gateway<br/>evento REST"] --> h["lambda.js<br/>handler com streaming"]
-    h -- "HTTP local<br/>127.0.0.1" --> ex["Express<br/>backend/server/app.js"]
-    ex --> mod["módulo da tela<br/>modules/finance.js…"]
+    gw["API Gateway<br/>evento REST"] --> h["lambda.ts<br/>handler com streaming"]
+    h -- "HTTP local<br/>127.0.0.1" --> ex["Express<br/>backend/src/http/app.ts"]
+    ex --> mod["módulo da tela<br/>modules/finance/…"]
     mod --> sq[("SQLite em memória<br/>dados de uma pessoa")]
-    sq <-- "carrega / grava<br/>store-dynamo.js" --> ddb[("DynamoDB")]
+    sq <-- "carrega / grava<br/>db/dynamo.ts" --> ddb[("DynamoDB")]
 ```
 
-- `backend/lambda.js` sobe o Express numa porta local na primeira chamada e repassa cada evento do API Gateway como requisição HTTP. A resposta volta em streaming, e por isso o assistente consegue mandar o texto aos poucos.
+- `backend/src/lambda.ts` sobe o Express numa porta local na primeira chamada e repassa cada evento do API Gateway como requisição HTTP. A resposta volta em streaming, e por isso o assistente consegue mandar o texto aos poucos.
 - Na partida, tudo o que está em `/forja/env/` no SSM vira variável de ambiente. Os segredos nunca ficam no código nem na configuração da Lambda.
-- Com o CDN, o app só aceita chamadas que trazem o cabeçalho `X-Forja-Origin` com o segredo que o CloudFront põe (`backend/server/app.js`, liga com `FORJA_VIA_CDN=1`). Quem chama o API Gateway direto recebe 403 (só o `/api/health` fica livre, para a conferência do deploy).
+- Com o CDN, o app só aceita chamadas que trazem o cabeçalho `X-Forja-Origin` com o segredo que o CloudFront põe (`backend/src/http/app.ts`, liga com `FORJA_VIA_CDN=1`). Quem chama o API Gateway direto recebe 403 (só o `/api/health` fica livre, para a conferência do deploy).
 - Sem o CDN (`EnableCdn=false`), o API Gateway é a porta de entrada: a Lambda do app entrega também o site (vai no pacote, em `backend/site`), em `.../prod/`. Por isso o app monta os caminhos a partir do endereço da página (`BASE_PATH` em `frontend/src/app/core/base-path.ts`, caminhos relativos no manifest e no service worker), e `/ai` responde com redirecionamento para a origem dos modelos.
 
 ## Os dados: SQLite em memória, DynamoDB como disco
@@ -168,7 +168,7 @@ flowchart LR
     smoke -- "passou" --> oidc["token OIDC do GitHub<br/>→ STS → forja-github-deploy"]
     oidc --> d1["1. gera o frontend"]
     d1 --> d2["2. zip das Lambdas<br/>→ S3 releases/<br/>→ troca o código das 3"]
-    d2 --> d3["3. rotas da API<br/>(infra/api.js) → estágio prod"]
+    d2 --> d3["3. rotas da API<br/>(infra/api.ts) → estágio prod"]
     d3 --> d4["4. site → S3 site/<br/>+ limpa o cache do CloudFront"]
     d4 --> d5["5. confere /api/health"]
 ```

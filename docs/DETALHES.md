@@ -1,0 +1,65 @@
+# Detalhes por assunto
+
+O que não dá para adivinhar lendo o código, para quem vai mexer em cada parte. O mapa geral está no [AGENTS.md](../AGENTS.md); leia aqui só a seção que interessa.
+
+## Nome e marca
+
+O app se chama **Sigo** ("eu sigo"; em inglês soa como *see·go*: ver e ir). É masculino: "o Sigo", "do Sigo". O nome visível está nos textos do app (`frontend/src/app`), no `index.html` e nos manifests; os da IA e dos e-mails, em `backend/src/ai/` e `http/mailer.ts`. O remetente dos e-mails ainda está como "Forja <...>" no SSM, e o `mailer.ts` troca por Sigo na hora de enviar.
+
+O ícone é um ponto, um caminho em S e uma seta: laranja sobre fundo escuro no ícone instalado e na aba, e na cor do tema (branca, de fábrica) dentro das telas. Arquivos: `sigo` em `ui/icon/icons.ts`, `public/favicon.svg` e os PNGs (`icon-192`, `icon-512`, `icon-maskable-512`, `apple-touch-icon`). A palavra de ativação da voz é "Sigo" (`src/voice/wake-word.ts`).
+
+## Menu, tour e prelúdio
+
+A barra lateral é uma escada fixa, do porquê ao dia a dia (`NAV_LADDER` em `model/navigation.ts`). A mesma ordem se repete no tour (`layout/tour/tour-stops.ts`) e no guia da IA (`ai/guide.ts`): mudou um, mude os três. O chat não é tela: é a barra "Fale com o Sigo" do Início (`screens/dashboard/home-chat/`), e `#/assistant` abre o Início com ela aberta.
+
+O mapa "Como o Sigo se conecta" aparece logo depois do login (`layout/prelude/`). Módulo novo que soma XP ou alimenta as metas ganha uma caixa e uma ligação em `system-map.data.ts`.
+
+Endereços e ids antigos em português (`#/financas`, módulo `financas`) continuam aceitos.
+
+## IA
+
+- O modelo atual (Muse Glimmer 1.5) não deixa desligar o raciocínio, e os tokens dele contam dentro de `max_tokens`.
+- `ai/context.ts` estima ~3,2 caracteres por token (~2% acima do que o OpenRouter conta). O resumo da conversa guarda só o que foi conversado, nunca dados do app: com dados, a IA respondia do resumo em vez de consultar.
+- As mensagens do histórico levam um carimbo `[data hora]` depois de pausas de mais de 30 min. `unstamp` tira o carimbo se a IA o imitar.
+- Para testar o resumo sem gastar muito, suba o servidor com `FORJA_LLM_CONTEXT=10000`; a resposta traz `context.prompt_tokens` e `context.compacted`.
+- O roteiro do dia (`ai/day-plan.ts`) sai dos dados de Checklist, Metas, Rotina e Diário. `POST /api/assistant/roteiro/start` abre o dia uma vez, sem chamar a IA.
+- Fotos e PDFs vão direto para a IA: o app não faz OCR.
+
+## Personas
+
+Prompt próprio e notas ligadas (nota, pasta ou tag) como base de conhecimento, sem as ferramentas do app e sem o cérebro local. As notas vão inteiras até 40% do limite de contexto; passando disso, por `consultar_notas`, e a resposta dada sem leitura é conferida, porque o modelo inventa o conteúdo pelo título. A persona fica presa à conversa (`chat_conversations.persona_id`): apagada, a conversa vira só leitura. Os modelos prontos ficam em `modules/personas/persona-templates.ts`.
+
+## Notas no cofre
+
+Abre com a senha do login, só em sessão de login (`api_tokens.vault_until`), nunca por token de API, e tranca depois de 10 minutos sem uso. Quem confere é `modules/notes/vault.service.ts` (`isVaultOpen`, `requireVault`). O backup leva o cofre, então só sai com ele aberto.
+
+## Fotos (`GET /media/:id`)
+
+A conta roda no máximo 10 Lambdas ao mesmo tempo, e cada foto é uma chamada. Na AWS a foto sai pelo caminho curto (`mediaShortcut` em `db/dynamo.ts`: dono pelo `M#`, bytes pelo `B#`, sem carregar os dados da pessoa). Erro ou bytes vazios respondem com `Cache-Control: no-store`; o cache de um ano é só para a foto certa.
+
+## Backup
+
+O `.zip` é montado e lido no navegador (`core/zip.ts`, `core/backup-files.ts`, `service/backup.service.ts`). Quem restaura é o `backup.json` (o mesmo JSON de `GET /api/export` → `POST /api/import`); as `.md` em `notas/` são só a cópia legível. Tabela nova em `USER_TABLES` (`db/tables.ts`) entra sozinha.
+
+## Sigo Companion
+
+Página própria em TypeScript puro (`frontend/src/companion/`), montada pelo `build-extras.mjs` num arquivo só, de uns 33 KB. Três coisas: login, chat (`POST /api/assistant/messages` com `stream: true`, NDJSON) e voz em conversa contínua, com os mesmos workers do app.
+
+- Enquanto o Whisper baixa, ouve pelo reconhecimento do navegador; enquanto o Kokoro baixa, fala com a voz do navegador.
+- Enquanto o Sigo fala, o ouvido fica rígido, para o eco não interromper. No Chrome, a voz sai por uma conexão WebRTC local, que cancela o eco.
+- Falar por cima interrompe; 3 min sem fala desligam o modo voz; a tela fica acesa (Wake Lock).
+- A conversa aberta fica em `sigo.cp.conv`. Manifest próprio (`companion.webmanifest`). Mudou o chat do app? O companion não muda junto.
+
+## Idiomas
+
+**Na tela** (`core/i18n/`): o código é escrito em português. Em inglês (`forja.lang` ou língua do aparelho), o `Translator` troca os nós de texto e os atributos `placeholder`, `title`, `aria-label` e `alt` pelo dicionário, que só é baixado nesse caso. No dicionário, `#` é qualquer número e `{}` é qualquer texto (`Hábito criado: {} = Habit created: {}`); frases compostas com " · ", ". " e ": " são traduzidas parte por parte. Texto fora da tela (voz, área de transferência) usa `t('texto')`, e datas usam `LOCALE`.
+
+**No servidor** (`lib/lang.ts`): o app manda `x-lang: pt|en` em toda chamada, e qualquer parte lê com `isEn()` ou `tr('pt', 'en')`. Os dados de exemplo nascem em português e são traduzidos por `seed/texts.en.json`; as quests prontas têm uma lista por língua, na mesma ordem; as datas faladas entendem as duas línguas (12/25 é mês/dia só em inglês). A IA recebe as mesmas instruções, com um bloco no topo mandando responder em inglês.
+
+## Service worker
+
+Rede primeiro; o cache é só a reserva sem internet (`public/sw.js`). Na instalação ele guarda os arquivos de todas as telas. O build grava nele a versão, então cada publicação tem o seu cache e apaga o anterior. Não guarda nada de `/ai/`. Um app aberto que pede uma tela de uma versão antiga recarrega sozinho (`app.config.ts`).
+
+## Testes do frontend
+
+`npm run test:unit` protege os downloads dos modelos de voz no Safari: sem credenciais e sem cabeçalhos extras (`workers/model-fetch.ts`). `test/ui.py` usa o app como uma pessoa: cadastro, todas as telas no computador e no celular, as ações principais conferidas na API e os textos que ficaram sem inglês.
