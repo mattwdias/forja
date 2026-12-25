@@ -1,7 +1,7 @@
-@if (mobile()) { <div id="moreBg"></div> }
-<div class="moremenu" id="more" [class.sheet]="mobile()" #menu>
+@if (mobile()) { <div class="menu-bg"></div> }
+<div class="menu" id="more" [class.sheet]="mobile()" #menu>
   @if (mobile()) {
-    <div class="mm-grab"></div>
+    <div class="menu-grab"></div>
     <div class="mm-grid">
       @for (item of items(); track item.id) {
         <a [routerLink]="'/' + item.id" [class.on]="menuItem() === item.id"><sigo-icon [name]="item.icon" [size]="22" /><span>{{ item.name }}</span></a>

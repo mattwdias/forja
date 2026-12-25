@@ -22,6 +22,7 @@
         <small>{{ note.folder ? note.folder + ' · ' : '' }}{{ dateOf(note.updated_at) }}</small>
       </button>
     } @empty { <div class="small muted nnone">Nenhuma nota aqui.</div> }
-  } @else { <sigo-loading /> }
+  } @else if (notes.failed()) { <sigo-load-error (again)="notes.refresh()" /> }
+  @else { <sigo-loading /> }
 </div>
 <label class="btn sm block mt12" sigoFile accept=".md,text/markdown" multiple (picked)="notes.importFiles($event)"><sigo-icon name="upload" [size]="13" /> Importar arquivos .md</label>

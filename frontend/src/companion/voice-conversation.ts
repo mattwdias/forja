@@ -19,6 +19,7 @@ export interface VoiceEvents {
 }
 
 const IDLE_MS = 3 * 60_000; // ninguém fala há 3 min: desliga (bateria)
+const QUICK_END_MS = 1_000, MAX_WAIT_MS = 5_000;
 const LABEL: Record<Phase, string> = { listen: TEXT.listening, think: TEXT.thinking, speak: TEXT.speaking };
 /** Em inglês, voz masculina americana (Michael); em português, a Dora. */
 const VOICE = EN ? 'am_michael' : 'pf_dora';
@@ -34,6 +35,8 @@ export class VoiceConversation {
   private audio: VoiceAudio | null = null;
   private dictation: Dictation | null = null;
   private idle: ReturnType<typeof setTimeout> | undefined;
+  /** quantas vezes seguidas o reconhecimento do navegador acabou logo ao começar */
+  private quickEnds = 0;
   private wakeLock: WakeLockSentinel | null = null;
   private readonly settings = loadVoiceSettings();
   private readonly device = this.settings.device === 'auto' && isMobileDevice() ? 'wasm' : this.settings.device;
@@ -131,14 +134,19 @@ export class VoiceConversation {
     if (!this.on || this.audio?.listening || this.phase !== 'listen' || this.dictation) return;
     if (!hasBrowserRecognition) return this.events.onPhase('listen', this.ear.state === 'loading' ? TEXT.preparing : TEXT.noRecognition);
     this.enter('listen');
-    const dictation = this.dictation = recognizeOnce(LOCALE, partial => { if (partial) this.events.onPhase('listen', partial); });
+    const started = Date.now(), dictation = this.dictation = recognizeOnce(LOCALE, partial => { if (partial) this.events.onPhase('listen', partial); });
     if (!dictation) { setTimeout(() => this.listenWithBrowser(), 300); return; }
     void dictation.result.then(({ text, error }) => {
       if (this.dictation !== dictation || !this.on) return;
       this.dictation = null;
       if (isMicrophoneDenied(error)) this.stop(TEXT.allowMicrophone);
       else if (text) this.events.onText(text);
-      else setTimeout(() => this.listenWithBrowser(), 150); // silêncio: continua ouvindo
+      else if (error === 'network') { // o reconhecimento do navegador depende da internet: espera o do aparelho ou para
+        if (this.ear.state === 'loading') this.events.onPhase('listen', TEXT.preparing); else this.stop(TEXT.offline);
+      } else { // silêncio: continua ouvindo. Se o navegador encerra na hora, espera cada vez mais, para não ficar piscando
+        this.quickEnds = Date.now() - started < QUICK_END_MS ? this.quickEnds + 1 : 0;
+        setTimeout(() => this.listenWithBrowser(), Math.min(150 * 2 ** this.quickEnds, MAX_WAIT_MS));
+      }
     });
   }
   private dropDictation(): void { const { dictation } = this; this.dictation = null; dictation?.abort(); }

@@ -13,7 +13,9 @@
 }
 
 @if (notes.view() === 'map') {
-  @if (notes.graph(); as graph) { <sigo-notes-map [graph]="graph" /> } @else { <div class="card"><sigo-loading text="Carregando o mapa…" /></div> }
+  @if (notes.graph(); as graph) { <sigo-notes-map [graph]="graph" /> } @else {
+    <div class="card">@if (notes.failed()) { <sigo-load-error (again)="notes.show('map')" /> } @else { <sigo-loading text="Carregando o mapa…" /> }</div>
+  }
 } @else {
   <div class="notes-wrap">
     <sigo-notes-side />

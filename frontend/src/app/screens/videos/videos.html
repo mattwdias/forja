@@ -27,6 +27,7 @@
       </section>
     }
   }
-} @else { <sigo-loading text="Carregando vídeos…" /> }
+} @else if (videos.failed()) { <div class="card"><sigo-load-error (again)="videos.refresh()" /></div> }
+@else { <sigo-loading text="Carregando vídeos…" /> }
 
 @if (watchingShorts()) { <sigo-shorts (closed)="watchingShorts.set(false)" /> }

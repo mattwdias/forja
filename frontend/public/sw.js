@@ -2,7 +2,7 @@
 // Dados (/api, /media) nunca vão para o cache: sempre vêm do servidor.
 // Modelos de voz (/ai) também não: o Transformers.js já guarda os dele no cache próprio.
 // Caminhos relativos: o app pode estar na raiz (computador, CDN) ou em /prod/ (direto no API Gateway).
-const BUILD = { version: 'dev', files: [] }; // preenchido pelo build-extras.mjs: cada versão do app tem o seu cache
+const BUILD = { version: 'dev', files: [], screens: [] }; // preenchido pelo build-extras.mjs: cada versão do app tem o seu cache
 const PREFIX = 'forja-shell-', CACHE = PREFIX + BUILD.version;
 const ROOT = new URL('./', location).pathname; // '/' ou '/prod/'
 const SHELL = ['./', ...BUILD.files, 'manifest.webmanifest', 'favicon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'fundo-estacao.jpg',
@@ -11,6 +11,8 @@ const SHELL = ['./', ...BUILD.files, 'manifest.webmanifest', 'favicon.svg', 'ico
 self.addEventListener('install', event => event.waitUntil((async () => {
   const cache = await caches.open(CACHE);
   for (const file of SHELL) await cache.add(file); // um por vez: na AWS cada arquivo é uma Lambda, e a conta roda poucas juntas
+  // as telas também, para abrirem sem rede; se uma falhar, ela entra no cache quando a pessoa abrir
+  for (const file of BUILD.screens) await cache.add(file).catch(() => undefined);
   await self.skipWaiting();
 })()));
 

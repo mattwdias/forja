@@ -1,22 +1,27 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { t } from '../../core/i18n/translator';
 import { LINK_KIND } from '../../model/note-links';
-import { ApiError } from '../../service/api.service';
+import { ApiError, ConnectionError } from '../../service/api.service';
+import { ConnectionService } from '../../service/connection.service';
 import { NavigationService } from '../../service/navigation.service';
 import { type ImportResult, type Note, type NoteBundle, type NoteDraft, type NoteFolders, type NoteGraph, type NoteLink, NoteService, type NoteSummary } from '../../service/note.service';
 import { ToastService } from '../../service/toast.service';
 
 const SAVE_DELAY_MS = 900;
+const isVaultLocked = (error: unknown) => error instanceof ApiError && error.code === 'vault_locked';
 
 /**
  * O que está aberto na tela de Notas: filtro, lista, nota escolhida e o rascunho em edição, que salva sozinho.
  * Fica fora da tela porque outras telas também abrem notas (metas, por exemplo).
+ *
+ * Sem conexão, o texto por salvar fica aqui mesmo que a pessoa troque de tela, e vai para o servidor quando ela voltar.
  *
  * Cofre: o servidor guarda o segredo e nem devolve essas notas trancado. Sair do cofre (pasta, tag, mapa ou outra tela) já tranca.
  */
 @Injectable({ providedIn: 'root' })
 export class NotesStore {
   private readonly api = inject(NoteService);
+  private readonly connection = inject(ConnectionService);
   private readonly navigation = inject(NavigationService);
   private readonly toast = inject(ToastService);
 
@@ -31,6 +36,8 @@ export class NotesStore {
   readonly folders = signal<NoteFolders>({ total: 0, folders: [], tags: [] });
   readonly bundles = signal<NoteBundle[]>([]);
   readonly graph = signal<NoteGraph | null>(null);
+  /** o último pedido falhou: no lugar da lista ou do mapa que falta, a tela oferece tentar de novo */
+  readonly failed = signal(false);
   readonly note = signal<Note | null>(null);
 
   /** rascunho em edição; null no modo de leitura */
@@ -40,8 +47,22 @@ export class NotesStore {
   private saveTimer = 0;
   /** só o pedido de lista mais novo vale */
   private listRequest = 0;
+  /** a pessoa está em outra tela */
+  private away = false;
+
+  constructor() {
+    this.connection.whenBack(() => void this.resume());
+    addEventListener('beforeunload', event => { if (this.dirty() && this.connection.lost()) event.preventDefault(); });
+  }
 
   /* ---------- carregar ---------- */
+  /** Ao abrir a tela. */
+  enter(): Promise<void> { this.away = false; return this.refresh(); }
+  /** A conexão voltou: salva o que ficou e busca de novo, ou termina de sair da tela. */
+  private async resume(): Promise<void> {
+    if (!this.away) { await this.flush(); if (this.list() || this.failed()) await this.refresh(); }
+    else if (this.dirty()) await this.leave();
+  }
   async refresh(): Promise<void> {
     await this.attempt(async () => {
       const [folders, bundles] = await Promise.all([this.api.folders(), this.api.bundles(), this.loadList()]);
@@ -59,10 +80,11 @@ export class NotesStore {
   }
   /** Se o cofre trancou sozinho, volta para a lista normal. */
   private async attempt(work: () => Promise<void>): Promise<void> {
+    this.failed.set(false);
     try { await work(); } catch (error) {
-      if (!(error instanceof ApiError && error.code === 'vault_locked')) return this.toast.error(error);
+      if (!isVaultLocked(error)) { this.failed.set(true); return this.toast.error(error); }
       this.vault.set(false);
-      this.closeNote();
+      if (!this.dirty()) this.closeNote();
       this.toast.show('O cofre trancou. Abra de novo com a senha do login.');
       await this.attempt(() => this.loadList());
     }
@@ -73,14 +95,14 @@ export class NotesStore {
   openFolder(folder: string | null): Promise<void> { return this.filter(() => { this.exitVault(); this.folder.set(folder); this.tag.set(null); }); }
   toggleTag(tag: string): Promise<void> { return this.filter(() => { this.exitVault(); this.tag.set(this.tag() === tag ? null : tag); }); }
   private async filter(change: () => void): Promise<void> {
-    await this.flush();
+    if (!(await this.flush())) return;
     change();
     this.list.set(null);
     await this.attempt(() => this.loadList());
   }
 
   async show(view: 'list' | 'map'): Promise<void> {
-    await this.flush();
+    if (!(await this.flush())) return;
     if (view === 'map') this.exitVault();
     this.view.set(view);
     this.graph.set(null);
@@ -89,7 +111,7 @@ export class NotesStore {
 
   /* ---------- cofre ---------- */
   async enterVault(): Promise<void> {
-    await this.flush();
+    if (!(await this.flush())) return;
     this.vault.set(true);
     this.query.set('');
     this.folder.set(null);
@@ -100,7 +122,7 @@ export class NotesStore {
     await this.attempt(() => this.loadList());
   }
   async lockVault(): Promise<void> {
-    await this.flush();
+    if (!(await this.flush())) return;
     this.exitVault();
     this.toast.show('Cofre trancado');
     await this.attempt(() => this.loadList());
@@ -114,14 +136,15 @@ export class NotesStore {
   }
   /** Ao sair da tela: guarda o que falta e tranca o cofre. */
   async leave(): Promise<void> {
-    await this.flush();
+    this.away = true;
+    if (!(await this.flush()) || !this.away) return;
     this.forgetDraft();
     this.exitVault();
   }
 
   /* ---------- a nota aberta ---------- */
   async open(id: string): Promise<void> {
-    await this.flush();
+    if (!(await this.flush())) return;
     await this.attempt(async () => {
       const note = await this.api.get(id);
       this.forgetDraft();
@@ -143,7 +166,7 @@ export class NotesStore {
   }
 
   async create(title = t('Nova nota'), body = ''): Promise<void> {
-    await this.flush();
+    if (!(await this.flush())) return;
     await this.attempt(async () => {
       const hidden = this.vault(), note = await this.api.create({ title, body, folder: hidden ? '' : this.folder() ?? '', ...(hidden ? { hidden } : {}) });
       this.view.set('list');
@@ -154,12 +177,12 @@ export class NotesStore {
   }
   async togglePin(): Promise<void> {
     const note = this.note()!;
-    await this.flush();
+    if (!(await this.flush())) return;
     await this.attempt(async () => { await this.api.update(note.id, { pinned: !note.pinned }); this.note.set(await this.api.get(note.id)); await this.refresh(); });
   }
   async toggleHidden(): Promise<void> {
     const { id, hidden } = this.note()!;
-    await this.flush();
+    if (!(await this.flush())) return;
     await this.attempt(async () => {
       await this.api.update(id, { hidden: !hidden });
       this.closeNote();
@@ -179,7 +202,7 @@ export class NotesStore {
     this.dirty.set(false);
   }
   async read(): Promise<void> {
-    await this.flush();
+    if (!(await this.flush())) return;
     this.draft.set(null);
     await this.refresh();
   }
@@ -187,20 +210,29 @@ export class NotesStore {
     this.draft.update(draft => draft && { ...draft, ...part });
     this.dirty.set(true);
     clearTimeout(this.saveTimer);
-    this.saveTimer = window.setTimeout(() => void this.save(), SAVE_DELAY_MS);
+    // já se sabe que está sem conexão? O editor mostra "por salvar", e o `resume` salva
+    this.saveTimer = window.setTimeout(() => { if (!this.connection.lost()) void this.save(); }, SAVE_DELAY_MS);
   }
-  async save(): Promise<void> {
+  /** false: o texto ainda não está no servidor (sem conexão ou cofre trancado) e não pode ser descartado. */
+  async save(): Promise<boolean> {
     clearTimeout(this.saveTimer);
     const draft = this.draft(), open = this.note();
-    if (!draft || !open) return;
+    if (!draft || !open) return true;
     try {
       const note = await this.api.update(open.id, { ...draft, title: draft.title.trim() || t('Sem título') });
       if (this.note()?.id === note.id) this.note.set(note);
       if (this.draft() === draft) this.dirty.set(false);
       this.list.update(list => list?.map(item => (item.id === note.id ? { ...item, title: note.title, excerpt: note.excerpt } : item)) ?? null);
-    } catch (error) { this.toast.error(error); }
+    } catch (error) {
+      const offline = error instanceof ConnectionError;
+      if (!offline && !isVaultLocked(error)) { this.toast.error(error); return true; }
+      this.toast.show({ text: offline ? 'Sem conexão: a nota é salva quando a internet voltar. Deixe o app aberto.' : 'O cofre trancou. Abra de novo com a senha do login para salvar a nota.', bad: true });
+      return false;
+    }
+    return true;
   }
-  async flush(): Promise<void> { if (this.dirty()) await this.save(); }
+  /** Salva agora o que falta. O mesmo retorno de `save`. */
+  async flush(): Promise<boolean> { return this.dirty() ? this.save() : true; }
   private forgetDraft(): void { clearTimeout(this.saveTimer); this.dirty.set(false); this.draft.set(null); }
 
   /* ---------- ligações ---------- */

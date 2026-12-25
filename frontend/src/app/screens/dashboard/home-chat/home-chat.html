@@ -33,7 +33,9 @@
     </div>
   }
   <form class="askbar hc-bar" id="askf" (submit)="$event.preventDefault(); submit()" aria-label="Fale com o Sigo">
-    <span class="askbar-ic">@if (persona?.icon) { <span>{{ persona?.icon }}</span> } @else { <sigo-icon name="sparkle" [size]="17" /> }</span>
+    <button type="button" class="askbar-who" (click)="toggleWho($event)" [disabled]="chat.busy()" aria-haspopup="menu" [attr.aria-expanded]="!!whoAnchor()" aria-label="Falar com" title="Com quem falar: o Sigo ou uma persona sua, com prompt e notas próprios">
+      @if (persona?.icon) { <span>{{ persona?.icon }}</span> } @else { <sigo-icon name="sparkle" [size]="16" /> }<b translate="no">{{ persona?.name ?? 'Sigo' }}</b><sigo-icon name="chevd" [size]="13" />
+    </button>
     <textarea class="askbar-in" rows="1" enterkeyhint="send" autocomplete="off" [placeholder]="persona ? 'Mensagem para ' + persona.name + '…' : 'Fale com o Sigo…'" aria-label="Mensagem"
       title="Marque um hábito, pergunte o que falta hoje, mande uma foto" (keydown)="onKeydown($event)" (input)="grow()" (paste)="onPaste($event)" #field></textarea>
     <button type="button" class="iconbtn as-clip" (click)="picker.click()" aria-label="Anexar arquivo" title="Anexar (ou arraste e solte, ou cole uma imagem)"><sigo-icon name="clip" [size]="17" /></button>
@@ -43,4 +45,5 @@
   </form>
   <div class="as-drop"><sigo-icon name="clip" [size]="22" /> Solte para anexar</div>
 </section>
+@if (whoAnchor(); as anchor) { <sigo-persona-menu [anchor]="anchor" [current]="persona?.id ?? null" (chosen)="talkTo($event)" (closed)="whoAnchor.set(null)" /> }
 @if (voice.on()) { <sigo-voice-mode /> }

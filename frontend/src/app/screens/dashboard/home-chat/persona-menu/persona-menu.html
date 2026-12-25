@@ -1,0 +1,18 @@
+@if (mobile()) { <div class="menu-bg"></div> }
+<div class="menu pm" [class.sheet]="mobile()" role="menu" aria-label="Falar com" #menu>
+  @if (mobile()) { <div class="menu-grab"></div> }
+  <div class="pm-title">Falar com</div>
+  <button type="button" role="menuitemradio" [attr.aria-checked]="!current()" (click)="chosen.emit(null)">
+    <span class="pm-ic"><sigo-icon name="sparkle" [size]="16" /></span><span class="pm-name"><b translate="no">Sigo</b><small>Vê seus dados e mexe no app</small></span>
+    @if (!current()) { <sigo-icon name="check" [size]="16" /> }
+  </button>
+  @for (persona of personas(); track persona.id) {
+    <button type="button" role="menuitemradio" [attr.aria-checked]="persona.id === current()" (click)="chosen.emit(persona.id)">
+      <span class="pm-ic">@if (persona.icon) { {{ persona.icon }} } @else { <sigo-icon name="sparkle" [size]="16" /> }</span>
+      <span class="pm-name" translate="no"><b>{{ persona.name }}</b><small>{{ persona.prompt_preview }}</small></span>
+      @if (persona.id === current()) { <sigo-icon name="check" [size]="16" /> }
+    </button>
+  }
+  <hr>
+  <a role="menuitem" routerLink="/personas"><span class="pm-ic"><sigo-icon [name]="personas().length ? 'edit' : 'plus'" [size]="16" /></span>{{ personas().length ? 'Criar e editar personas' : 'Criar persona' }}</a>
+</div>

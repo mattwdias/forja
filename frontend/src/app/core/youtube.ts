@@ -15,10 +15,11 @@ export const YouTubeState = { ended: 0, playing: 1 } as const;
 
 let api: Promise<YouTubeApi> | null = null;
 function loadApi(): Promise<YouTubeApi> {
-  return (api ??= new Promise(resolve => {
+  return (api ??= new Promise((resolve, reject) => {
     window.onYouTubeIframeAPIReady = () => resolve(window.YT as YouTubeApi);
     const script = document.createElement('script');
     script.src = 'https://www.youtube.com/iframe_api';
+    script.onerror = () => { api = null; script.remove(); reject(new Error('O YouTube não respondeu.')); }; // a próxima vez tenta de novo
     document.head.appendChild(script);
   }));
 }

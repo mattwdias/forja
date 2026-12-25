@@ -1,0 +1,44 @@
+/* menu "Falar com" da barra do chat */
+
+.pm {
+  width: 300px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.pm.sheet {
+  width: auto;
+}
+
+.pm-title {
+  padding: 5px 11px 7px;
+  color: var(--dim);
+  font-size: 11.5px;
+  font-weight: 650;
+}
+
+.pm-ic {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+}
+
+.pm-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.pm-name b,
+.pm-name small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pm-name small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 450;
+}

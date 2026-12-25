@@ -188,10 +188,25 @@ def main(p):
         page.locator('.ps-card').filter(has=page.get_by_role('button', name='Editar')).get_by_role('button', name='Conversar').first.click()
         page.locator('.askbar-in').wait_for(); page.wait_for_timeout(400); shot('conversa-persona')
     step('conversar com a persona', 'personas', talk)
+    def pick_persona():
+        page.locator('.askbar-who').click(); page.locator('.pm').wait_for(); shot('menu-personas'); page.locator('.pm button').nth(1).click(); page.wait_for_timeout(500)
+        page.locator('.askbar-in').fill('oi, persona'); page.keyboard.press('Enter')
+    step('escolher a persona na barra', 'dashboard', pick_persona, lambda: any((item['persona'] or {}).get('id') == api('personas')[0]['id'] for item in api('assistant/conversations')))
+    step('voltar ao Sigo pela barra', 'dashboard', lambda: (page.locator('.askbar-who').click(), page.locator('.pm button').first.click(), page.locator('.askbar-who').filter(has_text='Sigo').wait_for()))
     def ask():
         page.locator('.askbar-in').click(); page.wait_for_timeout(400); button('Nova conversa').click(); page.locator('.askbar-in').fill('o que falta hoje?')
         page.keyboard.press('Enter'); page.wait_for_timeout(2500); shot('conversa')
     step('perguntar ao Sigo', 'dashboard', ask, lambda: api('assistant/conversations'))
+
+    def offline():
+        context.set_offline(True)
+        try:
+            page.locator('.askbar-in').fill('mensagem sem internet'); page.keyboard.press('Enter'); page.locator('.toast.offline').wait_for(); page.wait_for_timeout(500); shot('sem-conexao')
+            assert page.input_value('.askbar-in') == 'mensagem sem internet', 'a mensagem se perdeu'
+            requests = []; page.on('request', lambda request: requests.append(request.url)); go('notes'); go('videos'); page.wait_for_timeout(3000)
+            assert len(requests) < 40, f'{len(requests)} pedidos em 4 s sem internet'
+        finally: context.set_offline(False)
+    step('sem conexão: avisa, não perde o texto, não repete em loop e volta sozinho', 'dashboard', offline, lambda: not page.locator('.toast.offline').count())
 
     # ---------- inglês: conta com dados de exemplo em inglês, então o que sobra em português é texto do app ----------
     headers = {'x-lang': 'en'}

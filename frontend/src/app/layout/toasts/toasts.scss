@@ -63,3 +63,28 @@
 .toast.error {
   border-color: rgba(248, 113, 113, .5);
 }
+
+/* sem conexão: parado embaixo, longe dos botões do topo, até ela voltar */
+.toast.offline {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  z-index: 200;
+  translate: -50%;
+  padding: 7px 7px 7px 14px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+/* no celular, acima da barra de baixo e do botão do meio, que sobra para cima dela */
+@media (max-width: 760px) {
+  .toast.offline {
+    bottom: calc(106px + env(safe-area-inset-bottom));
+  }
+}
+
+@media print {
+  .toast.offline {
+    display: none;
+  }
+}

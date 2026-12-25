@@ -1,5 +1,6 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { createPlayer, playerVars, type YouTubePlayer, YouTubeState } from '../../core/youtube';
+import { ConnectionService } from '../../service/connection.service';
 import { MusicService } from '../../service/music.service';
 import { StateService } from '../../service/state.service';
 import { ToastService } from '../../service/toast.service';
@@ -12,6 +13,7 @@ const INDEX_KEY = 'forja-mu-i', DEFAULT_VOLUME = 40;
  */
 @Injectable({ providedIn: 'root' })
 export class MusicPlayerService {
+  private readonly connection = inject(ConnectionService);
   private readonly music = inject(MusicService);
   private readonly store = inject(StateService);
   private readonly toast = inject(ToastService);
@@ -36,6 +38,7 @@ export class MusicPlayerService {
   readonly available = computed(() => !!this.store.state()?.settings.onboarded && !!this.music.settings()?.enabled && !!this.track());
 
   constructor() {
+    this.connection.whenBack(() => void this.createPlayer());
     effect(() => {
       const available = this.available(), id = this.track()?.video_id, volume = this.volume();
       if (!this.ready()) return;
@@ -95,7 +98,7 @@ export class MusicPlayerService {
     if (this.loading || !this.element || !this.available() || !track) return;
     this.loading = true;
     this.loadedId = track.video_id;
-    const player = await createPlayer(this.element, {
+    const player: YouTubePlayer | null = await createPlayer(this.element, {
       width: 200, height: 200, videoId: track.video_id, playerVars: playerVars({ controls: 0, disablekb: 1, fs: 0 }),
       events: {
         onReady: () => { this.player = player; this.ready.set(true); if (this.wanted) this.playAt(this.index()); },
@@ -106,9 +109,11 @@ export class MusicPlayerService {
         },
         onError: () => this.onError(),
       },
-    });
+    }).catch(() => null);
+    if (!player) this.loading = false; // o YouTube não respondeu: tenta de novo no próximo toque ou quando a conexão voltar
   }
   private onError(): void {
+    if (this.connection.lost()) return;
     this.toast.show({ text: `"${this.track()?.title || 'Essa música'}" não pode tocar fora do YouTube. Tire da lista em Músicas.`, bad: true });
     if (this.tracks().length > 1 && ++this.failures < this.tracks().length) return this.playAt(this.index() + 1);
     this.playing.set(false);

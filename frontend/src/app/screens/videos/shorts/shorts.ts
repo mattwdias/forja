@@ -2,6 +2,7 @@ import { Component, computed, DestroyRef, effect, ElementRef, inject, output, si
 import { clock } from '../../../core/format';
 import { createPlayer, playerVars, type YouTubePlayer, YouTubeState } from '../../../core/youtube';
 import { MusicPlayerService } from '../../../layout/music-player/music-player.service';
+import { ConnectionService } from '../../../service/connection.service';
 import { type Short, type ShortsSession, VideoService } from '../../../service/video.service';
 import { Empty } from '../../../ui/empty/empty';
 import { Icon } from '../../../ui/icon/icon';
@@ -29,6 +30,7 @@ const STEP: Record<string, 1 | -1> = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1,
 export class Shorts {
   readonly closed = output<void>();
   private readonly videos = inject(VideoService);
+  private readonly connection = inject(ConnectionService);
   protected readonly clock = clock;
 
   protected readonly session = signal<ShortsSession | null>(null);
@@ -54,7 +56,7 @@ export class Shorts {
       if (!element || !short) return;
       let current = true;
       cleanup(() => { current = false; this.stopClock(); this.player?.destroy(); this.player = null; });
-      void this.play(element, short).then(player => { if (current) this.player = player; else player.destroy(); });
+      void this.play(element, short).then(player => { if (current) this.player = player; else player.destroy(); }, () => { if (current) this.message.set({ heading: 'Não deu para abrir', text: 'O YouTube não respondeu. Confira a conexão e tente de novo.' }); });
     });
     inject(DestroyRef).onDestroy(() => { this.stopClock(); resumeMusic(); });
   }
@@ -115,7 +117,7 @@ export class Shorts {
   }
   protected async report(): Promise<void> {
     const seconds = this.unreported;
-    if (!seconds) return;
+    if (!seconds || this.connection.lost()) return;
     this.unreported = 0;
     try { const left = await this.videos.spendShortsTime(seconds); this.secondsLeft.update(mine => Math.min(mine, left)); } catch { this.unreported += seconds; }
   }

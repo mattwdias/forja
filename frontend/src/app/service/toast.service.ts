@@ -1,5 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 import type { IconName } from '../ui/icon/icons';
+import { ConnectionError } from './api.service';
 
 /** Aviso curto no canto da tela: [ícone] **destaque** texto **nome**. */
 export interface Toast { text: string; lead?: string; tone?: 'plus' | 'minus'; name?: string; icon?: IconName; bad?: boolean }
@@ -14,9 +15,13 @@ export class ToastService {
 
   show(toast: string | Toast): void {
     const shown: ShownToast = { ...(typeof toast === 'string' ? { text: toast } : toast), id: this.nextId++, leaving: false };
+    if (shown.bad && this.toasts().some(item => item.bad && !item.leaving && item.text === shown.text)) return; // o mesmo erro não empilha
     this.toasts.update(list => [...list, shown].slice(-MAX_VISIBLE));
     setTimeout(() => this.toasts.update(list => list.map(item => (item.id === shown.id ? { ...item, leaving: true } : item))), VISIBLE_MS);
     setTimeout(() => this.toasts.update(list => list.filter(item => item.id !== shown.id)), VISIBLE_MS + LEAVE_MS);
   }
-  error(error: unknown): void { this.show({ text: error instanceof Error ? error.message : String(error), bad: true }); }
+  error(error: unknown): void {
+    if (error instanceof ConnectionError && !error.writing) return; // era só uma busca: o aviso fixo já diz, e ela se repete quando a conexão voltar
+    this.show({ text: error instanceof Error ? error.message : String(error), bad: true });
+  }
 }

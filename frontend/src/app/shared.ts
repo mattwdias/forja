@@ -28,6 +28,7 @@ export * from './ui/emotion-picker/emotion-picker';
 export * from './ui/empty/empty';
 export * from './ui/file-pick/file-pick';
 export * from './ui/hero/hero';
+export * from './ui/load-error/load-error';
 export * from './ui/markdown/markdown';
 export * from './ui/modal/wait-dialog';
 export * from './ui/month-nav/month-nav';
