@@ -531,8 +531,10 @@ button.item:active {
   margin-top: 3px;
 }
 
-.dy-list {
-  padding: 8px;
+@media (min-width: 761px) {
+  .dy-list {
+    padding: 8px;
+  }
 }
 
 .dy-row {
@@ -663,4 +665,10 @@ button.dy-row:hover {
   100% {
     box-shadow: 0 0 0 10px transparent;
   }
+}
+
+/* leitura de um dia do diário (na tela do diário e no histórico) */
+.dy-read {
+  white-space: pre-wrap;
+  line-height: 1.65;
 }

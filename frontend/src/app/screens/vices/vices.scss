@@ -479,6 +479,7 @@
 
 .vc-holds {
   white-space: nowrap;
+  letter-spacing: .16em;
 }
 
 .vc-dialin {
@@ -589,7 +590,7 @@
   position: relative;
 }
 
-#vcUndo {
+.vc-undo {
   position: fixed;
   left: 50%;
   bottom: calc(26px + env(safe-area-inset-bottom));
@@ -647,7 +648,7 @@
   }
   .vc-holds {
     font-size: 10.5px;
-    letter-spacing: .1em !important;
+    letter-spacing: .1em;
   }
   .vc-faltam {
     font-size: 26px;
@@ -668,7 +669,7 @@
     flex-direction: column;
     align-items: stretch;
   }
-  #vcUndo {
+  .vc-undo {
     bottom: calc(92px + env(safe-area-inset-bottom));
   }
   .vc-day i {
@@ -763,4 +764,33 @@
   to {
     width: 0;
   }
+}
+
+.vc-main .ego-av.s34 {
+  width: 34px;
+  height: 34px;
+}
+
+.vc-win {
+  padding: 2px 0;
+}
+
+.vc-histrow .small {
+  flex-basis: 100%;
+}
+
+/* janela da recaída */
+
+.vc-rmodal .ego-av.s42 {
+  width: 42px;
+  height: 42px;
+}
+
+.vc-rmodal textarea {
+  min-height: 64px;
+}
+
+.vc-rtitle {
+  font-size: 19px;
+  margin: 0;
 }

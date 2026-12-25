@@ -1,0 +1,17 @@
+<svg viewBox="0 0 300 300" aria-hidden="true">
+  @for (tick of ticks; track $index) {
+    <line [attr.x1]="tick.x1" [attr.y1]="tick.y1" [attr.x2]="tick.x2" [attr.y2]="tick.y2" [attr.stroke]="tick.big ? 'rgba(255,255,255,.28)' : 'rgba(255,255,255,.12)'"
+      [attr.stroke-width]="tick.big ? 2 : 1.2" stroke-linecap="round" />
+  }
+  <circle cx="150" cy="150" [attr.r]="radius" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="14" />
+  <circle class="vc-arc" cx="150" cy="150" [attr.r]="radius" fill="none" stroke="url(#viceRing)" stroke-width="14" stroke-linecap="round"
+    [attr.stroke-dasharray]="arc().dash" [attr.stroke-dashoffset]="arc().offset" transform="rotate(-90 150 150)" />
+  <circle class="vc-tip" [attr.cx]="tip().x" [attr.cy]="tip().y" r="8" fill="#fff" />
+  <defs><linearGradient id="viceRing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--accent-2)" /><stop offset="1" stop-color="var(--accent)" /></linearGradient></defs>
+</svg>
+@if (progress().next; as next) { <span class="vc-ringbadge" [title]="'Próximo marco: ' + next.label"><sigo-icon [name]="next.icon" [size]="17" /></span> }
+<div class="vc-ringin">
+  <div class="vc-num"><sigo-count [value]="progress().days" /></div>
+  <div class="vc-dias">{{ progress().days === 1 ? 'dia' : 'dias' }}</div>
+  <div class="vc-live">{{ clock() }}</div>
+</div>

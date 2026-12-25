@@ -11,6 +11,7 @@ import { Onboarding } from './screens/onboarding/onboarding';
 import { ApiService } from './service/api.service';
 import { InstallService } from './service/install.service';
 import { NavigationService } from './service/navigation.service';
+import { ReminderService } from './service/reminder.service';
 import { StateService } from './service/state.service';
 import { ThemeService } from './service/theme.service';
 import { Loading } from './ui/loading/loading';
@@ -44,6 +45,7 @@ export class App {
   constructor() {
     const navigation = inject(NavigationService);
     inject(InstallService).start();
+    inject(ReminderService).start();
     inject(Ripple).start();
     effect(() => this.theme.applyAccent());
     // trocar de tela fecha a janela aberta

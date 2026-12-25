@@ -1,0 +1,152 @@
+<div class="phead">
+  <div><div class="eyebrow">{{ dayTitle }}</div><h1 class="ptitle"><span>O que você está <span class="acc">vencendo</span></span></h1></div>
+  <div class="row">
+    @if (votes(); as score) {
+      <a class="vc-score" routerLink="/egos" [title]="goodName() + ' × ' + life().egoName('bad') + ' hoje'"><sigo-icon name="shield" [size]="15" /> <b>{{ score.good }}</b> × <b>{{ score.bad }}</b></a>
+    }
+    <button class="helpbtn" (click)="tips.open('vices')" aria-label="Dicas desta tela">?</button>
+  </div>
+</div>
+
+@if (progress(); as p) {
+  <div class="vc-tabs">
+    @for (one of life().vices; track one.id) {
+      <button class="vc-tab" [class.on]="one === p.vice" (click)="vices.focus(one)"><span>{{ one.name }}</span><b>{{ daysOf(one) }} d</b></button>
+    }
+    <button class="vc-tab add" (click)="add()"><sigo-icon name="plus" [size]="15" /> Novo vício</button>
+  </div>
+  <div class="vc-grid">
+    <div class="card vc-main">
+      <div class="row between">
+        <div class="row">
+          @if (egos()) { <sigo-ego-avatar side="good" /> } @else { <span class="ego-av good s34"><sigo-icon name="shield" [size]="16" /></span> }
+          <span class="eyebrow vc-holds">{{ egos() ? goodName() + ' segura há' : 'Limpo há' }}</span>
+        </div>
+        <div class="row gap8">
+          <span class="chip vc-rec"><sigo-icon name="trophy" [size]="14" /> {{ p.atRecord ? 'No seu recorde' : 'Recorde: ' + p.best + ' dias' }}</span>
+          <button class="iconbtn" (click)="remove(p.vice)" [attr.aria-label]="'Excluir vício ' + p.vice.name"><sigo-icon name="trash" [size]="16" /></button>
+        </div>
+      </div>
+      <div class="vc-mainbody">
+        @for (id of [p.vice.id]; track id) { <sigo-vice-ring [progress]="p" /> }
+        <div class="vc-side">
+          @if (p.next; as next) {
+            <div class="vc-next">
+              <span class="vc-nextic"><sigo-icon [name]="next.icon" [size]="26" /><i></i></span>
+              <div>
+                <div class="eyebrow">Próximo marco · {{ milestoneText(next) }}</div>
+                <div class="vc-faltam">Faltam <span class="acc">{{ p.daysLeft }} {{ plural(p.daysLeft, 'dia', 'dias') }}</span></div>
+                <span class="chip mt8"><sigo-icon name="calendar" [size]="14" /> Você chega lá em {{ shortDay(p.arrival) }}</span>
+              </div>
+            </div>
+          } @else {
+            <div class="vc-next">
+              <span class="vc-nextic on"><sigo-icon name="trophy" [size]="26" /></span>
+              <div><div class="eyebrow">Todos os marcos</div><div class="vc-faltam">Mais de <span class="acc">1 ano</span></div><span class="chip mt8">Você venceu este.</span></div>
+            </div>
+          }
+          <hr class="divider">
+          <div class="marks">
+            @for (mark of milestones; track mark.days; let first = $first) {
+              @if (!first) { <i class="mark-line" [class.on]="p.best >= mark.days"></i> }
+              <div class="mark" [class.on]="p.best >= mark.days" [class.next]="p.next === mark" [title]="milestoneText(mark) + (p.best >= mark.days ? ' · conquistado' : '')">
+                <span><sigo-icon [name]="mark.icon" [size]="17" /></span><b>{{ mark.label }}</b>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row between"><span class="eyebrow">Últimos 35 dias</span><span class="small"><b class="num-lg">{{ weeks().clean }}</b> de {{ weeks().tracked }} limpos</span></div>
+      <sigo-clean-calendar [days]="weeks().days" />
+      <div class="legend"><span><i class="cur"></i>Sequência atual</span><span><i class="ok"></i>Limpo</span><span><i class="bad"></i>Recaída</span><span><i class="today"></i>Hoje</span></div>
+      <hr class="divider">
+      <div class="vc-lastrow">
+        <div class="small fill">
+          @if (p.lastRelapse; as last) {
+            <div class="row gap8 top">
+              <i class="vc-reddot"></i>
+              <div><div>Última recaída: {{ dayOf(last.ts) }}, {{ hourMark(last.ts) }}</div>@if (last.trigger) { <div class="muted">O que puxou: {{ last.trigger }}</div> }</div>
+            </div>
+          } @else { <div class="muted">Nenhuma recaída desde que você começou. Segue assim.</div> }
+        </div>
+        <button class="btn vc-relapse" (click)="relapse(p.vice)"><sigo-icon name="alert" [size]="16" /> Registrar recaída</button>
+      </div>
+      @if (p.toReview; as relapse) {
+        <div class="vc-review mt12">
+          <div class="small"><b>Revise a recaída</b> de hoje: entender o que puxou devolve +{{ life().rules.relapse_reviewed }} XP e vira o seu plano.</div>
+          <button class="btn sm pri" (click)="review(p.vice, relapse)">Revisar</button>
+        </div>
+      }
+    </div>
+
+    <div class="card">
+      <div class="row between">
+        <span class="eyebrow">O que te derruba</span>
+        @if (p.vice.relapses.length) {
+          <button class="linkbtn vc-histbtn" (click)="showHistory.set(!showHistory())"><sigo-icon [name]="showHistory() ? 'chevd' : 'chev'" [size]="14" /> {{ showHistory() ? 'Fechar histórico' : 'Ver histórico' }}</button>
+        }
+      </div>
+      @if (showHistory() && p.vice.relapses.length) {
+        <div class="vc-hist">
+          @for (relapse of history(); track relapse.id) {
+            <div class="vc-histrow">
+              <span class="chip">{{ relapse.trigger || 'Sem gatilho' }}</span>
+              <span class="tiny muted">{{ dayOf(relapse.ts) }} de {{ yearOf(relapse.ts) }}, {{ hourMark(relapse.ts) }}</span>
+              @if (relapse.note) { <div class="small muted">{{ relapse.note }}</div> }
+              @if (relapse.lesson) { <div class="small"><sigo-icon name="book" [size]="12" /> {{ relapse.lesson }}</div> }
+            </div>
+          }
+        </div>
+      }
+      <div class="vc-derruba">
+        <div class="fill">
+          @if (p.vice.relapses.length; as total) {
+            <div class="small muted mt12">Das {{ total }} recaída{{ total === 1 ? '' : 's' }} de {{ p.vice.name }}</div>
+            @for (trigger of p.triggers; track trigger.name) {
+              <div class="vc-trig">
+                <div class="row between"><b>{{ trigger.name }}</b><span class="bad small">{{ trigger.count }} de {{ total }}</span></div>
+                <div class="vc-bar"><i [style.width.%]="trigger.count / total * 100" [style.animation-delay.s]="$index * .08"></i></div>
+              </div>
+            }
+          } @else { <div class="small muted mt12">Nenhuma recaída registrada. Se acontecer, o que puxou aparece aqui, para você ver o padrão.</div> }
+          <button class="vc-plan mt16" (click)="editPlan(p.vice)">
+            <span class="eyebrow">Seu plano pra essa hora <sigo-icon name="edit" [size]="12" /></span>
+            <span>
+              @if (p.vice.plan) { <span translate="no">{{ p.vice.plan }}</span> }
+              @else { <span class="muted">Ainda sem plano. Toque para escrever o que você vai fazer quando a vontade vier, ou escreva na revisão de uma recaída.</span> }
+            </span>
+          </button>
+        </div>
+        <sigo-relapse-clock [progress]="p" />
+      </div>
+    </div>
+
+    <div class="card">
+      <span class="eyebrow">Vontades vencidas</span>
+      @if (urges(); as total) {
+        <div class="vc-wins"><b class="vc-winsn">{{ wins().length }}</b><span>de {{ total }} vontade{{ total === 1 ? '' : 's' }} vencida{{ wins().length === 1 ? '' : 's' }} nos últimos 30 dias</span></div>
+        @for (win of lastWins(); track win.id) {
+          <div class="tiny muted vc-win">{{ dayOf(win.ts) }}, {{ hourMark(win.ts) }} · vontade {{ win.urge_before }} → {{ win.urge_after }} · {{ win.action }}</div>
+        }
+      } @else { <p class="muted small mt12">Nenhuma vontade registrada nos últimos 30 dias. Quando ela vier, toque no botão.</p> }
+      <p class="small mt12">{{ egos() ? 'Vencer e canalizar vale um voto do ' + goodName() + '.' : 'Vencer e canalizar conta no seu dia.' }}</p>
+      <button class="vc-cta mt12" (click)="channel.open(p.vice.id)"><sigo-icon name="bolt" [size]="18" /> Estou com vontade agora</button>
+    </div>
+  </div>
+} @else {
+  <div class="card">
+    <sigo-empty icon="shield" heading="Nada sendo vencido ainda" text="Dê um nome ao que você quer largar. O contador começa agora e sobe sozinho, até em segundos.">
+      <button class="btn pri mt16" (click)="add()"><sigo-icon name="plus" [size]="16" /> Novo vício</button>
+    </sigo-empty>
+  </div>
+}
+
+@if (undoable(); as undo) {
+  <div class="vc-undo">
+    <div class="row between gap16"><span class="small">Recaída registrada. O recorde ficou guardado.</span><button class="btn sm" (click)="undoRelapse(undo)"><sigo-icon name="undo" [size]="14" /> Desfazer</button></div>
+    <div class="vc-undobar"><i></i></div>
+  </div>
+}

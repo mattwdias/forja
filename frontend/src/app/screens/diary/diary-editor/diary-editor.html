@@ -1,0 +1,19 @@
+<sigo-modal-head [heading]="isToday() ? 'Escrever hoje' : title()" [sub]="worth()" />
+<sigo-field>
+  <div class="row between gap8 bottom">
+    <label>O que você viveu, o que sentiu</label>
+    @if (reading()) { <span class="row small muted gap8"><i class="spin"></i> Lendo a página…</span> }
+    @else if (canScan()) {
+      <label class="btn sm" title="Foto ou PDF de uma página: a IA transcreve o texto"><sigo-icon name="image" [size]="16" /> Escanear página<input #picker type="file" accept="image/*,application/pdf" multiple hidden (change)="read($event)"></label>
+    }
+  </div>
+  <textarea #textField class="input" rows="7" placeholder="Descarregue aqui…" autofocus [(ngModel)]="text"></textarea>
+</sigo-field>
+<sigo-field label="Três coisas pelas quais você é grato">
+  <div class="col gap6">
+    <input class="input" placeholder="1." [(ngModel)]="gratitude1"><input class="input" placeholder="2." [(ngModel)]="gratitude2"><input class="input" placeholder="3." [(ngModel)]="gratitude3">
+  </div>
+</sigo-field>
+<sigo-field label="Marco do dia" note="(opcional)"><input class="input" [(ngModel)]="milestone" placeholder="Uma conquista ou momento que você quer lembrar"></sigo-field>
+<sigo-field label="Emoções do dia" note="(toque para marcar)"><sigo-emotion-picker [(selected)]="emotions" /></sigo-field>
+<div class="row end"><button class="btn" (click)="modal.close()">Cancelar</button><button class="btn pri" (click)="save()">Salvar</button></div>

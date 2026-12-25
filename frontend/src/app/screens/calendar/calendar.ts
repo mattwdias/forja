@@ -1,3 +1,57 @@
-import { Component } from '@angular/core';
-@Component({ selector: 'sigo-calendar', template: 'calendar' })
-export class Calendar {}
+import { Component, ViewEncapsulation, computed, inject, signal } from '@angular/core';
+import { Month, today, WEEKDAYS_UPPER } from '../../core/dates';
+import { longDay, plural, shortDay, sum } from '../../core/format';
+import type { Day, EgoSide } from '../../model/api.types';
+import { StateService } from '../../service/state.service';
+import { Count } from '../../ui/count/count';
+import { Hero } from '../../ui/hero/hero';
+import { Icon } from '../../ui/icon/icon';
+import { MonthNav } from '../../ui/month-nav/month-nav';
+import { PageHead } from '../../ui/page-head/page-head';
+import { HeroRing } from '../../ui/rings/hero-ring';
+import { Stat } from '../../ui/stat/stat';
+import { DayDetail } from './day-detail/day-detail';
+
+const STRONG_DAY = 100, FAIR_DAY = 40;
+
+/** Histórico do mês: dias ativos, XP por dia e o que aconteceu no dia escolhido. */
+@Component({
+  selector: 'sigo-calendar',
+  imports: [Count, DayDetail, Hero, HeroRing, Icon, MonthNav, PageHead, Stat],
+  templateUrl: './calendar.html',
+  styleUrl: './calendar.scss',
+  encapsulation: ViewEncapsulation.None,
+})
+export class Calendar {
+  protected readonly life = inject(StateService).life;
+  protected readonly weekdays = WEEKDAYS_UPPER;
+  protected readonly longDay = longDay;
+  protected readonly shortDay = shortDay;
+  protected readonly plural = plural;
+  protected readonly abs = Math.abs;
+  protected readonly max = Math.max;
+  protected readonly min = Math.min;
+
+  protected readonly month = signal(Month.current());
+  protected readonly chosen = signal<Day | null>(null);
+  /** o dia escolhido só vale no mês dele */
+  protected readonly selected = computed(() => (this.chosen()?.startsWith(this.month().key) ? this.chosen() : null));
+
+  protected readonly days = computed(() => this.month().days.map(day => {
+    const life = this.life(), { gained, lost, net, events } = life.dayXp(day), active = events.length > 0 || life.diary.has(day);
+    return {
+      day, gained, lost, net, active, strength: !active ? 0 : gained >= STRONG_DAY ? 3 : gained >= FAIR_DAY ? 2 : 1,
+      winner: life.reflections.get(day), today: day === today(), future: day > today(),
+    };
+  }));
+  protected readonly active = computed(() => this.days().filter(day => day.active).length);
+  protected readonly net = computed(() => sum(this.days().map(day => day.net)));
+  protected readonly lost = computed(() => this.days().some(day => day.lost));
+  protected readonly top = computed(() => Math.max(10, ...this.days().map(day => day.gained)));
+  protected readonly best = computed(() => { const best = this.days().reduce((a, b) => (b.gained > a.gained ? b : a)); return best.gained ? best : null; });
+
+  protected readonly egos = computed(() => this.life().isOn('egos'));
+  protected readonly egoNames = computed(() => `${this.life().egoName('good')} × ${this.life().egoName('bad')}`);
+  protected readonly streak = computed(() => this.life().progress.streak);
+  protected wins(side: EgoSide): number { return this.days().filter(day => day.winner === side).length; }
+}
