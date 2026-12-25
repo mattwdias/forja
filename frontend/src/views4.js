@@ -326,7 +326,7 @@ A.passChange = () => {
 
 /* ============ ACESSO POR API (perfil) ============ */
 function apiCard() {
-  return `<div class="card"><div class="ctitle"><span>Acesso por API</span>${ic('key', 16)}</div><p class="small muted mb12">Para um agente de IA ou script usar a Forja: crie um token sem validade e envie como <code>Authorization: Bearer …</code>. A lista de rotas está em <a class="acc" href="api" target="_blank">/api</a>.</p><div class="row wrap"><button class="btn sm pri" data-a="tokenNew">${ic('plus', 13)} Criar token de API</button><button class="btn sm" data-a="tokenList">Ver tokens</button></div></div>`;
+  return `<div class="card"><div class="ctitle"><span>Acesso por API</span>${ic('key', 16)}</div><p class="small muted mb12">Para um agente de IA ou script usar o Sigo: crie um token sem validade e envie como <code>Authorization: Bearer …</code>. A lista de rotas está em <a class="acc" href="api" target="_blank">/api</a>.</p><div class="row wrap"><button class="btn sm pri" data-a="tokenNew">${ic('plus', 13)} Criar token de API</button><button class="btn sm" data-a="tokenList">Ver tokens</button></div></div>`;
 }
 A.tokenNew = () => {
   const m = openModal(`${mhead('Novo token de API', 'Dê um nome para lembrar quem usa.')}<div class="field"><input class="input" name="n" placeholder="Ex: meu-agente" autofocus></div><div class="row" style="justify-content:flex-end"><button class="btn" data-a="close">Cancelar</button><button class="btn pri" id="sv">Criar</button></div>`);

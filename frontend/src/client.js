@@ -125,7 +125,7 @@ function authView() {
   if (m === 'reset') return { t: 'Nova senha', sub: 'Escolha uma senha com pelo menos ' + AUTH_MIN_PW + ' caracteres.',
     body: '<form id="authf" class="mt24">' + pw('Nova senha', 'new-password') + '<button class="btn pri block" type="submit">Salvar e entrar</button></form>' };
   const reg = m === 'register';
-  return { t: reg ? 'Criar conta' : 'Entrar na ' + APP, sub: reg ? 'Você vai receber um e-mail para confirmar o endereço.' : 'Use o email e a senha da sua conta.',
+  return { t: reg ? 'Criar conta' : 'Entrar no ' + APP, sub: reg ? 'Você vai receber um e-mail para confirmar o endereço.' : 'Use o email e a senha da sua conta.',
     body: '<form id="authf" class="mt24">' + (reg ? '<div class="field"><label>Nome</label><input class="input" name="name" autocomplete="name" placeholder="Como quer ser chamado"></div>' : '') + mail + pw('Senha', reg ? 'new-password' : 'current-password')
       + '<button class="btn pri block" type="submit">' + (reg ? 'Criar conta' : 'Entrar') + '</button></form>'
       + (reg ? '' : '<p class="small muted mt16" style="text-align:center"><a href="#" data-a="authMode" data-m="forgot" class="acc">Esqueci a senha</a></p>')
@@ -134,7 +134,7 @@ function authView() {
 function authScreen() {
   const v = authView();
   return `<div style="min-height:100vh;display:grid;place-items:center;padding:20px"><div class="card hl fade-in" style="max-width:420px;width:100%;padding:30px">
-    <div class="logo" style="width:56px;height:56px;border-radius:18px;display:grid;place-items:center;background:linear-gradient(145deg,var(--accent-2),var(--accent));color:#1a0d05;margin:0 auto 16px">${ic('flame', 28)}</div>
+    <div class="logo" style="width:56px;height:56px;border-radius:18px;display:grid;place-items:center;background:linear-gradient(145deg,var(--accent-2),var(--accent));color:#1a0d05;margin:0 auto 16px">${ic('sigo', 30, 2.4)}</div>
     <h1 style="font-size:26px;text-align:center">${v.t}</h1>
     ${v.sub ? `<p class="muted small mt8" style="text-align:center">${v.sub}</p>` : ''}
     ${v.body}
@@ -164,7 +164,7 @@ document.addEventListener('submit', async e => {
     const r = await api('POST', m === 'register' ? '/api/auth/register' : '/api/auth/login', body);
     if (r.verification_required) { UI.auth = { mode: 'sent', email: r.email }; return render(); }
     setToken(r.token); await refresh();
-    if (typeof preludeShow === 'function') preludeShow(); // ao entrar: o prelúdio "Como o Forja se conecta" (views15.js)
+    if (typeof preludeShow === 'function') preludeShow(); // ao entrar: o prelúdio "Como o Sigo se conecta" (views15.js)
   } catch (err) {
     if (err.code === 'email_not_verified') { UI.auth = { mode: 'sent', email: body.email }; render(); return toast('Confirme seu e-mail para entrar.', 'bad'); }
     toast(esc(err.message), 'bad');

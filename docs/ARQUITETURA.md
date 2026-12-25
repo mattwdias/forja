@@ -1,6 +1,6 @@
-# Arquitetura da Forja na nuvem
+# Arquitetura do Sigo na nuvem
 
-Como a Forja está montada na AWS, como as partes se dividem e por que cada escolha mantém a conta no grátis. Para publicar, configurar e investigar no dia a dia, veja [DEPLOY.md](DEPLOY.md).
+Como o Sigo está montado na AWS, como as partes se dividem e por que cada escolha mantém a conta no grátis. Para publicar, configurar e investigar no dia a dia, veja [DEPLOY.md](DEPLOY.md).
 
 O código é o mesmo do computador. Na nuvem só mudam três coisas: quem entrega o site (S3 e CloudFront em vez do Express), onde o backend roda (Lambda em vez de um processo ligado) e onde os dados ficam (DynamoDB em vez do arquivo SQLite).
 
@@ -10,7 +10,7 @@ O código é o mesmo do computador. Na nuvem só mudam três coisas: quem entreg
 flowchart LR
     user(["Navegador / PWA<br/>celular e computador"])
 
-    subgraph aws["AWS · conta da Forja · região sa-east-1 (São Paulo)"]
+    subgraph aws["AWS · conta do Sigo · região sa-east-1 (São Paulo)"]
         cf["CloudFront<br/>HTTPS, cache do site"]
 
         subgraph s3["S3 · bucket da pilha (privado)"]
@@ -66,7 +66,7 @@ navegador --HTTPS--> CloudFront --+--> S3 site/                    app, ícones,
 
 | Peça | Nome na AWS | Função | Onde está no repositório |
 |---|---|---|---|
-| CDN | CloudFront (distribuição "Forja") | HTTPS, entrega o site com cache, manda `/api` e `/media` para a API com o cabeçalho secreto | `infra/forja.yml` (`Distribution`) |
+| CDN | CloudFront (distribuição "Sigo") | HTTPS, entrega o site com cache, manda `/api` e `/media` para a API com o cabeçalho secreto | `infra/forja.yml` (`Distribution`) |
 | Site | S3, prefixo `site/` | o app (`frontend/dist`) e os modelos de voz (`site/ai/`) | `infra/deploy.sh` (passo 4), `infra/bootstrap.sh` (`MODELS=1`) |
 | Pacotes | S3, prefixo `releases/` | o zip de cada versão das Lambdas, apagado depois de 14 dias | `infra/deploy.sh` (passo 2) |
 | API | API Gateway REST `forja-api`, estágio `prod` | uma rota por módulo, cada uma ligada à Lambda daquele módulo, com resposta em streaming | `infra/api.js` (gerado do catálogo `GET /api`) |

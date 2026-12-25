@@ -7,7 +7,7 @@ Como o modo voz ouve e fala sem chamar IA de fora, o que já foi medido e o que 
 | Tarefa | Onde roda |
 |---|---|
 | Ouvir (fala → texto) | no aparelho: Silero VAD + Whisper |
-| Falar (texto → som) | no aparelho: Kokoro 82M. Os fonemas são feitos no servidor da Forja |
+| Falar (texto → som) | no aparelho: Kokoro 82M. Os fonemas são feitos no servidor do Sigo |
 | Entender o pedido, usar ferramentas, ler PDFs, documentos e imagens | a IA (`backend/server/agent/brain-ai.js`). Por enquanto, Muse Glimmer 1.5 pelo OpenRouter, só para testar; depois, o servidor de IA próprio. Sem IA, ou se ela falhar, responde o cérebro local (`brain-local.js`). Veja "Ligar a IA" no [GUIA](GUIA.md#ligar-a-ia) |
 
 **Não há OCR no app.** Fotos de documentos, de notas de papel e PDFs vão direto para a IA, que lê sozinha. Um OCR no aparelho seria mais um download de centenas de MB (o GLM-OCR, por exemplo, tem 0,9 bilhão de parâmetros e uns 635 MB em q4) para fazer pior o que a IA já faz. O app fica só com o que precisa ser imediato: ouvir e falar.
@@ -17,10 +17,10 @@ Como o modo voz ouve e fala sem chamar IA de fora, o que já foi medido e o que 
 1. **Microfone.** `getUserMedia` com cancelamento de eco, redução de ruído e ganho automático. Uma AudioWorklet (`forja-mic`, em `voz.js`) reduz o som para 16 kHz e manda quadros de 512 amostras (32 ms) por um `MessageChannel` direto ao worker do ouvido, sem passar pela página.
 2. **Detectar fala.** O Silero VAD dá a chance de cada quadro ser voz. A fala começa com 3 quadros seguidos acima de 0,5 e termina com 20 quadros (640 ms) abaixo de 0,35. Entram também os 320 ms antes do início. Menos de 256 ms de voz é tratado como barulho, e uma fala é cortada em ~27 s (o Whisper lê até 30 s).
 3. **Transcrever.** O Whisper transcreve em português. Frases que ele inventa no silêncio ("legendas pela comunidade amara.org", "inscreva-se", "obrigado por assistir") são descartadas.
-4. **Decidir.** A página (`voz.js`) olha o estado: dormindo, só segue se a fala começar com "Forja"; acordada, manda o texto ao assistente (`POST /api/assistant/messages` com `voice: true`).
+4. **Decidir.** A página (`voz.js`) olha o estado: dormindo, só segue se a fala começar com "Sigo"; acordada, manda o texto ao assistente (`POST /api/assistant/messages` com `voice: true`).
 5. **Responder.** O servidor devolve a resposta e, em `reply.speech`, as frases já prontas para falar, cada uma com o texto e os fonemas.
 6. **Falar.** O worker da fala gera cada frase com o Kokoro (24 kHz), e a página toca uma depois da outra. A primeira toca enquanto as outras são geradas.
-7. **Sem eco.** No Chrome, o cancelamento de eco do microfone só reconhece o som que sai por WebRTC. Por isso a voz da Forja passa por uma conexão WebRTC local (as duas pontas no mesmo aparelho) antes de tocar. Assim dá para interromper falando, mesmo sem fone. Safari e Firefox já cancelam o eco de tudo que a página toca.
+7. **Sem eco.** No Chrome, o cancelamento de eco do microfone só reconhece o som que sai por WebRTC. Por isso a voz do Sigo passa por uma conexão WebRTC local (as duas pontas no mesmo aparelho) antes de tocar. Assim dá para interromper falando, mesmo sem fone. Safari e Firefox já cancelam o eco de tudo que a página toca.
 
 ## Quando algo falha, a voz não fica muda
 
@@ -90,10 +90,10 @@ O Kokoro precisa receber fonemas no mesmo formato em que foi treinado: a saída 
 
 ## Estados do modo voz
 
-`loading` → `sleeping` (esperando "Forja") → `hearing` → `thinking` → `speaking` → `listening` (12 s) → `sleeping`.
+`loading` → `sleeping` (esperando "Sigo") → `hearing` → `thinking` → `speaking` → `listening` (12 s) → `sleeping`.
 
-- **Palavra de ativação:** comparação aproximada nas três primeiras palavras, com no máximo uma letra de diferença de "forja" ("forge" também vale), depois de "ei", "ok", "oi" e parecidos. Quem reconhece é o próprio Whisper, no aparelho.
-- **Interromper:** enquanto a Forja fala, o detector fica mais exigente (chance ≥ 0,85 por 8 quadros, 256 ms), para o eco que sobrar não contar como fala. Quando você fala por cima, a voz some em fade e o estado vira `hearing`.
+- **Palavra de ativação:** "Sigo" numa das três primeiras palavras, depois de "ei", "ok", "oi" e parecidos. Vale também o que o Whisper costuma escrever no lugar (`VZ_WAKE` em `voz.js`: cigo, sego, sigu, sigou, seego…, e "see go"/"si go" em duas palavras). Lista fechada em vez de comparação aproximada: "sigo" está a uma letra de "digo", "siga" e "sino", que começam frases comuns. Quem reconhece é o próprio Whisper, no aparelho.
+- **Interromper:** enquanto o Sigo fala, o detector fica mais exigente (chance ≥ 0,85 por 8 quadros, 256 ms), para o eco que sobrar não contar como fala. Quando você fala por cima, a voz some em fade e o estado vira `hearing`.
 - **A fala mais nova vale:** se você fala de novo enquanto ela pensa, a resposta antiga fica só no chat, sem voz por cima.
 - **Comandos:** "encerrar", "tchau" ou "sair" fecham o modo voz; "pode dormir", "obrigado", "valeu" ou "só isso" voltam a esperar o nome.
 - **Muletas no começo** ("espera,", "então,", "olha,", "por favor,"…) são ignoradas pelo cérebro local, então "espera, me lembra de…" cria o lembrete.
@@ -121,18 +121,18 @@ O processador usa um núcleo só porque a página não tem isolamento de origem 
 
 1. **A placa de vídeo não foi usada nos testes.** No Chromium sem tela, a página tinha WebGPU, mas os dois workers caíram para o processador, e a causa ainda não foi encontrada. Agora os workers avisam o motivo no console ("voz: WebGPU falhou…"), e o painel do modo voz mostra onde cada parte roda ("ouvido: placa de vídeo" ou "processador"). Próximo passo: abrir num Chrome de verdade e ler esse aviso.
 2. **Vários núcleos no processador.** Ligar `Cross-Origin-Embedder-Policy: credentialless` e abrir os vídeos do YouTube em iframes `credentialless` (sem cookies). O ganho esperado é de 2 a 4 vezes, mas não foi medido, e o suporte varia entre navegadores.
-3. **Processar no servidor** como opção para celulares fracos: o aparelho manda o áudio, e o servidor da Forja roda o Whisper e o Kokoro. Ainda não existe.
+3. **Processar no servidor** como opção para celulares fracos: o aparelho manda o áudio, e o servidor do Sigo roda o Whisper e o Kokoro. Ainda não existe.
 4. O microfone só funciona em https ou localhost (veja "No celular" no GUIA).
 
 ## Como testar sem falar
 
-- **Ciclo fala → ouvido:** o Kokoro gera uma frase, o áudio é reduzido para 16 kHz e entra no worker do ouvido pelo mesmo `MessageChannel` do microfone. O Whisper tem que devolver a frase. Resultado: "Forja, me lembra de pagar a fatura amanhã às 9 horas." voltou igual.
+- **Ciclo fala → ouvido:** o Kokoro gera uma frase, o áudio é reduzido para 16 kHz e entra no worker do ouvido pelo mesmo `MessageChannel` do microfone. O Whisper tem que devolver a frase. Resultado: "Forja, me lembra de pagar a fatura amanhã às 9 horas." voltou igual (o teste foi feito quando a palavra de ativação era "Forja", o nome antigo do app).
 - **Microfone falso:** Chromium com `--use-fake-ui-for-media-stream --use-fake-device-for-media-stream --use-file-for-fake-audio-capture=fala.wav%noloop`, e um WAV com três frases geradas pelo próprio Kokoro e pausas entre elas:
 
 | Fala | Esperado | Resultado |
 |---|---|---|
 | "Bom dia a todos, hoje vai chover." | ignorar (sem "Forja") | ignorou |
-| "Forja, como está meu dia?" | acordar e responder | respondeu; transcrição em 2,2 s |
+| "Forja, como está meu dia?" (com o nome antigo) | acordar e responder | respondeu; transcrição em 2,2 s |
 | "Espera, me lembra de beber água daqui a 10 minutos.", falada por cima da resposta | parar de falar, ouvir e criar o lembrete | parou e ouviu. O lembrete não saía por causa do "espera"; depois da correção das muletas foi criado (conferido pela API) |
 | 12 s de silêncio | voltar a dormir | voltou |
 

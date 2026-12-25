@@ -1,8 +1,8 @@
-// Service worker da Forja: guarda a casca do app para abrir rápido e sem rede.
+// Service worker do Sigo: guarda a casca do app para abrir rápido e sem rede.
 // Dados (/api, /media) nunca vão para o cache: sempre vêm do servidor.
 // Modelos de voz (/ai) também não: o Transformers.js já guarda os dele no cache próprio.
 // Caminhos relativos: o app pode estar na raiz (computador, CDN) ou em /prod/ (direto no API Gateway).
-const CACHE = 'forja-shell-v6';
+const CACHE = 'forja-shell-v7';
 const ROOT = new URL('./', location).pathname; // '/' ou '/prod/'
 const SHELL = ['./', 'manifest.webmanifest', 'favicon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'fundo-estacao.jpg',
   'companion.html', 'companion.webmanifest', 'companion-192.png', 'companion-512.png', 'companion-touch.png']; // o companion (Faísca) também abre sem rede

@@ -370,7 +370,7 @@ try { db.exec("ALTER TABLE vices ADD COLUMN plan TEXT NOT NULL DEFAULT ''"); } c
 try { db.exec('ALTER TABLE channelings ADD COLUMN vice_id TEXT'); } catch { } // vontade vencida de qual vício
 try { db.exec('ALTER TABLE relapses ADD COLUMN prev_clean_since INTEGER'); } catch { } // para desfazer a recaída
 try { db.exec('ALTER TABLE relapses ADD COLUMN prev_best INTEGER'); } catch { }
-try { db.exec('ALTER TABLE chat_conversations ADD COLUMN persona_id TEXT'); } catch { } // persona da conversa (NULL = Forja); sem FK: persona apagada deixa a conversa só para leitura
+try { db.exec('ALTER TABLE chat_conversations ADD COLUMN persona_id TEXT'); } catch { } // persona da conversa (NULL = Sigo); sem FK: persona apagada deixa a conversa só para leitura
 try { db.exec('ALTER TABLE notes ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0'); } catch { } // nota no cofre: fora do mapa, da lista, da busca e da IA; abre com a senha do login
 try { db.exec('ALTER TABLE api_tokens ADD COLUMN vault_until INTEGER'); } catch { } // até quando o cofre de notas fica aberto nesta sessão
 // personas do assistente: prompt próprio e notas como base de conhecimento (agent/personas.js)

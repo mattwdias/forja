@@ -1,4 +1,4 @@
-// Forja na AWS Lambda. As 3 Lambdas (forja-backend-app, -assistant, -voice) usam este mesmo arquivo:
+// Sigo na AWS Lambda. As 3 Lambdas (forja-backend-app, -assistant, -voice) usam este mesmo arquivo:
 // o API Gateway é que decide qual delas atende cada caminho (infra/api.js).
 //
 // Como funciona: o app Express de sempre sobe dentro da Lambda numa porta local, e cada chamada do

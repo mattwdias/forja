@@ -1,4 +1,4 @@
-// Ouvido da Forja (Web Worker): detector de fala (Silero VAD, 2 MB) + transcrição (Whisper), no aparelho.
+// Ouvido do Sigo (Web Worker): detector de fala (Silero VAD, 2 MB) + transcrição (Whisper), no aparelho.
 // O microfone chega aqui direto da AudioWorklet, em quadros de 512 amostras a 16 kHz (32 ms).
 // O detector separa cada fala (com um pedacinho antes, para não cortar o começo) e o Whisper transcreve.
 // Mensagens para a página: progress, ready, error, start (começou a falar), end, misfire, text, level.
@@ -35,7 +35,7 @@ async function lib() {
   const { env } = T;
   env.allowLocalModels = false;
   env.remoteHost = ROOT + '/ai/hf/';
-  // o runtime WebAssembly também vem do servidor da Forja (o padrão seria a CDN)
+  // o runtime WebAssembly também vem do servidor do Sigo (o padrão seria a CDN)
   const w = env.backends?.onnx?.wasm;
   if (w && w.wasmPaths && typeof w.wasmPaths === 'object') for (const k of Object.keys(w.wasmPaths)) w.wasmPaths[k] = String(w.wasmPaths[k]).replace('https://cdn.jsdelivr.net/npm/', ROOT + '/ai/npm/');
   return T;
@@ -89,7 +89,7 @@ async function onFrame(frame) {
   if (!listening || !vad) return;
   const p = await speechProb(frame);
   lvlAcc = Math.max(lvlAcc, rms(frame)); if (++lvlN >= 3) { post({ type: 'level', v: Math.min(1, lvlAcc * 6), p }); lvlN = 0; lvlAcc = 0; }
-  // enquanto a voz da Forja toca (strict), só conta como fala uma voz clara e contínua: evita interromper com eco
+  // enquanto a voz do Sigo toca (strict), só conta como fala uma voz clara e contínua: evita interromper com eco
   const ON = strict ? 0.85 : 0.5, OFF = 0.35, START = strict ? 8 : 3;
   if (!seg.on) {
     seg.pre.push(frame); if (seg.pre.length > PRE) seg.pre.shift();

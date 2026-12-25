@@ -1,8 +1,8 @@
 {
   "id": "./companion.html",
-  "name": "Faísca · companion da Forja",
+  "name": "Faísca · companion do Sigo",
   "short_name": "Faísca",
-  "description": "Converse com a Forja por chat e voz: o dia de hoje, o checklist e a rotina, sem abrir o app inteiro.",
+  "description": "Converse com o Sigo por chat e voz: o dia de hoje, o checklist e a rotina, sem abrir o app inteiro.",
   "lang": "pt-BR",
   "start_url": "./companion.html#/assistant",
   "scope": "./companion",

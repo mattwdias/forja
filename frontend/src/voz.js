@@ -3,7 +3,7 @@
 // Falar: Kokoro 82M em pt-BR no worker /voz-fala.js; os fonemas vêm prontos do servidor.
 // Tudo roda no navegador (WebGPU, ou WebAssembly no processador): a sua IA só recebe e devolve texto.
 // Modo voz como no ChatGPT: escuta o tempo todo, para de falar quando você fala e, com a palavra de
-// ativação ligada, só presta atenção depois de ouvir "Forja" (e fica acordado alguns segundos depois de cada resposta).
+// ativação ligada, só presta atenção depois de ouvir "Sigo" (e fica acordado alguns segundos depois de cada resposta).
 P.sliders = 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6';
 
 const VZ_KEY = 'forja.voz';
@@ -12,7 +12,7 @@ let VZC = { ...VZ_DEF }; try { Object.assign(VZC, JSON.parse(localStorage.getIte
 const vzSave = () => { try { localStorage.setItem(VZ_KEY, JSON.stringify(VZC)); } catch { } };
 const VZ_VOICES = [['pf_dora', 'Dora'], ['pm_alex', 'Alex'], ['pm_santa', 'Santa']];
 const VZ_STT = [['tiny', 'Ultra leve'], ['base', 'Rápido'], ['small', 'Preciso']];
-const VZ_FOLLOW_MS = 12000; // acordado depois de responder: dá para continuar sem repetir "Forja"
+const VZ_FOLLOW_MS = 12000; // acordado depois de responder: dá para continuar sem repetir "Sigo"
 
 const VOICE = { on: false, state: 'idle', heard: '', reply: '', muted: false, misses: 0, rec: null, cfg: false, lv: 0 };
 const VZ = { ear: null, earState: 'off', earDev: '', earErr: '', mouth: null, mouthState: 'off', mouthDev: '', prog: {}, au: null, say: { id: 0, srcs: [], next: 0, pending: null }, ps: new Map(), turn: 0, followT: 0, dict: null, uiT: 0 };
@@ -116,7 +116,7 @@ async function vzAudio() {
   return au;
 }
 // No Chrome, o cancelamento de eco do microfone só "enxerga" o som que sai por WebRTC.
-// Passamos a voz da Forja por uma conexão WebRTC local (uma ponta fala com a outra, no mesmo aparelho):
+// Passamos a voz do Sigo por uma conexão WebRTC local (uma ponta fala com a outra, no mesmo aparelho):
 // assim o eco dela some do microfone e dá para interromper falando, mesmo sem fone.
 // Safari e Firefox já cancelam o eco de tudo que a página toca.
 async function vzEchoSafeOut(ctx) {
@@ -255,7 +255,7 @@ function vzEnter() {
 function rtVoice() {
   if (AS.persona || typeof rtKick !== 'function') return;
   rtKick().then(async m => {
-    if (!m || RT.spoken || Date.now() - RT.at > 60000 || !VOICE.on || !['listening', 'sleeping'].includes(VOICE.state)) return; // dormindo (esperando "Forja") também: a abertura acorda
+    if (!m || RT.spoken || Date.now() - RT.at > 60000 || !VOICE.on || !['listening', 'sleeping'].includes(VOICE.state)) return; // dormindo (esperando "Sigo") também: a abertura acorda
     RT.spoken = true; const my = ++VZ.turn; clearTimeout(VZ.followT);
     VOICE.heard = ''; VOICE.reply = m.content; VOICE.state = 'speaking'; vzUI(); vzStrict(true);
     await vzSay(m.content);
@@ -267,17 +267,16 @@ function vzFollow() { clearTimeout(VZ.followT); if (!VZC.wake) return; VZ.follow
 function vzSleep() { clearTimeout(VZ.followT); VOICE.state = 'sleeping'; VOICE.heard = ''; vzUI(); vzTone('sleep'); }
 function vzWakeUp() { VOICE.state = 'listening'; VOICE.heard = ''; VOICE.reply = ''; vzUI(); vzTone('wake'); vzFollow(); }
 
-// "Forja" no começo da frase (aceita "ei/ok/oi Forja" e o que o Whisper costuma ouvir no lugar: força, forge…)
+// "Sigo" no começo da frase (aceita "ei/ok/oi Sigo" e o que o Whisper costuma ouvir no lugar: cigo, sego, "see go"…)
 const vzNorm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
-function vzLev(a, b) { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; }
+const VZ_WAKE = new Set(['sigo', 'sigu', 'cigo', 'sego', 'segu', 'sigou', 'seego', 'seago']), VZ_WAKE2 = new Set(['see', 'si', 'ci', 'sea']);
 const VZ_FILLER = new Set(['ei', 'ey', 'hey', 'oi', 'ok', 'okay', 'ola', 'e', 'ai', 'fala', 'alo', 'o', 'a']);
 function vzWake(text) {
   const toks = String(text).split(/\s+/).filter(Boolean);
   for (let i = 0; i < Math.min(toks.length, 3); i++) {
     const n = vzNorm(toks[i]);
-    if (n === 'forge' || n === 'forja' || n === 'forjas' || (n.length >= 4 && n.length <= 6 && vzLev(n, 'forja') <= 1)) {
-      return { rest: toks.slice(i + 1).join(' ').replace(/^[\s,.:;!?-]+/, '').trim() };
-    }
+    const two = VZ_WAKE2.has(n) && vzNorm(toks[i + 1] || '') === 'go'; // "see go", "si go"
+    if (VZ_WAKE.has(n) || two) return { rest: toks.slice(i + (two ? 2 : 1)).join(' ').replace(/^[\s,.:;!?-]+/, '').trim() };
     if (!VZ_FILLER.has(n)) return null;
   }
   return null;
@@ -286,7 +285,7 @@ function vzWake(text) {
 function vzOnStart() {
   if (VZ.dict) { VZ.dict.heard = true; const i = $('#asInput'); if (i && !i.value) i.placeholder = 'Ouvindo…'; return; }
   if (!VOICE.on) return;
-  if (VOICE.state === 'sleeping') { VOICE.sleepHear = true; return vzUI(); } // ainda não é com a Forja: só um sinal discreto
+  if (VOICE.state === 'sleeping') { VOICE.sleepHear = true; return vzUI(); } // ainda não é com o Sigo: só um sinal discreto
   clearTimeout(VZ.followT);
   if (VOICE.state === 'speaking') vzStopSpeaking(); // interrompe: você falou por cima
   VOICE.state = 'hearing'; vzUI();
@@ -373,7 +372,7 @@ function vzUI() {
   const st = VOICE.state, pr = vzPct();
   const label = {
     loading: `Preparando a voz${pr.total ? ` · ${pr.pct}%` : '…'}`,
-    sleeping: VOICE.sleepHear ? 'Ouvi alguém…' : 'Diga “Forja” para me chamar',
+    sleeping: VOICE.sleepHear ? 'Ouvi alguém…' : 'Diga “Sigo” para me chamar',
     listening: 'Pode falar', hearing: 'Ouvindo…', thinking: 'Pensando…',
     speaking: 'Falando · fale para interromper', idle: 'Toque no círculo para falar',
   }[st] || '';
@@ -389,7 +388,7 @@ function vzUI() {
     <div class="av-state">${esc(label)}</div>
     ${sub ? `<div class="small muted" style="max-width:440px">${esc(sub)}</div>` : ''}
     <div class="av-heard">${VOICE.heard ? `“${esc(VOICE.heard)}”` : ''}</div>
-    <div class="av-reply">${VOICE.reply ? esc(plain(VOICE.reply)).slice(0, 600) : st === 'loading' || st === 'sleeping' ? '' : '<span class="muted">Fale normalmente: "como está meu dia", "me lembra de…", "fiz o treino". Diga "pode dormir" para eu esperar o "Forja" de novo.</span>'}</div>
+    <div class="av-reply">${VOICE.reply ? esc(plain(VOICE.reply)).slice(0, 600) : st === 'loading' || st === 'sleeping' ? '' : '<span class="muted">Fale normalmente: "como está meu dia", "me lembra de…", "fiz o treino". Diga "pode dormir" para eu esperar o "Sigo" de novo.</span>'}</div>
     <button class="btn av-stop" data-a="asVoiceStop">${ic('stop', 14)} Encerrar</button>
     ${VOICE.cfg ? vzCfgHtml() : ''}`;
   if (VOICE.cfg) { const r = $('#vzSpeed'); if (r) r.oninput = () => { VZC.speed = +r.value; vzSave(); const l = $('#vzSpeedL'); if (l) l.textContent = VZC.speed.toFixed(2).replace('.', ',') + '×'; }; }
@@ -400,7 +399,7 @@ function vzCfgHtml() {
     <div class="row between mb12"><b>Ajustes da voz</b><button class="iconbtn" data-a="vzCfg" aria-label="Fechar">${ic('x', 16)}</button></div>
     <div class="field"><label>Voz (Kokoro, pt-BR)</label>${opt('voice', VZ_VOICES)}</div>
     <div class="field"><label>Velocidade · <span id="vzSpeedL">${VZC.speed.toFixed(2).replace('.', ',')}×</span></label><input type="range" id="vzSpeed" min="0.8" max="1.4" step="0.05" value="${VZC.speed}"></div>
-    <div class="row between field" style="flex-direction:row;align-items:center"><div><div class="lbl small">Palavra de ativação “Forja”</div><div class="tiny muted">Desligada: ouve tudo, como uma ligação.</div></div>${sw(VZC.wake, 'vzWake')}</div>
+    <div class="row between field" style="flex-direction:row;align-items:center"><div><div class="lbl small">Palavra de ativação “Sigo”</div><div class="tiny muted">Desligada: ouve tudo, como uma ligação.</div></div>${sw(VZC.wake, 'vzWake')}</div>
     <div class="field"><label>Reconhecimento (Whisper)</label>${opt('stt', VZ_STT)}<div class="tiny muted">Ultra leve 39M · Rápido 74M · Preciso 244M (baixa mais na 1ª vez).</div></div>
     <div class="field"><label>Onde processar</label>${opt('device', [['auto', 'Automático'], ['webgpu', 'Placa de vídeo'], ['wasm', 'Processador']])}</div>
     <div class="field"><label>Motor</label>${opt('engine', [['local', 'No aparelho'], ['browser', 'Do navegador']])}<div class="tiny muted">O do navegador manda o áudio para o Google ou a Apple.</div></div>
@@ -418,7 +417,7 @@ A.vzSet = el => {
   else if (k === 'engine') { const on = VOICE.on; if (on) { A.asVoiceStop(); setTimeout(() => A.asVoice(), 100); return; } }
   vzUI();
 };
-A.vzTest = () => { const was = VOICE.state; if (was !== 'listening' && was !== 'sleeping') return; vzStrict(true); vzSay('Oi! Eu sou a voz da Forja. É assim que eu falo.').then(() => vzStrict(false)); };
+A.vzTest = () => { const was = VOICE.state; if (was !== 'listening' && was !== 'sleeping') return; vzStrict(true); vzSay('Oi! Eu sou a voz do Sigo. É assim que eu falo.').then(() => vzStrict(false)); };
 
 /* ---------- ditado no campo do chat ---------- */
 A.asDictate = async el => {

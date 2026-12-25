@@ -1,6 +1,6 @@
 // Módulo personas. Personas do assistente: um prompt próprio e notas da pessoa como base de conhecimento.
 // A conversa escolhe a persona ao começar (persona_id em POST /api/assistant/messages ou /conversations);
-// sem persona, quem responde é a Forja, o assistente do app. Depende do módulo assistant ligado.
+// sem persona, quem responde é o Sigo, o assistente do app. Depende do módulo assistant ligado.
 // Regras do prompt e das notas: agent/personas.js.
 const route = require('../app').moduleRoute('personas');
 const { db } = require('../db');
@@ -31,7 +31,7 @@ function setSources(u, id, sources) {
 const SPEC = { name: 'string', icon: 'string', prompt: 'string', sources: 'array', template: 'string' };
 const EX_SOURCES = [{ kind: 'folder', value: 'Saúde/Treino' }, { kind: 'tag', value: 'dieta' }, { kind: 'note', value: 'ID_DA_NOTA' }];
 
-route('GET', '/api/personas', { tag: 'Personas', summary: 'Personas do assistente, com as fontes (notas, pastas, tags) e o tamanho da base de conhecimento: knowledge.mode é inline (as notas vão inteiras para a IA) ou search (passaram do espaço e a IA busca nelas). A Forja (assistente do app) é a padrão e não aparece aqui.' }, ({ u }) =>
+route('GET', '/api/personas', { tag: 'Personas', summary: 'Personas do assistente, com as fontes (notas, pastas, tags) e o tamanho da base de conhecimento: knowledge.mode é inline (as notas vão inteiras para a IA) ou search (passaram do espaço e a IA busca nelas). O Sigo (assistente do app) é a padrão e não aparece aqui.' }, ({ u }) =>
   db.prepare('SELECT * FROM personas WHERE user_id=? ORDER BY created_at').all(u.id).map(r => P.serialize(u, r, false)));
 route('GET', '/api/personas/templates', { tag: 'Personas', summary: 'Modelos prontos (professor, personal trainer, engenheiro de IA) com o prompt e as notas sugeridas (as que têm no título, na pasta ou nas tags palavras do tema).' }, ({ u }) =>
   P.TEMPLATES.map(t => ({ key: t.key, name: t.name, icon: t.icon, description: t.description, prompt: t.prompt, suggested_sources: P.suggested(u, t) })));

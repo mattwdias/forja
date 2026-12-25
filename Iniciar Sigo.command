@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Dois cliques para rodar a Forja: instala o que falta e sobe o servidor em http://localhost:3000
+# Dois cliques para rodar o Sigo: instala o que falta e sobe o servidor em http://localhost:3000
 cd "$(dirname "$0")"
 export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.volta/bin:$HOME/.nvm/versions/node/$(ls $HOME/.nvm/versions/node 2>/dev/null | tail -1)/bin:$PATH"
 if ! command -v node >/dev/null; then
