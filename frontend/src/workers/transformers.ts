@@ -50,6 +50,24 @@ export async function loadTransformers(device: UsedDevice): Promise<Transformers
   return library = loaded;
 }
 
+const CACHE = 'forja-voz';
+/** Um arquivo pequeno do modelo (lista de fonemas ou de pedaços de palavra), guardado no aparelho. */
+export async function cachedFile(repository: string, file: string): Promise<Response> {
+  const url = `${ROOT}/ai/hf/${repository}/resolve/main/${file}`, cache = await caches.open(CACHE).catch(() => null), saved = await cache?.match(url).catch(() => undefined);
+  if (saved) return saved;
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`voz indisponível (${response.status})`);
+  await cache?.put(url, response.clone()).catch(() => undefined);
+  return response;
+}
+/** Apaga do aparelho os modelos que ele não usa mais: ocupam de dezenas a centenas de MB. */
+export async function forgetModels(address: RegExp): Promise<void> {
+  for (const name of ['transformers-cache', CACHE]) {
+    const cache = await caches.open(name);
+    for (const request of await cache.keys()) if (address.test(request.url)) await cache.delete(request);
+  }
+}
+
 /** Onde rodar de verdade: na placa de vídeo só se deixaram e se houver uma. */
 export const pickDevice = async (wanted: Device): Promise<UsedDevice> => (wanted !== 'wasm' && await hasWebGpu() ? 'webgpu' : 'wasm');
 
@@ -63,6 +81,6 @@ async function hasWebGpu(): Promise<boolean> {
 export const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 export function toProgress(who: DownloadProgress['who'], { status, file, loaded, total }: FileProgress): DownloadProgress | null {
-  if ((status !== 'progress' && status !== 'done') || !file) return null;
+  if (status !== 'progress' || !file) return null; // o 'done' vem sem tamanho, e zeraria o arquivo na conta
   return { type: 'progress', who, file, loaded: loaded ?? total ?? 0, total: total ?? 0 };
 }

@@ -5,15 +5,17 @@ import type { VoiceFilter } from './voiceprint';
 
 export type Device = 'auto' | 'webgpu' | 'wasm';
 export type UsedDevice = Exclude<Device, 'auto'>;
-export type SpeechModel = 'tiny' | 'base' | 'small';
+export type WhisperSize = 'base' | 'small';
+/** 'fast': o modelo próprio de cada língua (Bem-te-vi em português, Moonshine em inglês). Os outros são o Whisper. */
+export type SpeechModel = 'fast' | WhisperSize;
 export type VoiceLanguage = 'pt' | 'en';
-/** Em inglês quem ouve é o Moonshine, a não ser que a pessoa peça o mais preciso (Whisper small). */
-export const usesMoonshine = (language: VoiceLanguage, model: SpeechModel) => language === 'en' && model !== 'small';
+/** O Whisper base é para quem mistura palavras em inglês no português: em inglês ele não tem uso. */
+export const usesWhisper = (language: VoiceLanguage, model: SpeechModel): model is WhisperSize => model === 'small' || (model === 'base' && language === 'pt');
 
 export interface DownloadProgress { type: 'progress'; who: 'vad' | 'stt' | 'spk' | 'tts'; file: string; loaded: number; total: number }
 export interface Warning { type: 'warn'; message: string }
 
-/** Ouvido: detector de fala (Silero) + transcrição (Whisper, ou Moonshine em inglês) e, em "Só a minha voz", quem está falando (WeSpeaker). */
+/** Ouvido: detector de fala (Silero) + transcrição (Bem-te-vi, Moonshine ou Whisper) e, em "Só a minha voz", quem está falando (WeSpeaker). */
 export type EarCommand =
   | { type: 'init'; stt: SpeechModel; device: Device; lang: VoiceLanguage; filter: VoiceFilter | null }
   /** canal por onde chegam os quadros do microfone, direto da AudioWorklet */

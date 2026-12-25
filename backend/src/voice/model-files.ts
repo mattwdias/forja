@@ -12,7 +12,7 @@ import { messageOf, randomHex, sum } from '../lib/util.ts';
 export const TRANSFORMERS = '4.3.2';
 const MODEL_REVISIONS: Record<string, string> = {
   'onnx-community/silero-vad': 'e71cae966052b992a7eca6b17738916ce0eca4ec',
-  'onnx-community/whisper-tiny': 'ff4177021cc41f7db950912b73ea4fdf7d01d8e7',
+  'marcelolx/bemtevi': 'f8f05f54a1b63b8edb8c8886d2b33e3908ea459e',
   'onnx-community/whisper-base': '27a07b4b52b3a4c5886134bb4320e93e1a4bbc7c',
   'onnx-community/whisper-small': '36050c46d777d46dc4b5f43f6d90574fc38f8732',
   'onnx-community/moonshine-base-ONNX': 'b1e9b6aae3c3c7298f10c3798393fdf38e8fbbad',

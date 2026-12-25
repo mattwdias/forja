@@ -21,9 +21,8 @@
 @if (models.length > 1) {
   <sigo-field label="Reconhecimento">
     <sigo-segment [options]="models" [value]="model()" (valueChange)="voice.change({ stt: $event })" />
-    @if (light) { <div class="tiny muted">O Ultra leve responde antes; o Rápido entende melhor.</div> }
-    @else if (english) { <div class="tiny muted">Rápido 61M · Preciso 244M (baixa mais na 1ª vez).</div> }
-    @else { <div class="tiny muted">Ultra leve 39M · Rápido 74M · Preciso 244M (baixa mais na 1ª vez).</div> }
+    @if (english) { <div class="tiny muted">Rápido 61M · Preciso 244M (baixa mais na 1ª vez).</div> }
+    @else { <div class="tiny muted">O Rápido só sabe português. Se você mistura palavras como dashboard e feedback, use Com inglês.{{ light ? '' : ' O Preciso erra menos em tudo.' }} Quanto mais entende, mais demora.</div> }
   </sigo-field>
 }
 @if (canChooseDevice()) { <sigo-field label="Onde ouvir"><sigo-segment [options]="devices" [value]="settings().device" (valueChange)="voice.change({ device: $event })" /></sigo-field> }
