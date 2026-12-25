@@ -6,6 +6,7 @@
 }
 
 .vcard {
+  display: block;
   break-inside: avoid;
   margin-bottom: 14px;
   border-radius: var(--r);
@@ -28,8 +29,20 @@
   height: auto;
 }
 
+.vcard.vq {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--c) 20%, transparent), rgba(22, 22, 26, .85));
+}
+
+.vcard.vt {
+  border-top: 3px solid var(--c);
+}
+
 .vcap {
   padding: 14px;
+}
+
+.vtitle {
+  font-size: 17px;
 }
 
 .vcap p {
@@ -183,4 +196,11 @@
   to {
     transform: rotate(360deg);
   }
+}
+
+.vf-preview {
+  max-width: 100%;
+  max-height: 200px;
+  border-radius: 12px;
+  margin-top: 10px;
 }

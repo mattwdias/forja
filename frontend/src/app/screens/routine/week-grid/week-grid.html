@@ -1,0 +1,12 @@
+<div class="wh"></div>
+@for (day of days(); track day.day) { <div class="wh" [class.today]="day.today">{{ day.name }}<br><span class="wh-n">{{ day.number }}</span></div> }
+<div class="hours">@for (hour of hours; track hour) { <div class="hl">{{ hour }}</div> }</div>
+@for (day of days(); track day.day) {
+  <div class="hcol" [class.today]="day.today" [class.pastday]="day.past">
+    @for (hour of hours; track hour) { <div class="hl"></div> }
+    @for (block of day.blocks; track block.source.id) {
+      <div class="blk" role="button" [class.on]="block.now" [class.done]="block.done" (click)="picked.emit(block.source)" [style.top.px]="block.top" [style.height.px]="block.height" [style.--c]="block.color">{{ block.source.name }}@if (block.height > 30) { <small>{{ block.source.start }}–{{ block.source.end }}</small> }</div>
+    }
+    @if (day.today && nowLine() >= 0) { <div class="now-line" [style.top.px]="nowLine()"></div> }
+  </div>
+}

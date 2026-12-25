@@ -124,38 +124,6 @@
   padding-top: 14px;
 }
 
-.lchip {
-  display: inline-flex;
-  align-items: center;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
-  background: color-mix(in srgb, var(--c) 10%, transparent);
-  font-size: 12px;
-  font-weight: 600;
-  overflow: hidden;
-}
-
-.lchip button {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 10px;
-  color: var(--txt);
-}
-
-.lchip small {
-  color: var(--c);
-  font-weight: 750;
-  text-transform: uppercase;
-  font-size: 9.5px;
-  letter-spacing: .06em;
-}
-
-.lchip .x {
-  padding: 5px 8px 5px 2px;
-  color: var(--muted);
-}
-
 .ngraph text {
   paint-order: stroke;
   stroke: #0b0b0d;

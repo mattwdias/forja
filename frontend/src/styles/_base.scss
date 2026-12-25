@@ -114,7 +114,7 @@ html {
 
 a,
 button,
-[data-a],
+[role=button],
 label,
 summary {
   -webkit-tap-highlight-color: transparent;
@@ -127,9 +127,6 @@ summary {
   select {
     font-size: 16px;
   }
-  [data-a=noteGo] {
-    min-height: 34px;
-  }
 }
 
 /* elementos dos componentes: ou são o próprio cartão/anel (block), ou somem do layout (contents) */
@@ -139,11 +136,12 @@ sigo-multi-ring,
 sigo-donut,
 sigo-empty,
 sigo-progress,
+sigo-field,
 sigo-home-chat {
   display: block;
 }
 
-:where(sigo-icon, sigo-stat, sigo-switch, sigo-count, sigo-check, sigo-tabs, sigo-loading) {
+:where(sigo-icon, sigo-stat, sigo-switch, sigo-count, sigo-check, sigo-tabs, sigo-loading, sigo-media-image) {
   display: contents;
 }
 

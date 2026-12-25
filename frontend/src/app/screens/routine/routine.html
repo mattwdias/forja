@@ -1,0 +1,35 @@
+<sigo-page-head eyebrow="Rotina semanal" heading="Organize seus blocos de tempo" tips="routine"><button class="btn pri" (click)="edit()"><sigo-icon name="plus" [size]="16" /> Novo bloco</button></sigo-page-head>
+
+<sigo-hero>
+  <sigo-hero-ring [value]="planned() ? passed() / planned() : 0" [size]="200">
+    @if (planned(); as total) {
+      <div class="hx-num" [style.font-size.px]="hours(total).length > 3 ? 38 : 46">{{ hours(total) }}</div>
+      <div class="hx-cap">planejadas hoje</div>
+      <div class="tiny muted mt4">{{ round(passed() / total * 100) }}% já passou</div>
+    } @else { <div class="hx-num rest"><sigo-icon name="moon" [size]="40" [stroke]="1.6" /></div><div class="hx-cap">dia livre</div> }
+  </sigo-hero-ring>
+  <div class="hx-body">
+    <div class="eyebrow">{{ current() ? 'Agora' : next() ? 'A seguir' : blocks().length ? 'Dia encerrado' : 'Hoje' }}</div>
+    <div class="hx-title rt-now" [style.--c]="color()">@if (current() ?? next(); as block) { <i></i>{{ block.name }} } @else { {{ blocks().length ? 'Tudo feito por hoje' : 'Nenhum bloco hoje' }} }</div>
+    <div class="small muted mt8">{{ detail() }}</div>
+    @if (current()) { <div class="bar rt-progress"><i [style.width.%]="currentPercent()" [style.background]="color()"></i></div> }
+    <div class="rt-day mt16">
+      @for (block of blocks(); track block.id) {
+        <span [class.past]="minutesOf(block.end) <= now()" [style.left.%]="along(minutesOf(block.start))" [style.width.%]="along(minutesOf(block.end)) - along(minutesOf(block.start))" [style.--c]="blockColor[block.category]" [title]="block.name + ' · ' + block.start + '–' + block.end"></span>
+      }
+      @if (now() >= dayStart) { <b [style.left.%]="along(now())"></b> }
+    </div>
+    <div class="rt-hours">@for (hour of marks; track hour) { <span [style.left.%]="along(hour * 60)">{{ hour }}h</span> }</div>
+  </div>
+  <div class="panel">
+    <div class="eyebrow mb8">Horas na semana</div>
+    @for (category of weekHours(); track category.label) {
+      <div class="cat-row" [style.--c]="category.color"><i></i><span>{{ category.label }}</span><b>{{ hours(category.minutes) }}</b><div class="bar"><i [style.width.%]="category.percent" style="background: var(--c)"></i></div></div>
+    } @empty { <p class="small muted">As horas por categoria aparecem aqui.</p> }
+  </div>
+</sigo-hero>
+
+<sigo-week-grid class="mt16" [blocks]="life().blocks" [now]="now()" (picked)="edit($event)" />
+@if (!life().blocks.length) {
+  <div class="card mt16"><sigo-empty icon="clock" heading="Semana em branco" text="Crie blocos para trabalho, treino, estudo e descanso. A agenda é onde o dia ganha forma." /></div>
+}

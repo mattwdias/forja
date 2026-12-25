@@ -1,0 +1,19 @@
+<sigo-page-head eyebrow="Meus objetivos" heading="Vision board" tips="vision-board"><button class="btn pri" (click)="edit()"><sigo-icon name="plus" [size]="16" /> Adicionar</button></sigo-page-head>
+<div class="row wrap mb12">@for (option of years(); track option) { <button class="chip" [class.on]="option === year()" (click)="year.set(option)">{{ option }}</button> }</div>
+@if (items().length) {
+  <div class="vb-wrap" [class.wait]="loading()" [class.vb-in]="revealed()">
+    @if (loading()) {
+      <div class="vb-load" role="status" aria-live="polite">
+        <div class="vb-sk">@for (height of skeleton; track $index) { <i [style.height.px]="height"></i> }</div>
+        <div class="vb-pill"><span class="vb-spin"></span>Carregando o quadro <b>{{ images().length - pending().length }} de {{ images().length }}</b></div>
+      </div>
+    }
+    <div class="vboard">@for (item of items(); track item.id) { <sigo-vision-card [item]="item" (click)="edit(item)" (settled)="settle(item)" /> }</div>
+  </div>
+} @else {
+  <div class="card">
+    <sigo-empty icon="image" [heading]="'Quadro de ' + year() + ' em branco'" text="Adicione imagens, frases e textos que representam suas metas. Cada imagem pede uma legenda: o que ela significa para você?">
+      <button class="btn pri mt16" (click)="edit()"><sigo-icon name="plus" [size]="16" /> Adicionar</button>
+    </sigo-empty>
+  </div>
+}

@@ -1,5 +1,5 @@
 import type {
-  ChallengeDef, ChallengeDto, Day, DiaryEntry, EgoSide, GoalDto, HabitDto, HabitLog, ReminderDto, RoutineBlockDto, StateDto, ViceDto, XpEvent,
+  ChallengeDef, ChallengeDto, Day, DiaryEntry, EgoSide, GoalDto, HabitDto, HabitLog, ReminderDto, RoutineBlockDto, StateDto, ViceDto, VisionItemDto, XpEvent,
 } from './api.types';
 import { addDays, dayOfTimestamp, daysBetween, daysSince, minutesOf, timeOf, today, weekdayOf, weekStart } from '../core/dates';
 import { sum } from '../core/format';
@@ -137,6 +137,9 @@ export class LifeState {
   /* ---------- metas ---------- */
   goal(id: string | null | undefined): GoalDto | undefined { return this.goals.find(goal => goal.id === id); }
   get activeGoals(): GoalDto[] { return this.goals.filter(goal => goal.status === 'active'); }
+
+  /** O quadro de um ano, na ordem que a pessoa deu. */
+  visionOf(year: number): VisionItemDto[] { return this.dto.vision_items.filter(item => item.year === year).sort((a, b) => a.position - b.position); }
 
   /* ---------- desafios ---------- */
   get challenge(): ChallengeDto | undefined { return this.dto.challenges.find(challenge => challenge.status === 'active'); }

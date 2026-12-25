@@ -106,7 +106,7 @@ export interface GoalDto {
   metric: GoalMetric; action_plan: Partial<Record<PlanField, string>>; progress_percent: number;
   actions_done: number; actions_total: number; actions: GoalActionDto[];
   habits: { id: string; label: string }[]; routine_blocks: { id: string; name: string; weekdays: number[]; start: string }[];
-  created_at: string;
+  notes: { id: string; title: string }[]; created_at: string;
 }
 export interface WeeklyPlanDto {
   week_start: Day; priorities: string[]; focus: string; review: { reviewed_at?: string | null };

@@ -144,3 +144,8 @@ textarea.input {
   color: #1b0c03;
   border-color: transparent;
 }
+
+/* texto curto dentro de uma janela */
+textarea.input.short {
+  min-height: 60px;
+}

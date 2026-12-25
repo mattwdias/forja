@@ -101,8 +101,13 @@
 }
 
 .gl-card {
-  background: radial-gradient(520px 200px at 0% 0%, color-mix(in srgb, var(--c) 12%, transparent), transparent 65%), var(--card);
   border-left: 3px solid var(--c);
+}
+
+@media (min-width: 761px) {
+  .gl-card {
+    background: radial-gradient(520px 200px at 0% 0%, color-mix(in srgb, var(--c) 12%, transparent), transparent 65%), var(--card);
+  }
 }
 
 .gl-head {
@@ -232,10 +237,69 @@
     flex-wrap: wrap;
     row-gap: 4px;
   }
-  .ga-item:not(.done)>.check+div {
+  .ga-item:not(.done)>sigo-check+div {
     flex: 1 1 calc(100% - 52px) !important;
   }
-  .ga-item:not(.done)>.check+div+button {
+  .ga-item:not(.done)>sigo-check+div+button {
     margin-left: auto;
   }
+}
+
+.gl-list {
+  gap: 16px;
+}
+
+.gl-hx .hx-ring .hx-num {
+  font-size: 38px;
+}
+
+@media (max-width: 760px) {
+  .gl-hx .hx-ring .hx-num {
+    font-size: 28px;
+  }
+}
+
+.gl-prio .bar {
+  max-width: none;
+}
+
+.gl-pace {
+  margin-left: auto;
+}
+
+.gl-card .section-label {
+  margin-top: 16px;
+}
+
+/* janelas */
+
+.gl-plan {
+  padding: 14px;
+  margin-bottom: 14px;
+}
+
+.gl-plan summary {
+  cursor: pointer;
+}
+
+.gl-plan textarea {
+  min-height: 58px;
+}
+
+.gl-planbox {
+  padding: 12px;
+}
+
+.gl-due {
+  max-width: 200px;
+}
+
+.gl-pick {
+  cursor: pointer;
+}
+
+.gl-pick input {
+  accent-color: var(--accent);
+  width: 18px;
+  height: 18px;
 }
