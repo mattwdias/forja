@@ -14,7 +14,7 @@ loadPhonemes().catch(() => {}); // já na subida: a primeira fala sai sem espera
 
 const MODELS = [
   { id: 'vad', task: 'detectar fala', repo: 'onnx-community/silero-vad', params: '2M', size_mb: { wasm: 2.2 } },
-  { id: 'stt-tiny', task: 'ouvir (ultra leve)', repo: 'onnx-community/whisper-tiny', params: '39M', size_mb: { webgpu: 120, wasm: 41 } },
+  { id: 'stt-tiny', task: 'ouvir (ultra leve)', repo: 'onnx-community/whisper-tiny', params: '39M', size_mb: { webgpu: 120, wasm: 66 } },
   { id: 'stt-base', task: 'ouvir (padrão)', repo: 'onnx-community/whisper-base', params: '74M', size_mb: { webgpu: 206, wasm: 77 } },
   { id: 'stt-small', task: 'ouvir (preciso)', repo: 'onnx-community/whisper-small', params: '244M', size_mb: { webgpu: 410, wasm: 249 } },
   { id: 'tts', task: 'falar', repo: 'onnx-community/Kokoro-82M-v1.0-ONNX', params: '82M', size_mb: { webgpu: 326, wasm: 92 }, voices: {

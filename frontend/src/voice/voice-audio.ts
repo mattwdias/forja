@@ -1,4 +1,4 @@
-import { isChromium } from './settings';
+import { isChromium } from './device';
 
 interface Microphone { stream: MediaStream; source: MediaStreamAudioSourceNode; frames: AudioWorkletNode; mute: GainNode }
 

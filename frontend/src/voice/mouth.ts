@@ -28,7 +28,7 @@ export class Mouth {
     this.state = 'loading';
     this.worker = new Worker(this.basePath + '/voz-fala.js', { type: 'module' });
     this.worker.onmessage = ({ data }: MessageEvent<MouthEvent>) => this.receive(data);
-    this.worker.onerror = () => this.change('error');
+    this.worker.onerror = ({ message }) => this.fail(message || 'o worker não abriu');
     this.send({ type: 'init', ...options });
   }
   stop(): void { this.silence(); this.worker?.terminate(); this.worker = null; this.state = 'off'; }
@@ -71,6 +71,8 @@ export class Mouth {
   }
 
   private send(command: MouthCommand): void { this.worker?.postMessage(command); }
+  /** Solta o worker, para liberar a memória e poder tentar de novo na próxima vez. */
+  private fail(message: string): void { console.warn('voz: fala local falhou:', message); this.stop(); this.change('error'); }
   private change(state: EngineState): void { this.state = state; this.handlers.onChange?.(); }
 
   private receive(event: MouthEvent): void {
@@ -79,7 +81,7 @@ export class Mouth {
       case 'warn': return console.warn('voz:', event.message);
       case 'ready': this.device = event.device; return this.change('ready');
       case 'device': this.device = event.device; return this.handlers.onChange?.();
-      case 'error': console.warn('voz: fala local falhou:', event.message); return this.change('error');
+      case 'error': return this.fail(event.message);
       case 'audio': return this.play(event);
       case 'sayError':
         console.warn('voz: frase não saiu:', event.message);

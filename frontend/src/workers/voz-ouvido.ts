@@ -1,8 +1,8 @@
 // Ouvido do Sigo (Web Worker): detector de fala (Silero VAD, 2 MB) + transcrição (Whisper), no aparelho.
 // O microfone chega aqui direto da AudioWorklet (voz-microfone.ts), em quadros de 512 amostras a 16 kHz (32 ms).
 // O detector separa cada fala (com um pedacinho antes, para não cortar o começo) e o Whisper transcreve.
-import { type Device, type EarCommand, type EarEvent, FRAME_SAMPLES, SAMPLE_RATE, type SpeechModel, type UsedDevice } from '../voice/protocol';
-import { type FileProgress, hasWebGpu, loadTransformers, messageOf, type Model, type Tensor, toProgress, type Transcriber, type Transformers } from './transformers';
+import { type EarCommand, type EarEvent, FRAME_SAMPLES, SAMPLE_RATE, type SpeechModel, type UsedDevice } from '../voice/protocol';
+import { type FileProgress, loadTransformers, messageOf, type Model, pickDevice, type Tensor, toProgress, type Transcriber, type Transformers } from './transformers';
 
 const post = (event: EarEvent) => self.postMessage(event);
 
@@ -80,19 +80,25 @@ class SpeechDetector {
 /* ---------- transcrição ---------- */
 
 const WHISPER: Record<SpeechModel, string> = { tiny: 'onnx-community/whisper-tiny', base: 'onnx-community/whisper-base', small: 'onnx-community/whisper-small' };
+/**
+ * No processador os modelos vão compactados (q8), menos o encoder do tiny: compactado, ele erra mais palavras do que acerta em
+ * português (160% de erro, contra 25% inteiro) e só economiza 23 MB.
+ */
+const precision = (size: SpeechModel, device: UsedDevice) => device === 'webgpu'
+  ? { encoder_model: size === 'small' ? 'fp16' : 'fp32', decoder_model_merged: 'q4' }
+  : { encoder_model: size === 'tiny' ? 'fp32' : 'q8', decoder_model_merged: 'q8' };
 /** frases que o Whisper inventa em silêncio ou barulho (vício de legendas de vídeo) */
 const INVENTED = /amara\.org|legendas? (pela|por|feitas)|inscreva-se|se inscreva|obrigad[oa] por assistir|ative o sininho|^\W*$|^\s*[[(♪*].*[\])♪*]\s*$/i;
 
 class Whisper {
   private constructor(private readonly model: Transcriber, readonly device: UsedDevice, readonly repository: string, private readonly language: string) {}
 
-  static async load(library: Transformers, size: SpeechModel, wanted: Device, language: string): Promise<Whisper> {
+  static async load(library: Transformers, size: SpeechModel, wanted: UsedDevice, language: string): Promise<Whisper> {
     const repository = WHISPER[size] ?? WHISPER.base;
     const load = (device: UsedDevice) => library.pipeline('automatic-speech-recognition', repository, {
-      device, progress_callback: track('stt'),
-      dtype: device === 'webgpu' ? { encoder_model: size === 'small' ? 'fp16' : 'fp32', decoder_model_merged: 'q4' } : { encoder_model: 'q8', decoder_model_merged: 'q8' },
+      device, progress_callback: track('stt'), dtype: precision(size, device),
     });
-    let device: UsedDevice = wanted !== 'wasm' && await hasWebGpu() ? 'webgpu' : 'wasm', model: Transcriber;
+    let device = wanted, model: Transcriber;
     try { model = await load(device); }
     catch (error) {
       if (device === 'wasm') throw error;
@@ -202,8 +208,8 @@ let listener: Listener | null = null;
 
 async function start({ stt, device, lang }: Extract<EarCommand, { type: 'init' }>): Promise<void> {
   try {
-    const library = await retry(loadTransformers), detector = await retry(() => SpeechDetector.load(library));
-    const whisper = await retry(() => Whisper.load(library, stt, device, lang === 'en' ? 'english' : 'portuguese'));
+    const used = await pickDevice(device), library = await retry(() => loadTransformers(used)), detector = await retry(() => SpeechDetector.load(library));
+    const whisper = await retry(() => Whisper.load(library, stt, used, lang === 'en' ? 'english' : 'portuguese'));
     listener = new Listener(detector, whisper);
     post({ type: 'ready', device: whisper.device, model: whisper.repository });
   } catch (error) {
