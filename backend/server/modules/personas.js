@@ -19,7 +19,7 @@ function cleanSources(u, list) {
     const kind = s && s.kind, value = s && typeof s.value === 'string' ? s.value.trim() : '';
     if (!P.KINDS.includes(kind)) throw bad(`source kind must be one of: ${P.KINDS.join(', ')}`);
     if (!value) throw bad('source value is required');
-    if (kind === 'note' && !db.prepare('SELECT 1 FROM notes WHERE id=? AND user_id=?').get(value, u.id)) throw bad(`note ${value} not found`);
+    if (kind === 'note' && !db.prepare('SELECT 1 FROM notes WHERE id=? AND user_id=? AND hidden=0').get(value, u.id)) throw bad(`note ${value} not found`);
     const k = kind + '\0' + value; if (!seen.has(k)) { seen.add(k); out.push({ kind, value }); }
   }
   return out;

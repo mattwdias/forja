@@ -1236,21 +1236,25 @@ curl -s -X DELETE "$BASE/api/videos/VIDEO_ID/favorite" \
 
 | Método | Rota | O que faz |
 |---|---|---|
-| `GET` | `/api/notes` | Lista notas (fixadas primeiro, depois as editadas por último). Filtre por busca, pasta, tag ou item ligado. |
+| `GET` | `/api/notes` | Lista notas (fixadas primeiro, depois as editadas por último). Filtre por busca, pasta, tag ou item ligado. As notas do cofre só aparecem com vault=true e o cofre aberto. |
 | `GET` | `/api/notes/folders` | Pastas e tags com a contagem de notas. |
 | `GET` | `/api/notes/link-targets` | Itens que podem ser ligados a uma nota (metas, ações, hábitos, blocos de rotina, quests, vícios, notas, vision board). |
-| `GET` | `/api/notes/graph` | Mapa de relações: nós (notas e itens ligados) e arestas (ligações e links [[Título]]). Use para desenhar o grafo. |
-| `POST` | `/api/notes` | Cria uma nota em Markdown. Use [[Título]] no texto para ligar a outra nota e "links" para ligar a metas, hábitos, rotina etc. |
-| `PATCH` | `/api/notes/:id` | Edita título, conteúdo, pasta, tags, fixada ou ligações (links substitui a lista inteira). |
+| `GET` | `/api/notes/graph` | Mapa de relações: nós (notas e itens ligados) e arestas (ligações e links [[Título]]). Use para desenhar o grafo. Notas do cofre nunca entram, nem com ele aberto. |
+| `POST` | `/api/notes` | Cria uma nota em Markdown. Use [[Título]] no texto para ligar a outra nota e "links" para ligar a metas, hábitos, rotina etc. hidden: true cria já no cofre (precisa do cofre aberto). |
+| `PATCH` | `/api/notes/:id` | Edita título, conteúdo, pasta, tags, fixada, ligações (links substitui a lista inteira) ou cofre (hidden: true guarda no cofre e não precisa dele aberto; tirar precisa). |
 | `PUT` | `/api/notes/:id/links` | Substitui as ligações da nota. type: goal, goal_action, habit, routine_block, quest, vice, note, vision_item. |
 | `DELETE` | `/api/notes/:id` | Apaga a nota. |
+| `GET` | `/api/notes/vault` | Estado do cofre nesta sessão: aberto ou trancado e até quando. A contagem de notas só vem com ele aberto. |
+| `POST` | `/api/notes/vault/unlock` | Abre o cofre com a senha do login. Vale só para esta sessão e tranca depois de 10 minutos sem uso. Token de API não abre o cofre. |
+| `POST` | `/api/notes/vault/lock` | Tranca o cofre nesta sessão. |
 | `POST` | `/api/notes/import` | Importa arquivos .md: cada item tem "path" (vira pasta e título) e "content". Reimportar atualiza as notas em vez de duplicar. |
 | `GET` | `/api/notes/bundles` | Pacotes de notas que vieram junto com o servidor (pasta backend/import) e se já foram importados. |
 | `POST` | `/api/notes/bundles/:name/import` | Importa um pacote da pasta backend/import (ex.: vida-pessoal). Pastas viram pastas; reimportar atualiza. |
 | `GET` | `/api/notes/:id` | Uma nota completa: conteúdo, itens ligados, links [[Título]] resolvidos e quem menciona esta nota (backlinks). |
 
-**GET /api/notes** — Lista notas (fixadas primeiro, depois as editadas por último). Filtre por busca, pasta, tag ou item ligado.
+**GET /api/notes** — Lista notas (fixadas primeiro, depois as editadas por último). Filtre por busca, pasta, tag ou item ligado. As notas do cofre só aparecem com vault=true e o cofre aberto.
 
+- `vault`: true = só as notas do cofre (precisa do cofre aberto)
 - `q`: texto (título e conteúdo, sem acento)
 - `folder`: pasta
 - `tag`: tag
@@ -1279,14 +1283,14 @@ curl -s "$BASE/api/notes/link-targets" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
-**GET /api/notes/graph** — Mapa de relações: nós (notas e itens ligados) e arestas (ligações e links [[Título]]). Use para desenhar o grafo.
+**GET /api/notes/graph** — Mapa de relações: nós (notas e itens ligados) e arestas (ligações e links [[Título]]). Use para desenhar o grafo. Notas do cofre nunca entram, nem com ele aberto.
 
 ```bash
 curl -s "$BASE/api/notes/graph" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
-**POST /api/notes** — Cria uma nota em Markdown. Use [[Título]] no texto para ligar a outra nota e "links" para ligar a metas, hábitos, rotina etc.
+**POST /api/notes** — Cria uma nota em Markdown. Use [[Título]] no texto para ligar a outra nota e "links" para ligar a metas, hábitos, rotina etc. hidden: true cria já no cofre (precisa do cofre aberto).
 
 ```bash
 curl -s -X POST "$BASE/api/notes" \
@@ -1295,13 +1299,13 @@ curl -s -X POST "$BASE/api/notes" \
   -d '{"title":"Ideias de treino","body":"## Ideias\n- Correr na praia\n\nVer também [[Metas]]","folder":"Saúde","tags":["treino","ideias"],"pinned":false,"links":[{"type":"goal","id":"ID_DA_META"}]}'
 ```
 
-**PATCH /api/notes/:id** — Edita título, conteúdo, pasta, tags, fixada ou ligações (links substitui a lista inteira).
+**PATCH /api/notes/:id** — Edita título, conteúdo, pasta, tags, fixada, ligações (links substitui a lista inteira) ou cofre (hidden: true guarda no cofre e não precisa dele aberto; tirar precisa).
 
 ```bash
 curl -s -X PATCH "$BASE/api/notes/ID" \
   -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"body":"Texto novo em **Markdown**","tags":["treino"],"pinned":true}'
+  -d '{"body":"Texto novo em **Markdown**","tags":["treino"],"pinned":true,"hidden":false}'
 ```
 
 **PUT /api/notes/:id/links** — Substitui as ligações da nota. type: goal, goal_action, habit, routine_block, quest, vice, note, vision_item.
@@ -1317,6 +1321,29 @@ curl -s -X PUT "$BASE/api/notes/ID/links" \
 
 ```bash
 curl -s -X DELETE "$BASE/api/notes/ID" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+**GET /api/notes/vault** — Estado do cofre nesta sessão: aberto ou trancado e até quando. A contagem de notas só vem com ele aberto.
+
+```bash
+curl -s "$BASE/api/notes/vault" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+**POST /api/notes/vault/unlock** — Abre o cofre com a senha do login. Vale só para esta sessão e tranca depois de 10 minutos sem uso. Token de API não abre o cofre.
+
+```bash
+curl -s -X POST "$BASE/api/notes/vault/unlock" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"password":"a senha do login"}'
+```
+
+**POST /api/notes/vault/lock** — Tranca o cofre nesta sessão.
+
+```bash
+curl -s -X POST "$BASE/api/notes/vault/lock" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -1840,13 +1867,13 @@ curl -s -X DELETE "$BASE/api/reminders/ID" \
 
 | Método | Rota | O que faz |
 |---|---|---|
-| `GET` | `/api/export` | Exporta todos os seus dados em JSON (backup). |
+| `GET` | `/api/export` | Exporta todos os seus dados em JSON (backup). Se houver notas no cofre, precisa do cofre aberto (POST /api/notes/vault/unlock), porque o backup leva o conteúdo delas. |
 | `POST` | `/api/import` | Restaura um backup gerado por GET /api/export. Substitui tudo. |
 | `DELETE` | `/api/data` | Apaga todos os seus registros (a conta continua). Sem volta. |
 | `POST` | `/api/demo` | Substitui seus dados por 34 dias de dados de exemplo (para explorar o app). |
 | `POST` | `/api/onboarding` | Configuração inicial: conjunto de módulos (preset), vícios a rastrear e hábitos para começar. |
 
-**GET /api/export** — Exporta todos os seus dados em JSON (backup).
+**GET /api/export** — Exporta todos os seus dados em JSON (backup). Se houver notas no cofre, precisa do cofre aberto (POST /api/notes/vault/unlock), porque o backup leva o conteúdo delas.
 
 ```bash
 curl -s "$BASE/api/export" \

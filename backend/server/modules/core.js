@@ -34,7 +34,9 @@ route('GET', '/api/state', { tag: 'Dashboard', summary: 'Tudo de uma vez (menos 
 });
 
 /* ================= DADOS ================= */
-route('GET', '/api/export', { tag: 'Data', async: true, summary: 'Exporta todos os seus dados em JSON (backup).' }, async ({ u }) => {
+route('GET', '/api/export', { tag: 'Data', async: true, summary: 'Exporta todos os seus dados em JSON (backup). Se houver notas no cofre, precisa do cofre aberto (POST /api/notes/vault/unlock), porque o backup leva o conteúdo delas.' }, async ({ u }) => {
+  // o backup leva as notas do cofre em texto: sem o cofre aberto, nada sai. Exportar sem elas não serve: o import substitui tudo e apagaria o cofre
+  if (db.prepare('SELECT 1 FROM notes WHERE user_id=? AND hidden=1 LIMIT 1').get(u.id)) require('./notes').vaultNeed(u);
   await require('../app').loadMedia(db.prepare('SELECT id FROM media WHERE user_id=?').pluck().all(u.id));
   const out = { exported_at: new Date().toISOString(), user: X.userPublic(u), settings: u.settings, tables: {} };
   for (const t of USER_TABLES) out.tables[t] = db.prepare(`SELECT * FROM ${t} WHERE user_id=?`).all(u.id).map(r => t === 'media' ? { ...r, data: r.data.toString('base64') } : r);

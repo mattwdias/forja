@@ -23,7 +23,7 @@ function score(query, text) {
   return s / q.length;
 }
 // notas com a tag "privada" não aparecem em buscas do assistente (só abrindo pelo título exato)
-const PUBLIC_NOTES = `AND tags NOT LIKE '%"privada"%'`;
+const PUBLIC_NOTES = `AND tags NOT LIKE '%"privada"%' AND hidden=0`; // notas do cofre (hidden) nunca vão para a IA
 const best = (query, items, key) => items.map(i => ({ i, s: score(query, key(i)) })).filter(x => x.s > 0).sort((a, b) => b.s - a.s);
 
 const T = [];
@@ -98,7 +98,7 @@ function snippet(body, q) {
   const s = Math.max(0, at - 60); return (s ? '…' : '') + plain.slice(s, s + 220).trim() + '…';
 }
 tool('read_note', 'notes', 'Lê uma nota inteira pelo título.', { title: str('título ou parte dele', true) }, ({ u }, a) => {
-  const all = db.prepare('SELECT id, title, body, tags FROM notes WHERE user_id=?').all(u.id).filter(n => !/"privada"/.test(n.tags) || norm(a.title).includes(norm(n.title)));
+  const all = db.prepare('SELECT id, title, body, tags FROM notes WHERE user_id=? AND hidden=0').all(u.id).filter(n => !/"privada"/.test(n.tags) || norm(a.title).includes(norm(n.title)));
   const m = best(a.title, all, n => n.title)[0];
   return m ? { found: true, id: m.i.id, title: m.i.title, body: m.i.body.slice(0, 6000) } : { found: false };
 });

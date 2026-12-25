@@ -187,7 +187,15 @@ A.hear = el => sound(el.dataset.k, true);
 A.tzDevice = () => act('PATCH', '/api/profile', { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }, 'Fuso atualizado');
 A.prestige = () => confirmBox('Fazer prestígio?', 'Você volta ao nível 1 com uma estrela. É irreversível. Medalhas, histórico e sequências continuam.', 'Fazer prestígio', () => act('POST', '/api/progress/prestige', null, '<b class="plus">Prestígio!</b> Nível 1 com uma estrela.').then(() => sound('prestige', true)), false);
 A.share = () => { const L = levelInfo(); const txt = `${APP}: nível ${L.level}, ${L.total} XP, ${S.streak.cur} dias de sequência e ${S.badgeList.filter(b => b.earned).length} medalhas.`; (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('Resumo copiado')).catch(() => openModal(`${mhead('Copie o resumo')}<textarea class="input">${esc(txt)}</textarea>`)); };
-A.export = async () => { const d = await api('GET', '/api/export'); const b = new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `forja-backup-${today()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+A.export = async () => {
+  let d;
+  try { d = await api('GET', '/api/export'); }
+  catch (e) { // tem nota no cofre: o backup leva o conteúdo dela, então pede a senha, exporta e tranca de novo
+    if (e.code !== 'vault_locked') return toast(esc(e.message), 'bad');
+    if (!(await vaultAsk('O backup leva as notas do cofre. Digite a senha do login para exportar.'))) return;
+    try { d = await api('GET', '/api/export'); } catch (e2) { return toast(esc(e2.message), 'bad'); } finally { if (!UI.n.vault) api('POST', '/api/notes/vault/lock', null, { quiet: true }).catch(() => {}); }
+  }
+  const b = new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `forja-backup-${today()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
 A.demo = () => confirmBox('Recarregar dados de exemplo?', 'Seus dados atuais serão substituídos por dados fictícios. Exporte antes se quiser guardar.', 'Recarregar', () => act('POST', '/api/demo', null, 'Dados de exemplo carregados').then(() => go('dashboard')));
 A.wipe = () => confirmBox('Apagar tudo?', 'Todos os seus registros somem do banco. A conta continua. Não tem volta.', 'Apagar tudo', () => act('DELETE', '/api/data').then(() => go('dashboard')));
 
