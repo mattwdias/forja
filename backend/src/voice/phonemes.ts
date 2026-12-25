@@ -1,7 +1,7 @@
-// Texto → fonemas (IPA) para a voz Kokoro, em português ou inglês americano.
+// Texto → fonemas (IPA) para a voz do Sigo (Paradee), em português ou inglês americano.
 // O modelo de voz roda no aparelho, mas esta conversão fica aqui: o eSpeak NG com o dicionário do português pesa 24 MB,
 // que cada celular teria de baixar. Aqui ele carrega uma vez e responde em poucos milissegundos.
-// O mapeamento reproduz o EspeakG2P do misaki (hexgrad), que gerou os dados de treino do Kokoro v1.0.
+// O mapeamento reproduz o EspeakG2P do misaki (hexgrad), que gerou os dados de treino do Kokoro v1.0 e, por ele, do Paradee.
 import type { EspeakModule, EspeakWorker } from '@echogarden/espeak-ng-emscripten';
 import type { SpokenSentence } from '../../../shared/api.types.ts';
 import type { Lang } from '../lib/lang.ts';

@@ -25,6 +25,8 @@
   </div>
 </sigo-hero>
 
+<div class="card row between wrap mt16"><div><div class="lbl">Idioma</div><div class="small muted">O app inteiro troca de língua. Conversas, notas e o que você escreveu ficam como estão.</div></div><sigo-language-switch /></div>
+
 <div class="section-label">Estatísticas gerais</div>
 <div class="grid g6">
   @for (stat of stats(); track stat.label) { <div class="card pf-stat" [style.--c]="stat.color"><span class="si"><sigo-icon [name]="stat.icon" [size]="18" /></span><div class="mid mt12"><sigo-count [value]="stat.value" /></div><div class="tiny muted">{{ stat.label }}</div></div> }
@@ -73,7 +75,6 @@
       <input #city class="input" [value]="settings().city" (change)="profile.save({ city: city.value.trim() }, 'Cidade salva')" placeholder="Ex.: São Paulo" maxlength="80" aria-label="Sua cidade">
     </div>
     <sigo-api-card />
-    <div class="card"><div class="ctitle">Idioma</div><p class="small muted mb12">O app inteiro troca de língua. Conversas, notas e o que você escreveu ficam como estão.</p><sigo-language-switch /></div>
     <sigo-data-card />
   </div>
 </div>

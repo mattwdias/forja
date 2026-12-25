@@ -6,13 +6,15 @@ import { modelFetch } from './model-fetch';
 export interface Tensor { readonly data: Float32Array; readonly dims: number[] }
 type ModelInputs = Record<string, Tensor>;
 export interface Model<Output> { (inputs: ModelInputs): Promise<Output>; dispose?(): Promise<unknown> }
+/** o Whisper pede a língua; o Moonshine, o limite do texto */
+export type TranscribeOptions = { language: string; task: 'transcribe' } | { max_new_tokens: number };
 export interface Transcriber {
-  (audio: Float32Array, options: { language: string; task: 'transcribe' }): Promise<{ text: string }>;
+  (audio: Float32Array, options: TranscribeOptions): Promise<{ text: string }>;
   dispose(): Promise<unknown>;
 }
 export interface FileProgress { status: 'initiate' | 'download' | 'progress' | 'done' | 'ready'; file?: string; loaded?: number; total?: number }
 export interface LoadOptions {
-  device?: UsedDevice; dtype?: string | Record<string, string>; config?: { model_type: string };
+  device?: UsedDevice; dtype?: string | Record<string, string>; config?: { model_type: string }; model_file_name?: string;
   progress_callback?(progress: FileProgress): void;
 }
 interface Loader<T> { from_pretrained(repository: string, options: LoadOptions): Promise<T> }
@@ -21,8 +23,6 @@ export interface Transformers {
   Tensor: new (type: 'float32' | 'int64', data: Float32Array | BigInt64Array, dims: number[]) => Tensor;
   AutoModel: { from_pretrained<Output>(repository: string, options: LoadOptions): Promise<Model<Output>> };
   AutoProcessor: Loader<(audio: Float32Array) => Promise<ModelInputs>>;
-  AutoTokenizer: Loader<(text: string, options: { truncation: boolean }) => { input_ids: Tensor }>;
-  StyleTextToSpeech2Model: Loader<Model<{ waveform: Tensor }>>;
   pipeline(task: 'automatic-speech-recognition', repository: string, options: LoadOptions): Promise<Transcriber>;
 }
 

@@ -26,8 +26,8 @@ export interface Calibration { onReady(): void; onSample(sample: VoiceSample): v
 const IDLE_MS = 3 * 60_000; // ninguém fala há 3 min: desliga (bateria)
 const QUICK_END_MS = 1_000, MAX_WAIT_MS = 5_000;
 const OTHER_VOICE_MS = 2_500;
-/** Em inglês, voz masculina americana (Michael); em português, a Dora. */
-const VOICE = EN ? 'am_michael' : 'pf_dora';
+/** Em inglês, voz masculina americana (Puck); em português, a Dora. */
+const VOICE = EN ? 'am_puck' : 'pf_dora';
 
 /**
  * Conversa por voz, sem as mãos: ouve, manda, fala a resposta e volta a ouvir, até tocar em parar.
@@ -165,7 +165,7 @@ export class VoiceConversation {
   }
 
   private startMouth(): void {
-    if (this.settings.voice !== SYSTEM_VOICE && this.mouth.state === 'off') this.mouth.start({ device: voiceDevice(this.settings.device), voice: VOICE });
+    if (this.settings.voice !== SYSTEM_VOICE && this.mouth.state === 'off') this.mouth.start(VOICE);
   }
   private async speak(text: string, speech?: SpokenSentence[]): Promise<void> {
     if (this.mouth.state === 'ready' && this.audio) {
@@ -178,7 +178,7 @@ export class VoiceConversation {
   }
   private silence(): void { this.mouth.silence(); this.browserVoice.cancel(); }
 
-  /** O Whisper ficou pronto: troca o reconhecimento do navegador pelo microfone contínuo. */
+  /** O ouvido ficou pronto: troca o reconhecimento do navegador pelo microfone contínuo. */
   private async useEar(): Promise<void> {
     if (!this.on || !this.audio || this.audio.listening) return;
     this.dropDictation();

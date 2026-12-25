@@ -32,21 +32,28 @@ test('celular forte e computador seguem com os modelos de sempre', () => {
   }
 });
 
-test('celular fraco começa com o Whisper leve e a voz do celular', () => {
+test('celular fraco começa com o Whisper leve e a voz do Sigo', () => {
   const { stt, voice, device } = loadVoiceSettings(true);
-  assert.deepEqual({ stt, voice, device }, { stt: 'tiny', voice: SYSTEM_VOICE, device: 'auto' });
+  assert.deepEqual({ stt, voice, device }, { stt: 'tiny', voice: 'pf_dora', device: 'auto' });
   assert.equal(loadVoiceSettings(false).stt, 'base');
 });
 test('ajustes antigos não trazem os modelos pesados para o celular fraco, e o resto fica', () => {
   stored.set('forja.voz', JSON.stringify({ stt: 'small', voice: 'pf_dora', device: 'webgpu', wake: false, speed: 1.2 }));
-  assert.deepEqual(loadVoiceSettings(true), { engine: 'local', stt: 'tiny', voice: SYSTEM_VOICE, device: 'auto', wake: false, speed: 1.2, onlyMe: false, rigor: 'normal' });
+  assert.deepEqual(loadVoiceSettings(true), { engine: 'local', stt: 'tiny', voice: 'pf_dora', device: 'auto', wake: false, speed: 1.2, onlyMe: false, rigor: 'normal' });
   assert.equal(loadVoiceSettings(false).stt, 'small'); // no computador vale o que a pessoa escolheu
 });
 test('no celular fraco, o que a pessoa escolhe depois disso vale', () => {
   saveVoiceSettings({ ...loadVoiceSettings(true), stt: 'base' });
   assert.equal(loadVoiceSettings(true).stt, 'base');
+  saveVoiceSettings({ ...loadVoiceSettings(true), voice: SYSTEM_VOICE });
+  assert.equal(loadVoiceSettings(true).voice, SYSTEM_VOICE);
 });
-test('depois de a página morrer: modelos leves; se já eram, o navegador, quando ele sabe ouvir', () => {
+test('a voz do celular, que era a de fábrica no celular fraco, dá lugar à do Sigo', () => {
+  stored.set('forja.voz', JSON.stringify({ stt: 'base', voice: SYSTEM_VOICE, v: 2 }));
+  assert.deepEqual([loadVoiceSettings(true).voice, loadVoiceSettings(true).stt], ['pf_dora', 'base']);
+  assert.equal(loadVoiceSettings(false).voice, SYSTEM_VOICE); // ali foi a pessoa que escolheu
+});
+test('depois de a página morrer: modelos leves e a voz do celular; se já eram, o navegador, quando ele sabe ouvir', () => {
   const strong = loadVoiceSettings(false), first = lighter(strong, true);
   assert.deepEqual([first.engine, first.stt, first.voice], ['local', 'tiny', SYSTEM_VOICE]);
   assert.equal(lighter(first, true).engine, 'browser');
@@ -54,10 +61,15 @@ test('depois de a página morrer: modelos leves; se já eram, o navegador, quand
 });
 test('a voz do celular serve nas duas línguas', () => {
   assert.equal(voiceFor('en', SYSTEM_VOICE), SYSTEM_VOICE);
-  assert.equal(voiceFor('en', 'pf_dora'), 'am_michael');
+  assert.equal(voiceFor('en', 'pf_dora'), 'am_puck');
+  for (const gone of ['pm_santa', 'am_michael']) assert.equal(voiceFor('pt', gone), 'pf_dora', gone); // vozes que saíram com o Kokoro
 });
 
 test('"Sigo" como o Whisper leve escreve', () => {
   for (const heard of ['Sigo, o que falta fazer hoje?', 'Tigo o que falta fazer hoje.', 'É iSIGU, o que falta fazer hoje?', 'Oi, cico! O que falta fazer hoje?']) assert.match(afterWakeWord(heard) ?? '', /^o que falta fazer hoje/i, heard);
   for (const other of ['Eu digo que sim, pode deixar comigo.', 'Bom dia a todos, hoje vai chover.', 'Segundo o médico, está tudo bem.']) assert.equal(afterWakeWord(other), null, other);
+});
+test('"Sigo" como o Moonshine escreve em inglês', () => {
+  for (const heard of ['Seago, how is my day going?', 'Hey Seagull, how is my day going?', 'C go, how is my day going?', 'Ksego, how is my day going?', 'Okay, Seago, how is my day going?']) assert.equal(afterWakeWord(heard), 'how is my day going?', heard);
+  for (const other of ['See you later, I have to go now.', 'Say it again, please.', 'Good morning everyone, it will rain today.', "What's left today?"]) assert.equal(afterWakeWord(other), null, other);
 });

@@ -1,5 +1,5 @@
 import { Component, computed, inject, output } from '@angular/core';
-import type { Device, SpeechModel } from '../../../../../voice/protocol';
+import { type Device, type SpeechModel, usesMoonshine } from '../../../../../voice/protocol';
 import { isLightDevice, isMobileDevice } from '../../../../../voice/device';
 import { loadVoiceprint } from '../../../../../voice/voiceprint-store';
 import { SYSTEM_VOICE, VOICES, type VoiceSettings } from '../../../../../voice/settings';
@@ -24,11 +24,17 @@ export class VoiceSettingsPanel {
   protected readonly voice = inject(VoiceModeService);
   protected readonly settings = this.voice.settings;
 
-  protected readonly voiceLabel = `Voz (Kokoro, ${LOCALE})`;
+  protected readonly voiceLabel = `Voz (${LOCALE})`;
   protected readonly voices: Option<string>[] = isMobileDevice() ? [[SYSTEM_VOICE, 'Do celular'], ...VOICES[LANGUAGE]] : VOICES[LANGUAGE];
   /** celular fraco: sem as opções que fazem a página fechar sozinha */
   protected readonly light = isLightDevice();
-  protected readonly models: Option<SpeechModel>[] = [['tiny', 'Ultra leve'], ['base', 'Rápido'], ...(this.light ? [] : [['small', 'Preciso'] satisfies Option<SpeechModel>])];
+  protected readonly english = LANGUAGE === 'en';
+  protected readonly models: Option<SpeechModel>[] = [
+    ...(this.english ? [] : [['tiny', 'Ultra leve'] satisfies Option<SpeechModel>]), ['base', 'Rápido'], ...(this.light ? [] : [['small', 'Preciso'] satisfies Option<SpeechModel>]),
+  ];
+  /** em inglês, o leve e o rápido são o mesmo modelo, que só usa o processador */
+  protected readonly model = computed(() => (usesMoonshine(LANGUAGE, this.settings().stt) ? 'base' : this.settings().stt));
+  protected readonly canChooseDevice = computed(() => !this.light && !usesMoonshine(LANGUAGE, this.settings().stt));
   protected readonly devices: Option<Device>[] = [['auto', 'Automático'], ['webgpu', 'Placa de vídeo'], ['wasm', 'Processador']];
   protected readonly engines: Option<VoiceSettings['engine']>[] = [['local', 'No aparelho'], ['browser', 'Do navegador']];
   protected readonly rigors = RIGORS;
