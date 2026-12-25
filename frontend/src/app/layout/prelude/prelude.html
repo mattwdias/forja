@@ -1,0 +1,9 @@
+<div id="prelude" class="pl" [class.on]="shown()" [class.out]="leaving()" role="dialog" aria-modal="true" aria-label="Como o Sigo se conecta">
+  <div class="pl-in">
+    <div class="eyebrow">{{ greeting }}, {{ life().firstName }}</div>
+    <h1 class="pl-h">Como o Sigo se conecta</h1>
+    <sigo-system-map (opened)="openScreen($event)" />
+    <p class="pl-sub">{{ text() }}</p>
+    <button class="btn pri pl-go" (click)="leave()" #enter>Entrar <sigo-icon name="chev" [size]="15" /></button>
+  </div>
+</div>

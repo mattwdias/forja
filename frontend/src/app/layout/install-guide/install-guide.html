@@ -1,0 +1,30 @@
+<sigo-modal-head heading="Instalar como app" sub="Ícone na tela inicial, abre em tela cheia, sem barra do navegador" />
+<p class="small muted">Para abrir no celular, o servidor precisa estar acessível na sua rede (comando <code>npm run start:rede</code>) e o celular no mesmo Wi-Fi. Endereço atual: <b>{{ address }}</b></p>
+
+<ng-container [ngTemplateOutlet]="android ? androidSteps : iosSteps" />
+<ng-container [ngTemplateOutlet]="android ? iosSteps : androidSteps" />
+
+@if (desktop) {
+  <p class="small muted mt12">No computador: no Chrome ou Edge, clique no ícone de instalar <sigo-icon name="download" [size]="13" /> na barra de endereço. No Safari do Mac: menu <b>Arquivo → Adicionar ao Dock</b>.</p>
+}
+@if (!secure) {
+  <div class="bar-accent small mt16">Este endereço é <b>http</b> sem cadeado. O iPhone instala assim mesmo; o Android só mostra "Instalar app" em <b>https</b> (ou localhost). Veja em docs/GUIA.md como abrir com https na sua rede.</div>
+}
+<sigo-modal-actions><button class="btn pri" (click)="modal.close()">Entendi</button></sigo-modal-actions>
+
+<ng-template #iosSteps>
+  <div class="ctitle mt16"><sigo-icon name="phone" [size]="16" /> iPhone e iPad (Safari)</div>
+  <div class="col gap6">
+    <div class="item"><span class="tag acc">1</span><div class="small">Abra este endereço no <b>Safari</b>.</div></div>
+    <div class="item"><span class="tag acc">2</span><div class="small">Toque em <b>Compartilhar</b> <sigo-icon name="share" [size]="14" /> na barra de baixo.</div></div>
+    <div class="item"><span class="tag acc">3</span><div class="small">Escolha <b>Adicionar à Tela de Início</b> e confirme.</div></div>
+  </div>
+</ng-template>
+<ng-template #androidSteps>
+  <div class="ctitle mt16"><sigo-icon name="phone" [size]="16" /> Android (Chrome)</div>
+  <div class="col gap6">
+    <div class="item"><span class="tag acc">1</span><div class="small">Abra este endereço no <b>Chrome</b>.</div></div>
+    <div class="item"><span class="tag acc">2</span><div class="small">Toque no menu <b>⋮</b> no canto de cima.</div></div>
+    <div class="item"><span class="tag acc">3</span><div class="small">Escolha <b>Instalar app</b> (ou <b>Adicionar à tela inicial</b>).</div></div>
+  </div>
+</ng-template>

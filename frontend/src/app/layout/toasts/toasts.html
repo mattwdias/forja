@@ -1,0 +1,9 @@
+<div id="toasts" aria-live="polite">
+  @for (toast of toasts(); track toast.id) {
+    <div class="toast" [class.error]="toast.bad" [class.leaving]="toast.leaving">
+      @if (toast.icon) { <sigo-icon [name]="toast.icon" [size]="18" /> }
+      @if (toast.lead) { <b [class]="toast.tone">{{ toast.lead }}</b> }
+      <span>{{ toast.text }}@if (toast.name) {&ngsp;<b translate="no">{{ toast.name }}</b>}</span>
+    </div>
+  }
+</div>

@@ -1,0 +1,42 @@
+<div class="page">
+  <div class="card hl fade-in">
+    <div class="logo"><sigo-icon name="sigo" [size]="30" [stroke]="2.4" /></div>
+    <h1>{{ title() }}</h1>
+    @if (mode() === 'sent') {
+      <p class="muted small mt8 center-text">Enviamos um link para <b>{{ flow.email() }}</b>. Abra a mensagem e toque em “Confirmar e-mail” para ativar a conta. Se não achar, olhe o spam.</p>
+    } @else if (subtitle()) {
+      <p class="muted small mt8 center-text">{{ subtitle() }}</p>
+    }
+
+    @switch (mode()) {
+      @case ('busy') { <div class="muted center-text wait"><span class="spin"></span></div> }
+      @case ('info') { <button class="btn pri block mt16" (click)="flow.show('login')">Entrar</button> }
+      @case ('sent') { <button class="btn block mt16" (click)="resend()">Reenviar e-mail</button> }
+      @default {
+        <form class="mt24" ngNativeValidate (ngSubmit)="submit()">
+          @if (mode() === 'register') {
+            <sigo-field label="Nome"><input class="input" name="name" [(ngModel)]="name" autocomplete="name" placeholder="Como quer ser chamado"></sigo-field>
+          }
+          @if (asksEmail()) {
+            <sigo-field label="Email"><input class="input" name="email" type="email" [(ngModel)]="flow.email" autocomplete="email" required autofocus></sigo-field>
+          }
+          @if (asksPassword()) {
+            <sigo-field [label]="mode() === 'reset' ? 'Nova senha' : 'Senha'">
+              <input class="input" name="password" type="password" [(ngModel)]="password" [autocomplete]="mode() === 'login' ? 'current-password' : 'new-password'" minlength="8" required>
+            </sigo-field>
+          }
+          <button class="btn pri block" type="submit">{{ submitLabel() }}</button>
+        </form>
+      }
+    }
+
+    @if (mode() === 'login') {
+      <p class="small muted mt16 center-text"><a href="#" (click)="go($event, 'forgot')" class="acc">Esqueci a senha</a></p>
+      <p class="small muted mt16 center-text">Primeira vez? <a href="#" (click)="go($event, 'register')" class="acc">Criar conta</a></p>
+    }
+    @if (mode() === 'register') { <p class="small muted mt16 center-text">Já tem conta? <a href="#" (click)="go($event, 'login')" class="acc">Entrar</a></p> }
+    @if (mode() === 'forgot' || mode() === 'sent') { <p class="small muted mt16 center-text"><a href="#" (click)="go($event, 'login')" class="acc">Voltar para entrar</a></p> }
+
+    <sigo-language-switch class="mt16" />
+  </div>
+</div>

@@ -1,3 +1,9 @@
+/* a tela aberta: aparece suave a cada troca */
+.main > router-outlet + * {
+  display: block;
+  animation: fade .25s;
+}
+
 /* layout */
 
 .layout {
@@ -177,7 +183,7 @@
   }
 }
 
-body:has(.nfull) .main.fade-in {
+body:has(.nfull) .main > router-outlet + * {
   animation: none;
 }
 
@@ -386,7 +392,7 @@ body:has(.nfull) .main.fade-in {
   padding-top: 18px;
 }
 
-body.hc-max .main.fade-in {
+body.hc-max .main > router-outlet + * {
   animation: none;
 }
 

@@ -1,0 +1,44 @@
+@use 'welcome';
+
+.card {
+  max-width: 480px;
+  text-align: center;
+}
+
+.logo {
+  width: 64px;
+  height: 64px;
+  margin-bottom: 18px;
+  border-radius: 20px;
+}
+
+h1 {
+  font-size: 24px;
+}
+
+.welcome {
+  font-size: 30px;
+  letter-spacing: -.02em;
+}
+
+.left {
+  text-align: left;
+}
+
+.preset {
+  cursor: pointer;
+  text-align: left;
+}
+
+.preset.on {
+  border-color: var(--accent);
+  background: rgba(var(--accent-rgb), .10);
+}
+
+.restore {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 16px;
+  cursor: pointer;
+}

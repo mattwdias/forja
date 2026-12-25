@@ -142,6 +142,12 @@ sigo-home-chat {
   display: block;
 }
 
-:where(sigo-icon, sigo-stat, sigo-switch, sigo-count, sigo-check, sigo-tabs, sigo-loading, sigo-modal-actions) {
+:where(sigo-icon, sigo-stat, sigo-switch, sigo-count, sigo-check, sigo-tabs, sigo-loading) {
   display: contents;
+}
+
+.splash {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
 }

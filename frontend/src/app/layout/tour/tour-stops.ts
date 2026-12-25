@@ -1,0 +1,67 @@
+export interface TourStop {
+  screen: string; title: string; text: string;
+  /** módulo que precisa estar ligado, quando não é o da própria tela */
+  module?: string;
+  /** parte da tela a destacar; sem ela, o destaque é o botão que abre a tela */
+  target?: string;
+}
+
+/** As paradas, na ordem de uso: do porquê ao dia a dia (a mesma da barra lateral, em model/navigation.ts). */
+export const TOUR_STOPS: TourStop[] = [
+  {
+    screen: 'dashboard', title: 'Início',
+    text: 'Seu painel do dia: XP, checklist, rotina e o que vem a seguir. É por aqui que o dia começa. Na aba Histórico, o mês inteiro: toque num dia para ver tudo o que aconteceu nele.',
+  },
+  {
+    screen: 'dashboard', title: 'Assistente', module: 'assistant', target: '#askf',
+    text: 'Não é uma tela: é a barra Fale com o Sigo, aqui no Início. Mande uma mensagem e a conversa abre ali mesmo, embaixo do cabeçalho (o botão de chat ao lado do mic também abre). Pergunte sobre seus dados, marque hábitos e crie lembretes. O Modo voz é para usar andando, só falando.',
+  },
+  {
+    screen: 'vision-board', title: 'Vision board',
+    text: 'O primeiro degrau da escada: imagens e frases do que você quer viver, cada uma ligada a uma meta. O porquê antes do como.',
+  },
+  {
+    screen: 'goals', title: 'Metas',
+    text: 'Quem você quer ser, suas metas e, para cada uma, o plano de ação: o que fazer, como e quando. Toda semana, até 3 prioridades e uma revisão.',
+  },
+  {
+    screen: 'routine', title: 'Rotina',
+    text: 'As ações das metas viram blocos do dia. É aqui que o plano vira agenda.',
+  },
+  {
+    screen: 'checklist', title: 'Checklist',
+    text: 'Os hábitos de cada dia. Cada um marcado dá XP; completar o dia dá combo e mantém a sequência.',
+  },
+  {
+    screen: 'diary', title: 'Diário',
+    text: 'No fim do dia, escreva o que viveu, a gratidão e as emoções. Escreve no papel? Escanear página transcreve a foto. Dia sem diário tira XP.',
+  },
+  {
+    screen: 'notes', title: 'Notas',
+    text: 'Notas livres em Markdown, ligadas a metas e hábitos. [[Título]] conecta uma nota a outra, e o mapa mostra tudo. O botão de tela cheia deixa ler e escrever sem distração, e Escanear transforma a foto de uma página de caderno numa nota.',
+  },
+  {
+    screen: 'vices', title: 'Autocontrole',
+    text: 'Vícios: conte os dias limpo e, se recair, registre e revise em até 24h. Canalizar: bateu o impulso, respire e troque por uma ação boa, em 4 passos (o botão fica sempre à mão). Egos: seu lado forte contra o fraco, e no fim do dia você vê quem ganhou.',
+  },
+  {
+    screen: 'challenges', title: 'Desafios',
+    text: 'Desafios de 30 dias com regras fixas, para dar um empurrão. Na aba Quests, missões com etapas e dificuldade; sem ideia, Gerar quest sugere uma.',
+  },
+  {
+    screen: 'workouts', title: 'Treinos',
+    text: 'Suas fichas de treino e as sessões feitas, com carga e volume.',
+  },
+  {
+    screen: 'finance', title: 'Finanças',
+    text: 'Entradas, saídas, contas recorrentes e caixinhas para juntar dinheiro. Em Lançar extrato, mande o print do app do banco: a IA lança tudo.',
+  },
+  {
+    screen: 'videos', title: 'Vídeos',
+    text: 'Só os canais que você escolheu, sem algoritmo. Os Shorts têm tempo limite por sessão.',
+  },
+  {
+    screen: 'profile', title: 'Perfil', target: '#modulesCard',
+    text: 'Aparência, sons, fuso, acesso por API e os módulos: ligue só o que fizer sentido e o app se ajusta.',
+  },
+];

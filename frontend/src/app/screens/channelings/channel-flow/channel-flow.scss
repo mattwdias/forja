@@ -134,3 +134,26 @@
     font-size: 40px;
   }
 }
+
+.cf-hint {
+  margin-top: -6px;
+  text-align: center;
+}
+
+.cf-action {
+  text-align: left;
+}
+
+.cf-action.on {
+  border-color: var(--accent);
+  background: rgba(var(--accent-rgb), .1);
+}
+
+.cf-doing {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.cf-note {
+  min-height: 70px;
+}

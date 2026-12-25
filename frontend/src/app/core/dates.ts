@@ -68,3 +68,5 @@ export class Month {
 }
 
 export const capitalize = (text: string) => (text ? text[0].toUpperCase() + text.slice(1) : text);
+/** Bom dia das 5h às 12h, boa tarde até as 18h, boa noite no resto. */
+export function greeting(): string { const hour = +timeOf().slice(0, 2); return hour >= 5 && hour < 12 ? 'Bom dia' : hour >= 12 && hour < 18 ? 'Boa tarde' : 'Boa noite'; }

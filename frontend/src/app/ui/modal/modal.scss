@@ -1,5 +1,3 @@
-/* modal */
-
 .overlay {
   position: fixed;
   inset: 0;
@@ -82,4 +80,9 @@
   .modal h2 {
     font-size: 19px;
   }
+}
+
+/* o conteúdo de cada janela é um componente: ele não conta no layout */
+.modal > * {
+  display: contents;
 }

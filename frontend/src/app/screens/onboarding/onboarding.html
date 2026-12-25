@@ -1,0 +1,50 @@
+<div class="page">
+  <div class="card hl fade-in">
+    @switch (step()) {
+      @case ('welcome') {
+        <div class="logo"><sigo-icon name="sigo" [size]="34" [stroke]="2.4" /></div>
+        <h1 class="welcome">Bem-vindo ao Sigo</h1>
+        <p class="muted mt8">Seu sistema para construir disciplina, um dia de cada vez.</p>
+        <div class="grid mt24 gap8 left">
+          @for (pillar of pillars; track pillar.name) {
+            <div class="item"><span class="acc"><sigo-icon [name]="pillar.icon" [size]="18" /></span><div><div class="lbl">{{ pillar.name }}</div><div class="tiny muted">{{ pillar.text }}</div></div></div>
+          }
+        </div>
+        <sigo-field class="mt24 left" label="Como você quer ser chamado?"><input class="input" [(ngModel)]="name" placeholder="Seu nome" autofocus></sigo-field>
+        <div class="col">
+          <button class="btn pri block" (click)="explore()"><sigo-icon name="sparkle" [size]="16" /> Explorar com dados de exemplo</button>
+          <button class="btn block" (click)="move(1)">Começar do zero</button>
+        </div>
+        <label class="small muted restore"><sigo-icon name="upload" [size]="14" /> Já usa o Sigo? <u>Restaurar um backup (.zip)</u><input type="file" accept=".zip,.json,application/zip,application/json" (change)="restore($event)" hidden></label>
+      }
+      @case ('size') {
+        <h1>Do que você precisa agora?</h1>
+        <p class="muted mt8">Comece pequeno. Dá para ligar e desligar módulos depois, no Perfil.</p>
+        <div class="col mt16 gap8 left">
+          @for (option of presets(); track option.id) {
+            <button class="item preset" [class.on]="preset() === option.id" (click)="preset.set(option.id)">
+              <span [class]="preset() === option.id ? 'acc' : 'muted'"><sigo-icon [name]="option.icon" [size]="18" /></span>
+              <div><div class="lbl">{{ option.name }}</div><div class="tiny muted">{{ option.description }}</div></div>
+            </button>
+          }
+        </div>
+      }
+      @case ('vices') {
+        <h1>O que você quer vencer?</h1>
+        <p class="muted mt8">Escolha os vícios que quer rastrear. Dá para mudar depois.</p>
+        <div class="row wrap mt16 center">@for (vice of suggestedVices; track vice) { <button class="chip" [class.on]="vices().includes(vice)" (click)="toggle(vices, vice)">{{ vice }}</button> }</div>
+      }
+      @case ('habits') {
+        <h1>O que você quer construir?</h1>
+        <p class="muted mt8">Escolha alguns hábitos para começar. Poucos e certeiros.</p>
+        <div class="row wrap mt16 center">@for (habit of suggestedHabits; track habit.label) { <button class="chip" [class.on]="habits().includes(habit.label)" (click)="toggle(habits, habit.label)">{{ habit.label }}</button> }</div>
+      }
+    }
+    @if (step() !== 'welcome') {
+      <div class="row between mt24">
+        <button class="btn" (click)="move(-1)">Voltar</button>
+        @if (step() === 'habits') { <button class="btn pri" (click)="finish()">Configurar meu sistema</button> } @else { <button class="btn pri" (click)="move(1)">Continuar</button> }
+      </div>
+    }
+  </div>
+</div>

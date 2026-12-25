@@ -1,0 +1,15 @@
+<div id="bgimg" [class.on]="theme.background()" [style.background-image]="theme.background()"></div>
+<div id="bgshade" [style.background]="theme.shade()"></div>
+
+@switch (page()) {
+  @case ('auth') { <sigo-auth /> }
+  @case ('loading') { <div class="splash"><sigo-loading /></div> }
+  @case ('onboarding') { <sigo-onboarding /> }
+  @case ('shell') { <sigo-shell /> }
+}
+
+<sigo-music-player />
+<sigo-modal-host />
+@if (tour.step()) { <sigo-tour /> }
+@if (prelude.visible() && page() === 'shell') { <sigo-prelude /> }
+<sigo-toasts />

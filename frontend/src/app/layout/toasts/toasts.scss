@@ -53,3 +53,13 @@
     top: calc(10px + env(safe-area-inset-top));
   }
 }
+
+.toast.leaving {
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: .3s;
+}
+
+.toast.error {
+  border-color: rgba(248, 113, 113, .5);
+}

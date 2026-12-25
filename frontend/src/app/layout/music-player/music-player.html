@@ -1,0 +1,22 @@
+<div class="mu-ui">
+  @if (player.track(); as track) {
+    @let many = player.tracks().length > 1;
+    @if (!player.expanded()) {
+      <button class="mu-pill" (click)="expand()" [title]="track.title">
+        @if (player.playing()) { <span class="eq"><i></i><i></i><i></i></span> } @else { <sigo-icon name="volume" [size]="16" /> }
+        <span>{{ track.title || 'Música de fundo' }}</span>
+      </button>
+    } @else {
+      <div class="mu-card">
+        @if (many) { <button class="iconbtn" (click)="player.previous()" title="Anterior"><sigo-icon name="prev" [size]="14" /></button> }
+        <button class="mu-btn" (click)="player.toggle()" [attr.aria-label]="player.playing() ? 'Pausar' : 'Tocar'"><sigo-icon [name]="player.playing() ? 'pause' : 'play'" [size]="16" /></button>
+        @if (many) { <button class="iconbtn" (click)="player.next()" title="Próxima"><sigo-icon name="next" [size]="14" /></button> }
+        <div class="mu-txt"><b>{{ track.title || 'Música de fundo' }}</b><span>{{ track.artist }}{{ many ? ' · ' + (player.index() + 1) + '/' + player.tracks().length : '' }}</span></div>
+        <input type="range" min="0" max="100" [value]="player.volume()" class="mu-vol" aria-label="Volume" (input)="preview($event)" (change)="saveVolume($event)">
+        <button class="iconbtn" (click)="edit()" title="Músicas"><sigo-icon name="list" [size]="14" /></button>
+        <button class="iconbtn" (click)="minimize()" title="Minimizar"><sigo-icon name="chevd" [size]="15" /></button>
+      </div>
+    }
+  }
+</div>
+<div class="mu-hidden"><div #slot></div></div>
