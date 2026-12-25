@@ -34,7 +34,8 @@ export class HomeChatService {
   readonly busy = signal(false);
   /** o que a IA está fazendo agora ("consultou metas") */
   readonly status = signal('');
-  readonly aiConnected = signal(false);
+  /** null: ainda não sabemos */
+  readonly aiConnected = signal<boolean | null>(null);
   private readonly conversationId = signal<string | null>(null);
   private readonly conversations = signal<ConversationDto[]>([]);
   private readonly chosenPersona = signal<string | null>(null);

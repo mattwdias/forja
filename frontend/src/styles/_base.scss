@@ -122,7 +122,7 @@ summary {
 }
 
 @media (max-width: 760px) {
-  input:not([type=checkbox]):not([type=radio]):not([type=range]),
+  input:where(:not([type=checkbox], [type=radio], [type=range])),
   textarea,
   select {
     font-size: 16px;

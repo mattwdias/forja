@@ -3,9 +3,9 @@ import { ApiService } from './api.service';
 
 export type NoteLinkType = 'goal' | 'goal_action' | 'habit' | 'routine_block' | 'quest' | 'vice' | 'note' | 'vision_item';
 export interface NoteLink { type: NoteLinkType; id: string; label: string; screen?: string }
-export interface NoteSummary { id: string; title: string; excerpt: string; folder: string; pinned: boolean; links: number; updated_at: number | string }
+export interface NoteSummary { id: string; title: string; excerpt: string; folder: string; tags: string[]; pinned: boolean; links: number; updated_at: number | string }
 export interface Note extends Omit<NoteSummary, 'links'> {
-  body: string; tags: string[]; hidden: boolean; words: number; linked_items: NoteLink[];
+  body: string; hidden: boolean; words: number; linked_items: NoteLink[];
   wiki_links: { title: string; note_id: string | null }[]; backlinks: { id: string; title: string }[];
 }
 export interface NoteFolders { total: number; folders: { name: string; count: number }[]; tags: { name: string; count: number }[] }
@@ -32,6 +32,8 @@ export class NoteService {
     return this.api.get('/api/notes?' + query);
   }
   all() { return this.api.get<NoteSummary[]>('/api/notes?limit=1000'); }
+  /** Procura também no conteúdo. */
+  search(text: string) { return this.api.get<NoteSummary[]>('/api/notes?limit=1000&q=' + encodeURIComponent(text)); }
   folders() { return this.api.get<NoteFolders>('/api/notes/folders'); }
   bundles() { return this.api.get<NoteBundle[]>('/api/notes/bundles'); }
   graph() { return this.api.get<NoteGraph>('/api/notes/graph'); }

@@ -1,0 +1,41 @@
+@if (life().isOn('assistant')) {
+  <sigo-page-head eyebrow="Assistente" heading="Personas" tips="personas">
+    <button class="btn" (click)="talk(chat.persona()?.id ?? null)"><sigo-icon name="chat" [size]="15" /> Assistente</button>
+    <button class="btn pri" (click)="edit({ name: '', icon: '', prompt: '', sources: [] })"><sigo-icon name="plus" [size]="16" /> Nova persona</button>
+  </sigo-page-head>
+  @if (chat.aiConnected() === false) { <div class="card mb12 small muted">A IA está desligada neste servidor: as personas só respondem com ela ligada.</div> }
+
+  <div class="ps-grid">
+    <div class="card ps-card">
+      <div class="row gap12"><span class="ps-ic sigo"><sigo-icon name="sparkle" [size]="18" /></span><div class="fill"><b>Sigo</b>&ngsp;<span class="chip ps-default">padrão</span><div class="small muted mt4">O assistente do app: guia você, consulta seus dados, cria e marca como feito.</div></div></div>
+      <div class="row mt12 end"><button class="btn sm" (click)="talk(null)"><sigo-icon name="chat" [size]="14" /> Conversar</button></div>
+    </div>
+    @for (persona of personas.list(); track persona.id) {
+      <div class="card ps-card">
+        <div class="row gap12"><span class="ps-ic">@if (persona.icon) { {{ persona.icon }} } @else { <sigo-icon name="sparkle" [size]="18" /> }</span><div class="fill"><b>{{ persona.name }}</b><div class="small muted mt4 ps-prev">{{ persona.prompt_preview || 'Sem prompt' }}</div></div></div>
+        <div class="tiny muted mt12"><sigo-icon name="note" [size]="12" /> {{ describe(persona.knowledge) }}</div>
+        <div class="row mt12 end gap6">
+          <button class="iconbtn" (click)="remove(persona)" [attr.aria-label]="'Apagar ' + persona.name"><sigo-icon name="trash" [size]="15" /></button>
+          <button class="btn sm" (click)="editSaved(persona)"><sigo-icon name="edit" [size]="14" /> Editar</button>
+          <button class="btn sm pri" (click)="talk(persona.id)"><sigo-icon name="chat" [size]="14" /> Conversar</button>
+        </div>
+      </div>
+    }
+  </div>
+
+  @if (templates.hasValue() && templates.value().length) {
+    <h3 class="mt24 mb12 ps-heading">Modelos prontos</h3>
+    <div class="ps-grid">
+      @for (template of templates.value(); track template.key) {
+        <div class="card ps-card ps-tpl">
+          <div class="row gap12"><span class="ps-ic">{{ template.icon }}</span><div class="fill"><b>{{ template.name }}</b><div class="small muted mt4">{{ template.description }}</div></div></div>
+          <div class="tiny muted mt12">@if (template.suggested_sources.length) { <sigo-icon name="note" [size]="12" /> {{ suggestion(template) }} } @else { Sem notas sugeridas: você liga as que quiser. }</div>
+          <div class="row mt12 end"><button class="btn sm" (click)="useTemplate(template)"><sigo-icon name="plus" [size]="14" /> Usar modelo</button></div>
+        </div>
+      }
+    </div>
+  }
+} @else {
+  <sigo-page-head eyebrow="Assistente" heading="Personas" />
+  <div class="card"><sigo-empty icon="sparkle" heading="O Assistente está desligado" text="As personas fazem parte do Assistente. Ligue em Perfil → Módulos." /></div>
+}

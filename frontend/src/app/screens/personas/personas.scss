@@ -26,6 +26,12 @@
   border: 1px solid var(--line-2);
 }
 
+.ps-ic.sigo {
+  color: #1a0d05;
+  background: radial-gradient(circle at 30% 30%, var(--accent-2), var(--accent));
+  border: 0;
+}
+
 .ps-prev {
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -128,4 +134,50 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.ps-default {
+  padding: 2px 8px;
+}
+
+.ps-heading {
+  font-size: 15px;
+}
+
+/* editor */
+
+.ps-who {
+  gap: 10px;
+  align-items: flex-end;
+}
+
+.ps-icon {
+  width: 84px;
+}
+
+.ps-icon .input {
+  text-align: center;
+  font-size: 20px;
+}
+
+sigo-knowledge-picker {
+  display: contents;
+}
+
+.input.ps-prompt {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.ps-knowledge {
+  margin-bottom: 6px;
+}
+
+.ps-select {
+  flex: 1;
+  min-width: 140px;
+}
+
+.ps-note {
+  padding: 8px;
 }

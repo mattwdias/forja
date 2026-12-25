@@ -1,0 +1,8 @@
+<sigo-modal-head [heading]="draft().id ? 'Editar persona' : 'Nova persona'" sub="O prompt diz quem ela é e como responde. As notas ligadas viram a base de conhecimento dela." />
+<div class="row ps-who">
+  <sigo-field class="ps-icon" label="Ícone"><input class="input" [(ngModel)]="icon" maxlength="8" placeholder="🎓" aria-label="Ícone"></sigo-field>
+  <sigo-field class="fill" label="Nome"><input #nameField class="input" [(ngModel)]="name" maxlength="60" placeholder="Ex.: Personal trainer" aria-label="Nome" autofocus></sigo-field>
+</div>
+<sigo-field label="Prompt do sistema"><textarea class="input mono ps-prompt" rows="10" [(ngModel)]="prompt" placeholder="Você é meu… Seu objetivo é… Responda assim…" aria-label="Prompt do sistema"></textarea></sigo-field>
+<sigo-field class="ps-knowledge" label="Base de conhecimento"><sigo-knowledge-picker [(sources)]="sources" /></sigo-field>
+<div class="row mt16 end gap8"><button class="btn" (click)="modal.close()">Cancelar</button><button class="btn pri" (click)="save()">{{ draft().id ? 'Salvar' : 'Criar persona' }}</button></div>

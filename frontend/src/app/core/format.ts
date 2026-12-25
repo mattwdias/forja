@@ -5,6 +5,8 @@ import type { Day } from '../model/api.types';
 /** Real em português, dólar em inglês. É só a exibição: os valores guardados são números. */
 export const CURRENCY_SIGN = EN ? '$' : 'R$';
 export const money = (value: number) => (value || 0).toLocaleString(LOCALE, { style: 'currency', currency: EN ? 'USD' : 'BRL' });
+/** 2400 → 2,4 mil */
+export const thousands = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1).replace('.', ',').replace(',0', '')} mil` : String(n));
 export const integer = (value: number) => Math.round(value).toLocaleString(LOCALE);
 
 /** Valor digitado → número. O último separador é o decimal; com um só tipo, vale o costume da língua (12.50 ou 12,50). */
