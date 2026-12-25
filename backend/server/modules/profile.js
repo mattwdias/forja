@@ -3,14 +3,13 @@ const route = require('../app').moduleRoute('profile');
 const crypto = require('crypto');
 const { db } = require('../db');
 const E = require('../engine');
-const guia = require('../agent/guia');
 const X = require('../serialize');
 const { limit } = require('../ratelimit');
 const { uid, pick, bad, notFound, HttpError, addDays } = require('../util');
 
 /* ================= PERFIL ================= */
 route('GET', '/api/profile', { tag: 'Profile', summary: 'Nome, email e todas as configurações (fuso, cor, fundo, sons, egos).' }, ({ u }) => ({ user: X.userPublic(u), settings: X.settings(u) }));
-route('PATCH', '/api/profile', { tag: 'Profile', summary: 'Altera nome e configurações. Mande só os campos que mudam. city é a cidade da pessoa (usada em Gerar quest, para eventos). nav_tiers dá o nível de cada tela na barra lateral (daily, regular ou rare; o roteiro do dia usa as daily) e nav_colors liga as cores por frequência.', body: { name: 'Matheus', timezone: 'America/Sao_Paulo', city: 'São Paulo', accent_color: '#38bdf8', background_preset: 'aurora', background_dim: 0.6, sounds_enabled: true, paper_diary: false, notifications: true, nav_colors: true, nav_tiers: { checklist: 'daily', workouts: 'daily', videos: 'rare' } } }, ({ u, body }) => {
+route('PATCH', '/api/profile', { tag: 'Profile', summary: 'Altera nome e configurações. Mande só os campos que mudam. city é a cidade da pessoa (usada em Gerar quest, para eventos).', body: { name: 'Matheus', timezone: 'America/Sao_Paulo', city: 'São Paulo', accent_color: '#38bdf8', background_preset: 'aurora', background_dim: 0.6, sounds_enabled: true, paper_diary: false, notifications: true } }, ({ u, body }) => {
   const b = pick(body, { name: 'string', timezone: 'string', city: 'string', accent_color: 'string', background_preset: 'string', background_dim: 'number', sounds_enabled: 'bool', paper_diary: 'bool', notifications: 'bool', good_ego_name: 'string', bad_ego_name: 'string', good_ego_profile: 'string', bad_ego_profile: 'string' });
   if (b.timezone) { try { new Intl.DateTimeFormat('en', { timeZone: b.timezone }); } catch { throw bad('Unknown timezone (use an IANA name like America/Sao_Paulo)'); } }
   if (b.accent_color && !/^#[0-9a-fA-F]{6}$/.test(b.accent_color)) throw bad('accent_color must be #RRGGBB');
@@ -18,15 +17,6 @@ route('PATCH', '/api/profile', { tag: 'Profile', summary: 'Altera nome e configu
   if (b.background_dim != null) b.background_dim = Math.max(0.2, Math.min(0.95, b.background_dim));
   if (b.name) u.name = b.name;
   for (const k of Object.keys(b)) if (k !== 'name') u.settings[k] = b[k];
-  // níveis das telas na barra lateral (todo dia / regularmente / raramente): a Forja monta o roteiro do dia com os de "todo dia"
-  if (body && body.nav_tiers !== undefined) {
-    const v = body.nav_tiers;
-    if (v !== null && (typeof v !== 'object' || Array.isArray(v))) throw bad('nav_tiers must be an object like {"checklist":"daily"}');
-    const out = {};
-    for (const [k, t] of Object.entries(v || {})) { if (!/^[a-z][a-z-]{0,30}$/.test(k) || !guia.TIERS.includes(t)) throw bad('nav_tiers: each key is a screen (checklist, diary…) and each value is daily, regular or rare'); out[k] = t; }
-    u.settings.nav_tiers = out;
-  }
-  if (body && body.nav_colors !== undefined) { if (typeof body.nav_colors !== 'boolean') throw bad('Field "nav_colors" must be bool'); u.settings.nav_colors = body.nav_colors; }
   E.saveSettings(u);
   return { user: X.userPublic(u), settings: X.settings(u) };
 });

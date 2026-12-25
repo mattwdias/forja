@@ -91,7 +91,8 @@ const modId = id => MODULE_ALIASES[id] || id;
 const MODULES = [
   { id: 'dashboard', name: 'Início', description: 'Painel do dia: XP, checklist, rotina e estado.', core: true },
   { id: 'checklist', name: 'Checklist', description: 'Hábitos do dia, sequência e escudos.', core: true },
-  { id: 'goals', name: 'Metas & Vision', description: 'Identidade, metas, planos de ação, semana e vision board.', core: true },
+  { id: 'vision-board', name: 'Vision board', description: 'Imagens e frases do que você quer viver, ligadas às metas.', core: true },
+  { id: 'goals', name: 'Metas', description: 'Identidade, metas, planos de ação e a semana.', core: true },
   { id: 'routine', name: 'Rotina', description: 'Blocos do dia ligados às metas.', core: true },
   { id: 'profile', name: 'Perfil', description: 'Conta, personalização, módulos e dados.', core: true },
   { id: 'assistant', name: 'Assistente', description: 'Chat e voz que consulta seus dados, cria lembretes e anota ideias.' },
@@ -105,11 +106,11 @@ const MODULES = [
 ];
 // Telas que viraram abas de outra (as rotas e a API continuam as mesmas): ligam e desligam junto com a tela que as contém.
 // Mesmo padrão de TAB_PARENT em frontend/src/views1.js: mudou aqui, mude lá.
-const MODULE_PARENT = { channelings: 'vices', egos: 'vices', quests: 'challenges', 'vision-board': 'goals', calendar: 'dashboard' };
+const MODULE_PARENT = { channelings: 'vices', egos: 'vices', quests: 'challenges', calendar: 'dashboard' };
 const modOf = id => MODULE_PARENT[modId(id)] || modId(id);
 const modParts = id => [id, ...Object.keys(MODULE_PARENT).filter(k => MODULE_PARENT[k] === id)];
 const MODULE_PRESETS = {
-  essential: { name: 'Essencial', description: 'O núcleo (hábitos, metas com o vision board e rotina) mais diário, treinos, finanças e assistente.', on: ['diary', 'workouts', 'finance', 'assistant'] },
+  essential: { name: 'Essencial', description: 'O núcleo (vision board, metas, rotina e hábitos) mais diário, treinos, finanças e assistente.', on: ['diary', 'workouts', 'finance', 'assistant'] },
   balanced: { name: 'Equilibrado', description: 'Núcleo + assistente, diário, notas, autocontrole, desafios, treinos e finanças.', on: ['assistant', 'diary', 'notes', 'vices', 'challenges', 'workouts', 'finance'] },
   complete: { name: 'Completo', description: 'Tudo ligado.', on: MODULES.filter(m => !m.core).map(m => m.id) },
 };

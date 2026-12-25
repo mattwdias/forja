@@ -4,15 +4,16 @@
 P.map = P.map || 'M1 6v16l7-4 8 4 7-4V2l-7 4-8-4zM8 2v16M16 6v16';
 const TOUR_FLOW = [
   ['dashboard', 'Início', 'Seu painel do dia: XP, checklist, rotina e o que vem a seguir. É por aqui que o dia começa. Na aba Histórico, o mês inteiro: toque num dia para ver tudo o que aconteceu nele.'],
-  ['goals', 'Metas & Vision', 'O porquê de tudo. Defina quem você quer ser, suas metas e, para cada uma, o plano de ação: o que fazer, como e quando. Na aba Vision board, imagens e frases do que você quer viver, cada uma ligada a uma meta.'],
+  ['assistant', 'Assistente', 'Não é uma tela do menu: abre pela barra Fale com o Forja ou pelo botão de chat ao lado do mic, aqui no Início. Pergunte sobre seus dados, marque hábitos e crie lembretes. O Modo voz é para usar andando, só falando.', '[data-a=asVoice]'],
+  ['vision-board', 'Vision board', 'O primeiro degrau da escada: imagens e frases do que você quer viver, cada uma ligada a uma meta. O porquê antes do como.'],
+  ['goals', 'Metas', 'Quem você quer ser, suas metas e, para cada uma, o plano de ação: o que fazer, como e quando. Toda semana, até 3 prioridades e uma revisão.'],
   ['routine', 'Rotina', 'As ações das metas viram blocos do dia. É aqui que o plano vira agenda.'],
   ['checklist', 'Checklist', 'Os hábitos de cada dia. Cada um marcado dá XP; completar o dia dá combo e mantém a sequência.'],
-  ['workouts', 'Treinos', 'Suas fichas de treino e as sessões feitas, com carga e volume.'],
   ['diary', 'Diário', 'No fim do dia, escreva o que viveu, a gratidão e as emoções. Escreve no papel? Escanear página transcreve a foto. Dia sem diário tira XP.'],
-  ['assistant', 'Assistente', 'Pergunte sobre seus dados, marque hábitos e crie lembretes. O Modo voz é para usar andando, só falando.', '[data-a=asVoice]'],
   ['notes', 'Notas', 'Notas livres em Markdown, ligadas a metas e hábitos. [[Título]] conecta uma nota a outra, e o mapa mostra tudo. O botão de tela cheia deixa ler e escrever sem distração, e Escanear transforma a foto de uma página de caderno numa nota.'],
-  ['challenges', 'Desafios', 'Desafios de 30 dias com regras fixas, para dar um empurrão. Na aba Quests, missões com etapas e dificuldade; sem ideia, Gerar quest sugere uma.'],
   ['vices', 'Autocontrole', 'Vícios: conte os dias limpo e, se recair, registre e revise em até 24h. Canalizar: bateu o impulso, respire e troque por uma ação boa, em 4 passos (o botão fica sempre à mão). Egos: seu lado forte contra o fraco, e no fim do dia você vê quem ganhou.'],
+  ['challenges', 'Desafios', 'Desafios de 30 dias com regras fixas, para dar um empurrão. Na aba Quests, missões com etapas e dificuldade; sem ideia, Gerar quest sugere uma.'],
+  ['workouts', 'Treinos', 'Suas fichas de treino e as sessões feitas, com carga e volume.'],
   ['finance', 'Finanças', 'Entradas, saídas, contas recorrentes e caixinhas para juntar dinheiro. Em Lançar extrato, mande o print do app do banco: a IA lança tudo.'],
   ['videos', 'Vídeos', 'Só os canais que você escolheu, sem algoritmo. Os Shorts têm tempo limite por sessão.'],
   ['profile', 'Perfil', 'Aparência, sons, fuso, acesso por API e os módulos: ligue só o que fizer sentido e o app se ajusta.', '#modulesCard'],
@@ -28,7 +29,8 @@ function tourSteps() {
   const flow = TOUR_FLOW.filter(([r]) => modOn(r));
   return [
     { intro: true, title: 'Tour pelo app', text: `Modo <b>${esc(pName)}</b>${extras.length ? ` + ${esc(extras.join(', '))}` : ''}. São ${flow.length} paradas, na ordem em que o sistema funciona: do porquê (metas) ao dia a dia (rotina, checklist, diário).${mobileNav() ? "" : " Use as setas ← → do teclado, se preferir."}` },
-    ...flow.map(([route, title, text, inner]) => ({ route, title, text, inner })),
+    // o Assistente não tem tela no menu: a parada fica no Início, apontando a barra Fale com o Forja
+    ...flow.map(([route, title, text, inner]) => route === 'assistant' ? { route: 'dashboard', title, text, inner: '#askf' } : { route, title, text, inner }),
     { outro: true, title: 'Pronto', text: 'Esse é o mapa do app. Para refazer o tour ou ver as dicas de uma tela, use este menu.' },
   ];
 }

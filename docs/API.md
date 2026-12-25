@@ -227,7 +227,7 @@ curl -s -X DELETE "$BASE/api/auth/tokens/ID" \
 | Método | Rota | O que faz |
 |---|---|---|
 | `GET` | `/api/profile` | Nome, email e todas as configurações (fuso, cor, fundo, sons, egos). |
-| `PATCH` | `/api/profile` | Altera nome e configurações. Mande só os campos que mudam. city é a cidade da pessoa (usada em Gerar quest, para eventos). nav_tiers dá o nível de cada tela na barra lateral (daily, regular ou rare; o roteiro do dia usa as daily) e nav_colors liga as cores por frequência. |
+| `PATCH` | `/api/profile` | Altera nome e configurações. Mande só os campos que mudam. city é a cidade da pessoa (usada em Gerar quest, para eventos). |
 | `PUT` | `/api/profile/avatar` | Envia a foto de perfil (imagem em base64). |
 | `DELETE` | `/api/profile/avatar` | Remove a foto de perfil. |
 | `PUT` | `/api/profile/background` | Envia a foto de fundo do app (imagem em base64). |
@@ -241,13 +241,13 @@ curl -s "$BASE/api/profile" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
-**PATCH /api/profile** — Altera nome e configurações. Mande só os campos que mudam. city é a cidade da pessoa (usada em Gerar quest, para eventos). nav_tiers dá o nível de cada tela na barra lateral (daily, regular ou rare; o roteiro do dia usa as daily) e nav_colors liga as cores por frequência.
+**PATCH /api/profile** — Altera nome e configurações. Mande só os campos que mudam. city é a cidade da pessoa (usada em Gerar quest, para eventos).
 
 ```bash
 curl -s -X PATCH "$BASE/api/profile" \
   -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"name":"Matheus","timezone":"America/Sao_Paulo","city":"São Paulo","accent_color":"#38bdf8","background_preset":"aurora","background_dim":0.6,"sounds_enabled":true,"paper_diary":false,"notifications":true,"nav_colors":true,"nav_tiers":{"checklist":"daily","workouts":"daily","videos":"rare"}}'
+  -d '{"name":"Matheus","timezone":"America/Sao_Paulo","city":"São Paulo","accent_color":"#38bdf8","background_preset":"aurora","background_dim":0.6,"sounds_enabled":true,"paper_diary":false,"notifications":true}'
 ```
 
 **PUT /api/profile/avatar** — Envia a foto de perfil (imagem em base64).
@@ -1672,7 +1672,7 @@ curl -s -X DELETE "$BASE/api/finance/savings-goals/ID" \
 | `GET` | `/api/assistant` | Como o assistente funciona agora: se a IA está ligada (e qual modelo) ou se responde o cérebro local, quantas ferramentas ele tem e o limite de tokens da conversa. |
 | `GET` | `/api/assistant/conversations` | Conversas, da mais recente para a mais antiga. |
 | `POST` | `/api/assistant/conversations` | Abre uma conversa nova (vazia). persona_id (de GET /api/personas) faz a conversa ser com essa persona; sem ele, é com a Forja, o assistente do app. A persona não muda depois. |
-| `GET` | `/api/assistant/roteiro` | Roteiro de hoje: as telas que a pessoa marcou como de todo dia (nav_tiers em PATCH /api/profile), em ordem de horário, com done true (feito), false (falta) ou null (sem como conferir), o próximo item e o bloco da rotina de agora. É o mesmo roteiro que a Forja usa para guiar. |
+| `GET` | `/api/assistant/roteiro` | Roteiro de hoje: o que se faz todo dia (checklist, ações de metas com prazo até hoje, diário, rotina e revisão de recaída), em ordem de horário, com done true (feito), false (falta) ou null (sem como conferir), o próximo item e o bloco da rotina de agora. É o mesmo roteiro que a Forja usa para guiar. |
 | `POST` | `/api/assistant/roteiro/start` | Abre o dia: na primeira chamada do dia, cria uma conversa com a Forja que começa pela mensagem do roteiro (sem chamar a IA) e devolve a conversa e a mensagem. Nas outras chamadas do mesmo dia, devolve {"started": false}. O app chama ao abrir o Assistente ou o modo voz. |
 | `GET` | `/api/assistant/conversations/:id` | Uma conversa com todas as mensagens. |
 | `PATCH` | `/api/assistant/conversations/:id` | Renomeia a conversa. |
@@ -1706,7 +1706,7 @@ curl -s -X POST "$BASE/api/assistant/conversations" \
   -d '{"title":"Planejamento da semana","persona_id":null}'
 ```
 
-**GET /api/assistant/roteiro** — Roteiro de hoje: as telas que a pessoa marcou como de todo dia (nav_tiers em PATCH /api/profile), em ordem de horário, com done true (feito), false (falta) ou null (sem como conferir), o próximo item e o bloco da rotina de agora. É o mesmo roteiro que a Forja usa para guiar.
+**GET /api/assistant/roteiro** — Roteiro de hoje: o que se faz todo dia (checklist, ações de metas com prazo até hoje, diário, rotina e revisão de recaída), em ordem de horário, com done true (feito), false (falta) ou null (sem como conferir), o próximo item e o bloco da rotina de agora. É o mesmo roteiro que a Forja usa para guiar.
 
 ```bash
 curl -s "$BASE/api/assistant/roteiro" \

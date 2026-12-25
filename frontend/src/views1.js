@@ -2,14 +2,24 @@
 const UI = { ckDay: 'today', qTab: 'active', diaryMonth: null, calMonth: null, calSel: null, finMonth: null, tTab: 'fichas', evoEx: null, badgeCat: 'Todas', showHist: false, timers: {} };
 const A = {}; // ações (data-a)
 
-const NAV_MAIN = [['dashboard', 'Início', 'home'], ['checklist', 'Checklist', 'checksq'], ['goals', 'Metas & Vision', 'target'], ['diary', 'Diário', 'book'], ['challenges', 'Desafios', 'flag'], ['vices', 'Autocontrole', 'shield'], ['routine', 'Rotina', 'clock']];
-const NAV_MORE = [['videos', 'Vídeos', 'film'], ['workouts', 'Treinos', 'dumbbell'], ['finance', 'Finanças', 'wallet']];
+// barra lateral: uma escada fixa, do porquê ao dia a dia, com uma divisória entre os degraus. Telas de módulos desligados somem.
+// O Assistente não é tela do menu: é um jeito de mexer em tudo (barra e botão de chat no Início, e o mic).
+// Mesma ordem do Tour (views9.js, TOUR_FLOW) e do guia da IA (backend/server/agent/guia.js, TELAS): mudou aqui, mude lá.
+const NAV_LADDER = [
+  ['', [['dashboard', 'Início', 'home']]],
+  ['Direção', [['vision-board', 'Vision board', 'image'], ['goals', 'Metas', 'target']]],
+  ['Execução', [['routine', 'Rotina', 'clock'], ['checklist', 'Checklist', 'checksq']]],
+  ['Reflexão', [['diary', 'Diário', 'book'], ['notes', 'Notas', 'note']]],
+  ['Força', [['vices', 'Autocontrole', 'shield'], ['challenges', 'Desafios', 'flag'], ['workouts', 'Treinos', 'dumbbell']]],
+  ['Recursos', [['finance', 'Finanças', 'wallet'], ['videos', 'Vídeos', 'film']]],
+];
+const NAV_ALL = () => NAV_LADDER.flatMap(([, xs]) => xs);
 const ROUTES = {};
 // telas que viraram abas de outra: cada uma continua com a sua rota (#/quests, #/egos…), e o menu mostra só a tela que as contém.
 // Mesmo padrão de MODULE_PARENT em backend/server/engine.js: mudou aqui, mude lá.
-const TAB_PARENT = { channelings: 'vices', egos: 'vices', quests: 'challenges', 'vision-board': 'goals', calendar: 'dashboard' };
-const TABS = { dashboard: [['dashboard', 'Hoje'], ['calendar', 'Histórico']], goals: [['goals', 'Metas'], ['vision-board', 'Vision board']], vices: [['vices', 'Vícios'], ['channelings', 'Canalizar'], ['egos', 'Egos']], challenges: [['challenges', '30 dias'], ['quests', 'Quests']] };
-const TAB_TITLES = { calendar: 'Histórico', 'vision-board': 'Vision board', channelings: 'Canalização', egos: 'Egos', quests: 'Quests' };
+const TAB_PARENT = { channelings: 'vices', egos: 'vices', quests: 'challenges', calendar: 'dashboard' };
+const TABS = { dashboard: [['dashboard', 'Hoje'], ['calendar', 'Histórico']], vices: [['vices', 'Vícios'], ['channelings', 'Canalizar'], ['egos', 'Egos']], challenges: [['challenges', '30 dias'], ['quests', 'Quests']] };
+const TAB_TITLES = { calendar: 'Histórico', channelings: 'Canalização', egos: 'Egos', quests: 'Quests' };
 const navKeyOf = r => TAB_PARENT[r] || r; // a tela do menu que fica acesa
 function tabBar(r) {
   const tabs = (TABS[navKeyOf(r)] || []).filter(([k]) => modOn(k));
@@ -39,7 +49,7 @@ function prog(pct) { return `<div class="prog"><i style="width:${clamp(pct, 0, 1
 function loadingBox(text = 'Carregando…') { return `<div class="ld" role="status"><span class="spin"></span>${text}</div>`; }
 function empty(icon, title, text, btn = '') { return `<div class="empty"><div class="ico">${ic(icon, 24)}</div><h3>${title}</h3><p>${text}</p>${btn ? `<div class="mt16">${btn}</div>` : ''}</div>`; }
 // módulos: núcleo sempre ligado; extensões seguem S.modules (id = chave da rota)
-const CORE_MODULES = ['dashboard', 'checklist', 'goals', 'routine', 'profile'];
+const CORE_MODULES = ['dashboard', 'checklist', 'vision-board', 'goals', 'routine', 'profile'];
 function modOn(id) { return CORE_MODULES.includes(id) || !S || !S.modules || S.modules[id] !== false; }
 const navOn = x => modOn(x[0]);
 function sw(on, a, attrs = '') { return `<button class="switch ${on ? 'on' : ''}" data-a="${a}" ${attrs} role="switch" aria-checked="${on}"></button>`; }
