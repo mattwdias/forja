@@ -48,14 +48,14 @@ A.recDel = el => { const r = S.fin.recurring.find(x => x.id === el.dataset.id); 
 A.finNew = () => {
   const m = openModal(`${mhead('Nova entrada')}
     <div class="field"><label>Receita ou despesa</label>${seg('type', [['out', 'Despesa'], ['in', 'Receita']], 'out')}</div>
-    <div class="field"><label>Valor (R$)</label><input class="input" name="amount" inputmode="decimal" placeholder="0,00" autofocus></div>
+    <div class="field"><label>Valor (${EN ? '$' : 'R$'})</label><input class="input" name="amount" inputmode="decimal" placeholder="${EN ? '0.00' : '0,00'}" autofocus></div>
     <div class="field"><label>Categoria</label>${seg('cat', FIN_CATS.map(c => [c, c]), 'Alimentação')}</div>
     <div class="field"><label>Descrição <span class="dim">(opcional)</span></label><input class="input" name="desc" placeholder="Mercado, gasolina, cliente…"></div>
     <div class="field"><label>Repete</label>${seg('rep', [['no', 'Não repete'], ['week', 'Toda semana'], ['month', 'Todo mês'], ['year', 'Todo ano']], 'no')}</div>
     <div class="field"><label>Data</label><input class="input" type="date" name="date" value="${today()}" style="max-width:200px"></div>
     <div class="row" style="justify-content:flex-end"><button class="btn" data-a="close">Cancelar</button><button class="btn pri" id="sv">Adicionar</button></div>`);
   m.querySelector('#sv').onclick = () => {
-    const amount = parseFloat(fval(m, 'amount').replace(/\./g, '').replace(',', '.'));
+    const amount = parseMoney(fval(m, 'amount'));
     if (!(amount > 0)) return m.querySelector('[name=amount]').focus();
     const day = fval(m, 'date') || today(), rep = segVal(m, 'rep');
     UI.finMonth = day.slice(0, 7);
@@ -64,12 +64,12 @@ A.finNew = () => {
 };
 A.boxNew = () => {
   const m = openModal(`${mhead('Nova caixinha')}<div class="field"><label>Objetivo</label><input class="input" name="name" placeholder="Ex: viagem, notebook" autofocus></div><div class="field"><label>Meta (R$)</label><input class="input" name="goal" inputmode="decimal" placeholder="3000"></div><div class="row" style="justify-content:flex-end"><button class="btn" data-a="close">Cancelar</button><button class="btn pri" id="sv">Criar</button></div>`);
-  m.querySelector('#sv').onclick = () => { const name = fval(m, 'name'), goal = parseFloat(fval(m, 'goal').replace(',', '.')); if (!name || !(goal > 0)) return; act('POST', '/api/finance/savings-goals', { name, target: goal }).then(closeModal).catch(() => {}); };
+  m.querySelector('#sv').onclick = () => { const name = fval(m, 'name'), goal = parseMoney(fval(m, 'goal')); if (!name || !(goal > 0)) return; act('POST', '/api/finance/savings-goals', { name, target: goal }).then(closeModal).catch(() => {}); };
 };
 A.boxMove = el => {
   const b = S.fin.boxes.find(x => x.id === el.dataset.id), dir = +el.dataset.d;
-  const m = openModal(`${mhead(dir > 0 ? 'Guardar na caixinha' : 'Retirar da caixinha', esc(b.name))}<div class="field"><label>Valor (R$)</label><input class="input" name="v" inputmode="decimal" autofocus></div><div class="row" style="justify-content:flex-end"><button class="btn" data-a="close">Cancelar</button><button class="btn pri" id="sv">${dir > 0 ? 'Guardar' : 'Retirar'}</button></div>`);
-  m.querySelector('#sv').onclick = () => { const v = parseFloat(fval(m, 'v').replace(',', '.')); if (!(v > 0)) return; act('POST', `/api/finance/savings-goals/${b.id}/${dir > 0 ? 'deposit' : 'withdraw'}`, { amount: v }).then(() => { closeModal(); }).catch(() => {}); };
+  const m = openModal(`${mhead(dir > 0 ? 'Guardar na caixinha' : 'Retirar da caixinha', esc(b.name))}<div class="field"><label>Valor (${EN ? '$' : 'R$'})</label><input class="input" name="v" inputmode="decimal" autofocus></div><div class="row" style="justify-content:flex-end"><button class="btn" data-a="close">Cancelar</button><button class="btn pri" id="sv">${dir > 0 ? 'Guardar' : 'Retirar'}</button></div>`);
+  m.querySelector('#sv').onclick = () => { const v = parseMoney(fval(m, 'v')); if (!(v > 0)) return; act('POST', `/api/finance/savings-goals/${b.id}/${dir > 0 ? 'deposit' : 'withdraw'}`, { amount: v }).then(() => { closeModal(); }).catch(() => {}); };
 };
 A.boxDel = el => { const b = S.fin.boxes.find(x => x.id === el.dataset.id); confirmBox('Apagar caixinha?', `"${esc(b.name)}" será removida.`, 'Apagar', () => act('DELETE', `/api/finance/savings-goals/${b.id}`)); };
 
@@ -96,7 +96,7 @@ A.egoEdit = el => {
 /* ============ PERFIL ============ */
 const BADGE_CAT_LABEL = { basics: 'Base', mind: 'Mente', quests: 'Missões', challenges: 'Desafios', egos: 'Egos', goals: 'Metas', system: 'Sistema' };
 const RARITY = { common: ['Comum', 'comum'], rare: ['Raro', 'raro'], epic: ['Épico', 'epico'], legendary: ['Lendário', 'lendario'] };
-const TZS = [['America/Sao_Paulo', 'Brasília (GMT−3)'], ['America/Manaus', 'Manaus (GMT−4)'], ['America/Belem', 'Belém (GMT−3)'], ['America/Rio_Branco', 'Rio Branco (GMT−5)'], ['America/Noronha', 'Noronha (GMT−2)'], ['UTC', 'UTC'], ['America/New_York', 'Nova York'], ['America/Los_Angeles', 'Los Angeles'], ['Europe/Lisbon', 'Lisboa'], ['Europe/London', 'Londres'], ['Europe/Paris', 'Paris'], ['Asia/Tokyo', 'Tóquio'], ['Australia/Sydney', 'Sydney']];
+const TZS = [['America/Sao_Paulo', 'Brasília (GMT−3)'], ['America/Manaus', 'Manaus (GMT−4)'], ['America/Belem', 'Belém (GMT−3)'], ['America/Rio_Branco', 'Rio Branco (GMT−5)'], ['America/Noronha', 'Noronha (GMT−2)'], ['UTC', 'UTC'], ['America/New_York', 'Nova York'], ['America/Chicago', 'Chicago'], ['America/Denver', 'Denver'], ['America/Phoenix', 'Phoenix'], ['America/Los_Angeles', 'Los Angeles'], ['America/Anchorage', 'Anchorage'], ['Pacific/Honolulu', 'Honolulu'], ['Europe/Lisbon', 'Lisboa'], ['Europe/London', 'Londres'], ['Europe/Paris', 'Paris'], ['Asia/Tokyo', 'Tóquio'], ['Australia/Sydney', 'Sydney']];
 const SOUNDS = [['complete', 'Checklist completo', 'vitória curta'], ['levelup', 'Subiu de nível', 'fanfarra'], ['channel', 'Canalização', 'impulso'], ['streak', 'Sequência', 'combo'], ['lose', 'XP perdido', 'baque'], ['relapse', 'Recaída', 'tom neutro'], ['prestige', 'Prestígio', 'ascensão'], ['badge', 'Medalha nova', 'conquista'], ['reflection', 'Reflexão', 'sino suave']];
 ROUTES.profile = () => {
   const L = levelInfo(), tr = tierOf(L.level), st = stats();

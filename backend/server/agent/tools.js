@@ -2,12 +2,13 @@
 // Cada ferramenta tem nome, descrição e parâmetros em JSON Schema — o mesmo formato que IAs com
 // "tool use" esperam. O cérebro local usa estas funções hoje; um modelo de IA pode usar as mesmas amanhã.
 const { db } = require('../db');
+const { isEn } = require('../lang');
 const E = require('../engine');
 const X = require('../serialize');
 const { uid, addDays, weekday, nowHM } = require('../util');
 const { parseWhen, describeWhen, norm } = require('./when');
 
-const fmtBRL = v => (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const fmtBRL = v => (isEn() ? (v || 0).toLocaleString('en-US', { style: 'currency', currency: 'USD' }) : (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })); // a moeda que a pessoa vê no app
 const words = s => norm(s).split(/[^a-z0-9]+/).filter(w => w.length > 2 && !STOP.has(w));
 const STOP = new Set(['que', 'para', 'pra', 'com', 'uma', 'uns', 'umas', 'dos', 'das', 'nos', 'nas', 'meu', 'minha', 'meus', 'minhas', 'sobre', 'como', 'esta', 'esse', 'essa', 'isso', 'qual', 'quais', 'tem', 'ter', 'por', 'mais', 'muito', 'the']);
 // pontua o quanto "texto" combina com a busca (0 = nada)

@@ -1,4 +1,4 @@
-// Fala do Sigo (Web Worker): Kokoro 82M com vozes em pt-BR (Dora, Alex, Santa), no aparelho.
+// Fala do Sigo (Web Worker): Kokoro 82M com vozes em pt-BR (Dora, Alex, Santa) ou em inglês (Heart, Bella, Michael), no aparelho.
 // Recebe frases já em fonemas (o servidor converte com o eSpeak NG) e devolve o áudio a 24 kHz,
 // uma frase de cada vez: a página começa a tocar a primeira enquanto as próximas são geradas.
 // endereço do app (com o prefixo /prod quando o site vem direto do API Gateway)

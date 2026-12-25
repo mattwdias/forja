@@ -49,7 +49,7 @@ ROUTES.diary = () => {
   <div class="grid g2 mt16">
     <div class="card">
       <div class="row between mb12"><button class="iconbtn" data-a="diaryMonth" data-d="-1" aria-label="Mês anterior">${ic('chevl')}</button><b>${monthName(y, mo)}</b><button class="iconbtn" data-a="diaryMonth" data-d="1" aria-label="Próximo mês">${ic('chev')}</button></div>
-      <div class="cal dy-cal">${['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map(d => `<div class="dh">${d}</div>`).join('')}${'<div class="d out"></div>'.repeat(off)}${Array.from({ length: dim }, (_, i) => { const d = `${mk}-${pad(i + 1)}`, e = S.diary[d]; return `<div class="d ${e ? 'w' : ''} ${d > t ? 'fut' : ''} ${d === t ? 'today' : ''}" data-a="diaryDay" data-d="${d}" title="${e ? 'Ler' : ''}">${i + 1}${e && e.lore ? `<span class="dy-star">${ic('star', 10, 2.4)}</span>` : ''}</div>`; }).join('')}</div>
+      <div class="cal dy-cal">${(EN ? ['S', 'M', 'T', 'W', 'T', 'F', 'S'] : ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']).map(d => `<div class="dh">${d}</div>`).join('')}${'<div class="d out"></div>'.repeat(off)}${Array.from({ length: dim }, (_, i) => { const d = `${mk}-${pad(i + 1)}`, e = S.diary[d]; return `<div class="d ${e ? 'w' : ''} ${d > t ? 'fut' : ''} ${d === t ? 'today' : ''}" data-a="diaryDay" data-d="${d}" title="${e ? 'Ler' : ''}">${i + 1}${e && e.lore ? `<span class="dy-star">${ic('star', 10, 2.4)}</span>` : ''}</div>`; }).join('')}</div>
       <div class="small muted mt12">Escreveu ${written} de ${dim} dias. Toque num dia aceso para reler.</div>
     </div>
     <div class="card">

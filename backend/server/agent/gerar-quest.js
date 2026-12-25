@@ -7,6 +7,8 @@ const { db } = require('../db');
 const E = require('../engine');
 const { addDays } = require('../util');
 const PRONTAS = require('../quests-prontas');
+const PRONTAS_EN = require('../quests-prontas-en');
+const { isEn, L } = require('../lang');
 const ai = require('./brain-ai');
 
 const ORDER = ['easy', 'normal', 'hard', 'legendary'];
@@ -45,7 +47,9 @@ function fromList(u, { cat, diff, avoid }) {
   let pool = PRONTAS.filter(q => q.category === cat);
   const fresh = pool.filter(q => !avoid.has(norm(q.title))); if (fresh.length) pool = fresh;
   const dist = q => Math.abs(ORDER.indexOf(q.difficulty) - ORDER.indexOf(diff)), best = Math.min(...pool.map(dist));
-  const q = pickOne(pool.filter(x => dist(x) === best)), place = city(u) ? 'em ' + city(u) : 'na sua cidade', fill = s => s.replace(/\{em_cidade\}/g, place);
+  let q = pickOne(pool.filter(x => dist(x) === best));
+  if (isEn()) { const [title, detail, steps] = PRONTAS_EN[PRONTAS.indexOf(q)]; q = { ...q, title, detail, steps }; }
+  const place = city(u) ? L('em ', 'in ') + city(u) : L('na sua cidade', 'in your city'), fill = s => s.replace(/\{em_cidade\}/g, place);
   return draft(u, { ...q, detail: fill(q.detail), steps: q.steps.map(fill) }, 'local');
 }
 
@@ -81,6 +85,7 @@ function prompt(u, { cat, diff, rows, shown }) {
     goals.length ? `Metas ativas: ${goals.map(g => `${g.title} (${E.LIFE_AREAS[g.area] || g.area})`).join('; ')}` : '',
     rows.length ? `Quests da pessoa (não repetir): ${rows.slice(0, 20).map(q => `${q.title} (${st[q.status] || q.status})`).join('; ')}` : '',
     shown.length ? `Já sugeridas agora (não repetir): ${shown.join('; ')}` : '',
+    isEn() ? 'IMPORTANT: the person uses the app in American English. Write title, detail and steps in natural American English. For finding events, mention Eventbrite, Meetup and Instagram (not Sympla).' : '',
   ].filter(Boolean).join('\n');
 }
 

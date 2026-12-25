@@ -4,6 +4,8 @@ const tools = require('./tools');
 const { norm } = require('./when');
 const E = require('../engine');
 const guia = require('./guia');
+const { isEn } = require('../lang');
+const { thinkEn } = require('./brain-local-en');
 
 const list = (arr, max = 5) => { const a = arr.slice(0, max); const s = a.length <= 1 ? a.join('') : a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1]; return arr.length > max ? `${s} (e mais ${arr.length - max})` : s; };
 const bullets = arr => arr.map(x => `- ${x}`).join('\n');
@@ -157,7 +159,10 @@ function respond(args) {
   const out = think(args), atts = args.attachments || [];
   if (!atts.length) return out;
   // sem IA ainda não dá para ler arquivos: o anexo fica guardado na conversa para a IA multimodal
-  const names = list(atts.map(a => a.name), 4), note = `Recebi ${atts.length === 1 ? 'o anexo' : `${atts.length} anexos`} (${names}) e ${atts.length === 1 ? 'ele ficou guardado' : 'eles ficaram guardados'} nesta conversa. Ler o conteúdo de arquivos e imagens vai funcionar quando a IA for plugada.`;
+  const names = list(atts.map(a => a.name), 4);
+  let note = `Recebi ${atts.length === 1 ? 'o anexo' : `${atts.length} anexos`} (${names}) e ${atts.length === 1 ? 'ele ficou guardado' : 'eles ficaram guardados'} nesta conversa. Ler o conteúdo de arquivos e imagens vai funcionar quando a IA for plugada.`;
+  const noteEn = `I got ${atts.length === 1 ? 'the attachment' : `${atts.length} attachments`} (${atts.map(a => a.name).slice(0, 4).join(', ')}) and saved ${atts.length === 1 ? 'it' : 'them'} in this conversation. Reading files and images will work once an AI is connected.`;
+  if (isEn()) note = noteEn;
   if (!String(args.text || '').trim()) return { intent: 'attachments', text: note, suggestions: [], created: [], links: [], tools: [] };
   return { ...out, text: `${out.text}\n\n${note}` };
 }
@@ -166,6 +171,7 @@ const FILLER = /^(?:(?:espera|pera[ií]?|ah+|hum+|hmm+|ent[aã]o|olha|ok|okay|ei
 function think({ u, ctx, text, voice, source }) {
   const said = String(text || '').trim(), original = said.replace(FILLER, '') || said, n = norm(original).replace(/[!?.]+$/g, '').trim(), used = [];
   const c = { u, ctx, voice, original, n, call: (name, args = {}) => { const result = tools.run({ u, ctx, source }, name, args); used.push({ name, args, result }); return result; } };
+  if (isEn()) return thinkEn({ ...c, n: n.replace(/[’']/g, "'"), used });
   if (!n) return { text: 'Pode falar.', tools: [] };
   let off = null;
   for (const it of INTENTS) {
