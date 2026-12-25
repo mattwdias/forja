@@ -42,7 +42,7 @@ ROUTES.diary = () => {
       <div class="hx-stats">
         ${statRow('', 'flame', '#fb923c', `${countUp(streak)} <small>${streak === 1 ? 'dia' : 'dias'}</small>`, 'Escrevendo seguido', streak ? 'não deixe a sequência cair' : 'comece hoje')}
         ${statRow('', 'star', '#facc15', countUp(lore), 'Marcos', 'momentos que você marcou')}
-        ${statRow('', 'book', '#60a5fa', countUp(keys.length), 'Entradas', `${words.toLocaleString('pt-BR')} palavras no total`)}
+        ${statRow('', 'book', '#60a5fa', countUp(keys.length), 'Entradas', `${words.toLocaleString(LOCALE)} palavras no total`)}
       </div>
     </div>
   </div>
@@ -173,7 +173,7 @@ ROUTES.workouts = () => {
   const delta = volL ? Math.round((volW - volL) / volL * 100) : null;
   let body = '';
   if (tab === 'fichas') body = nS ? `<div class="grid g2">${W.sheets.map(s => sheetCard(s, thisW)).join('')}</div>` : `<div class="card">${empty('dumbbell', 'Nenhuma ficha ainda', 'Crie sua primeira ficha de treino e ela aparece aqui.', `<button class="btn pri" data-a="sheetNew">${ic('plus', 16)} Nova ficha</button>`)}</div>`;
-  if (tab === 'hist') body = `<div class="card dy-list">${ses.length ? ses.map(s => `<div class="dy-row static">${dateBlock(s.day)}<span class="dy-txt"><span class="row between" style="gap:8px"><b>${esc(s.name)}</b><span class="tag good">+${RULES.workout}</span></span><span class="wk-hist"><span>${ic('clock', 12)} ${s.dur} min</span><span>${ic('list', 12)} ${s.sets.filter(x => x.done).length} ${s.sets.filter(x => x.done).length === 1 ? 'série' : 'séries'}</span>${s.volume > 0 ? `<span>${ic('dumbbell', 12)} ${Math.round(s.volume).toLocaleString('pt-BR')} kg</span>` : ''}</span></span></div>`).join('') : empty('history', 'Sem treinos registrados', 'Comece um treino por uma ficha e ele aparece aqui.')}</div>`;
+  if (tab === 'hist') body = `<div class="card dy-list">${ses.length ? ses.map(s => `<div class="dy-row static">${dateBlock(s.day)}<span class="dy-txt"><span class="row between" style="gap:8px"><b>${esc(s.name)}</b><span class="tag good">+${RULES.workout}</span></span><span class="wk-hist"><span>${ic('clock', 12)} ${s.dur} min</span><span>${ic('list', 12)} ${s.sets.filter(x => x.done).length} ${s.sets.filter(x => x.done).length === 1 ? 'série' : 'séries'}</span>${s.volume > 0 ? `<span>${ic('dumbbell', 12)} ${Math.round(s.volume).toLocaleString(LOCALE)} kg</span>` : ''}</span></span></div>`).join('') : empty('history', 'Sem treinos registrados', 'Comece um treino por uma ficha e ele aparece aqui.')}</div>`;
   if (tab === 'evo') body = evoView();
   return `
   ${head(`${nS} ficha${nS === 1 ? '' : 's'} montada${nS === 1 ? '' : 's'}`, 'Treinos e evolução', `<button class="btn pri" data-a="sheetNew">${ic('plus', 16)} Nova ficha</button>`, 'workouts')}
@@ -188,7 +188,7 @@ ROUTES.workouts = () => {
         ${dayDots(lastDays(7), k => daysT.has(k) ? { cls: 'full', tip: ses.filter(s => s.day === k).map(s => s.name).join(', ') } : { cls: 'rest', tip: 'sem treino' })}
       </div>
       <div class="hx-stats">
-        ${statRow('', 'trend', '#4ade80', `${Math.round(volW).toLocaleString('pt-BR')} <small>kg</small>`, 'Volume na semana', !volW && volL ? `semana passada: ${Math.round(volL).toLocaleString('pt-BR')} kg` : delta === null ? 'sem semana anterior para comparar' : `${delta >= 0 ? '+' : ''}${delta}% contra a semana passada`)}
+        ${statRow('', 'trend', '#4ade80', `${Math.round(volW).toLocaleString(LOCALE)} <small>kg</small>`, 'Volume na semana', !volW && volL ? `semana passada: ${Math.round(volL).toLocaleString(LOCALE)} kg` : delta === null ? 'sem semana anterior para comparar' : `${delta >= 0 ? '+' : ''}${delta}% contra a semana passada`)}
         ${statRow('', 'clock', '#60a5fa', `${countUp(minW)} <small>min</small>`, 'Tempo treinando', 'nesta semana')}
         ${statRow('', 'trophy', '#facc15', countUp(ses.length), 'Treinos no total', `+${ses.length * RULES.workout} XP com treino`)}
       </div>

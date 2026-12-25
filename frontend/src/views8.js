@@ -102,8 +102,8 @@ const asMd = s => typeof mdToHtml === 'function' ? mdToHtml(s) : esc(s).replace(
 const TOOL_LABEL = { get_today: 'hoje', get_progress: 'progresso', get_identity: 'identidade', list_habits: 'hábitos', complete_habit: 'checklist', list_goals: 'metas', get_goal: 'meta', next_actions: 'planos de ação', get_routine: 'rotina', create_reminder: 'lembretes', list_reminders: 'lembretes', complete_reminder: 'lembretes', search_notes: 'notas', read_note: 'notes', create_note: 'notas', append_diary: 'diário', vices_status: 'vícios', recent_workouts: 'treinos', finance_summary: 'finanças', finance_entries: 'lançamentos', search_everything: 'busca' };
 // ferramentas da IA: consultar (o quê), criar (o quê), marcar_feito (o quê)
 const PRETTY_TOOL = { acoes: 'ações', acao: 'ação', vicios: 'vícios', vicio: 'vício', financas: 'finanças', diario: 'diário', habitos: 'hábitos', habito: 'hábito', lancamento: 'lançamento', lancamentos: 'lançamentos', bloco_rotina: 'bloco da rotina', revisao_semana: 'revisão da semana', canalizacao: 'canalização', modulos: 'módulos' };
-const pt = k => PRETTY_TOOL[k] || String(k || '').replace(/_/g, ' ');
-const toolLabel = t => t.name === 'consultar' ? `consultou ${pt(t.args?.o_que || 'dados')}` : t.name === 'criar' ? `criou ${pt(t.args?.tipo)}` : t.name === 'marcar_feito' ? `marcou ${pt(t.args?.tipo)}` : `consultou ${TOOL_LABEL[t.name] || t.name}`;
+const pt = k => t(PRETTY_TOOL[k] || String(k || '').replace(/_/g, ' ')); // t(): o substantivo em inglês, quando for o caso (i18n.js)
+const toolLabel = t => t.name === 'consultar' ? `consultou ${pt(t.args?.o_que || 'dados')}` : t.name === 'criar' ? `criou ${pt(t.args?.tipo)}` : t.name === 'marcar_feito' ? `marcou ${pt(t.args?.tipo)}` : `consultou ${TOOL_LABEL[t.name] ? window.t(TOOL_LABEL[t.name]) : t.name}`;
 const fsize = b => b > 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
 const fileIcon = mime => /^image\//.test(mime) ? 'image' : /^audio\//.test(mime) ? 'volume' : /^video\//.test(mime) ? 'film' : /pdf/.test(mime) ? 'book' : 'note';
 function attHtml(a) {
@@ -264,13 +264,13 @@ function asInit() {
 function homeChat(full) {
   asInit();
   const per = asPersona(), open = full || AS.open;
-  return `<section class="hc${open ? ' open' : ''}${full ? ' full' : ''}${AS.max ? ' max' : ''}" id="hc" aria-label="Conversa com a ${APP}">
+  return `<section class="hc${open ? ' open' : ''}${full ? ' full' : ''}${AS.max ? ' max' : ''}" id="hc" aria-label="Conversa com o ${APP}">
     <div class="hc-body"><div class="hc-inner">
       <div class="hc-head" id="hcHead">${hcHead(full)}</div>
       <div id="asMsgs" class="as-msgs hc-msgs"></div>
     </div></div>
     <div id="asFiles" class="as-files" style="display:none"></div>
-    <form class="askbar hc-bar" id="askf" aria-label="Fale com a ${APP}">
+    <form class="askbar hc-bar" id="askf" aria-label="Fale com o ${APP}">
       <span class="askbar-ic">${per && per.icon ? `<span style="font-size:16px">${esc(per.icon)}</span>` : ic('sparkle', 17)}</span>
       <textarea id="asInput" class="askbar-in" rows="1" enterkeyhint="send" autocomplete="off" placeholder="${per ? `Mensagem para ${esc(per.name)}…` : `Fale com o ${APP}…`}" aria-label="Mensagem" title="Marque um hábito, pergunte o que falta hoje, mande uma foto"></textarea>
       <button type="button" class="iconbtn as-clip" data-a="asAttach" aria-label="Anexar arquivo" title="Anexar (ou arraste e solte, ou cole uma imagem)">${ic('clip', 17)}</button>

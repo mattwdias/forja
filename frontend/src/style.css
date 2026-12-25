@@ -1316,3 +1316,7 @@ body.hc-max .main.fade-in{animation:none} /* opacidade animada no .main prenderi
   /* Autocontrole: "No seu recorde" numa linha */
   .vc-rec{white-space:nowrap}
 }
+
+/* ===== seletor de idioma (i18n.js): login e Perfil ===== */
+.lang-sw{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.card .lang-sw:not(.mt16){justify-content:flex-start}

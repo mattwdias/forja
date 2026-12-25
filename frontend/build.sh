@@ -3,7 +3,7 @@
 set -e
 cd "$(dirname "$0")"
 mkdir -p dist
-JS="src/core.js src/views1.js src/views2.js src/views3.js src/views4.js src/views5.js src/views6.js src/views7.js src/views8.js src/views9.js src/voz.js src/views10.js src/views11.js src/views12.js src/views13.js src/views14.js src/views15.js"
+JS="src/i18n.js src/i18n-en.js src/core.js src/views1.js src/views2.js src/views3.js src/views4.js src/views5.js src/views6.js src/views7.js src/views8.js src/views9.js src/voz.js src/views10.js src/views11.js src/views12.js src/views13.js src/views14.js src/views15.js"
 # page <saída> <manifest> <ícone do iPhone> <nome na tela inicial> <arquivos extras antes do client.js>
 page() {
 {

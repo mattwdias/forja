@@ -13,7 +13,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const sum = a => a.reduce((s, v) => s + v, 0);
-const brl = v => (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const brl = v => (v || 0).toLocaleString(LOCALE, { style: 'currency', currency: 'BRL' });
 const pad = n => String(n).padStart(2, '0');
 
 /* ---------- datas no fuso do usuário ---------- */
@@ -23,7 +23,7 @@ function dayKey(d = new Date()) {
   catch { return d.toISOString().slice(0, 10); }
 }
 function nowHM(d = new Date()) {
-  try { return new Intl.DateTimeFormat('pt-BR', { timeZone: tz(), hour: '2-digit', minute: '2-digit', hour12: false }).format(d); }
+  try { return new Intl.DateTimeFormat(LOCALE, { timeZone: tz(), hour: '2-digit', minute: '2-digit', hour12: false }).format(d); }
   catch { return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
 }
 const today = () => dayKey();
@@ -33,10 +33,10 @@ function diffDays(a, b) { return Math.round((parseDay(b) - parseDay(a)) / 864e5)
 function weekday(k) { return parseDay(k).getUTCDay(); } // 0=dom
 function weekStart(k) { const wd = weekday(k); return addDays(k, -((wd + 6) % 7)); } // segunda
 const DOW = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
-const DOW_S = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
-const MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-function fmtDay(k, opt = { weekday: 'long', day: 'numeric', month: 'long' }) { return parseDay(k).toLocaleDateString('pt-BR', { ...opt, timeZone: 'UTC' }); }
-function fmtShort(k) { return parseDay(k).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', timeZone: 'UTC' }); }
+const DOW_S = EN ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] : ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+const MES = EN ? ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] : ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+function fmtDay(k, opt = { weekday: 'long', day: 'numeric', month: 'long' }) { return parseDay(k).toLocaleDateString(LOCALE, { ...opt, timeZone: 'UTC' }); }
+function fmtShort(k) { return parseDay(k).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', timeZone: 'UTC' }); }
 function tsDay(ts) { return dayKey(new Date(ts)); }
 function tsHM(ts) { return nowHM(new Date(ts)); }
 function daysSinceTs(ts) { return Math.max(0, Math.floor((Date.now() - ts) / 864e5)); }

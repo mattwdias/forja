@@ -144,6 +144,7 @@ ${modOn('diary') ? `<div class="card"><div class="row between"><div><div class="
       <div class="card"><div class="ctitle">Fuso horário</div><p class="small muted mb12">É o fuso que decide o que é "hoje": quando o checklist zera e quando o XP entra e sai. Agora são ${nowHM()}.</p><div class="row"><select class="input" data-c="tz">${TZS.map(([v, l]) => `<option value="${v}" ${S.user.tz === v ? 'selected' : ''}>${l}</option>`).join('')}${TZS.some(z => z[0] === S.user.tz) ? '' : `<option selected value="${S.user.tz}">${S.user.tz}</option>`}</select><button class="btn sm" data-a="tzDevice">Usar o do aparelho</button></div></div>
       <div class="card"><div class="ctitle">Sua cidade</div><p class="small muted mb12">Usada em Gerar quest, para sugerir eventos e lugares perto de você.</p><input class="input" data-c="city" value="${esc(S.user.city)}" placeholder="Ex.: São Paulo" maxlength="80"></div>
       ${apiCard()}
+      <div class="card"><div class="ctitle">Idioma</div><p class="small muted mb12">O app inteiro troca de língua. Conversas, notas e o que você escreveu ficam como estão.</p>${langSwitch('')}</div>
       <div class="card"><div class="ctitle">Seus dados</div><p class="small muted mb12">Tudo fica no banco SQLite do servidor (arquivo data/forja.db). Exportar gera um .zip com todos os dados (backup.json) e as notas em .md, por pasta.</p><div class="col"><button class="btn block" data-a="export">${ic('download', 15)} Exportar tudo (.zip)</button><label class="btn block">${ic('upload', 15)} Importar backup (.zip ou .json)<input type="file" accept=".zip,.json,application/zip,application/json" data-c="import" hidden></label><button class="btn block" data-a="demo">${ic('sparkle', 15)} Recarregar dados de exemplo</button><button class="btn block" data-a="logout">${ic('logout', 15)} Sair da conta</button><button class="btn danger block" data-a="wipe">${ic('trash', 15)} Apagar tudo e começar do zero</button></div></div>
     </div>
   </div>
@@ -243,7 +244,7 @@ function notesMd(rows) {
     return { name, data: fm.filter(Boolean).join('\n') + '\n\n' + (n.body || '') + '\n' };
   });
 }
-const ZIP_README = d => `Backup do ${APP} · ${new Date(d.exported_at).toLocaleString('pt-BR')}
+const ZIP_README = d => `Backup do ${APP} · ${new Date(d.exported_at).toLocaleString(LOCALE)}
 
 backup.json   todos os seus dados (hábitos, metas, rotina, diário, notas, fotos e o resto). Para restaurar,
               use Perfil → Importar backup e escolha este .zip (ou só o backup.json). Importar SUBSTITUI tudo.
@@ -273,7 +274,7 @@ async function importBackup(f) {
     const txt = zip ? new TextDecoder().decode(await zipRead(await f.arrayBuffer(), 'backup.json') || new Uint8Array()) : await f.text();
     d = JSON.parse(txt); if (!d || !d.tables) throw 0;
   } catch { return toast('Arquivo inválido: escolha o .zip ou o .json gerado por Exportar', 'bad'); }
-  const n = (d.tables.notes || []).length, when = d.exported_at ? new Date(d.exported_at).toLocaleString('pt-BR') : 'data desconhecida';
+  const n = (d.tables.notes || []).length, when = d.exported_at ? new Date(d.exported_at).toLocaleString(LOCALE) : 'data desconhecida';
   confirmBox('Importar este backup?', `Backup de ${esc(when)}${n ? `, com ${n} ${n === 1 ? 'nota' : 'notas'}` : ''}. Ele substitui todos os seus dados atuais. Exporte antes se quiser guardar o que tem agora.`, 'Importar e substituir', () => act('POST', '/api/import', d, 'Backup importado'));
 }
 
@@ -292,7 +293,7 @@ function onboarding() {
     <div class="grid mt24" style="gap:8px;text-align:left">${pillars.map(([i, a, b]) => `<div class="item"><span class="acc">${ic(i, 18)}</span><div><div class="lbl">${a}</div><div class="tiny muted">${b}</div></div></div>`).join('')}</div>
     <div class="field mt24" style="text-align:left"><label>Como você quer ser chamado?</label><input class="input" id="obn" value="${esc(O.name)}" placeholder="Seu nome" autofocus></div>
     <div class="col"><button class="btn pri block" data-a="obDemo">${ic('sparkle', 16)} Explorar com dados de exemplo</button><button class="btn block" data-a="obNext">Começar do zero</button></div>
-    <label class="small muted" style="display:inline-flex;gap:6px;align-items:center;margin-top:16px;cursor:pointer">${ic('upload', 14)} Já usa a ${APP}? <u>Restaurar um backup (.zip)</u><input type="file" accept=".zip,.json,application/zip,application/json" data-c="import" hidden></label>`;
+    <label class="small muted" style="display:inline-flex;gap:6px;align-items:center;margin-top:16px;cursor:pointer">${ic('upload', 14)} Já usa o ${APP}? <u>Restaurar um backup (.zip)</u><input type="file" accept=".zip,.json,application/zip,application/json" data-c="import" hidden></label>`;
   if (O.step === 1) body = `<h1 style="font-size:24px">O que você quer vencer?</h1><p class="muted mt8">Escolha os vícios que quer rastrear. Dá para mudar depois.</p><div class="row wrap mt16" style="justify-content:center">${SUG_VICES.map(v => `<button class="chip ${O.vices.includes(v) ? 'on' : ''}" data-a="obVice" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div><div class="row mt24" style="justify-content:space-between"><button class="btn" data-a="obBack">Voltar</button><button class="btn pri" data-a="obNext">Continuar</button></div>`;
   if (O.step === 2) body = `<h1 style="font-size:24px">O que você quer construir?</h1><p class="muted mt8">Escolha alguns hábitos para começar. Poucos e certeiros.</p><div class="row wrap mt16" style="justify-content:center">${SUG_HABITS.map(([h]) => `<button class="chip ${O.habits.includes(h) ? 'on' : ''}" data-a="obHabit" data-v="${esc(h)}">${esc(h)}</button>`).join('')}</div><div class="row mt24" style="justify-content:space-between"><button class="btn" data-a="obBack">Voltar</button><button class="btn pri" data-a="obFinish">Configurar meu sistema</button></div>`;
   return `<div style="min-height:100vh;display:grid;place-items:center;padding:20px"><div class="card hl fade-in" style="max-width:480px;width:100%;text-align:center;padding:30px">${body}</div></div>`;

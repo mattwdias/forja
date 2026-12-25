@@ -12,7 +12,7 @@ const VC = { hist: false, animFor: null };
 const goodName = () => (S.user.egos && S.user.egos.good) || 'Seu lado forte';
 const badName = () => (S.user.egos && S.user.egos.bad) || 'Seu lado fraco';
 const egoAv = (side, size = 34) => `<span class="vc-av ${side}" style="width:${size}px;height:${size}px;font-size:${Math.round(size * .42)}px">${side === 'good' && S.user.avatar ? `<img src="${esc(S.user.avatar)}" alt="">` : esc((side === 'good' ? goodName() : badName()).trim()[0] || '?').toUpperCase()}</span>`;
-const vcDate = k => parseDay(k).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(' de ', ' de ');
+const vcDate = k => parseDay(k).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(' de ', ' de ');
 const hmBR = ts => tsHM(ts).replace(':', 'h');
 function viceStats(v) {
   const d = daysSinceTs(v.since), best = Math.max(v.best, d);
