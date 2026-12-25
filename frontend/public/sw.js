@@ -6,7 +6,7 @@ const BUILD = { version: 'dev', files: [], screens: [] }; // preenchido pelo bui
 const PREFIX = 'forja-shell-', CACHE = PREFIX + BUILD.version;
 const ROOT = new URL('./', location).pathname; // '/' ou '/prod/'
 const SHELL = ['./', ...BUILD.files, 'manifest.webmanifest', 'favicon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'fundo-estacao.jpg',
-  'companion.html', 'companion.webmanifest', 'companion-192.png', 'companion-512.png', 'companion-touch.png']; // o companion (Faísca) também abre sem rede
+  'companion.html', 'companion.webmanifest', 'companion-192.png', 'companion-512.png', 'companion-touch.png']; // o companion também abre sem rede
 
 self.addEventListener('install', event => event.waitUntil((async () => {
   const cache = await caches.open(CACHE);

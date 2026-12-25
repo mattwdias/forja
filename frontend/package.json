@@ -2,7 +2,7 @@
   "name": "sigo-frontend",
   "version": "1.0.0",
   "private": true,
-  "description": "App web do Sigo (Angular) e o companion Faísca (TypeScript puro)",
+  "description": "App web do Sigo (Angular) e o Sigo Companion (TypeScript puro)",
   "scripts": {
     "start": "ng serve",
     "build": "npm run check && ng build && node build-extras.mjs",

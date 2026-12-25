@@ -1,8 +1,8 @@
 {
   "id": "./companion.html",
-  "name": "Faísca · companion do Sigo",
-  "short_name": "Faísca",
-  "description": "Só o chat e a voz do Sigo: pergunte, peça e ouça, por texto ou falando.",
+  "name": "Sigo Companion",
+  "short_name": "Companion",
+  "description": "Sigo com você em qualquer lugar: pergunte, peça e ouça, por texto ou falando.",
   "lang": "pt-BR",
   "start_url": "./companion.html#/assistant",
   "scope": "./companion",

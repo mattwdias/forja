@@ -1,4 +1,4 @@
-/* Companion do Sigo: só login, chat e voz. Sem fundo, sem enfeite. Claro ou escuro conforme o aparelho. */
+/* Sigo Companion: só login, chat e voz. Sem fundo, sem enfeite. Claro ou escuro conforme o aparelho. */
 :root{--bg:#0b0b0d;--fg:#ececef;--dim:#8b8b93;--line:rgba(255,255,255,.09);--soft:rgba(255,255,255,.06);--me:#1c1c21;--acc:#ff8a4c;--acc2:#ffb26b;--bad:#ff6b6b;color-scheme:dark}
 @media (prefers-color-scheme:light){:root{--bg:#fbfbfa;--fg:#151517;--dim:#77777f;--line:rgba(0,0,0,.09);--soft:rgba(0,0,0,.045);--me:#efefec;color-scheme:light}}
 *{box-sizing:border-box;margin:0}
@@ -8,7 +8,7 @@ button,input,textarea{font:inherit;color:inherit}
 button{background:none;border:0;cursor:pointer;padding:0}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:10px}
 #cp{height:100dvh;display:flex;flex-direction:column;max-width:720px;margin:0 auto;padding:env(safe-area-inset-top) 0 0}
-.mark{width:22px;height:22px;flex:none}
+.mark{display:block;width:22px;height:22px;flex:none}
 
 /* login */
 .login{flex:1;display:flex;flex-direction:column;justify-content:center;gap:28px;padding:32px 28px max(32px,env(safe-area-inset-bottom));max-width:380px;width:100%;margin:0 auto}

@@ -1,4 +1,4 @@
-// Companion do Sigo (companion.html, "Faísca"): só entrar, conversar e falar, em cima da mesma API do app.
+// Sigo Companion (companion.html): só entrar, conversar e falar, em cima da mesma API do app.
 // Página leve, sem Angular: abre rápido e instala à parte. A conta é a mesma do app.
 import { LOCALE } from '../app/core/i18n/language';
 import { ChatView } from './chat-view';
