@@ -3,7 +3,7 @@ import type { VideoCategoryDto, VideoDto } from '../../../../shared/api.types.ts
 import { all, countOf, exists, insert, one, owned, remove, rowsOf, run, transaction, update, value } from '../../db/db.ts';
 import type { VideoChannelRow, VideoRow } from '../../db/tables.ts';
 import type { User } from '../../game/user.ts';
-import { iso } from '../../lib/dates.ts';
+import { HOUR, iso } from '../../lib/dates.ts';
 import { badRequest, conflict, notFound } from '../../lib/errors.ts';
 import { messageOf, plain, uid } from '../../lib/util.ts';
 import { channelIdIn, latestShorts, latestVideos } from './youtube.ts';
@@ -60,11 +60,11 @@ export async function addChannel(user: User, { category_id, youtube_channel, nam
 /** Busca o que há de novo num canal. Se o YouTube falhar, guarda o erro no canal e segue. */
 async function refreshChannel(user: User, channel: VideoChannelRow) {
   try {
-    const videos = await latestVideos(channel.youtube_channel_id), shortVideos = await latestShorts(channel.youtube_channel_id).catch(() => []);
+    const [videos, shortVideos] = await Promise.all([latestVideos(channel.youtube_channel_id), latestShorts(channel.youtube_channel_id).catch(() => [])]);
     const save = `INSERT INTO videos (user_id,youtube_id,channel_id,title,channel_name,published_at,is_short) VALUES (?,?,?,?,?,?,?) ON CONFLICT(user_id,youtube_id)`;
     transaction(() => {
       for (const video of shortVideos) run(`${save} DO NOTHING`, user.id, video.id, channel.id, video.title, video.channel || channel.name, video.published, 1);
-      for (const video of videos) run(`${save} DO UPDATE SET title=excluded.title`, user.id, video.id, channel.id, video.title, video.channel || channel.name, video.published, 0);
+      for (const video of videos) run(`${save} DO UPDATE SET title=excluded.title WHERE title<>excluded.title`, user.id, video.id, channel.id, video.title, video.channel || channel.name, video.published, 0);
     });
     const isUnnamed = channel.name === channel.youtube_channel_id;
     update('video_channels', channel.id, { last_fetched_at: Date.now(), last_error: null, name: (isUnnamed && videos[0]?.channel) || channel.name });
@@ -74,9 +74,10 @@ async function refreshChannel(user: User, channel: VideoChannelRow) {
     return { fetched: 0, ok: false, error: messageOf(error) };
   }
 }
-export async function refreshAll(user: User) {
-  const results = [];
-  for (const channel of rowsOf('video_channels', user)) results.push({ channel: channel.name, ...await refreshChannel(user, channel) });
+/** Todos os canais ao mesmo tempo; com `olderThanHours`, só os que estão há mais que isso sem busca. */
+export async function refreshAll(user: User, olderThanHours = 0) {
+  const channels = rowsOf('video_channels', user).filter(channel => (channel.last_fetched_at ?? 0) <= Date.now() - olderThanHours * HOUR);
+  const results = await Promise.all(channels.map(async channel => ({ channel: channel.name, ...await refreshChannel(user, channel) })));
   const ok = results.filter(result => result.ok).length;
   return { channels: results.length, ok, failed: results.length - ok, results };
 }

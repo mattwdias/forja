@@ -72,7 +72,7 @@ export const TIPS: Record<string, string[]> = {
   videos: [
     'Só os vídeos mais recentes dos canais que você escolheu, sem recomendação e sem rolagem infinita.',
     'Vídeo aberto some do feed. Use a estrela para guardar nos favoritos.',
-    'Atualizar busca os feeds do YouTube a partir do seu computador, sem chave de API.',
+    'Os vídeos novos chegam sozinhos quando você abre esta tela. Atualizar busca na hora.',
     'Shorts é um baralho finito: o tempo só conta enquanto toca e, quando acaba, a aba bloqueia por um tempo.',
   ],
   notes: [

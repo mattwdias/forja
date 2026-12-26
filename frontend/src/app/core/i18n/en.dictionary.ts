@@ -86,7 +86,6 @@ Ativas = Active
 Ativo = Active
 Atleta = Athlete
 Atualizar = Refresh
-Atualizar busca os feeds do YouTube a partir do seu computador, sem chave de API. = Refresh fetches the YouTube feeds from your computer, with no API key.
 Aurora = Aurora
 Autocontrole = Self-control
 Aço Temperado = Tempered Steel
@@ -1730,6 +1729,8 @@ Nenhuma vontade registrada nos últimos # dias. Quando ela vier, toque no botão
 Abrir no YouTube = Open on YouTube
 Não vi ainda = Not watched yet
 Buscando vídeos novos… = Looking for new videos…
+Buscando… = Looking…
+Os vídeos novos chegam sozinhos quando você abre esta tela. Atualizar busca na hora. = New videos arrive on their own when you open this screen. Refresh looks right away.
 Adicionando e buscando vídeos… = Adding and fetching videos…
 Canal adicionado, mas o YouTube não respondeu agora. Tente Atualizar depois. = Channel added, but YouTube didn't answer right now. Try Refresh later.
 Toque na estrela de um vídeo para guardar aqui. = Tap a video's star to keep it here.

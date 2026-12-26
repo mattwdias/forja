@@ -46,8 +46,8 @@ export class Videos {
     : { heading: 'Tudo visto por aqui', text: 'Você viu tudo desta categoria. Toque em Atualizar para buscar novos vídeos dos canais.' });
 
   constructor() {
-    void this.videos.refresh();
-    inject(ConnectionService).whenBack(() => void this.videos.refresh());
+    void this.videos.open();
+    inject(ConnectionService).whenBack(() => void this.videos.open());
   }
 
   protected play(video: VideoDto): void { this.modal.open(VideoDialog, { inputs: { video }, wide: true }); }

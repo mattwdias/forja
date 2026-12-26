@@ -14,6 +14,8 @@ export class VideoService {
   favorites() { return this.api.get<VideoDto[]>('/api/videos/favorites'); }
   feed(categoryId: string) { return this.api.get<VideoDto[]>('/api/videos/feed?category_id=' + categoryId); }
   async refreshFeeds() { return (await this.api.request<{ data: { ok: number; failed: number } }>('POST', '/api/videos/refresh')).data; }
+  /** Só nos canais parados há mais de `hours` horas, sem mostrar carregando. */
+  refreshOldFeeds(hours: number) { return this.api.request('POST', '/api/videos/refresh', { older_than_hours: hours }, { quiet: true }); }
   setWatched(id: string, on: boolean) { return this.api.request(on ? 'PUT' : 'DELETE', `/api/videos/${id}/watched`); }
   setFavorite(id: string, on: boolean) { return this.api.request(on ? 'PUT' : 'DELETE', `/api/videos/${id}/favorite`); }
 

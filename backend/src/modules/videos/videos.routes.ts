@@ -30,8 +30,9 @@ route('POST', '/api/videos/channels', {
 route('DELETE', '/api/videos/channels/:id', { tag: 'Videos', summary: 'Remove um canal e os vídeos guardados dele.' }, ({ user, params }) => videos.destroy('video_channels', user, params.id));
 
 route('POST', '/api/videos/refresh', {
-  async: true, tag: 'Videos', summary: 'Busca os vídeos novos e os Shorts de todos os canais (RSS do YouTube, até 15 por canal por vez; o arquivo vai acumulando).',
-}, ({ user }) => videos.refreshAll(user));
+  async: true, tag: 'Videos', summary: 'Busca os vídeos novos e os Shorts dos canais (RSS do YouTube, até 15 por canal por vez; o arquivo vai acumulando). Sem corpo, busca em todos; com older_than_hours, só nos que estão há mais que isso sem busca.',
+  body: { older_than_hours: 6 },
+}, ({ user, body }) => videos.refreshAll(user, read(body, { older_than_hours: number }).older_than_hours));
 
 /* ---------- vídeos ---------- */
 route('GET', '/api/videos/feed', {

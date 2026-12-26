@@ -1164,7 +1164,7 @@ curl -s -X DELETE "$BASE/api/vision-board/ID" \
 | `DELETE` | `/api/videos/categories/:id` | Apaga a categoria, seus canais e vídeos guardados (favoritos também). |
 | `POST` | `/api/videos/channels` | Adiciona um canal do YouTube a uma categoria e já busca os vídeos. Aceita o ID UC… ou um link youtube.com/channel/UC… |
 | `DELETE` | `/api/videos/channels/:id` | Remove um canal e os vídeos guardados dele. |
-| `POST` | `/api/videos/refresh` | Busca os vídeos novos e os Shorts de todos os canais (RSS do YouTube, até 15 por canal por vez; o arquivo vai acumulando). |
+| `POST` | `/api/videos/refresh` | Busca os vídeos novos e os Shorts dos canais (RSS do YouTube, até 15 por canal por vez; o arquivo vai acumulando). Sem corpo, busca em todos; com older_than_hours, só nos que estão há mais que isso sem busca. |
 | `GET` | `/api/videos/feed` | Os vídeos mais recentes de cada canal (padrão 15 por canal), sem os já vistos. Filtre por categoria. |
 | `GET` | `/api/videos/search` | Busca em todos os vídeos guardados (ignora acento e caixa; "jejum" acha "jejuar"). |
 | `GET` | `/api/videos/favorites` | Vídeos favoritos. |
@@ -1221,11 +1221,13 @@ curl -s -X DELETE "$BASE/api/videos/channels/ID" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
-**POST /api/videos/refresh** — Busca os vídeos novos e os Shorts de todos os canais (RSS do YouTube, até 15 por canal por vez; o arquivo vai acumulando).
+**POST /api/videos/refresh** — Busca os vídeos novos e os Shorts dos canais (RSS do YouTube, até 15 por canal por vez; o arquivo vai acumulando). Sem corpo, busca em todos; com older_than_hours, só nos que estão há mais que isso sem busca.
 
 ```bash
 curl -s -X POST "$BASE/api/videos/refresh" \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"older_than_hours":6}'
 ```
 
 **GET /api/videos/feed** — Os vídeos mais recentes de cada canal (padrão 15 por canal), sem os já vistos. Filtre por categoria.
