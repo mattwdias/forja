@@ -9,8 +9,8 @@ export interface ScreenGroup { name: string; screens: Screen[] }
  */
 export const NAV_LADDER: ScreenGroup[] = [
   { name: '', screens: [{ id: 'dashboard', name: 'Início', icon: 'home' }] },
-  { name: 'Direção', screens: [{ id: 'goals', name: 'Metas', icon: 'target' }, { id: 'vision-board', name: 'Vision board', icon: 'image' }] },
-  { name: 'Execução', screens: [{ id: 'routine', name: 'Rotina', icon: 'clock' }, { id: 'checklist', name: 'Hábitos', icon: 'checksq' }] },
+  { name: 'O que eu quero', screens: [{ id: 'goals', name: 'Metas', icon: 'target' }, { id: 'vision-board', name: 'Vision board', icon: 'image' }] },
+  { name: 'O que eu repito', screens: [{ id: 'routine', name: 'Rotina', icon: 'clock' }, { id: 'checklist', name: 'Hábitos', icon: 'checksq' }] },
   { name: 'Reflexão', screens: [{ id: 'diary', name: 'Diário', icon: 'book' }, { id: 'notes', name: 'Notas', icon: 'note' }] },
   { name: 'Força', screens: [{ id: 'challenges', name: 'Desafios', icon: 'flag' }, { id: 'workouts', name: 'Treinos', icon: 'dumbbell' }] },
   { name: 'Recursos', screens: [{ id: 'finance', name: 'Finanças', icon: 'wallet' }, { id: 'videos', name: 'Vídeos', icon: 'film' }] },

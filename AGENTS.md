@@ -6,6 +6,19 @@ Mapa do sistema para agentes de código. Leia isto antes de abrir arquivos: aqui
 
 Mais fundo, só se precisar: [detalhes por assunto](docs/DETALHES.md) (marca, IA, personas, fotos, backup, companion, idiomas) · [API](docs/API.md) (gerada) · [regras do app e da IA](docs/GUIA.md) · [voz](docs/VOZ.md) · [desenhos da nuvem](docs/ARQUITETURA.md) · [deploy e custos](docs/DEPLOY.md) · [variáveis de ambiente](README.md).
 
+## Os 4 passos
+
+É a ideia do dono sobre como o sistema funciona. Tela, texto ou função nova entra em um destes passos e usa estes nomes:
+
+| Passo | O que entra | Onde fica no Sigo |
+|---|---|---|
+| 1. Quem eu sou | Identidade + Valores e princípios | cartão no topo de Metas |
+| 2. O que eu quero | Metas + Vision board | duas telas, Metas antes |
+| 3. Como eu chego | Plano de ação | dentro de cada meta |
+| 4. O que eu repito | Rotina + Hábitos (checklist do dia, Vícios e Egos) | duas telas |
+
+A pessoa vê os passos em **Mais → Como o Sigo se conecta** (`layout/prelude/`) e a IA os lê em `ai/guide.ts`. Mudou um passo: mude nos dois, aqui e no [guia](docs/GUIA.md#o-sistema-em-cadeia).
+
 ## Regras
 
 - **Todo push na `main` publica na AWS.** Trabalhe numa branch, abra PR e só faça merge com o sim do dono.
