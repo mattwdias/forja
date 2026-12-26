@@ -4,7 +4,7 @@ Mapa do sistema para agentes de código. Leia isto antes de abrir arquivos: aqui
 
 **Sigo** é um sistema de vida gamificado: metas, rotina, hábitos, diário, finanças… com XP e um assistente de IA por chat e voz. Um app web Angular (`frontend/`) conversa com uma API REST em Node + Express (`backend/`), **tudo em TypeScript estrito**, com os tipos da API divididos entre os dois (`shared/api.types.ts`). Roda no computador com SQLite e na AWS com Lambda + DynamoDB. O modelo de linguagem fica **fora da AWS**: um Qwen4 no PC do dono, que a Lambda alcança pela Tailscale ([servidor do modelo](#servidor-do-modelo-llm-local)). Ouvir e falar rodam no aparelho da pessoa.
 
-Mais fundo, só se precisar: [detalhes por assunto](docs/DETALHES.md) (marca, IA, personas, fotos, backup, companion, idiomas) · [API](docs/API.md) (gerada) · [regras do app e da IA](docs/GUIA.md) · [voz](docs/VOZ.md) · [desenhos da nuvem](docs/ARQUITETURA.md) · [deploy e custos](docs/DEPLOY.md) · [variáveis de ambiente](README.md).
+Mais fundo, só se precisar: [detalhes por assunto](docs/DETALHES.md) (marca, IA, personas, fotos, backup, idiomas) · [API](docs/API.md) (gerada) · [regras do app e da IA](docs/GUIA.md) · [voz](docs/VOZ.md) · [desenhos da nuvem](docs/ARQUITETURA.md) · [deploy e custos](docs/DEPLOY.md) · [variáveis de ambiente](README.md).
 
 ## Os 4 passos
 
@@ -92,7 +92,7 @@ frontend/src/app/
   model/                LifeState (GET /api/state com as contas prontas), listas fixas, navigation.ts (menu)
   ui/                   design system próprio (sigo-*). Procure aqui antes de desenhar algo
   layout/               menu, tour, prelúdio, player, avisos      core/  datas, i18n, markdown, zip, base-path
-frontend/src/voice/ workers/ companion/   voz no aparelho e o Sigo Companion (sem Angular; build-extras.mjs)
+frontend/src/voice/ workers/   voz no aparelho (sem Angular; build-extras.mjs)
 infra/                  forja.yml (pilha), bootstrap.sh (cria/atualiza), deploy.sh (publica), api.ts (rotas do API Gateway)
 ```
 
@@ -213,7 +213,7 @@ Mudou algum? `gh workflow run deploy.yml --ref main` reinicia as Lambdas com os 
 - Inglês: o `Translator` troca o texto já desenhado pelo dicionário. Monte a frase inteira num `{{ }}` só; o que a pessoa escreveu leva `translate="no"`. O que falta aparece em `sigoTranslator.missing` no console.
 - Cache: arquivo com hash no nome vale um ano; páginas, `sw.js` e `voz-*.js` são conferidos sempre. A regra está em `http/app.ts` e em `infra/deploy.sh`: mude os dois. Ícone novo: suba o `?v=N` nos `.html` e manifests.
 - Voz (detecção, Bem-te-vi, Moonshine e Whisper, Paradee, "Só a minha voz") roda no aparelho, em workers. Leia as armadilhas em [docs/VOZ.md](docs/VOZ.md) antes de mexer.
-- **Sigo Companion** (`/companion.html`): chat e voz numa página só, com textos próprios em `companion/texts.ts`. Divide com o app o token, o idioma e `src/voice/`.
+- **O Companion copia a voz daqui**, num commit fixo: `src/voice/`, `src/workers/`, `shared/` e algumas peças de `app/core/`. Consertou a voz? Leve para lá com `npm run voz -- <commit>`, no repositório dele. `/companion.html` só redireciona para o endereço novo.
 
 ## Nuvem (AWS)
 

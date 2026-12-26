@@ -2,11 +2,11 @@
   "name": "sigo-frontend",
   "version": "1.0.0",
   "private": true,
-  "description": "App web do Sigo (Angular) e o Sigo Companion (TypeScript puro)",
+  "description": "App web do Sigo (Angular) e os workers de voz",
   "scripts": {
     "start": "ng serve",
     "build": "npm run check && ng build && node build-extras.mjs",
-    "check": "tsc -p tsconfig.companion.json --noEmit && tsc -p tsconfig.worker.json --noEmit",
+    "check": "tsc -p tsconfig.worker.json --noEmit",
     "test": "node --test --experimental-strip-types 'test/*.test.mts'"
   },
   "dependencies": {

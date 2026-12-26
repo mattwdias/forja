@@ -39,7 +39,7 @@ Testado no Chromium sem tela, simulando cada falha: nos quatro casos a frase sai
 | Arquivo | O que faz |
 |---|---|
 | `frontend/src/app/screens/dashboard/voice-mode/` | o modo voz na tela: estados, interrupção e ajustes |
-| `frontend/src/voice/` | o que o app e o companion dividem: `ear.ts` (ouvido), `mouth.ts` (fala), `voice-audio.ts` (saída sem eco), `wake-word.ts` (palavra de ativação), `browser-speech.ts` (a reserva com a voz do navegador), `device.ts` (celular fraco ou forte), `settings.ts` (ajustes guardados no aparelho), `crash-guard.ts` (a página morreu com a voz ligada?), `voiceprint.ts` (a regra de "é a mesma voz?"), `enrollment.ts` (as frases da calibragem e o que é recusado), `voiceprint-store.ts` (a assinatura guardada no aparelho) e `protocol.ts` (as mensagens dos workers) |
+| `frontend/src/voice/` | a voz no app, que o Sigo Companion copia daqui num commit fixo: `ear.ts` (ouvido), `mouth.ts` (fala), `voice-audio.ts` (saída sem eco), `wake-word.ts` (palavra de ativação), `browser-speech.ts` (a reserva com a voz do navegador), `device.ts` (celular fraco ou forte), `settings.ts` (ajustes guardados no aparelho), `crash-guard.ts` (a página morreu com a voz ligada?), `voiceprint.ts` (a regra de "é a mesma voz?"), `enrollment.ts` (as frases da calibragem e o que é recusado), `voiceprint-store.ts` (a assinatura guardada no aparelho) e `protocol.ts` (as mensagens dos workers) |
 | `frontend/src/workers/voz-ouvido.ts` | worker do ouvido: abre os modelos e troca mensagens com a página |
 | `frontend/src/workers/listener.ts` | separa as falas, confere de quem é a voz e pede o texto |
 | `frontend/src/workers/speaker.ts` | o modelo que tira a assinatura da voz |

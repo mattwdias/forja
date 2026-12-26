@@ -144,9 +144,11 @@ O Sigo é o app principal, e outros dois podem entrar nele como extensões: o **
 
 ## Sigo Companion
 
-Um app à parte, só para conversar com o Sigo: abre em `companion.html` (no menu **…** do Sigo, **Sigo Companion**) e instala com nome e ícone próprios (no iPhone, Safari → Compartilhar → Adicionar à Tela de Início; no Android, Chrome → Instalar app). Usa o mesmo login, a mesma conta e os mesmos dados.
+Um app à parte, só para conversar com o Sigo: tem endereço próprio (abra pelo menu **…** do Sigo, **Sigo Companion**) e instala com nome e ícone próprios (no iPhone, Safari → Compartilhar → Adicionar à Tela de Início; no Android, Chrome → Instalar app). Usa o mesmo login, a mesma conta e os mesmos dados.
 
-É de propósito mínimo: **login, chat e voz**, mais nada. Sem fundo, sem cartões, sem abas; claro ou escuro conforme o aparelho, em português ou inglês (o mesmo idioma do app).
+Quem usava o endereço antigo, `companion.html`, é levado ao novo. Vale instalar de novo a partir dele: o ícone antigo continua abrindo, mas por dentro do navegador.
+
+É de propósito mínimo: **chat e voz**, mais nada. Sem fundo, sem cartões, sem abas; claro ou escuro conforme o aparelho, em português ou inglês.
 
 - **Chat:** escreva e o Sigo responde com os seus dados (o dia, o checklist, metas, lembretes…). A conversa continua quando você volta; **+** começa outra e a seta sai da conta.
 - **Voz:** com a caixa vazia, o botão é o **mic**. Tocou, a conversa vira voz e segue sozinha: você fala, ele responde falando e volta a ouvir, até você tocar em parar (ou 3 minutos sem ninguém falar). Falou por cima, ele para e escuta. Diga **pare de falar** (ou **stop talking**), ou toque no círculo, e ele cala e continua ouvindo. Ouve com o mesmo motor do modo voz do app (no aparelho) e fala com a voz do Sigo: em inglês, uma voz masculina americana (Puck); em português, uma masculina brasileira (Alex). Na primeira vez os modelos baixam (uns 60 MB em português, ou 75 MB em inglês; uma vez só): a legenda mostra quanto falta, e um som avisa quando já dá para falar. A tela fica acesa durante o modo voz. O atalho **Modo voz** do ícone já abre falando. O botão de pessoa ao lado do parar liga **Só a minha voz**: na primeira vez ele pede para ler 4 frases, e a calibragem do Companion instalado no iPhone é separada da do app.

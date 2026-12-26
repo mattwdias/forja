@@ -33,7 +33,7 @@ Prompt próprio e notas ligadas (nota, pasta ou tag) como base de conhecimento, 
 
 ## Entrar com biometria (passkey)
 
-Serve só para entrar: nada pede a digital ao abrir o app já logado, e o cofre continua na senha. O navegador fala com o aparelho (`app/core/passkey.ts`, usado também pelo Companion); o servidor confere em `http/webauthn.ts`, sem biblioteca.
+Serve só para entrar: nada pede a digital ao abrir o app já logado, e o cofre continua na senha. O navegador fala com o aparelho (`app/core/passkey.ts`); o servidor confere em `http/webauthn.ts`, sem biblioteca.
 
 - A passkey fica presa ao host de `FORJA_PUBLIC_URL`. No computador, abra por `localhost`: em `127.0.0.1` ou pelo IP da rede o navegador recusa.
 - O desafio não é gravado: leva a hora e um selo do servidor (`sharedSecret`, no DynamoDB em `S#passkeys`), vale 5 minutos e não entra duas vezes (`last_challenge_at`). Pedir um desafio é livre, então não pode custar gravação.
@@ -53,14 +53,14 @@ A conta roda no máximo 10 Lambdas ao mesmo tempo, e cada foto é uma chamada. N
 
 O `.zip` é montado e lido no navegador (`core/zip.ts`, `core/backup-files.ts`, `service/backup.service.ts`). Quem restaura é o `backup.json` (o mesmo JSON de `GET /api/export` → `POST /api/import`); as `.md` em `notas/` são só a cópia legível. Tabela nova em `USER_TABLES` (`db/tables.ts`) entra sozinha.
 
-## Sigo Companion
+## Extensões e o login dos outros apps
 
-Página própria em TypeScript puro (`frontend/src/companion/`), montada pelo `build-extras.mjs` num arquivo só, de uns 33 KB. Três coisas: login, chat (`POST /api/assistant/messages` com `stream: true`, NDJSON) e voz em conversa contínua, com os mesmos workers do app.
+O Sigo Companion e o Teacher têm repositório, publicação e endereço próprios. O catálogo está em `game/extensions.ts`, e o que a pessoa adicionou fica em `settings.extensions`.
 
-- A conversa só começa com o ouvido aberto; até lá, a legenda diz "Preparando a voz" e um som avisa quando dá para falar. O reconhecimento do navegador é só reserva: ouve uma fala por vez e fica surdo enquanto o Sigo fala. Enquanto a voz do Sigo baixa, quem fala é a do navegador.
-- Enquanto o Sigo fala, o ouvido fica rígido, para o eco não interromper. No Chrome, a voz sai por uma conexão WebRTC local, que cancela o eco.
-- Falar por cima interrompe; "pare de falar" ou um toque no círculo cala, e ele continua ouvindo; 3 min sem fala desligam o modo voz; a tela fica acesa (Wake Lock).
-- A conversa aberta fica em `sigo.cp.conv`. Manifest próprio (`companion.webmanifest`). Mudou o chat do app? O companion não muda junto.
+- **Entrar:** o app sorteia um segredo e manda a pessoa para `#/connect`; o Sigo a devolve com um código que vale 2 minutos, uma vez, e só com aquele segredo (`modules/auth/app-login.service.ts`). O código vai depois do `#`, então não chega a servidor nem a log.
+- **Token do Companion:** `api_tokens.kind = 'app'`, 30 dias. Só alcança as rotas com `apps: ['companion']`. Redefinir a senha pelo e-mail o derruba, junto com as sessões; trocar no Perfil, não.
+- **CORS:** só para o endereço de quem usa a API, tirado de `FORJA_APP_COMPANION_URL`.
+- **`/companion.html`:** era onde o Companion morava. Hoje redireciona para o endereço novo.
 
 ## Idiomas
 

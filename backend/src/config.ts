@@ -29,7 +29,7 @@ export const config = {
   publicUrl,
   /** os outros apps do ecossistema (game/extensions.ts); vazio = não aparece */
   apps: {
-    companion: (env.FORJA_APP_COMPANION_URL || `${publicUrl}/companion.html`).trim(),
+    companion: (env.FORJA_APP_COMPANION_URL || '').trim(),
     teacher: (env.FORJA_APP_TEACHER_URL || '').trim(),
   },
   /** vazio = sem e-mail; 'console' = imprime no terminal; "Sigo <voce@dominio.com>" = Amazon SES */
