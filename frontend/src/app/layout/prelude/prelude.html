@@ -3,7 +3,9 @@
     <div class="eyebrow">{{ greeting }}, {{ life().firstName }}</div>
     <h1 class="pl-h">Como o Sigo se conecta</h1>
     <sigo-system-map (opened)="openScreen($event)" />
-    <p class="pl-sub">{{ text() }}</p>
+    <ol class="pl-steps">
+      @for (step of steps; track step.name) { <li><b>{{ step.name }}</b><span>{{ step.what }}</span></li> }
+    </ol>
     <button class="btn pri pl-go" (click)="leave()" #enter>Entrar <sigo-icon name="chev" [size]="15" /></button>
   </div>
 </div>
