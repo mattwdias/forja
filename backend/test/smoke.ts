@@ -407,10 +407,12 @@ async function testVault(cited: Note): Promise<void> {
   await call('DELETE', conversation);
 }
 async function testAttachment(conversation_id: string | undefined, aiConnected: boolean): Promise<void> {
-  calls += 2;
-  const upload = await fetch(`${base}/api/assistant/attachments`, {
-    method: 'POST', headers: { ...origin, authorization: `Bearer ${token}`, 'content-type': 'image/png', 'x-filename': encodeURIComponent('foto teste.png') }, body: Buffer.from('89504e470d0a1a0a', 'hex'),
+  calls += 3;
+  const send = (name: string, type: string, body: Buffer<ArrayBuffer>) => fetch(`${base}/api/assistant/attachments`, {
+    method: 'POST', headers: { ...origin, authorization: `Bearer ${token}`, 'content-type': type, 'x-filename': encodeURIComponent(name) }, body,
   });
+  check('um arquivo .json também sobe', (await send('dados.json', 'application/json', Buffer.from('{"a":1}'))).status === 201);
+  const upload = await send('foto teste.png', 'image/png', Buffer.from('89504e470d0a1a0a', 'hex'));
   const { data } = await upload.json() as { data?: { id: string; url: string } };
   check('o anexo sobe', upload.status === 201 && !!data?.id, upload.status);
   if (!data) return;
@@ -496,13 +498,17 @@ else {
   check('o app recebe a conta certa', user.email === email && !!session, user);
   await trade(ticket, 400); // o mesmo código não entra duas vezes
 
+  const { ai_connected } = await get<AssistantInfo>('/api/assistant');
   await as(session!.token, async () => {
     await get('/api/auth/me');
     await post('/api/voice/phonemize', { text: 'Oi.' });
     // a IA age por inteiro (aqui, cria um lembrete), mas o app sozinho não alcança o resto
     const { conversation_id } = await post<AnswerDto>('/api/assistant/messages', { content: 'me lembra de regar as plantas amanhã às 10h' });
     await get(`/api/assistant/conversations/${conversation_id}`);
-    for (const path of ['state', 'notes', 'export', 'reminders', 'auth/tokens', 'extensions']) await refuses(403, 'GET', `/api/${path}`);
+    await testAttachment(conversation_id, ai_connected);
+    await get('/api/personas');
+    await refuses(403, 'POST', '/api/personas', { name: 'x', prompt: 'x' }); // escolhe com quem falar, mas não cria nem muda
+    for (const path of ['state', 'notes', 'export', 'reminders', 'auth/tokens', 'extensions', 'assistant/conversations']) await refuses(403, 'GET', `/api/${path}`);
     await refuses(403, 'POST', '/api/auth/tokens', { name: 'x' });
     await refuses(403, 'POST', '/api/auth/apps/code', { app: 'companion', challenge: hash('x'), state });
     await post('/api/auth/logout');
@@ -510,9 +516,11 @@ else {
   });
   if (listed.some(({ id }) => id === 'teacher')) check('o Teacher recebe só quem é a pessoa, sem token', !(await trade(await connect('teacher'))).session);
 
-  const ask = (from: string) => fetch(base + '/api/assistant/messages', { method: 'OPTIONS', headers: { origin: from, 'access-control-request-method': 'POST', ...origin } });
+  const ask = (from: string) => fetch(base + '/api/assistant/attachments', { method: 'OPTIONS', headers: { origin: from, 'access-control-request-method': 'POST', ...origin } });
   const theirs = new URL(companion.url).origin;
-  check('o navegador deixa o Companion chamar a API', (await ask(theirs)).headers.get('access-control-allow-origin') === theirs);
+  const allowed = (await ask(theirs)).headers;
+  check('o navegador deixa o Companion chamar a API', allowed.get('access-control-allow-origin') === theirs);
+  check('e mandar arquivo com nome', !!allowed.get('access-control-allow-headers')?.includes('x-filename'));
   check('e só ele', !(await ask('https://outro.exemplo.com')).headers.has('access-control-allow-origin'));
 
   const old = await fetch(base + '/companion.html', { redirect: 'manual', headers: origin });

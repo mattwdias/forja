@@ -136,11 +136,11 @@ O app funciona em **português (Brasil)** e em **inglês (EUA)**. Na primeira ve
 
 ## Extensões
 
-O Sigo é o app principal, e outros dois podem entrar nele como extensões: o **Sigo Companion** (só chat e voz) e o **Teacher** (professor de inglês por voz). Cada um é um app à parte, com endereço e ícone próprios, e também funciona sozinho. **A conta é uma só, a do Sigo.**
+O Sigo é o app principal, e outros dois podem entrar nele como extensões: o **Sigo Companion** (chat e voz) e o **Teacher** (professor de inglês por voz). Cada um é um app à parte, com endereço e ícone próprios, e também funciona sozinho. **A conta é uma só, a do Sigo.**
 
 - **Adicionar ou tirar:** menu **…** → **Extensões**. Os dois já vêm adicionados, no topo do menu **…**. Tirar do menu não apaga nada, e dá para adicionar de novo quando quiser.
 - **Entrar:** aberto pelo menu, o app já entra com a sua conta. Aberto sozinho, o botão **Entrar com o Sigo** leva à tela de entrar do Sigo (senha ou biometria) e volta. No iPhone, cada app instalado guarda o próprio login, então pede para entrar uma vez em cada um.
-- **O que cada um vê:** o Companion usa o chat e a voz; o Teacher recebe só o seu nome e e-mail. Entrando pelo Sigo, nenhum deles vê a sua senha.
+- **O que cada um vê:** o Companion usa o chat, a voz, os anexos da conversa e a lista das suas personas; o Teacher recebe só o seu nome e e-mail. Entrando pelo Sigo, nenhum deles vê a sua senha.
 
 ## Sigo Companion
 
@@ -150,7 +150,8 @@ Quem usava o endereço antigo, `companion.html`, é levado ao novo. Vale instala
 
 É de propósito mínimo: **chat e voz**, mais nada. Sem fundo, sem cartões, sem abas; claro ou escuro conforme o aparelho, em português ou inglês.
 
-- **Chat:** escreva e o Sigo responde com os seus dados (o dia, o checklist, metas, lembretes…). A conversa continua quando você volta; **+** começa outra e a seta sai da conta.
+- **Chat:** escreva e o Sigo responde com os seus dados (o dia, o checklist, metas, lembretes…). A conversa continua quando você volta; o lápis no topo começa outra, e a seta sai da conta.
+- **Arquivos e personas:** ficam atrás do **+**, ao lado do campo de texto. **Anexar arquivo** manda fotos, PDFs e outros arquivos (até 4 MB; as fotos são reduzidas antes); no computador, dá para colar ou soltar na página. **Falar com** troca o Sigo por uma persona sua, e aí começa uma conversa nova. Criar e editar personas é no Sigo.
 - **Voz:** com a caixa vazia, o botão é o **mic**. Tocou, a conversa vira voz e segue sozinha: você fala, ele responde falando e volta a ouvir, até você tocar em parar (ou 3 minutos sem ninguém falar). Falou por cima, ele para e escuta. Diga **pare de falar** (ou **stop talking**), ou toque no círculo, e ele cala e continua ouvindo. Ouve com o mesmo motor do modo voz do app (no aparelho) e fala com a voz do Sigo: em inglês, uma voz masculina americana (Puck); em português, uma masculina brasileira (Alex). Na primeira vez os modelos baixam (uns 60 MB em português, ou 75 MB em inglês; uma vez só): a legenda mostra quanto falta, e um som avisa quando já dá para falar. A tela fica acesa durante o modo voz. O atalho **Modo voz** do ícone já abre falando. O botão de pessoa ao lado do parar liga **Só a minha voz**: na primeira vez ele pede para ler 4 frases, e a calibragem do Companion instalado no iPhone é separada da do app.
 - **Claro ou escuro:** segue o aparelho. O sol ou a lua no topo troca, e a escolha fica guardada; se você voltar para o mesmo tema do aparelho, ele volta a seguir o aparelho.
 - Link para uma tela numa resposta abre o Sigo completo nessa tela.
