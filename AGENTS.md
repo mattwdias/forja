@@ -2,7 +2,7 @@
 
 Mapa do sistema para agentes de código. Leia isto antes de abrir arquivos: aqui está onde cada coisa mora, como roda e o que não pode quebrar.
 
-**Sigo** é um sistema de vida gamificado: metas, rotina, hábitos, diário, finanças… com XP e um assistente de IA por chat e voz. Um app web Angular (`frontend/`) conversa com uma API REST em Node + Express (`backend/`), **tudo em TypeScript estrito**, com os tipos da API divididos entre os dois (`shared/api.types.ts`). Roda no computador com SQLite e na AWS com Lambda + DynamoDB.
+**Sigo** é um sistema de vida gamificado: metas, rotina, hábitos, diário, finanças… com XP e um assistente de IA por chat e voz. Um app web Angular (`frontend/`) conversa com uma API REST em Node + Express (`backend/`), **tudo em TypeScript estrito**, com os tipos da API divididos entre os dois (`shared/api.types.ts`). Roda no computador com SQLite e na AWS com Lambda + DynamoDB. O modelo de linguagem fica **fora da AWS**: um Qwen4 no PC do dono, que a Lambda alcança pela Tailscale ([servidor do modelo](#servidor-do-modelo-llm-local)). Ouvir e falar rodam no aparelho da pessoa.
 
 Mais fundo, só se precisar: [detalhes por assunto](docs/DETALHES.md) (marca, IA, personas, fotos, backup, companion, idiomas) · [API](docs/API.md) (gerada) · [regras do app e da IA](docs/GUIA.md) · [voz](docs/VOZ.md) · [desenhos da nuvem](docs/ARQUITETURA.md) · [deploy e custos](docs/DEPLOY.md) · [variáveis de ambiente](README.md).
 
@@ -15,6 +15,7 @@ Mais fundo, só se precisar: [detalhes por assunto](docs/DETALHES.md) (marca, IA
 - **"forja" é o nome interno antigo e fica** (repositório, recursos da AWS, `FORJA_*`, `forja.token`, `X-Forja-Origin`, `forja.db`): trocar desloga todos e recria recursos com dados. Para a pessoa, o nome é sempre **Sigo** (masculino).
 - Textos do app, docs, comentários e commits em **português do Brasil**; código, rotas, campos JSON e códigos de erro em **inglês**.
 - **Notas privadas:** a tag `privada` nunca chega à IA (`PUBLIC_NOTES` em `ai/tools.ts`). Nota no cofre (`hidden=1`) não aparece em lugar nenhum: consulta nova à tabela `notes` leva `AND hidden=0`.
+- **O endereço público do servidor do modelo, o IP do PC e a senha não entram no repositório.** Ficam só no SSM e no PC.
 - O eSpeak NG é GPL-3: roda só no servidor, nunca vai para o navegador.
 - Ao parar um servidor de teste, mate só o PID que você subiu, nunca `node` em geral.
 
@@ -26,13 +27,16 @@ npm run dev                       # só o backend, reiniciando a cada mudança
 npm --prefix frontend start       # só o frontend, em :4200 (com o backend em :3000)
 npm run build                     # confere os tipos dos dois lados e gera frontend/dist
 npm -w backend run check          # só os tipos do backend, infra e scripts
-npm run test:unit                 # testes unitários do frontend
+npm run test:unit                 # testes unitários do frontend e do backend
 npm run docs                      # regera docs/API.md
 
 # testar sem tocar nos dados reais (sem IA)
 cd backend && PORT=3077 FORJA_DB=/tmp/teste.db FORJA_LLM_KEY= node src/server.ts
 node backend/test/smoke.ts http://127.0.0.1:3077                               # API inteira
 python3 frontend/test/ui.py http://localhost:3077 <pasta-de-prints> [chrome]   # telas (Playwright); em 127.0.0.1 não há biometria
+
+# testar com o modelo local, na mesma rede do PC (sempre com FORJA_LLM_KEY, senão vai a chave do .env)
+cd backend && PORT=3077 FORJA_DB=/tmp/teste.db FORJA_LLM_URL=http://<ip-do-pc>:18080/v1 FORJA_LLM_KEY=local FORJA_LLM_MODEL=Qwen4-35B-A3B node src/server.ts
 ```
 
 O Node roda os `.ts` direto, sem compilar: importe com a extensão (`./x.ts`), use `import type` para tipos e nada de `enum` ou `private x` no construtor.
@@ -122,13 +126,50 @@ route('POST', '/api/vices', { status: 201, tag: 'Vices', summary: 'O que faz…'
 
 ## Assistente (`backend/src/ai/`)
 
-`brain.ts` responde: monta o papel (`roles/sigo-role.ts` ou `persona-role.ts`), chama o modelo (`llm.ts`, API no formato OpenAI; hoje Muse Glimmer pelo OpenRouter) e roda as ferramentas. Sem chave, ou se a IA falhar, responde o cérebro local (`local/`, só regras); se ela falhou e ele não entendeu, avisa que está sem a IA (`outage`).
+`brain.ts` responde: monta o papel (`roles/sigo-role.ts` ou `persona-role.ts`), chama o modelo (`llm.ts`, API no formato OpenAI; em produção, o Qwen4 do PC do dono) e roda as ferramentas, até 6 rodadas por mensagem. Sem chave, ou se a IA falhar, responde o cérebro local (`local/`, só regras); se ela falhou e ele não entendeu, avisa que está sem a IA (`outage`).
 
-- **Só três ferramentas do app, por decisão do dono:** `consultar`, `criar`, `marcar_feito` (`app-tools.ts`), mais `pesquisar_web` (`web-search.ts`), que ele pediu porque a IA chutava fatos do mundo. Para a web vai só a frase da pesquisa, limpa por `personal-data.ts`. Editar e apagar ficam nas telas. As de `tools.ts` são do cérebro local e de `POST /api/assistant/tools/:name`.
+- **Só três ferramentas do app, por decisão do dono:** `consultar`, `criar`, `marcar_feito` (`app-tools.ts`), mais `pesquisar_web` (`web-search.ts`), que ele pediu porque a IA chutava fatos do mundo. Para a web vai só a frase da pesquisa, limpa por `personal-data.ts`; ela só existe com o OpenRouter, então hoje está fora do ar em produção. Editar e apagar ficam nas telas. As de `tools.ts` são do cérebro local e de `POST /api/assistant/tools/:name`.
 - `guide.ts` diz à IA como o app funciona, a situação da pessoa e os próximos passos; `day-plan.ts` faz o roteiro do dia. As listas saem do código, nunca do modelo.
 - `context.ts` mantém tudo em `FORJA_LLM_CONTEXT` tokens (o excesso vira resumo) e põe data e hora nas falas antigas; sem isso a IA repetia a hora de ontem.
 - Persona = prompt próprio + notas ligadas, presa à conversa, sem as ferramentas do app.
 - Teste sempre em conversa longa, na mesma `conversation_id`: é onde ela diz que fez sem fazer. Cada mensagem custa uma chamada.
+
+## Servidor do modelo (LLM local)
+
+```
+forja-backend-assistant ──HTTPS + senha──► Tailscale Funnel (endereço público .ts.net)
+                                              └─► PC do dono: proxy que confere a senha ─► Basalt em 127.0.0.1:18080/v1 ─► RTX 5060 Ti
+```
+
+| Peça | O quê |
+|---|---|
+| Máquina | PC do dono: Windows 11 + WSL2 (Ubuntu 24.04, Docker), RTX 5060 Ti com 16 GB de VRAM, 32 GB de RAM |
+| Motor | Basalt 0.11.0, feito para RTX 50. API no formato OpenAI, com ferramentas. Sem senha própria |
+| Modelo | `Qwen4-35B-A3B` (MoE: 35B no total, ~3B ativos por token), pacote STQ de 3 bits (IQ3), decodificação especulativa |
+| Contexto | até 262.144 tokens, KV `int8`. O Sigo usa no máximo `FORJA_LLM_CONTEXT` (32 mil); uma mensagem comum ocupa ~5,5 mil |
+| Raciocínio | `reasoning_effort` em toda chamada, vindo de `FORJA_LLM_REASONING` (`low`). O modelo aceita `none`, `low`, `high`, `xhigh` |
+| Velocidade | no gerador: 143 tok/s em prosa, 207 em código. Pelo Sigo, em `low`: 0,4 a 4,6 s por mensagem (medido na rede local, em 26/12/2026) |
+| Instalação | repositório `qwen4-35b-a3b-5060ti` do dono; ajustes em `~/llm-qwen4/qwen4.env`, serviço `qwen4.service` no WSL |
+
+**O que muda no Sigo:**
+
+- **Uma mensagem por vez** (1 slot): duas pessoas falando juntas entram em fila.
+- **Só texto.** Foto precisa de um modelo que leia imagem (o Basalt tem `Q4_VISION=dynamic`, desligado e não testado com o Sigo). PDF e `pesquisar_web` dependem do OpenRouter.
+- **Sem o PC, não há IA.** Ele tem de estar ligado, sem suspender e com o dono logado no Windows (nada sobe antes do login). Faltou, o cérebro local assume e avisa. Não há troca automática para o OpenRouter.
+- A Tailscale entra pela **Funnel** porque a Lambda fica fora de VPC e não participa da rede privada. Uma EC2 de ponte quebraria o custo zero.
+
+**Configuração em produção**, no SSM `/forja/env/` (as Lambdas leem ao ligar):
+
+| Parâmetro | Qwen4 local (hoje) | OpenRouter (reserva) |
+|---|---|---|
+| `FORJA_LLM_URL` | endereço `.ts.net` terminado em `/v1` | apagar o parâmetro |
+| `FORJA_LLM_MODEL` | `Qwen4-35B-A3B` | `qwen/qwen4-35b-a3b` ou `meta/muse-glimmer-1.5` |
+| `FORJA_LLM_KEY` (SecureString) | a senha do proxy | a chave do OpenRouter |
+| `FORJA_LLM_REASONING` | `low` | `low` |
+
+Mudou algum? `gh workflow run deploy.yml --ref main` reinicia as Lambdas com os valores novos. Troque URL, modelo e chave juntos: com a URL errada, a senha de um vai para o outro.
+
+**A IA não respondeu?** `aws logs tail /aws/lambda/forja-backend-assistant --since 1h --region sa-east-1 | grep "IA falhou"`: `401` é senha errada, `402` é crédito do OpenRouter no fim, tempo esgotado ou erro de conexão costuma ser o PC desligado, suspenso ou ainda carregando o modelo.
 
 ## Frontend
 
@@ -148,7 +189,7 @@ route('POST', '/api/vices', { status: 201, tag: 'Vices', summary: 'O que faz…'
 Região **`sa-east-1`**, tudo na pilha CloudFormation **`forja`** (`infra/forja.yml`). No ar: `https://kp9ygt9nqh.execute-api.sa-east-1.amazonaws.com/prod/`
 
 ```
-navegador ─► API Gateway forja-api (prod) ─┬─ /api/assistant, /api/reminders ─► forja-backend-assistant ─► OpenRouter (fora da AWS)
+navegador ─► API Gateway forja-api (prod) ─┬─ /api/assistant, /api/reminders ─► forja-backend-assistant ─► Tailscale Funnel ─► Qwen4 no PC do dono (fora da AWS)
                                            ├─ /api/voice ─────────────────────► forja-backend-voice
                                            └─ o resto, /media e o site ───────► forja-backend-app
                        as 3 Lambdas ─► DynamoDB forja-data · SSM /forja/env/* · SES · CloudWatch Logs
@@ -164,7 +205,7 @@ navegador ─► API Gateway forja-api (prod) ─┬─ /api/assistant, /api/rem
 | Lambda voz | `…:function:forja-backend-voice` | 1024 MB, 60 s (eSpeak) |
 | Banco | `arn:aws:dynamodb:sa-east-1:<conta>:table/forja-data` | chave `pk` + `sk`, 25/25, proteção contra exclusão |
 | Arquivos | S3, saída `BucketName` da pilha | `site/`, `site/ai/` (modelos de voz), `releases/` (zips, 14 dias) |
-| Segredos | `arn:aws:ssm:sa-east-1:<conta>:parameter/forja/env/*` | viram variáveis de ambiente quando a Lambda liga |
+| Segredos | `arn:aws:ssm:sa-east-1:<conta>:parameter/forja/env/*` | viram variáveis de ambiente quando a Lambda liga: `FORJA_LLM_*`, `FORJA_MAIL_FROM`, `FORJA_PUBLIC_URL`, `FORJA_ORIGIN_SECRET` |
 | Logs | `arn:aws:logs:sa-east-1:<conta>:log-group:/aws/lambda/forja-backend-*` | 14 dias; uma linha por chamada: `[finance] POST /api/finance/entries 201 84ms` |
 | Permissões | `arn:aws:iam::<conta>:role/forja-backend` · `role/forja-github-deploy` | a das Lambdas · a do GitHub (OIDC, sem chave, só a `main`) |
 | Fora do fluxo | SES (e-mails) · Budget `forja-mensal` | alerta acima de US$ 1 |

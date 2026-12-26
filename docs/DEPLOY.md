@@ -38,14 +38,14 @@ A conta está no plano pago, sem créditos e sem a cota de 12 meses. O desenho u
 | DynamoDB | 25 GB e 25 leituras + 25 escritas por segundo (modo provisionado) | menos de 1 MB |
 | CloudFront | 1 TB e 10 milhões de requisições por mês | alguns GB |
 | CloudWatch Logs | 5 GB por mês (logs guardados por 14 dias) | poucos MB |
-| SSM Parameter Store | parâmetros padrão | 6 parâmetros |
+| SSM Parameter Store | parâmetros padrão | 7 parâmetros |
 
 O que custa centavos:
 
 - **API Gateway REST:** US$ 4,25 por milhão de chamadas em São Paulo. ~10 a 20 mil chamadas por mês: **~US$ 0,05**.
 - **S3:** ~1,1 GB (o app e os modelos de voz): **~US$ 0,05** por mês.
 - **SES:** US$ 0,10 por mil e-mails.
-- **IA (OpenRouter):** fora da AWS, cobrada por mensagem pelo OpenRouter.
+- **IA:** fora da AWS, no PC do dono (só a energia). Pelo OpenRouter, a reserva, a cobrança é por mensagem.
 
 Proteções para não haver surpresa:
 
@@ -94,7 +94,7 @@ aws ssm put-parameter --name /forja/env/FORJA_LLM_KEY --type SecureString --valu
 | `FORJA_ORIGIN_SECRET` | segredo que o CloudFront manda à API; sem ele a API recusa (criado pelo bootstrap) |
 | `FORJA_PUBLIC_URL` | endereço do site: vai nos links dos e-mails, e a biometria fica presa a ele (mudou o endereço, cada pessoa cadastra de novo) |
 | `FORJA_MAIL_FROM` | remetente dos e-mails (verificado no SES). Sem ele, cadastro não pede confirmação e "esqueci a senha" fica desligado |
-| `FORJA_LLM_KEY` | liga a IA do assistente |
+| `FORJA_LLM_KEY` | liga a IA do assistente: a senha do servidor do modelo ou a chave do OpenRouter |
 | `FORJA_LLM_URL`, `FORJA_LLM_MODEL`, `FORJA_LLM_REASONING` | outro servidor de IA, o modelo e quanto ele pensa antes de responder (`low` por padrão) |
 
 **SES em sandbox.** Toda conta começa em sandbox: só envia para endereços verificados. Para duas pessoas, basta verificar os dois e-mails (`SES_VERIFY="voce@x.com mae@y.com"` no bootstrap; cada um clica no link que a AWS manda). Para qualquer pessoa, peça a saída do sandbox no console do SES (Account dashboard → Request production access).

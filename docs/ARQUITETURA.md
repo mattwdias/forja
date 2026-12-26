@@ -33,7 +33,7 @@ flowchart LR
         budget["AWS Budgets<br/>alerta acima de US$ 1"]
     end
 
-    llm["OpenRouter<br/>modelo de IA<br/>(fora da AWS)"]
+    llm["PC do dono (fora da AWS)<br/>Qwen4-35B-A3B no Basalt<br/>por Tailscale Funnel, com senha"]
 
     user -- "HTTPS" --> cf
     cf -- "/* (site, /ai/*)" --> site
@@ -45,7 +45,7 @@ flowchart LR
     app & asst & voice -.->|na partida| ssm
     app & asst & voice -.-> logs
     app -- "confirmar e-mail,<br/>esqueci a senha" --> ses
-    asst -- "chat, fotos e PDFs" --> llm
+    asst -- "chat" --> llm
 ```
 
 Em texto, para quem lê no terminal:
@@ -53,7 +53,7 @@ Em texto, para quem lê no terminal:
 ```
 navegador --HTTPS--> CloudFront --+--> S3 site/                    app, ícones, modelos de voz (/ai/*)
                                   +--> API Gateway REST forja-api   /api/*, /media/*   (+ X-Forja-Origin)
-                                         /api/assistant/*, /api/reminders/*  -> Lambda forja-backend-assistant --> OpenRouter (IA)
+                                         /api/assistant/*, /api/reminders/*  -> Lambda forja-backend-assistant --> Tailscale Funnel --> Qwen4 no PC do dono
                                          /api/voice/*                        -> Lambda forja-backend-voice
                                          o resto (uma rota por módulo)       -> Lambda forja-backend-app       --> SES (e-mails)
                                                                    |
@@ -199,14 +199,14 @@ A conta está no plano pago, **sem créditos e sem a cota de 12 meses**. Só val
 | API Gateway REST | US$ 4,25 por milhão de chamadas em São Paulo (a cota grátis é só de 12 meses) | ~10 a 20 mil chamadas: **~US$ 0,05/mês** |
 | S3 | ~US$ 0,04 por GB por mês em São Paulo | ~1,1 GB (app + modelos de voz): **~US$ 0,05/mês** |
 | SES | US$ 0,10 por mil e-mails | poucos e-mails: **~US$ 0,00** |
-| IA (OpenRouter) | fora da AWS, por mensagem | depende do uso; `FORJA_LLM_KEY` vazia desliga |
+| IA | fora da AWS | no PC do dono: só a energia. Pelo OpenRouter (reserva): por mensagem |
 
 ### As decisões, uma a uma
 
 | Decisão | Por quê | Alternativa recusada |
 |---|---|---|
 | **Lambda, nada ligado o tempo todo** | cobra por chamada. Parada, custa zero | EC2 ou Fargate: cobram cada hora ligados, mais o IPv4 público (US$ 0,005/h) |
-| **Lambda fora de VPC** | chega ao DynamoDB, SES, SSM e OpenRouter pela rede da AWS sem nada no meio | VPC privada: exigiria NAT Gateway (~US$ 35/mês) ou endpoints pagos |
+| **Lambda fora de VPC** | chega ao DynamoDB, ao SES, ao SSM e à internet (o servidor do modelo) sem nada no meio | VPC privada: exigiria NAT Gateway (~US$ 35/mês) ou endpoints pagos |
 | **Lambdas em arm64** | 20% mais barato por GB-s, então a cota grátis rende mais | x86 |
 | **3 Lambdas por perfil, não uma por tela** | menos partidas a frio e cada pessoa é carregada uma vez só por Lambda, poupando a cota do DynamoDB | 20 Lambdas |
 | **DynamoDB em modo provisionado 25/25, sem auto-scaling** | os 25/25 são o grátis da conta. No limite o DynamoDB recusa o excesso, e o app espera e tenta de novo: fica lento, mas não cobra | on-demand: cobra cada leitura e escrita, sem teto |
@@ -245,7 +245,8 @@ Estas peças quebrariam o custo zero. Não as use sem decisão do dono:
 
 - **Chamadas sem o segredo também contam.** O app recusa quem chama o API Gateway direto, mas o API Gateway e a Lambda já foram acionados e cobram. O limite de 20/s e o alerta de US$ 1 seguram isso.
 - **O assistente segura a Lambda enquanto a IA pensa.** Uma resposta de 20 s usa 10 GB-s. Os 400 mil GB-s grátis dão para ~40 mil respostas assim por mês, longe do uso de 2 pessoas.
-- **A IA é cobrada fora da AWS** (OpenRouter), por mensagem. Não entra no alerta de gasto da AWS.
+- **A IA depende do PC do dono.** Desligado ou suspenso, o Sigo fica só com o cérebro local. Pelo OpenRouter (reserva), a cobrança é por mensagem e não entra no alerta de gasto da AWS.
+- **O servidor do modelo tem endereço público** (Tailscale Funnel). Quem o protege é a senha do proxy: vazou, troque no PC e em `/forja/env/FORJA_LLM_KEY`.
 
 ## Segurança
 
@@ -265,8 +266,9 @@ Funciona porque os dados de cada pessoa são pequenos e separados. Ele deixa de 
 
 Nesses casos o caminho é um Postgres gerenciado (RDS ou Aurora), que custa. É uma decisão do dono, não um ajuste.
 
-## Estado hoje (14/12/2026)
+## Estado hoje (26/12/2026)
 
+- **A IA roda no PC do dono** desde 25/12, no lugar do OpenRouter ([servidor do modelo](../AGENTS.md#servidor-do-modelo-llm-local)).
 - No ar: pilha `forja` em `sa-east-1`, com as 3 Lambdas, a `forja-api`, a `forja-data` e o deploy automático pelo GitHub.
 - **Sem CloudFront.** Em 14/12 o suporte negou liberar o CloudFront: conta nova, pouco uso, pedem histórico de cobrança paga antes de um novo pedido. A pilha roda com `CDN=false`, e o site vem do próprio API Gateway (`ApiUrl` + `/`, saída `SiteUrl` da pilha). Custa as chamadas do API Gateway REST (centavos por mês neste volume).
 - Se um dia liberarem: rodar o bootstrap de novo sem `CDN=false` e com `MODELS=1` ([DEPLOY.md](DEPLOY.md#publicar)).

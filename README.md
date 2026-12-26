@@ -1,8 +1,57 @@
 # Sigo
 
-Sistema de vida gamificado: checklist de hábitos, **assistente por chat e voz com lembretes e anexos (a IA lê fotos e PDFs e usa as ferramentas do app; ouvir e falar rodam no aparelho: Bem-te-vi + Paradee pt-BR, com palavra de ativação "Sigo")**, vícios, diário com emoções, **notas em Markdown**, quests (com **Gerar quest**: a IA sugere um desafio pela sua identidade e metas), **metas → planos de ação → rotina**, vision board, curadoria de vídeos com **Shorts de tempo limitado**, música de fundo, treinos, finanças (com **extrato do banco pelo print**: a IA lança tudo sem repetir), desafios, canalização e egos. Tudo com XP, níveis, escudos, prestígio e medalhas. O núcleo (Início, Checklist, Metas, Rotina, Perfil) fica sempre ligado; o resto são **módulos** que cada pessoa liga ou desliga em Perfil → Módulos. Instala no celular como app (PWA).
+Sistema de vida gamificado: checklist de hábitos, **assistente por chat e voz com lembretes e anexos (a IA usa as ferramentas do app e, com o OpenRouter, lê fotos e PDFs; ouvir e falar rodam no aparelho: Bem-te-vi + Paradee pt-BR, com palavra de ativação "Sigo")**, vícios, diário com emoções, **notas em Markdown**, quests (com **Gerar quest**: a IA sugere um desafio pela sua identidade e metas), **metas → planos de ação → rotina**, vision board, curadoria de vídeos com **Shorts de tempo limitado**, música de fundo, treinos, finanças (com **extrato do banco pelo print**: a IA lança tudo sem repetir), desafios, canalização e egos. Tudo com XP, níveis, escudos, prestígio e medalhas. O núcleo (Início, Checklist, Metas, Rotina, Perfil) fica sempre ligado; o resto são **módulos** que cada pessoa liga ou desliga em Perfil → Módulos. Instala no celular como app (PWA).
 
 O backend (TypeScript, Node.js + Express) guarda tudo num **SQLite** e expõe uma **API REST** com rotas autoexplicativas. O frontend é só uma interface em cima dessa API, então um agente de IA consegue fazer tudo que você faz pelo app, com curl.
+
+## Como o Sigo funciona
+
+**A ideia.** Você diz quem quer ser, o Sigo transforma isso em metas, as metas viram rotina e hábitos, e cada coisa feita vale XP:
+
+```
+Identidade ─► Metas ─► Plano de ação ─► Rotina e Checklist do dia ─► XP, níveis, escudos e medalhas
+                                              ▲                                   │
+                                              └──── revisão da semana ◄───────────┘
+```
+
+Marcar um hábito dá XP; deixar o dia incompleto tira, com um teto de perda por dia. Depois da meia-noite, a primeira vez que você abre o app fecha o dia anterior e faz as contas. As regras ficam no servidor, então valem igual na tela, no chat e na API.
+
+**O que acontece quando você fala com ele:**
+
+```
+ você fala
+    │   no seu aparelho
+    ├─ 1. percebe que tem alguém falando (e, se você quiser, se é mesmo você)
+    ├─ 2. transforma a fala em texto (Bem-te-vi em português, Moonshine em inglês)
+    │   no servidor (AWS)
+    ├─ 3. junta o texto com a conversa e a sua situação de hoje: metas, hábitos, rotina
+    │   no PC com a placa de vídeo
+    ├─ 4. o modelo (Qwen4) entende o pedido e responde, ou pede uma ferramenta
+    │   no servidor (AWS)
+    ├─ 5. roda a ferramenta (consultar, criar, marcar_feito), grava, soma o XP e devolve ao modelo
+    ├─ 6. prepara a resposta para ser falada (texto → fonemas)
+    │   no seu aparelho
+    └─ 7. fala, frase por frase (Paradee, voz Alex), já ouvindo de novo
+```
+
+Por escrito é igual, sem os passos 1, 2, 6 e 7. **O áudio não sai do aparelho:** para o servidor vai só o texto. A exceção é o motor "Do navegador", nos ajustes da voz, que usa o reconhecimento do Google ou da Apple.
+
+**Onde cada parte roda:**
+
+| Parte | Onde | Com o quê |
+|---|---|---|
+| Telas, ouvir e falar | navegador do celular ou do computador | Angular; modelos de voz em WebAssembly |
+| Regras, contas e dados | AWS (ou o seu computador) | Node + Express em 3 Lambdas, DynamoDB (no computador, SQLite) |
+| Inteligência | PC próprio, com RTX 5060 Ti de 16 GB e 32 GB de RAM | Qwen4-35B-A3B em 3 bits no Basalt; a AWS chega nele pela Tailscale, com senha |
+
+**Quando falta alguma coisa:**
+
+- **PC do modelo desligado:** o Sigo avisa que está sem a IA e continua atendendo pedidos simples ("me lembra de pagar a conta amanhã às 9h", "como está meu dia"). As telas funcionam normalmente.
+- **Sem internet:** o app abre, avisa e se atualiza quando a conexão volta.
+- **Celular que não aguenta os modelos de voz:** ele usa a voz do próprio aparelho.
+- **Fotos, PDFs e pesquisa na web** dependem do OpenRouter. Com o modelo local, ficam desligados.
+
+Mais fundo: [as regras do app](docs/GUIA.md), [a voz](docs/VOZ.md), [a nuvem](docs/ARQUITETURA.md) e [o servidor do modelo](AGENTS.md#servidor-do-modelo-llm-local).
 
 ## Rodar
 
