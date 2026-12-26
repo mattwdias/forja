@@ -3,6 +3,7 @@ import type {
 } from './api.types';
 import { addDays, dayOfTimestamp, daysBetween, daysSince, minutesOf, timeOf, today, weekdayOf, weekStart } from '../core/dates';
 import { sum } from '../core/format';
+import { toMissions } from '../core/missions';
 
 export interface DaySummary { gained: number; lost: number; net: number; events: XpEvent[] }
 export interface DayStatus { due: HabitDto[]; done: number; total: number; left: number; empty: boolean }
@@ -10,6 +11,8 @@ export interface EgoVote { side: EgoSide; ts: number; what: string }
 
 /** Pilares que contam como voto do lado forte. */
 const VOTING_PILLARS = ['basics', 'mind', 'quests', 'channeling', 'workout', 'challenge'];
+/** O que só existe no jogo: não é algo que a pessoa fez. */
+const GAME_ONLY = /^(Combo do dia|Checklist incompleto|Sequência zerada|Diário não escrito)/;
 /** Telas do núcleo: não desligam. */
 const CORE_MODULES = ['dashboard', 'checklist', 'vision-board', 'goals', 'routine', 'profile'];
 
@@ -59,6 +62,10 @@ export class LifeState {
   egoName(side: EgoSide): string { return side === 'good' ? this.settings.good_ego_name || 'Titã' : this.settings.bad_ego_name || 'Sombra'; }
   egoProfile(side: EgoSide): string { return (side === 'good' ? this.settings.good_ego_profile : this.settings.bad_ego_profile) || ''; }
   isOn(module: string): boolean { return CORE_MODULES.includes(module) || this.settings.modules?.[module] !== false; }
+  /** XP, nível, medalhas, combo e escudos aparecem? Desligada, os ganhos continuam contando no servidor. */
+  get gamified(): boolean { return this.settings.gamification; }
+  /** Texto que fala de quest: sem gamificação, ela se chama missão. */
+  named(text: string): string { return this.gamified ? text : toMissions(text); }
   get pendingReminders() { return this.dto.reminders.filter(reminder => !reminder.done_at); }
 
   /* ---------- hábitos ---------- */
@@ -103,13 +110,20 @@ export class LifeState {
     const gained = sum(events.filter(e => e.amount > 0).map(e => e.amount)), lost = -sum(events.filter(e => e.amount < 0).map(e => e.amount));
     return { gained, lost, net: gained - lost, events };
   }
+  /** O que a pessoa fez ou registrou, sem o que é só do jogo. */
+  get allDid(): XpEvent[] { return this.xp.filter(isDeed); }
+  did(day: Day): XpEvent[] { return (this.xpByDay.get(day) ?? []).filter(isDeed); }
+  /** "Quest: correr 5 km" vira "Missão: correr 5 km" sem gamificação; o título é da pessoa e não muda. */
+  reasonOf({ reason }: XpEvent): string { return reason.replace(/^Quest\b/, quest => this.named(quest)); }
+  /** Quantas coisas boas ela fez no dia. */
+  doneCount(day: Day): number { return this.did(day).filter(event => event.amount > 0).length; }
   get activeDays(): number { return new Set([...this.xpByDay.keys(), ...this.diary.keys()]).size; }
 
   /* ---------- egos ---------- */
   votes(day: Day = today()): { list: EgoVote[]; good: number; bad: number } {
     const list: EgoVote[] = this.dayXp(day).events
       .filter(e => e.amount > 0 && VOTING_PILLARS.includes(e.pillar) && !/combo/i.test(e.reason))
-      .map(e => ({ side: 'good', ts: e.ts, what: e.reason }));
+      .map(e => ({ side: 'good', ts: e.ts, what: this.reasonOf(e) }));
     for (const vice of this.vices)
       for (const relapse of vice.relapses)
         if (dayOfTimestamp(relapse.ts) === day) list.push({ side: 'bad', ts: relapse.ts, what: 'Recaída: ' + vice.name });
@@ -147,6 +161,7 @@ export class LifeState {
   get challengesWon(): string[] { return this.dto.challenges.filter(challenge => challenge.status === 'completed').map(challenge => challenge.slug); }
 }
 
+const isDeed = (event: XpEvent) => !GAME_ONLY.test(event.reason);
 const logKey = (log: Pick<HabitLog, 'habit_id' | 'day'>) => `${log.day}/${log.habit_id}`;
 function groupByDay(events: XpEvent[]): Map<Day, XpEvent[]> {
   const days = new Map<Day, XpEvent[]>();

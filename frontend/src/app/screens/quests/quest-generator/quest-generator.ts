@@ -15,7 +15,7 @@ export class QuestGenerator {
   readonly created = input.required<() => void>();
   protected readonly modal = inject(ModalService);
   private readonly quests = inject(QuestService);
-  private readonly life = inject(StateService).life;
+  protected readonly life = inject(StateService).life;
   /** o que já apareceu, para não repetir */
   private readonly shown: QuestDraft[] = [];
 
@@ -27,11 +27,11 @@ export class QuestGenerator {
   protected readonly problem = signal('');
 
   protected readonly categoryName = computed(() => this.life().catalog.quest_categories[this.draft()!.category][0]);
-  protected readonly worth = computed(() => { const { difficulty } = this.draft()!; return `${DIFFICULTY_LABEL[difficulty]} · ${this.life().rules.quest_completed[difficulty]} XP`; });
+  protected readonly worth = computed(() => { const { difficulty } = this.draft()!; return DIFFICULTY_LABEL[difficulty] + (this.life().gamified ? ` · ${this.life().rules.quest_completed[difficulty]} XP` : ''); });
   protected readonly origin = computed(() => {
     const quest = this.draft()!;
     if (quest.source === 'ai') return 'Sugerida pela IA.';
-    return quest.ai_error ? 'A IA não respondeu agora; esta veio da lista de quests prontas.' : 'Da lista de quests prontas (a IA está desligada).';
+    return this.life().named(quest.ai_error ? 'A IA não respondeu agora; esta veio da lista de quests prontas.' : 'Da lista de quests prontas (a IA está desligada).');
   });
 
   constructor() { void this.suggest(); }

@@ -2,7 +2,7 @@
 <div class="grid g3">
   <button class="card link span2 cn-now" (click)="launcher.open()">
     <span class="cn-rocket"><sigo-icon name="rocket" [size]="34" /></span>
-    <span><span class="ptitle">Canalizar agora</span><span class="muted cn-sub">4 passos: respirar, escolher, agir, registrar. {{ today() ? 'Já pontuou hoje.' : '+' + life().rules.first_channeling_of_day + ' XP na primeira do dia.' }}</span></span>
+    <span><span class="ptitle">Canalizar agora</span><span class="muted cn-sub">4 passos: respirar, escolher, agir, registrar.{{ life().gamified ? (today() ? ' Já pontuou hoje.' : ' +' + life().rules.first_channeling_of_day + ' XP na primeira do dia.') : '' }}</span></span>
   </button>
   <div class="card hl">
     <div class="ctitle">Seus números</div>

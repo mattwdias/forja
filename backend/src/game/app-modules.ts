@@ -4,17 +4,17 @@ import type { ModuleDto, ModulePreset } from '../../../shared/api.types.ts';
 import type { User } from './user.ts';
 
 export const MODULES: ModuleDto[] = [
-  { id: 'dashboard', name: 'Início', description: 'Painel do dia: XP, checklist, rotina e estado.', core: true },
-  { id: 'checklist', name: 'Checklist', description: 'Hábitos do dia, sequência e escudos.', core: true },
+  { id: 'dashboard', name: 'Início', description: 'Painel do dia: checklist, rotina e o que vem a seguir.', core: true },
+  { id: 'checklist', name: 'Checklist', description: 'Hábitos do dia e sequência.', core: true },
   { id: 'vision-board', name: 'Vision board', description: 'Imagens e frases do que você quer viver, ligadas às metas.', core: true },
   { id: 'goals', name: 'Metas', description: 'Identidade, metas, planos de ação e a semana.', core: true },
   { id: 'routine', name: 'Rotina', description: 'Blocos do dia ligados às metas.', core: true },
   { id: 'profile', name: 'Perfil', description: 'Conta, personalização, módulos e dados.', core: true },
   { id: 'assistant', name: 'Assistente', description: 'Chat e voz que consulta seus dados, cria lembretes e anota ideias.' },
-  { id: 'diary', name: 'Diário', description: 'Escrita do dia, gratidão e emoções. Desligado, para de tirar XP por dia sem diário.' },
+  { id: 'diary', name: 'Diário', description: 'Escrita do dia, gratidão e emoções.' },
   { id: 'notes', name: 'Notas', description: 'Notas livres em Markdown, ligadas a metas e hábitos, com mapa.' },
   { id: 'vices', name: 'Autocontrole', description: 'Vícios (dias limpo, recaídas e revisão), Canalização do impulso e Egos (seu lado forte contra o fraco).' },
-  { id: 'challenges', name: 'Desafios', description: 'Desafios de 30 dias com regras fixas e Quests com etapas e dificuldade.' },
+  { id: 'challenges', name: 'Desafios', description: 'Desafios de 30 dias com regras fixas e missões com etapas e dificuldade.' },
   { id: 'workouts', name: 'Treinos', description: 'Fichas, sessões e volume.' },
   { id: 'finance', name: 'Finanças', description: 'Entradas, saídas, recorrentes e caixinhas.' },
   { id: 'videos', name: 'Vídeos', description: 'Curadoria de canais e Shorts com tempo limitado.' },

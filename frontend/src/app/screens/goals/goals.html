@@ -23,7 +23,7 @@
       } @empty { <p class="small muted mt8">Escolha até {{ life().rules.max_weekly_priorities }} metas para focar esta semana.</p> }
       @if (plan()?.focus; as focus) { <div class="bar-accent small mt12">{{ focus }}</div> }
       @if (plan()?.review?.reviewed_at) { <div class="small good mt12"><sigo-icon name="check" [size]="13" [stroke]="2.6" /> Semana revisada</div> }
-      @else { <button class="btn sm pri mt12" (click)="review(week)">Revisar esta semana · +20 XP</button> }
+      @else { <button class="btn sm pri mt12" (click)="review(week)">Revisar esta semana{{ life().gamified ? ' · +20 XP' : '' }}</button> }
       @if (lastPlan(); as last) { @if (!last.review.reviewed_at) { <button class="btn sm mt8" (click)="review(last.week_start)">Revisar semana passada</button> } }
     </div>
   </div>

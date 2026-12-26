@@ -62,12 +62,17 @@ export class Dashboard {
   protected readonly vice = computed(() => { const vice = this.life().focusedVice; return vice && { name: vice.name, days: daysSince(vice.clean_since_ts) }; });
   protected readonly votes = computed(() => this.life().votes());
   protected readonly wroteToday = computed(() => this.life().diary.has(this.day));
+  protected readonly diaryNote = computed(() => {
+    const done = this.wroteToday();
+    if (!this.life().gamified) return done ? 'guardado' : 'ainda em branco';
+    return done ? `+${this.rules().diary_written} XP garantido` : `vale +${this.rules().diary_written} XP`;
+  });
   protected readonly quests = computed(() => this.life().quests.filter(quest => quest.status === 'active').slice(0, 3).map(quest => {
     const done = quest.steps.filter(step => step.done).length;
     return { ...quest, stepsText: `${done} de ${quest.steps.length} passos`, percent: done / quest.steps.length * 100 };
   }));
-  protected readonly recent = computed(() => [...this.life().xp].sort((a, b) => b.ts - a.ts).slice(0, 4)
-    .map(event => ({ ...event, when: `${shortDay(event.day)} · ${timeOfTimestamp(event.ts)}`, text: signed(event.amount) })));
+  protected readonly recent = computed(() => (this.life().gamified ? [...this.life().xp] : this.life().allDid).sort((a, b) => b.ts - a.ts).slice(0, 4)
+    .map(event => ({ ...event, reason: this.life().reasonOf(event), when: `${shortDay(event.day)} · ${timeOfTimestamp(event.ts)}`, text: signed(event.amount) })));
   protected readonly pendingReminders = computed(() => this.life().pendingReminders.slice(0, 4));
 
   protected readonly abs = Math.abs;

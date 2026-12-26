@@ -105,6 +105,7 @@ route('POST', '/api/vices', { status: 201, tag: 'Vices', summary: 'O que faz…'
 - `summary`, `body` e `query` não são enfeite: viram o `GET /api`, o `docs/API.md`, as rotas do API Gateway e **o que a IA sabe sobre a rota**.
 - Banco: `rowsOf`, `rowOf`, `owned` (404 se não for da pessoa), `insert`, `update`, `remove`. Sempre filtrado pela pessoa.
 - Só `addXp(xp, …)` e `undoXp` mexem em XP; os valores ficam em `RULES` (`game/catalog.ts`).
+- A gamificação é opcional (`settings.gamification`, desligada por padrão). Tela, aviso ou resposta da IA que fale de XP, nível, medalha, combo, escudo ou quest precisa servir nos dois modos: `life().gamified` e `life().named()` no frontend, `user.settings.gamification` no backend.
 - Rota que espera algo de fora (IA, YouTube, e-mail) leva `async: true`: sem transação automática. Chame `saveNow()` antes da parte lenta.
 - Texto que o servidor devolve: `tr('português', 'english')`. A língua vem no cabeçalho `x-lang`.
 

@@ -18,9 +18,9 @@
       <sigo-icon name="dots" /><span class="tip">{{ ladder().rest.length ? 'Mais telas' : 'Mais' }}</span>
     </button>
     <div class="grow"></div>
-    <a class="navbtn side-me" [class.on]="screen() === 'profile'" routerLink="/profile" [attr.aria-label]="'Perfil · ' + life().user.name + ' · Nível ' + level()">
-      <span class="avatar" [style.background-image]="avatar() ? 'url(' + avatar() + ')' : null">{{ avatar() ? '' : letter() }}<span class="lv">{{ level() }}</span></span>
-      <span class="tip">Perfil <small>Nível {{ level() }}</small></span>
+    <a class="navbtn side-me" [class.on]="screen() === 'profile'" routerLink="/profile" [attr.aria-label]="'Perfil · ' + life().user.name + (life().gamified ? ' · Nível ' + level() : '')">
+      <span class="avatar" [style.background-image]="avatar() ? 'url(' + avatar() + ')' : null">{{ avatar() ? '' : letter() }}@if (life().gamified) { <span class="lv">{{ level() }}</span> }</span>
+      <span class="tip">Perfil@if (life().gamified) {&ngsp;<small>Nível {{ level() }}</small>}</span>
     </a>
   </aside>
 
@@ -28,7 +28,7 @@
     @if (tabs().length) {
       <nav class="subtabs" aria-label="Abas">
         @for (tab of tabs(); track tab[0]) {
-          <a [routerLink]="'/' + tab[0]" [class.on]="tab[0] === screen()" [attr.aria-current]="tab[0] === screen() ? 'page' : null">{{ tab[1] }}</a>
+          <a [routerLink]="'/' + tab[0]" [class.on]="tab[0] === screen()" [attr.aria-current]="tab[0] === screen() ? 'page' : null">{{ life().named(tab[1]) }}</a>
         }
       </nav>
     }

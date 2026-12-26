@@ -20,7 +20,7 @@
       @default { Empate. O dia ainda está em jogo. }
     }
   </div>
-  <div class="tiny muted mt8 center-text">Checklist, diário, canalização, quests, desafio e treino votam no {{ life().egoName('good') }}. Recaída e tarefa que passou do horário votam no {{ life().egoName('bad') }}.</div>
+  <div class="tiny muted mt8 center-text">Checklist, diário, canalização, {{ life().named('quests') }}, desafio e treino votam no {{ life().egoName('good') }}. Recaída e tarefa que passou do horário votam no {{ life().egoName('bad') }}.</div>
 </div>
 
 <div class="grid g3 mt16">
@@ -44,13 +44,13 @@
   </div>
   <div class="col eg-aside">
     <div class="card">
-      <div class="ctitle"><span>Reflexão do dia</span><span class="tag acc">+{{ life().rules.ego_reflection }} XP</span></div>
+      <div class="ctitle"><span>Reflexão do dia</span>@if (life().gamified) { <span class="tag acc">+{{ life().rules.ego_reflection }} XP</span> }</div>
       <div class="lbl mb12">Quem dominou hoje?</div>
       <div class="eg-pick">
         <button class="sg" [class.on]="reflection() === 'good'" (click)="reflect('good')"><sigo-ego-avatar side="good" [size]="38" /><b>{{ life().egoName('good') }}</b><small>disciplina venceu</small></button>
         <button class="sb" [class.on]="reflection() === 'bad'" (click)="reflect('bad')"><sigo-ego-avatar side="bad" [size]="38" /><b>{{ life().egoName('bad') }}</b><small>impulso venceu</small></button>
       </div>
-      <div class="tiny muted mt8">{{ reflection() ? 'Registrado. Dá para trocar até o fim do dia, sem XP extra.' : 'Um registro por dia.' }}</div>
+      <div class="tiny muted mt8">{{ reflection() ? 'Registrado. Dá para trocar até o fim do dia' + (life().gamified ? ', sem XP extra.' : '.') : 'Um registro por dia.' }}</div>
     </div>
     <div class="card eg-quote"><span class="eg-qm">“</span><p>{{ quote.text }}</p><div class="small muted mt8">{{ quote.author }}</div></div>
   </div>

@@ -37,6 +37,10 @@ export class Challenges {
     return def ? new ChallengeProgress(challenge, def) : null;
   });
 
+  protected todayNote(complete: boolean): string {
+    if (!this.life().gamified) return complete ? 'Dia cumprido' : 'Cumpra todas para o dia contar';
+    return `${complete ? 'Dia cumprido · +' : 'Todas valem +'}${this.rules().challenge_day_completed} XP`;
+  }
   protected toggle(rule: number, done: boolean): void {
     if (!done) navigator.vibrate?.(12);
     void this.challenges.toggleRule(rule);
@@ -46,7 +50,7 @@ export class Challenges {
     if (await this.modal.confirm({ title: `Começar ${def.name}?`, text, ok: 'Começar', danger: false })) await this.challenges.start(def);
   }
   protected async quit(): Promise<void> {
-    const text = 'O progresso deste desafio será perdido. O XP dos dias cumpridos continua.';
+    const text = 'O progresso deste desafio será perdido.' + (this.life().gamified ? ' O XP dos dias cumpridos continua.' : '');
     if (await this.modal.confirm({ title: 'Desistir do desafio?', text, ok: 'Desistir' })) await this.challenges.quit();
   }
 }

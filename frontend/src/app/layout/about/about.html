@@ -1,11 +1,13 @@
-<sigo-modal-head heading="Sigo" sub="Sistema de vida gamificado · funciona offline" />
+<sigo-modal-head heading="Sigo" [sub]="life().gamified ? 'Sistema de vida gamificado · funciona offline' : 'Metas, rotina e hábitos · funciona offline'" />
 <p class="muted">Seus dados ficam no banco SQLite deste servidor. Toda ação do app é uma chamada à API REST, a mesma que um agente de IA pode usar (veja /api).</p>
-<div class="flabel mt16 mb8">Como o XP funciona</div>
-<ul class="col small list gap4">
-  <li>Hábito marcado: +{{ rules.habit_checked }} · combo do dia: +{{ rules.daily_combo }}</li>
-  <li>Diário: +{{ rules.diary_written }} · reflexão: +{{ rules.ego_reflection }} · treino: +{{ rules.workout_logged }}</li>
-  <li>Primeira canalização do dia: +{{ rules.first_channeling_of_day }}</li>
-  <li>Quest: +10 a +100 conforme a dificuldade</li>
-  <li>Perdas limitadas a {{ rules.daily_loss_cap }} XP por dia</li>
-</ul>
+@if (life().gamified) {
+  <div class="flabel mt16 mb8">Como o XP funciona</div>
+  <ul class="col small list gap4">
+    <li>Hábito marcado: +{{ rules.habit_checked }} · combo do dia: +{{ rules.daily_combo }}</li>
+    <li>Diário: +{{ rules.diary_written }} · reflexão: +{{ rules.ego_reflection }} · treino: +{{ rules.workout_logged }}</li>
+    <li>Primeira canalização do dia: +{{ rules.first_channeling_of_day }}</li>
+    <li>Quest: +10 a +100 conforme a dificuldade</li>
+    <li>Perdas limitadas a {{ rules.daily_loss_cap }} XP por dia</li>
+  </ul>
+}
 <sigo-modal-actions><button class="btn white" (click)="modal.close()">Fechar</button></sigo-modal-actions>

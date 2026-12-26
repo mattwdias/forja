@@ -76,7 +76,7 @@
       </div>
       @if (p.toReview; as relapse) {
         <div class="vc-review mt12">
-          <div class="small"><b>Revise a recaída</b> de hoje: entender o que puxou devolve +{{ life().rules.relapse_reviewed }} XP e vira o seu plano.</div>
+          <div class="small"><b>Revise a recaída</b> de hoje: entender o que puxou {{ life().gamified ? 'devolve +' + life().rules.relapse_reviewed + ' XP e vira o seu plano.' : 'vira o seu plano.' }}</div>
           <button class="btn sm pri" (click)="review(p.vice, relapse)">Revisar</button>
         </div>
       }

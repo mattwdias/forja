@@ -38,7 +38,7 @@ export class Quests {
   private readonly all = computed(() => this.life().quests.map(quest => new QuestProgress(quest)));
   protected readonly active = computed(() => this.all().filter(one => one.active));
   protected readonly done = computed(() => this.all().filter(one => one.quest.status === 'completed').sort((a, b) => b.quest.completed_at!.localeCompare(a.quest.completed_at!)));
-  protected readonly eyebrow = computed(() => { const n = this.done().filter(one => one.doneOn === today()).length; return `Quests · ${n} feita${n === 1 ? '' : 's'} hoje`; });
+  protected readonly eyebrow = computed(() => { const n = this.done().filter(one => one.doneOn === today()).length; return this.life().named(`Quests · ${n} feita${n === 1 ? '' : 's'} hoje`); });
   protected readonly doneThisMonth = computed(() => this.done().filter(one => one.doneOn.startsWith(today().slice(0, 7))).length);
   protected readonly steps = computed(() => sum(this.active().map(one => one.steps)));
   protected readonly stepsDone = computed(() => sum(this.active().map(one => one.stepsDone)));

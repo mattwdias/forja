@@ -43,7 +43,7 @@ export function closeDay(context: XpContext, day: Day, habits: HabitDto[]): void
     }
   } else if (!status.rest_day) {
     addXp(context, RULES.checklist_incomplete, 'Checklist incompleto', 'basics', options);
-    if (streak.shields > 0) { // o escudo segura a sequência
+    if (streak.shields > 0 && settings.gamification) { // o escudo segura a sequência; sem gamificação a pessoa não o vê, então ele fica guardado
       streak.shields--;
       settings.shield_log.push({ day, type: 'used' });
     } else if (streak.current > 0) {

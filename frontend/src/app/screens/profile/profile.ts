@@ -1,7 +1,7 @@
 import { Component, ViewEncapsulation, computed, inject } from '@angular/core';
 import { mediaUrl } from '../../core/base-path';
-import { deviceTimeZone, lastDays, timeOf } from '../../core/dates';
-import { initial, signed, sum } from '../../core/format';
+import { deviceTimeZone, lastDays, timeOf, today } from '../../core/dates';
+import { initial, plural, signed, sum } from '../../core/format';
 import { t } from '../../core/i18n/translator';
 import { readImage } from '../../core/images';
 import { AVATAR } from '../../model/appearance';
@@ -14,6 +14,7 @@ import { Count } from '../../ui/count/count';
 import { FilePick } from '../../ui/file-pick/file-pick';
 import { Hero } from '../../ui/hero/hero';
 import { Icon } from '../../ui/icon/icon';
+import type { IconName } from '../../ui/icon/icons';
 import { LanguageSwitch } from '../../ui/language-switch/language-switch';
 import { ModalService } from '../../ui/modal/modal.service';
 import { PageHead } from '../../ui/page-head/page-head';
@@ -30,7 +31,7 @@ import { ModulesCard } from './modules-card/modules-card';
 import { NameForm } from './name-form/name-form';
 import { TIME_ZONES } from './time-zones';
 
-/** Nível, estatísticas, aparência, módulos, ajustes da conta e medalhas. */
+/** Nível (com gamificação), estatísticas, aparência, módulos, ajustes da conta e medalhas. */
 @Component({
   selector: 'sigo-profile',
   imports: [AccountCard, ApiCard, AppearanceCard, BadgesCard, Count, DataCard, FilePick, Hero, HeroRing, Icon, LanguageSwitch, MediaCard, ModulesCard, PageHead, Stat, Switch],
@@ -45,12 +46,18 @@ export class Profile {
   private readonly toast = inject(ToastService);
   protected readonly life = inject(StateService).life;
   protected readonly signed = signed;
+  protected readonly plural = plural;
 
   protected readonly settings = computed(() => this.life().settings);
   protected readonly progress = computed(() => this.life().progress);
   protected readonly rules = computed(() => this.life().rules);
   protected readonly avatar = computed(() => mediaUrl(this.settings().avatar_url));
   protected readonly letter = computed(() => initial(this.life().user.name));
+  /** O anel em volta da foto: quanto falta para o próximo nível ou, sem gamificação, o checklist de hoje. */
+  protected readonly ring = computed(() => {
+    const { xp_in_level, xp_for_next_level } = this.progress(), { empty, done, total } = this.life().dayStatus(today());
+    return this.life().gamified ? xp_in_level / xp_for_next_level : empty ? 1 : done / total;
+  });
   protected readonly tier = computed(() => tierOf(this.progress().level));
   /** `next`: a próxima a alcançar */
   protected readonly tiers = computed(() => TIERS.map((tier, i) => {
@@ -58,13 +65,17 @@ export class Profile {
     return { ...tier, reached, next: !reached && (i === 0 || level >= TIERS[i - 1].level) };
   }));
   protected readonly week = computed(() => {
-    const days = lastDays(7).map(day => this.life().dayXp(day));
-    return { gained: sum(days.map(day => day.gained)), lost: sum(days.map(day => day.lost)) };
+    const life = this.life(), week = lastDays(7), days = week.map(day => life.dayXp(day));
+    return {
+      gained: sum(days.map(day => day.gained)), lost: sum(days.map(day => day.lost)),
+      done: sum(week.map(day => life.doneCount(day))), complete: week.filter(day => life.combos.has(day)).length,
+    };
   });
   protected readonly earnedBadges = computed(() => this.life().badges.filter(badge => badge.earned).length);
-  protected readonly stats = computed(() => [
+  protected readonly stats = computed((): { label: string; value: number; icon: IconName; color: string }[] => [
     { label: 'Dias ativos', value: this.life().activeDays, icon: 'calendar', color: '#60a5fa' },
-    { label: 'XP total', value: this.progress().total, icon: 'bolt', color: '#fbbf24' },
+    this.life().gamified ? { label: 'XP total', value: this.progress().total, icon: 'bolt', color: '#fbbf24' }
+      : { label: 'Dias completos', value: this.life().combos.size, icon: 'bolt', color: '#fbbf24' },
     { label: 'Hábitos feitos', value: this.life().habitsDone, icon: 'checksq', color: '#4ade80' },
     { label: 'Melhor sequência limpa', value: this.life().bestClean, icon: 'noentry', color: '#34d399' },
     { label: 'Canalizações', value: this.life().channelings.length, icon: 'rocket', color: '#fb923c' },
@@ -80,11 +91,14 @@ export class Profile {
       { name: 'Quest abandonada', text: 'por quest abandonada', xp: rules.quest_abandoned },
     ];
   });
-  protected readonly sounds: { id: SoundName; name: string; text: string }[] = [
+  protected readonly sounds = computed((): { id: SoundName; name: string; text: string }[] => (this.life().gamified ? [
     { id: 'complete', name: 'Checklist completo', text: 'vitória curta' }, { id: 'levelup', name: 'Subiu de nível', text: 'fanfarra' }, { id: 'channel', name: 'Canalização', text: 'impulso' },
     { id: 'streak', name: 'Sequência', text: 'combo' }, { id: 'lose', name: 'XP perdido', text: 'baque' }, { id: 'relapse', name: 'Recaída', text: 'tom neutro' },
     { id: 'prestige', name: 'Prestígio', text: 'ascensão' }, { id: 'badge', name: 'Medalha nova', text: 'conquista' }, { id: 'reflection', name: 'Reflexão', text: 'sino suave' },
-  ];
+  ] : [
+    { id: 'complete', name: 'Conclusão', text: 'vitória curta' }, { id: 'prestige', name: 'Meta alcançada', text: 'ascensão' }, { id: 'channel', name: 'Canalização', text: 'impulso' },
+    { id: 'streak', name: 'Fim do descanso', text: 'no treino' }, { id: 'badge', name: 'Lembrete', text: 'aviso' }, { id: 'reflection', name: 'Reflexão', text: 'sino suave' },
+  ]));
 
   protected readonly now = computed(() => { this.life(); return timeOf(); });
   protected readonly timeZones = computed(() => {
@@ -103,7 +117,8 @@ export class Profile {
   }
   protected async share(): Promise<void> {
     const { level, total, streak } = this.progress();
-    const summary = t(`Sigo: nível ${level}, ${total} XP, ${streak.current} dias de sequência e ${this.earnedBadges()} medalhas.`);
+    const summary = t(this.life().gamified ? `Sigo: nível ${level}, ${total} XP, ${streak.current} dias de sequência e ${this.earnedBadges()} medalhas.`
+      : `Sigo: ${streak.current} dias de sequência e ${this.life().habitsDone} hábitos feitos.`);
     try { await navigator.clipboard.writeText(summary); this.toast.show('Resumo copiado'); }
     catch { this.toast.show({ text: 'O navegador não deixou copiar.', bad: true }); }
   }

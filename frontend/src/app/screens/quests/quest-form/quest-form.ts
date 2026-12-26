@@ -17,11 +17,11 @@ export class QuestForm {
   readonly created = input.required<() => void>();
   protected readonly modal = inject(ModalService);
   private readonly quests = inject(QuestService);
-  private readonly life = inject(StateService).life;
+  protected readonly life = inject(StateService).life;
   private readonly titleField = viewChild.required<ElementRef<HTMLInputElement>>('titleField');
 
   protected readonly repeats = REPEATS;
-  protected readonly difficulties = computed(() => DIFFICULTIES.map(([value, label]): Option<Difficulty> => [value, `${label} · ${this.life().rules.quest_completed[value]} XP`]));
+  protected readonly difficulties = computed(() => DIFFICULTIES.map(([value, label]): Option<Difficulty> => [value, this.life().gamified ? `${label} · ${this.life().rules.quest_completed[value]} XP` : label]));
   protected readonly title = signal('');
   protected readonly detail = signal('');
   protected readonly difficulty = signal<Difficulty>('normal');

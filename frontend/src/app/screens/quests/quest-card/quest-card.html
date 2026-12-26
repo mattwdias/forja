@@ -1,6 +1,6 @@
 <div class="row between gap8">
   <div class="row wrap gap6">
-    <span class="qc-diff"><sigo-icon [name]="progress().active ? 'sword' : 'trophy'" [size]="13" /> {{ progress().difficulty }} · {{ xp() }} XP</span>
+    <span class="qc-diff"><sigo-icon [name]="progress().active ? 'sword' : 'trophy'" [size]="13" /> {{ progress().difficulty }}{{ worth() }}</span>
     @if (category()) { <span class="tag">{{ category() }}</span> }
     @if (progress().repeat) { <span class="tag"><sigo-icon name="refresh" [size]="11" /> {{ progress().repeat }}</span> }
     @if (progress().daysLeft !== null) {
@@ -24,7 +24,7 @@
 }
 @if (progress().active) {
   <div class="row mt16 gap8">
-    <button class="btn pri sm" (click)="complete()"><sigo-icon name="check" [size]="14" /> Concluir · +{{ xp() }} XP</button>
+    <button class="btn pri sm" (click)="complete()"><sigo-icon name="check" [size]="14" /> Concluir{{ worth('+') }}</button>
     <button class="btn sm" (click)="abandon()">Abandonar</button>
   </div>
-} @else { <div class="qc-won mt12"><sigo-icon name="trophy" [size]="14" /> Concluída em {{ shortDay(progress().doneOn) }} · +{{ xp() }} XP</div> }
+} @else { <div class="qc-won mt12"><sigo-icon name="trophy" [size]="14" /> Concluída em {{ shortDay(progress().doneOn) }}{{ worth('+') }}</div> }

@@ -60,20 +60,26 @@ interface XpOptions {
   /** não aparece nos efeitos da requisição */
   silent?: boolean;
 }
-/** Perda de XP respeita o teto do dia; no teto, nada acontece. */
+/**
+ * Perda de XP respeita o teto do dia; no teto, nada acontece. Sem gamificação nada é descontado: o que a pessoa registrou
+ * (recaída, quest abandonada) fica no histórico valendo 0, e as perdas do fechamento do dia nem entram.
+ */
 export function addXp({ user, events }: XpContext, amount: number, reason: string, pillar: Pillar, { ref, day = today(user), ts = Date.now(), silent }: XpOptions = {}): void {
-  if (amount < 0) {
+  if (amount < 0 && !user.settings.gamification) {
+    if (silent) return;
+    amount = 0;
+  } else if (amount < 0) {
     const room = RULES.daily_loss_cap - xpOnDay(user, day).lost;
     if (room <= 0) return;
     amount = Math.max(amount, -room);
   }
   insert('xp_events', { id: uid(), user_id: user.id, ts, day, amount, reason, pillar, ref: ref ?? null });
-  if (!silent) events.push({ amount, reason, pillar });
+  if (!silent && amount) events.push({ amount, reason, pillar });
 }
 export function undoXp({ user, events }: XpContext, ref: string): void {
   const event = rowOf('xp_events', user, 'AND ref=?', ref);
   if (!event) return;
   remove('xp_events', event.id);
-  events.push({ amount: -event.amount, reason: 'Desfeito: ' + event.reason, pillar: event.pillar });
+  if (event.amount) events.push({ amount: -event.amount, reason: 'Desfeito: ' + event.reason, pillar: event.pillar });
 }
 export const hasXp = (user: User, ref: string): boolean => exists('SELECT 1 FROM xp_events WHERE user_id=? AND ref=?', user.id, ref);

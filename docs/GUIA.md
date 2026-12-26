@@ -22,7 +22,7 @@ Essa cadeia veio das premissas do repositório vida-pessoal: identidade e metas 
 
 O app tem um **núcleo sempre ligado** (Início, Vision board, Metas, Rotina, Checklist e Perfil) e **extensões** que cada pessoa liga ou desliga em **Perfil → Módulos**: Assistente, Diário, Notas, Autocontrole, Desafios, Treinos, Finanças e Vídeos.
 
-Algumas telas juntam outras em **abas** no topo: **Início** (Hoje e Histórico), **Autocontrole** (Vícios, Canalizar e Egos) e **Desafios** (30 dias e Quests). Cada aba continua com o seu endereço (`#/calendar`, `#/channelings`, `#/egos`, `#/quests`) e as suas rotas na API; ela liga e desliga junto com a tela que a contém. Quem tinha só uma das partes ligada (Quests, por exemplo) continua vendo a tela inteira.
+Algumas telas juntam outras em **abas** no topo: **Início** (Hoje e Histórico), **Autocontrole** (Vícios, Canalizar e Egos) e **Desafios** (30 dias e Quests, que se chama Missões com a [gamificação](#gamificação) desligada). Cada aba continua com o seu endereço (`#/calendar`, `#/channelings`, `#/egos`, `#/quests`) e as suas rotas na API; ela liga e desliga junto com a tela que a contém. Quem tinha só uma das partes ligada (Quests, por exemplo) continua vendo a tela inteira.
 
 - Desligar um módulo tira a tela do menu e do Início e pausa as regras dele (Diário desligado não tira XP por dia sem diário). Os dados ficam guardados e voltam quando você religar.
 - Três conjuntos prontos: **Essencial** (núcleo + diário, treinos, finanças e assistente), **Equilibrado** e **Completo**. Quem cria conta escolhe um no começo.
@@ -144,6 +144,17 @@ Um app à parte, só para conversar com o Sigo: abre em `companion.html` (no men
 - **Claro ou escuro:** segue o aparelho. O sol ou a lua no topo troca, e a escolha fica guardada; se você voltar para o mesmo tema do aparelho, ele volta a seguir o aparelho.
 - Link para uma tela numa resposta abre o Sigo completo nessa tela.
 
+## Gamificação
+
+XP, nível, medalhas, prestígio, combo e escudos são opcionais e vêm **desligados**. Para ligar: **Perfil → Módulos → Gamificação** (na API, `PATCH /api/profile` com `gamification`). Onde este guia fala de XP na tela, é com ela ligada. Desligada:
+
+- **Nada do jogo aparece:** nem números, nem avisos e sons de ganho. No Início e no Perfil, o anel mostra o checklist do dia. O Histórico e os últimos 7 dias contam as coisas feitas, em vez de XP. A sequência de dias continua.
+- **Quests viram Missões**, com a mesma tela, o mesmo endereço e as mesmas rotas. O assistente também fala em missões e não cita XP.
+- **Os ganhos continuam contando por trás:** quem ligar depois já começa no nível que acumulou.
+- **Nada é descontado:** o fechamento do dia não tira XP. Recaída e quest abandonada ficam no histórico valendo 0. Os escudos são ganhos, mas não gastos, então um dia incompleto zera a sequência.
+
+O servidor decide os descontos (`addXp` em `game/xp.ts`); no frontend, as telas perguntam a `life().gamified`, e `life().named()` troca a palavra quest por missão.
+
 ## Regras de XP
 
 As regras ficam no servidor (`backend/src/game/`, também em `GET /api/rules`). O app e um agente via API seguem exatamente as mesmas.
@@ -177,7 +188,7 @@ Embaixo: o checklist do dia, a rotina como linha do tempo (o bloco atual aceso, 
 
 ### Histórico
 
-A aba **Histórico** do Início (`#/calendar`) é o mês inteiro. O anel mostra os dias ativos do mês (com algum XP ou diário). Ao lado, o XP do mês e uma barra por dia; tocar numa barra ou num quadrado abre o que aconteceu naquele dia. À direita, o melhor dia, o placar das reflexões dos Egos no mês e a sequência. Não se registra nada aqui: ela só mostra o que você fez nas outras telas.
+A aba **Histórico** do Início (`#/calendar`) é o mês inteiro. O anel mostra os dias ativos do mês (com algum XP ou diário). Ao lado, o XP do mês (ou as coisas feitas, sem [gamificação](#gamificação)) e uma barra por dia; tocar numa barra ou num quadrado abre o que aconteceu naquele dia. À direita, o melhor dia, o placar das reflexões dos Egos no mês e a sequência. Não se registra nada aqui: ela só mostra o que você fez nas outras telas.
 
 ## Checklist
 
@@ -217,7 +228,7 @@ Duas abas: **30 dias** (`#/challenges`) e **Quests** (`#/quests`).
 
 Um desafio por vez, com começo e fim. O anel mostra os dias cumpridos até a medalha. Ao lado, os dias do desafio (cumprido, ficou de fora, hoje) e, à direita, quantas regras de hoje já foram marcadas. As medalhas dos desafios concluídos ficam embaixo. Sem desafio ativo, a tela mostra os desafios para escolher, com a duração e as regras de cada um.
 
-### Quests
+### Quests (Missões, sem gamificação)
 
 Desafios fora da zona de conforto, com passos, dificuldade (o XP vem dela) e prazo. Quest que repete cria a próxima rodada ao concluir; abandonar tira 10 XP.
 

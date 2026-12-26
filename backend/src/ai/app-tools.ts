@@ -31,8 +31,8 @@ interface Filters { busca?: string; dia?: string; mes?: string }
 interface Query { module: string; about: string; run: (context: AppContext, filters: Filters) => unknown }
 
 const QUERIES: Record<string, Query> = {
-  hoje: { module: 'dashboard', about: 'resumo de hoje: checklist, rotina, lembretes, XP e sequência', run: context => local(context, 'get_today') },
-  progresso: { module: 'dashboard', about: 'nível, XP, sequência e escudos', run: context => local(context, 'get_progress') },
+  hoje: { module: 'dashboard', about: 'resumo de hoje: checklist, rotina, lembretes e sequência', run: context => local(context, 'get_today') },
+  progresso: { module: 'dashboard', about: 'sequência de dias e, com gamificação, nível, XP e escudos', run: context => local(context, 'get_progress') },
   buscar: { module: 'dashboard', about: 'procura um assunto (busca) em metas, notas, hábitos, rotina e lembretes', run: (context, { busca }) => local(context, 'search_everything', { query: busca }) },
   identidade: { module: 'goals', about: 'quem a pessoa quer ser, o que sustenta e o que rejeita', run: context => local(context, 'get_identity') },
   metas: { module: 'goals', about: 'metas ativas com progresso', run: context => local(context, 'list_goals') },
@@ -49,7 +49,7 @@ const QUERIES: Record<string, Query> = {
     return entryOn(user, day) ?? { day, written: false };
   } },
   quests: { module: 'quests', about: 'quests ativas', run: ({ user }) =>
-    activeQuests(user).map(({ title, difficulty, xp_reward, steps, due_day }) => ({ title, difficulty, xp: xp_reward, steps, due_day })) },
+    activeQuests(user).map(({ title, difficulty, xp_reward, steps, due_day }) => ({ title, difficulty, ...(user.settings.gamification ? { xp: xp_reward } : {}), steps, due_day })) },
   vicios: { module: 'vices', about: 'dias limpo de cada vício', run: context => local(context, 'vices_status') },
   treinos: { module: 'workouts', about: 'fichas de treino e últimos treinos', run: context => ({ fichas: plans(context.user).map(plan => plan.name), ultimos: local(context, 'recent_workouts') }) },
   financas: { module: 'finance', about: 'entradas, saídas e saldo do mês (mes YYYY-MM opcional)', run: (context, { mes }) => local(context, 'finance_summary', { month: mes }) },
@@ -171,7 +171,7 @@ export function appToolDefinitions(user: User): ToolDefinition[] {
     { name: 'criar', description: `Cria algo no app, igual às telas. tipo e os campos de "dados" (exemplo de cada um):\n${creators.map(name => `- ${name}: ${CREATORS[name]!.example()}`).join('\n')}\nMande só os campos que a pessoa disse ou que dá para supor com bom senso; se a resposta reclamar de um campo que falta, pergunte à pessoa. Datas YYYY-MM-DD, horários HH:MM, weekdays 0 (domingo) a 6.`, input_schema: { type: 'object', properties: {
       tipo: { type: 'string', enum: creators }, dados: { type: 'object', description: 'campos, como no exemplo do tipo', additionalProperties: true },
     }, required: ['tipo', 'dados'] } },
-    ...(completers.length ? [{ name: 'marcar_feito', description: `Marca como feito (dá XP): ${completers.join(', ')}. nome = nome ou parte do nome do item.`, input_schema: { type: 'object', properties: {
+    ...(completers.length ? [{ name: 'marcar_feito', description: `Marca como feito: ${completers.join(', ')}. nome = nome ou parte do nome do item.`, input_schema: { type: 'object', properties: {
       tipo: { type: 'string', enum: completers }, nome: { type: 'string' },
     }, required: ['tipo', 'nome'] } }] : []),
   ];

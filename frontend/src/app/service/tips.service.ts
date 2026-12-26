@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { ProfileService } from './profile.service';
 import { StateService } from './state.service';
 import { ROUTE_ALIASES } from '../model/navigation';
-import { TIPS } from '../model/tips';
+import { tipsOf } from '../model/tips';
 import { ModalService } from '../ui/modal/modal.service';
 import { TipsList, TipsWalkthrough } from '../layout/tips-dialog/tips-dialog';
 
@@ -18,8 +18,9 @@ export class TipsService {
   /** o tour já explica cada tela: enquanto ele roda, as dicas não aparecem sozinhas */
   quiet = false;
 
-  has(screen: string): boolean { return screen in TIPS; }
-  open(screen: string): void { this.modal.open(TipsList, { inputs: { tips: TIPS[screen] ?? [] } }); }
+  private of(screen: string): string[] { return tipsOf(screen, this.store.life().gamified); }
+  has(screen: string): boolean { return this.of(screen).length > 0; }
+  open(screen: string): void { this.modal.open(TipsList, { inputs: { tips: this.of(screen) } }); }
 
   showOnFirstVisit(screen: string): void {
     const seen = this.store.life().settings.tips_seen ?? {};
@@ -28,6 +29,6 @@ export class TipsService {
     if (this.quiet || !this.has(screen) || seen[screen] || (oldName && seen[oldName]) || this.shown.has(screen)) return;
     this.shown.add(screen);
     void this.profile.markTipsSeen(screen);
-    setTimeout(() => { if (!this.modal.current()) this.modal.open(TipsWalkthrough, { inputs: { tips: TIPS[screen] } }); }, OPEN_DELAY_MS);
+    setTimeout(() => { if (!this.modal.current()) this.modal.open(TipsWalkthrough, { inputs: { tips: this.of(screen) } }); }, OPEN_DELAY_MS);
   }
 }

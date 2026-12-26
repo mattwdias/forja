@@ -21,7 +21,7 @@ export class RelapseDialog {
   protected readonly modal = inject(ModalService);
   private readonly vices = inject(ViceService);
   private readonly sound = inject(SoundService);
-  private readonly life = inject(StateService).life;
+  protected readonly life = inject(StateService).life;
 
   protected readonly triggers = TRIGGERS;
   protected readonly now = hourMark(Date.now());

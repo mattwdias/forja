@@ -21,6 +21,6 @@ export class ViceService {
   /** A revisão guarda o que a pessoa aprendeu e, se ela mudou, o plano para a hora difícil. */
   async review(vice: ViceDto, relapse: RelapseDto, lesson: string, plan: string) {
     if (plan !== (vice.plan || '')) await this.api.request('PATCH', `/api/vices/${vice.id}`, { plan });
-    return this.store.write('POST', `/api/vices/${vice.id}/relapses/${relapse.id}/review`, { lesson });
+    return this.store.write('POST', `/api/vices/${vice.id}/relapses/${relapse.id}/review`, { lesson }, 'Revisão salva');
   }
 }

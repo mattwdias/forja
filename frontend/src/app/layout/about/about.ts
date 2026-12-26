@@ -6,5 +6,6 @@ import { ModalService } from '../../ui/modal/modal.service';
 @Component({ selector: 'sigo-about', imports: [ModalActions, ModalHead], templateUrl: './about.html' })
 export class About {
   protected readonly modal = inject(ModalService);
-  protected readonly rules = inject(StateService).life().rules;
+  protected readonly life = inject(StateService).life;
+  protected readonly rules = this.life().rules;
 }

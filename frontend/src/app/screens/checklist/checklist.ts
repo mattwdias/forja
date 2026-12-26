@@ -79,7 +79,7 @@ export class Checklist {
 
   protected edit(habit?: HabitDto): void { this.modal.open(HabitForm, { inputs: { habit } }); }
   protected async remove(habit: HabitDto): Promise<void> {
-    const text = `"${habit.label}" sai do checklist. O XP que ele já deu continua com você.`;
+    const text = `"${habit.label}" sai do checklist. ${this.life().gamified ? 'O XP que ele já deu continua com você.' : 'O que você já fez continua no Histórico.'}`;
     if (await this.modal.confirm({ title: 'Excluir hábito?', text, ok: 'Excluir' })) await this.habits.remove(habit);
   }
 }

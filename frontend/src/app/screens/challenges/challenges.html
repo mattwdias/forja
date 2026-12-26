@@ -8,11 +8,11 @@
     </sigo-hero-ring>
     <div class="hx-body">
       <div class="eyebrow">{{ p.def.description }}</div>
-      @if (p.daysLeft) { <div class="hx-title">{{ plural(p.daysLeft, 'Falta', 'Faltam') }} <span class="acc">{{ p.daysLeft }}</span> {{ plural(p.daysLeft, 'dia', 'dias') }} para a medalha</div> }
-      @else { <div class="hx-title">Medalha <span class="acc">garantida</span></div> }
+      @if (p.daysLeft) { <div class="hx-title">{{ plural(p.daysLeft, 'Falta', 'Faltam') }} <span class="acc">{{ p.daysLeft }}</span> {{ plural(p.daysLeft, 'dia', 'dias') }} para {{ life().gamified ? 'a medalha' : 'completar' }}</div> }
+      @else { <div class="hx-title">{{ life().gamified ? 'Medalha' : 'Desafio' }} <span class="acc">{{ life().gamified ? 'garantida' : 'completo' }}</span></div> }
       <div class="row wrap mt12 gap6">
         <span class="chip"><sigo-icon name="calendar" [size]="13" /> termina em {{ shortDay(p.lastDay) }}</span>
-        <span class="chip"><b class="acc">+{{ rules().challenge_completed }}</b> XP ao completar</span>
+        @if (life().gamified) { <span class="chip"><b class="acc">+{{ rules().challenge_completed }}</b> XP ao completar</span> }
       </div>
       <hr class="divider">
       <div class="eyebrow mb8">Os {{ p.def.days }} dias</div>
@@ -22,7 +22,7 @@
     <div class="hx-streak ch-today" [class.on]="p.todayComplete">
       <sigo-mini-ring [value]="p.rulesDone / p.def.rules.length" [color]="p.todayComplete ? 'var(--good)' : 'var(--accent)'" [size]="96" [text]="p.rulesDone + '/' + p.def.rules.length" />
       <div class="lbl mt12">Regras de hoje</div>
-      <div class="tiny muted">{{ (p.todayComplete ? 'Dia cumprido · +' : 'Todas valem +') + rules().challenge_day_completed + ' XP' }}</div>
+      <div class="tiny muted">{{ todayNote(p.todayComplete) }}</div>
     </div>
   </sigo-hero>
   <div class="section-label">Regras de hoje</div>
@@ -39,9 +39,9 @@
       <div class="fill">
         <div class="eyebrow">Nenhum desafio ativo</div>
         <div class="hx-title">Escolha um e comece <span class="acc">hoje</span></div>
-        <div class="small muted mt8">Cada dia com todas as regras cumpridas vale +{{ rules().challenge_day_completed }} XP. Ao completar: +{{ rules().challenge_completed }} XP e uma medalha.</div>
+        <div class="small muted mt8">@if (life().gamified) { Cada dia com todas as regras cumpridas vale +{{ rules().challenge_day_completed }} XP. Ao completar: +{{ rules().challenge_completed }} XP e uma medalha. } @else { Cada dia só conta com todas as regras cumpridas. }</div>
       </div>
-      <div class="ch-pickn"><b>{{ won().length }}</b><span>{{ plural(won().length, 'medalha', 'medalhas') }}</span></div>
+      <div class="ch-pickn"><b>{{ won().length }}</b><span>{{ life().gamified ? plural(won().length, 'medalha', 'medalhas') : plural(won().length, 'concluído', 'concluídos') }}</span></div>
     </div>
   </div>
   <div class="section-label">Escolha um desafio</div>
@@ -61,7 +61,7 @@
 }
 
 @if (medals().length) {
-  <div class="section-label">Medalhas</div>
+  <div class="section-label">{{ life().gamified ? 'Medalhas' : 'Concluídos' }}</div>
   <div class="ch-medals">
     @for (def of medals(); track $index) { <span class="ch-medal"><span><sigo-icon name="trophy" [size]="18" /></span><b>{{ def.name }}</b>&ngsp;<small>{{ def.days }} dias</small></span> }
   </div>
