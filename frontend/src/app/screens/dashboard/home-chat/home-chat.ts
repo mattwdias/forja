@@ -63,10 +63,11 @@ export class HomeChat {
     this.grow();
     void this.send(text);
   }
-  /** Não foi? O texto volta para o campo. */
+  /** Não foi? O texto volta para o campo, se a pessoa ainda está na mesma conversa. */
   protected async send(text: string): Promise<void> {
     this.show();
-    if (await this.chat.send(text)) return;
+    const { visit } = this.chat;
+    if (await this.chat.send(text) || visit !== this.chat.visit) return;
     const field = this.field().nativeElement;
     if (!field.value) { field.value = text; this.grow(); }
   }

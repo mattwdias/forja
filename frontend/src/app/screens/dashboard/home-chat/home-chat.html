@@ -5,7 +5,7 @@
     <div class="hc-head">
       <sigo-chat-avatar />
       <div class="hc-ttl" translate="no"><b>{{ persona?.name ?? 'Sigo' }}</b>@if (chat.title()) { <span>{{ chat.title() }}</span> }</div>
-      <button type="button" class="iconbtn" (click)="startNew()" title="Nova conversa" aria-label="Nova conversa"><sigo-icon name="plus" [size]="16" /></button>
+      @if (chat.messages().length) { <button type="button" class="iconbtn" (click)="startNew()" title="Nova conversa" aria-label="Nova conversa"><sigo-icon name="plus" [size]="16" /></button> }
       <button type="button" class="iconbtn" (click)="toggleMaximized()" [title]="maximized() ? 'Sair da tela cheia (Esc)' : 'Tela cheia'"
         [attr.aria-label]="maximized() ? 'Sair da tela cheia' : 'Tela cheia'" [attr.aria-pressed]="maximized()"><sigo-icon [name]="maximized() ? 'shrink' : 'expand'" [size]="16" /></button>
       <button type="button" class="iconbtn hc-fold" (click)="close()" title="Recolher" aria-label="Recolher a conversa"><sigo-icon name="chevd" [size]="16" /></button>

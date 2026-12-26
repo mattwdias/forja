@@ -48,6 +48,8 @@ export class HomeChatService {
   readonly persona = computed<PersonaBrief | null>(() =>
     this.conversationId() ? this.conversation()?.persona ?? null : this.personas.list().find(({ id }) => id === this.chosenPersona()) ?? null);
 
+  /** sobe quando a pessoa começa ou abre outra conversa: a resposta que ainda vinha para a anterior não volta para a tela */
+  visit = 0;
   private account = '';
   private nextFileId = 0;
   private dayStart: { day: string; opening: Promise<MessageDto | null> } | null = null;
@@ -76,43 +78,51 @@ export class HomeChatService {
   /** A conversa nova continua com a mesma persona. */
   startNew(): void {
     const persona = this.persona();
+    this.leave();
     this.chosenPersona.set(persona && !persona.deleted ? persona.id : null);
     this.conversationId.set(null);
     this.messages.set([]);
   }
+  /** Sai da conversa sem esperar a resposta: o Sigo termina e guarda nela. */
+  private leave(): void { this.visit++; this.busy.set(false); this.status.set(''); }
   choosePersona(id: string | null): void { this.chosenPersona.set(id); }
   async openConversation(id: string): Promise<void> {
     await this.loadConversations();
-    this.messages.set(await this.assistant.messages(id));
+    const messages = await this.assistant.messages(id);
+    this.leave();
+    this.messages.set(messages);
     this.conversationId.set(id);
     this.open.set(true);
   }
 
-  /** Devolve a resposta, ou null se não deu (o motivo já apareceu num aviso). */
+  /** Devolve a resposta, ou null se não deu (o motivo já apareceu num aviso, se a pessoa ainda está na conversa). */
   async send(text: string, { voice = false } = {}): Promise<MessageDto | null> {
     const content = text.trim(), files = voice ? [] : this.files(), attachments = files.flatMap(file => file.uploaded ?? []);
     if (this.busy() || (!content && !attachments.length)) return null;
     if (!voice && this.files().some(file => file.status === 'uploading')) { this.toast.show('Espere os anexos terminarem de subir.'); return null; }
     if (!voice) this.files.set([]);
-    const before = this.messages(), conversation = this.conversationId();
+    const before = this.messages(), conversation = this.conversationId(), { visit } = this, isHere = () => visit === this.visit;
     this.busy.set(true);
     this.status.set('');
     this.messages.set([...before, { id: 'sending', role: 'user', content, attachments }]);
     try {
       const question = { content, conversation_id: conversation, voice, attachment_ids: attachments.map(({ id }) => id), persona_id: conversation ? undefined : this.chosenPersona() ?? undefined };
-      const { data, effects } = await this.assistant.ask(question, tool => this.status.set(toolStatus(tool)));
+      const { data, effects } = await this.assistant.ask(question, tool => { if (isHere()) this.status.set(toolStatus(tool)); });
       this.store.celebrate(effects);
-      this.conversationId.set(data.conversation_id);
-      this.messages.set([...before, data.message, { ...data.reply, fresh: !voice }]);
+      if (isHere()) {
+        this.conversationId.set(data.conversation_id);
+        this.messages.set([...before, data.message, { ...data.reply, fresh: !voice }]);
+      }
       if (data.reply.created?.length || data.reply.tools?.some(({ name }) => CHANGES_DATA.test(name))) void this.refreshState();
       if (data.conversation_id !== conversation) void this.loadConversations();
       return data.reply;
     } catch (error) {
+      if (!isHere()) return null;
       this.messages.set(before);
       if (!voice) this.files.update(added => [...files, ...added]);
       this.toast.error(error);
       return null;
-    } finally { this.busy.set(false); }
+    } finally { if (isHere()) this.busy.set(false); }
   }
 
   /**

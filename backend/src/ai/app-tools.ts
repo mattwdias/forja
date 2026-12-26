@@ -4,7 +4,9 @@
 import { all, rowOf, rowsOf, transaction } from '../db/db.ts';
 import { isModuleOn, modulesOf } from '../game/app-modules.ts';
 import { today, type User } from '../game/user.ts';
+import { redoable } from '../game/xp.ts';
 import { CATALOG } from '../http/router.ts';
+import { saveLate } from '../http/store.ts';
 import { isDay, weekStart } from '../lib/dates.ts';
 import { clamp, isObject, keysOf } from '../lib/util.ts';
 import { overview } from '../modules/challenges/challenges.service.ts';
@@ -23,6 +25,8 @@ export interface ToolDefinition { name: string; description: string; input_schem
 type Data = Record<string, unknown>;
 
 const local = (context: AppContext, name: ToolName, args: Data = {}): unknown => transaction(() => runToolByName(context, name, args));
+/** Muda os dados no banco da mensagem, sem passar pela API. Grava já: a IA só diz que fez o que está gravado. */
+const change = <T>({ xp }: AppContext, work: () => T): Promise<T> => saveLate(redoable(xp, work));
 const activeGoals = (user: User) => rowsOf('goals', user, "AND status='active'");
 const activeQuests = (user: User) => rowsOf('quests', user, "AND status='active' ORDER BY created_at").map(questDto);
 
@@ -80,7 +84,7 @@ const byRoute = (module: string, path: string): Creator => ({ module, example: r
 const CREATORS: Record<string, Creator> = {
   lembrete: { ...byRoute('assistant', '/api/reminders'), create: (context, data) => post(context, '/api/reminders', { ...data, source: context.source }) },
   nota: { module: 'notes', example: ownExample({ title: 'Ideia de viagem', body: 'texto em Markdown', folder: 'Ideias', tags: ['viagem'] }), create: (context, data) => post(context, '/api/notes', { folder: 'Ideias', ...data }) },
-  diario: { module: 'diary', example: ownExample({ text: 'o que escrever no diário de hoje' }), create: (context, { text }) => local(context, 'append_diary', { text }) },
+  diario: { module: 'diary', example: ownExample({ text: 'o que escrever no diário de hoje' }), create: (context, { text }) => change(context, () => local(context, 'append_diary', { text })) },
   identidade: { module: 'goals', example: routeExample('PUT', '/api/identity'), create: ({ api, xp }, data) => callApi(api, xp, 'PUT', '/api/identity', data) },
   meta: byRoute('goals', '/api/goals'),
   acao: { module: 'goals', example: ownExample({ meta: 'nome da meta', title: 'Comprar tênis de corrida', how: 'Loja do shopping, até R$ 400', due_day: '2026-12-20' }),
@@ -196,7 +200,7 @@ export async function runAppTool(context: AppContext, name: string, args: Data):
   }
   if (name === 'marcar_feito') {
     const completer = pick(COMPLETERS, args.tipo);
-    return completer ? completer.complete(context, String(args.nome ?? '')) : { error: `tipo inválido ou módulo desligado: ${args.tipo}` };
+    return completer ? change(context, () => completer.complete(context, String(args.nome ?? ''))) : { error: `tipo inválido ou módulo desligado: ${args.tipo}` };
   }
   return { error: `ferramenta desconhecida: ${name}` };
 }

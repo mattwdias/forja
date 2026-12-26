@@ -10,7 +10,7 @@ import { owned, transaction } from '../../db/db.ts';
 import { isModuleOn } from '../../game/app-modules.ts';
 import type { User } from '../../game/user.ts';
 import type { XpContext } from '../../game/xp.ts';
-import { loadMedia, saveNow } from '../../http/store.ts';
+import { loadMedia, saveLate, saveNow } from '../../http/store.ts';
 import { badRequest, conflict, HttpError, notFound } from '../../lib/errors.ts';
 import { isEn } from '../../lib/lang.ts';
 import { messageOf } from '../../lib/util.ts';
@@ -52,7 +52,7 @@ export async function answer(xp: XpContext, input: MessageInput, api: InnerApi, 
 
   // a IA pode levar alguns segundos, e as ferramentas que ela chama gravam cada uma na sua transação
   const reply = await respond({ context: { user, xp, source: voice ? 'voice' : 'chat', api }, text: content, attachments, conversationId, messageId: question.id, persona, onTool });
-  const answered = transaction(() => addMessage(user, conversationId, 'assistant', reply.text, metaOf(reply), Math.max(Date.now(), Date.parse(question.created_at!) + 1)));
+  const answered = await saveLate(() => addMessage(user, conversationId, 'assistant', reply.text, metaOf(reply), Math.max(Date.now(), Date.parse(question.created_at!) + 1)));
   const speech = voice && phonemesStatus().ready ? { speech: speechOf(reply.text, isEn() ? 'en' : 'pt') } : {}; // o aparelho já começa a falar
   return { conversation_id: conversationId, message: question, reply: { ...answered, ...speech } };
 }
