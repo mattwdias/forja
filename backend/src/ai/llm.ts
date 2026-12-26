@@ -51,10 +51,12 @@ export interface Reply {
   cut: boolean;
 }
 export interface Source { title: string; url: string; content: string }
+/** Acabou o crédito no provedor: tentar de novo não resolve, só recarregar. */
+export class OutOfCredit extends Error {}
 interface Completion {
   choices?: { message?: { content?: string | null; tool_calls?: ToolCall[]; annotations?: { url_citation?: Partial<Source> }[] }; finish_reason?: string }[];
   usage?: { prompt_tokens?: number };
-  error?: { message?: string };
+  error?: { message?: string; code?: number | string };
 }
 
 /** Raciocínio mínimo e sem devolver o texto dele, e só provedores que não guardam os dados. */
@@ -75,7 +77,10 @@ export async function chat(messages: ChatMessage[], { max_tokens, temperature = 
     }),
   });
   const { choices, usage, error } = await response.json().catch(() => ({})) as Completion, [choice] = choices ?? [];
-  if (!response.ok || error) throw new Error(`IA ${response.status}: ${error?.message || response.statusText}`);
+  if (!response.ok || error) {
+    const Failure = response.status === 402 || Number(error?.code) === 402 ? OutOfCredit : Error;
+    throw new Failure(`IA ${response.status}: ${error?.message || response.statusText}`);
+  }
   if (!choice?.message) throw new Error('IA respondeu sem mensagem');
   const raw = choice.message.content || '';
   const sources = (choice.message.annotations ?? []).flatMap(({ url_citation: { title = '', url = '', content = '' } = {} }) => url && content ? [{ title, url, content }] : []);

@@ -2,11 +2,15 @@
 // O português (portuguese.ts) é o completo.
 import { isModuleOn } from '../../game/app-modules.ts';
 import { dayPlan } from '../day-plan.ts';
-import { bullets, capitalize, listWith, withoutQuestionMark, type Intent, type Language, type LocalAnswer, type Talk } from './intent.ts';
+import { bullets, capitalize, listWith, withoutQuestionMark, type Intent, type Language, type LocalAnswer, type Outage, type Talk } from './intent.ts';
 
 const list = listWith('and', count => `and ${count} more`);
 
+const outageNotice = (outage: Outage): string => `${outage === 'credit' ? "I don't have my AI right now: its OpenRouter credit ran out. Until it's topped up," : "My AI didn't answer just now. Until it's back,"} I only understand simple requests, like "how's my day" or "remind me to pay the bill tomorrow".`;
+
 const intents: Intent[] = [
+  { id: 'greeting', pattern: /^(?:(?:hi+|hey+|hello|yo|sup|what'?s up|how are you(?: doing)?(?: today)?|how'?s it going|there|sigo)(?:[\s,.!?]+|$))+$/, answer: ({ outage }) =>
+    ({ text: outage ? `Hi! ${outageNotice(outage)}` : "Hi! All good here. What do you need?", suggestions: ["How's my day?", 'Help'] }) },
   { id: 'guide', pattern: /\b(where (do|should) i start|how do i start|what (should|do) i do (now|today|first|next)|how does (this|the app|sigo) work|i'?m lost|guide me|next step|what'?s left (for )?today|today'?s plan|plan for today)\b/, answer: ({ user, voice }) => {
     const { items, next: nextKey } = dayPlan(user), missing = items.filter(item => item.done === false), next = missing.find(item => item.key === nextKey);
     if (!items.length) return { text: 'Sigo works as a chain: **identity → goals → action plan → actions in your routine and habits in your checklist**. Start in **Goals**: write who you want to be and one goal, then add habits in **Checklist** and blocks in **Routine**.' };
@@ -73,6 +77,7 @@ export const english: Language = {
   intents, silence: 'Go ahead.',
   moduleOff: () => ({ text: "That screen is turned off, so I can't do that right now. You can turn it on in Profile → Modules." }),
   fallback: talk => {
+    if (talk.outage) return { text: outageNotice(talk.outage), suggestions: ['Help', "How's my day?"] };
     const found = search(talk);
     if (found) return { text: `I didn't quite get that, but I found this in your data.\n\n${found.text}` };
     return { text: `I can't answer that yet. ${talk.voice ? 'Say "help" to hear examples.' : 'Type **help** to see what I understand without an AI connected.'}`, suggestions: ['Help'] };

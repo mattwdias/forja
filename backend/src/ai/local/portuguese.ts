@@ -3,7 +3,7 @@ import { isModuleOn } from '../../game/app-modules.ts';
 import type { User } from '../../game/user.ts';
 import { plain } from '../../lib/util.ts';
 import { nextSteps } from '../guide.ts';
-import { bullets, capitalize, listWith, lowerFirst, withoutQuestionMark, type Intent, type Language, type LocalAnswer, type Talk } from './intent.ts';
+import { bullets, capitalize, listWith, lowerFirst, withoutQuestionMark, type Intent, type Language, type LocalAnswer, type Outage, type Talk } from './intent.ts';
 
 const list = listWith('e', count => `e mais ${count}`);
 const plural = (count: number): string => count === 1 ? '' : 's';
@@ -17,7 +17,11 @@ const AREAS: Record<string, LifeArea> = {
   aprendizado: 'learning', pessoal: 'personal', relacionamento: 'relationships', mente: 'mind', lazer: 'leisure', espiritual: 'spirituality', fe: 'spirituality',
 };
 
+const outageNotice = (outage: Outage): string => `${outage === 'credit' ? 'Estou sem a IA agora: acabou o crédito dela no OpenRouter. Até recarregar,' : 'A IA não respondeu agora. Enquanto ela não volta,'} só entendo pedidos simples, como "como está meu dia" ou "me lembra de pagar a conta amanhã".`;
+
 const intents: Intent[] = [
+  { id: 'greeting', pattern: /^(?:(?:oi+e?|ola|opa|e ?a[ei]|salve|fala( ai)?|alo|tudo (?:bem|bom|certo|joia|tranquilo)|td (?:bem|bom)|blz|beleza|como (?:voce|vc|ce) (?:esta|ta|vai)|como vai|sigo|(?:e|com) (?:voce|vc))(?:[\s,.!?]+|$))+$/, answer: ({ outage }) =>
+    ({ text: outage ? `Oi! ${outageNotice(outage)}` : 'Oi! Tudo certo por aqui. O que você precisa?', suggestions: ['Como está meu dia?', 'Ajuda'] }) },
   { id: 'guide', pattern: /\b(por onde (eu )?comec\w*|como (eu )?comec\w*|o que (eu )?(faco|devo fazer|preciso fazer|tenho que fazer) (agora|hoje|primeiro)|como funciona (o app|o sigo|o forja|isso aqui|esse app)|(to|estou|tô) perdid\w*|me guia|me orienta|proximo passo|qual o proximo passo|o que falta hoje|roteiro( de hoje| do dia)?)\b/, answer: ({ user, voice }) => {
     const steps = nextSteps(user);
     if (voice) return { text: `Meu conselho agora: ${steps.slice(0, 2).join(', depois ')}.`, suggestions: ['Como está meu dia?', 'Ajuda'] };
@@ -185,7 +189,9 @@ export const portuguese: Language = {
   intents, silence: 'Pode falar.',
   moduleOff: name => ({ text: `O módulo ${name} está desligado, então não consigo fazer isso agora. Dá para ligar em Perfil → Módulos.`, suggestions: ['Ajuda'] }),
   fallback: talk => {
-    const found = search(talk, talk.said), suggestions = ['Ajuda', 'Como está meu dia?'];
+    const suggestions = ['Ajuda', 'Como está meu dia?'];
+    if (talk.outage) return { text: outageNotice(talk.outage), suggestions };
+    const found = search(talk, talk.said);
     if (found) return { text: `Não entendi direito o pedido, mas achei isto nos seus dados.\n\n${found.text}`, suggestions };
     return { text: `Ainda não sei responder isso. ${talk.voice ? 'Diga "ajuda" para ouvir exemplos.' : 'Diga "ajuda" para ver o que já sei fazer.'}`, suggestions };
   },
