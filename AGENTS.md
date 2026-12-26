@@ -77,10 +77,10 @@ infra/                  forja.yml (pilha), bootstrap.sh (cria/atualiza), deploy.
 | Vision board | `vision-board` | vision-board | vision_items, media |
 | Metas | `goals` | goals, identity, weeks | goals, goal_actions, weekly_plans |
 | Rotina | `routine` | routine | routine_blocks |
-| Checklist | `checklist` | checklist, habits | habits, habit_logs, combos |
+| Hábitos | `checklist` (no menu, também `vices` e `egos`) | checklist, habits | habits, habit_logs, combos |
 | Diário | `diary` | diary, diary-emotions | diary_entries |
 | Notas | `notes` | notes | notes, note_links |
-| Autocontrole | `vices` (`channelings`, `egos`) | vices, channelings, egos | vices, relapses, channelings, ego_reflections |
+| Vícios, Egos e o botão Fluir | `vices` (`channelings`, `egos`); em Módulos se chama Autocontrole | vices, channelings, egos | vices, relapses, channelings, ego_reflections |
 | Desafios | `challenges` (`quests`) | challenges, quests | challenges, quests |
 | Treinos | `workouts` | workouts | workout_plans, workout_sessions |
 | Finanças | `finance` | finance | finance_entries, finance_recurring, savings_goals |
@@ -88,7 +88,7 @@ infra/                  forja.yml (pilha), bootstrap.sh (cria/atualiza), deploy.
 | Perfil | `profile` | profile, modules, progress, xp, badges, stats, rules, catalog, onboarding | users.settings (JSON), xp_events, badges |
 | sem tela | `auth`, `core`, `voice` | auth · state, export, import, demo, data · voice | users, api_tokens, auth_tokens, passkeys |
 
-Desligar um módulo (Perfil → Módulos) esconde a tela e pausa as regras dela; as abas seguem a tela que as contém (`PARENT` em `game/app-modules.ts` e em `model/navigation.ts`: mude os dois).
+Desligar um módulo (Perfil → Módulos) esconde a tela e pausa as regras dela. Quem liga e desliga cada parte é o `PARENT` de `game/app-modules.ts`; em que tela ela aparece como aba é o `TABS` de `model/navigation.ts`. Os dois podem ser diferentes: Vícios e Egos são abas de Hábitos, mas ligam pelo módulo Autocontrole.
 
 ## Backend: como uma requisição anda
 

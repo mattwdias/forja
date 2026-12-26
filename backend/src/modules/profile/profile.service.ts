@@ -95,7 +95,7 @@ export function switchModule(user: User, id: string, enabled: boolean) {
 }
 
 /* ---------- primeiro acesso ---------- */
-/** Os hábitos iniciais já vêm com os dias escolhidos: a pessoa ajusta depois, no Checklist. */
+/** Os hábitos iniciais já vêm com os dias escolhidos: a pessoa ajusta depois, em Hábitos. */
 export function onboard(user: User, { preset, vices = [], habits = [] }: { preset?: string; vices?: unknown[]; habits?: unknown[] }) {
   const now = Date.now(), start = today(user);
   if (preset) requirePreset(user, preset);

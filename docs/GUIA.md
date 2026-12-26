@@ -5,14 +5,15 @@ Como o sistema funciona por dentro: a cadeia de metas, as regras de XP, as notas
 ## O sistema em cadeia
 
 ```
-Identidade (quem sou, o que sustento, o que rejeito)
-   └─ orienta → Metas (área, por quê, prazo, métrica)
-                  └─ Plano de ação (dificuldades, benefícios de curto e médio prazo,
-                     "se acontecer X, farei Y", como vou me sentir ao concluir)
+1. Quem eu sou      Identidade + Valores e princípios (o que sustento, o que rejeito)
+2. O que eu quero   Metas (área, por quê, prazo, métrica) + Vision board (as metas em imagens, um quadro por ano)
+3. Como eu chego    Plano de ação de cada meta (dificuldades, benefícios de curto e médio prazo,
+                    "se acontecer X, farei Y", como vou me sentir ao concluir)
                        ├─ Ações (o quê, como, quando) ──→ blocos na Rotina
-                       └─ Hábitos que sustentam a meta ──→ Checklist do dia
+                       └─ Hábitos que sustentam a meta ──→ checklist do dia
+4. O que eu repito  Rotina (blocos de horário) + Hábitos (o checklist do dia e os vícios a largar)
+
 Semana: até 3 metas prioritárias + revisão (o que avançou / travou / ajustar)
-Vision board: ilustra as metas, um quadro por ano, legenda em cada imagem
 Notas: textos livres ligados a qualquer item acima (e entre si, com [[Título]])
 ```
 
@@ -20,15 +21,15 @@ Essa cadeia veio das premissas do repositório vida-pessoal: identidade e metas 
 
 ## Módulos
 
-O app tem um **núcleo sempre ligado** (Início, Vision board, Metas, Rotina, Checklist e Perfil) e **extensões** que cada pessoa liga ou desliga em **Perfil → Módulos**: Assistente, Diário, Notas, Autocontrole, Desafios, Treinos, Finanças e Vídeos.
+O app tem um **núcleo sempre ligado** (Início, Metas, Vision board, Rotina, Hábitos e Perfil) e **extensões** que cada pessoa liga ou desliga em **Perfil → Módulos**: Assistente, Diário, Notas, Autocontrole, Desafios, Treinos, Finanças e Vídeos.
 
-Algumas telas juntam outras em **abas** no topo: **Início** (Hoje e Histórico), **Autocontrole** (Vícios, Fluir e Egos) e **Desafios** (30 dias e Quests, que se chama Missões com a [gamificação](#gamificação) desligada). Cada aba continua com o seu endereço (`#/calendar`, `#/channelings`, `#/egos`, `#/quests`) e as suas rotas na API; ela liga e desliga junto com a tela que a contém. Quem tinha só uma das partes ligada (Quests, por exemplo) continua vendo a tela inteira.
+Algumas telas juntam outras em **abas** no topo: **Início** (Hoje e Histórico), **Hábitos** (Do dia, Vícios e Egos) e **Desafios** (30 dias e Quests, que se chama Missões com a [gamificação](#gamificação) desligada). Cada aba continua com o seu endereço (`#/calendar`, `#/vices`, `#/egos`, `#/quests`) e as suas rotas na API. Histórico está sempre ligado e Quests segue Desafios. **Vícios**, **Egos** e o botão **Fluir** ligam e desligam juntos, pelo módulo **Autocontrole**; sem ele, Hábitos fica só com o checklist. Quem tinha só uma das partes ligada (Quests, por exemplo) continua vendo a tela inteira.
 
 - Desligar um módulo tira a tela do menu e do Início e pausa as regras dele (Diário desligado não tira XP por dia sem diário). Os dados ficam guardados e voltam quando você religar.
 - Três conjuntos prontos: **Essencial** (núcleo + diário, treinos, finanças e assistente), **Equilibrado** e **Completo**. Quem cria conta escolhe um no começo.
-- **Barra lateral em escada:** a ordem é fixa e conta a história do sistema, de cima para baixo, com uma divisória entre os degraus: **Início** | **Vision board**, **Metas** (direção: o porquê) | **Rotina**, **Checklist** (execução: o dia) | **Diário**, **Notas** (reflexão) | **Autocontrole**, **Desafios**, **Treinos** (força) | **Finanças**, **Vídeos** (recursos) | **Perfil**, embaixo. Passando o mouse, o ícone mostra o nome e o degrau. Embaixo, o **avatar** (com o nível) é o Perfil; em cima, o **Fluir**. Telas de módulos desligados somem da escada. Em janela baixa os ícones ficam menores para caber; só o que mesmo assim não couber vai para o **…**. Checklist e Diário mostram um ponto enquanto houver algo pendente hoje.
+- **Barra lateral em escada:** a ordem é fixa e conta a história do sistema, de cima para baixo, com uma divisória entre os degraus: **Início** | **Metas**, **Vision board** (direção: quem eu sou e o que eu quero) | **Rotina**, **Hábitos** (execução: o que eu repito) | **Diário**, **Notas** (reflexão) | **Desafios**, **Treinos** (força) | **Finanças**, **Vídeos** (recursos) | **Perfil**, embaixo. Passando o mouse, o ícone mostra o nome e o degrau. Embaixo, o **avatar** (com o nível) é o Perfil; em cima, o **Fluir**. Telas de módulos desligados somem da escada. Em janela baixa os ícones ficam menores para caber; só o que mesmo assim não couber vai para o **…**. Hábitos e Diário mostram um ponto enquanto houver algo pendente hoje.
 - O **Assistente** não é uma tela: é a barra **Fale com o Sigo**, no **Início**, logo abaixo da saudação. Fechada, é só a barra (campo, **mic** do modo voz e **Enviar**). Ao mandar uma mensagem (ou tocar em Enviar com ela vazia), ela desliza para baixo e abre a conversa ali mesmo, em cima do campo, já com a resposta; a conversa continua até você tocar em **+** (nova conversa). A seta recolhe de volta para a barra. Quando a IA marca ou cria algo, o Início se atualiza na hora. Endereços antigos (`#/assistant`) abrem o Início com a conversa aberta.
-- **Roteiro do dia:** na primeira vez do dia que você abre o chat ou o modo voz, o Sigo abre uma conversa "Roteiro de hoje" dizendo o que falta hoje nas telas de todo dia (**Checklist**, **Metas**, **Rotina** e **Diário**, as que estiverem ligadas) e qual é o primeiro passo. No modo voz, ele fala. Diga **bora** e ele te guia um item por vez: diz o que fazer e onde, e marca ou registra o que você contar que fez ("treinei a ficha A" já registra o treino com os exercícios da ficha). **Agora não** encerra sem insistir; depois é só pedir "me guia no dia" ou "o que falta". O roteiro sai dos seus dados, em ordem de horário: hábitos do checklist, ações das metas com prazo, treino, gastos do dia, desafio, recaída a revisar (sempre, pelo prazo de 24 h), quest e, à noite, diário e Egos. Pela API: `GET /api/assistant/roteiro`.
+- **Roteiro do dia:** na primeira vez do dia que você abre o chat ou o modo voz, o Sigo abre uma conversa "Roteiro de hoje" dizendo o que falta hoje nas telas de todo dia (**Hábitos**, **Metas**, **Rotina** e **Diário**, as que estiverem ligadas) e qual é o primeiro passo. No modo voz, ele fala. Diga **bora** e ele te guia um item por vez: diz o que fazer e onde, e marca ou registra o que você contar que fez ("treinei a ficha A" já registra o treino com os exercícios da ficha). **Agora não** encerra sem insistir; depois é só pedir "me guia no dia" ou "o que falta". O roteiro sai dos seus dados, em ordem de horário: hábitos do checklist, ações das metas com prazo, treino, gastos do dia, desafio, recaída a revisar (sempre, pelo prazo de 24 h), quest e, à noite, diário e Egos. Pela API: `GET /api/assistant/roteiro`.
 - **Tela cheia**: o botão de setas no topo da conversa cobre o app e deixa só a conversa, para focar. Esc ou o mesmo botão sai; trocar de tela também.
 - **Modo voz**: o mic da barra do Início; conversa sem as mãos, explicado logo abaixo. Ao fechar, a conversa falada fica na barra. Diga "pare de falar" (ou "stop talking") para ele calar e continuar ouvindo, e "encerrar", "tchau" ou "sair" para fechar. No celular instalado, segure o ícone e escolha "Assistente por voz".
 - Notas com a tag `privada` não aparecem nas buscas do assistente nem são lidas no modo voz; só abrem pedindo o título exato. A migração marca assim as notas de Reflexões.
@@ -120,7 +121,7 @@ O que muda com **https**: o iPhone instala mesmo em http, mas o Android só ofer
 
 - A barra de baixo fica presa na borda da tela. **Mais** abre uma folha de baixo com as telas que não estão na barra, na ordem da escada, e, embaixo, Tour, Dicas, Sobre e Sair.
 - As janelas (novo hábito, nova meta etc.) sobem de baixo, na largura toda.
-- O destaque de cada tela fica compacto, com o anel pequeno ao lado do título. No Checklist, os hábitos de hoje vêm primeiro e o resumo do dia (combo, últimos 7 dias e sequência) fica logo abaixo.
+- O destaque de cada tela fica compacto, com o anel pequeno ao lado do título. Em Hábitos, os de hoje vêm primeiro e o resumo do dia (combo, últimos 7 dias e sequência) fica logo abaixo.
 - Os campos de texto usam letra de 16px, e com isso o Safari não amplia a tela quando você toca neles.
 - **Início:** a conversa da barra Fale com o Sigo cabe na tela visível; ao abrir, a tela rola até o campo ficar acima da barra de baixo.
 - **Metas:** o destaque fica como nas outras telas (anel ao lado da identidade) e o resto desce na largura toda. Nas ações do plano, o texto usa a largura toda e os botões (status, rotina, remover) ficam numa linha embaixo.
@@ -184,27 +185,46 @@ O painel do dia, com a saudação pela hora no seu fuso (bom dia até 12h, boa t
 
 Embaixo: o checklist do dia, a rotina como linha do tempo (o bloco atual aceso, com quanto falta), metas com a próxima ação de cada uma, quests, lembretes pendentes (com o Assistente ligado), os últimos 7 dias de XP e o Fluir. Logo abaixo da saudação fica a barra **Fale com o Sigo**, que vira a conversa com o Assistente (veja Módulos).
 
-**Prelúdio:** logo depois de entrar na conta (login), antes do Início, **Como o Sigo se conecta** ocupa a tela, com a saudação, e se desenha: Vision board → Metas → Rotina → Checklist → XP e nível; Notas e Diário ajustam as metas; Treinos, Desafios e Autocontrole (pelo Fluir) também somam XP; e a IA é o anel em volta de tudo. Só aparecem os módulos ligados. As caixas surgem, as linhas se desenham e uma luz corre por elas (com **reduzir movimento** ligado no aparelho, o desenho já aparece completo). Uma barra embaixo mostra quanto falta e, quando enche (uns 6 s), ele sai sozinho para o Início. Toque em qualquer lugar, Enter, Esc ou **Entrar** pulam; tocar numa caixa abre a tela dela. Abrir o app já logado vai direto ao Início; para ver de novo, **Mais → Como o Sigo se conecta**. O Sigo Companion não tem prelúdio.
+**Prelúdio:** logo depois de entrar na conta (login), antes do Início, **Como o Sigo se conecta** ocupa a tela, com a saudação, e se desenha: Identidade → Metas → (plano de ação) → Rotina → Hábitos → XP e nível; o Vision board dá uma imagem às metas; Notas e Diário ajustam as metas; Treinos e Desafios também somam XP; e a IA é o anel em volta de tudo. Só aparecem os módulos ligados. As caixas surgem, as linhas se desenham e uma luz corre por elas (com **reduzir movimento** ligado no aparelho, o desenho já aparece completo). Uma barra embaixo mostra quanto falta e, quando enche (uns 6 s), ele sai sozinho para o Início. Toque em qualquer lugar, Enter, Esc ou **Entrar** pulam; tocar numa caixa abre a tela dela. Abrir o app já logado vai direto ao Início; para ver de novo, **Mais → Como o Sigo se conecta**. O Sigo Companion não tem prelúdio.
 
 ### Histórico
 
 A aba **Histórico** do Início (`#/calendar`) é o mês inteiro. O anel mostra os dias ativos do mês (com algum XP ou diário). Ao lado, o XP do mês (ou as coisas feitas, sem [gamificação](#gamificação)) e uma barra por dia; tocar numa barra ou num quadrado abre o que aconteceu naquele dia. À direita, o melhor dia, o placar das reflexões dos Egos no mês e a sequência. Não se registra nada aqui: ela só mostra o que você fez nas outras telas.
 
-## Checklist
+## Hábitos
+
+O rastreador de hábitos, em três abas: **Do dia**, o checklist (`#/checklist`); [**Vícios**](#vícios), os hábitos que você quer largar; e [**Egos**](#egos), que conta os votos do que você marcou e das recaídas.
+
+### Do dia
 
 O anel mostra quantos itens do dia já foram feitos e quanto falta para o **combo**. Ao lado, os **últimos 14 dias** (7 no celular): completo, em parte, zerado ou sem itens. À direita ficam a sequência, o recorde e os escudos.
 
 Marcar um item desenha o check, faz o "+5 XP" subir da linha e anda o anel. Itens de número ou minutos mostram a barra até a meta. Hábitos "X por semana" mostram uma bolinha por vez feita na semana.
 
+### Vícios
+
+A aba **Vícios** (`#/vices`) mostra o que você está vencendo, um vício por vez (os botões com o nome de cada vício trocam qual está em foco).
+
+- **Contador:** o anel mostra os dias limpos e sobe ao vivo, até os segundos. O arco anda até o **próximo marco** (7, 30, 60, 100, 180 dias e 1 ano), e a trilha de marcos fica acesa conforme o seu recorde. O placar `bom × ruim` do topo é o dos Egos hoje.
+- **Últimos 35 dias:** cada dia é sequência atual, limpo, recaída ou ainda por vir, com o total de dias limpos no período.
+- **Registrar recaída:** escolha o que puxou e **segure o botão até a barra encher** (soltar antes cancela). O contador volta a zero, o recorde fica guardado e sai 20 XP. Por 10 segundos aparece **Desfazer**, que devolve contador, recorde e XP (`DELETE /api/vices/:id/relapses/:relapseId`, só a recaída mais recente).
+- **O que te derruba:** os gatilhos das recaídas com a proporção de cada um, o histórico, e um relógio de 24 horas com o horário de cada recaída (com três ou mais, ele aponta a faixa de horário mais comum).
+- **Seu plano pra essa hora:** o que fazer quando a vontade vier (`plan` em `PATCH /api/vices/:id`). Dá para escrever direto ou na revisão de uma recaída.
+- **Vontades vencidas:** vezes no Fluir ligadas a este vício nos últimos 30 dias, contra as recaídas do mesmo período. **Estou com vontade agora** abre o Fluir já ligado ao vício (`vice_id` em `POST /api/channelings`).
+
+### Egos
+
+A aba **Egos** (`#/egos`) é o placar do dia entre o seu melhor e o seu pior lado, com uma corda que pende para quem está ganhando. Embaixo, os votos de hoje hora a hora, o balanço das reflexões dos últimos 21 dias, a reflexão do dia e a frase do dia.
+
 ## Vision board
 
-O primeiro degrau da escada (`#/vision-board`): imagens e frases do que você quer viver, um quadro por ano, cada uma ligada a uma meta. O porquê antes do como.
+As metas em imagens e frases (`#/vision-board`): a vida que você quer viver, um quadro por ano, cada item ligado a uma meta.
 
 O quadro aparece **inteiro ou nada**: enquanto as fotos chegam (no máximo 4 por vez), fica um carregando só, com a contagem ("Carregando o quadro 3 de 8"), e quando todas chegaram o quadro entra de uma vez. Fotos já vistas não fazem o carregando voltar. Com rede ruim, depois de 40 s ele mostra o que tiver. Se uma foto não vier, o app tenta de novo sozinho (até 3 vezes); se ainda assim falhar, aparece **A imagem não carregou** com **Tentar de novo**.
 
 ## Metas
 
-O cartão de cima junta a cadeia: um anel por meta (as prioridades da semana, ou as ativas), na cor da área da vida, com a média no meio; a identidade (quem eu sou, o que sustento e o que rejeito); e a semana, com as prioridades, o foco e a revisão.
+O cartão de cima junta a cadeia: um anel por meta (as prioridades da semana, ou as ativas), na cor da área da vida, com a média no meio; a identidade (quem eu sou); a semana, com as prioridades, o foco e a revisão; e, embaixo, na largura toda, os **Valores e princípios** (o que eu sustento e o que eu rejeito).
 
 Cada meta mostra o progresso grande e uma linha com a marca **hoje**: onde ela deveria estar pelo tempo entre a criação e o prazo. Se o progresso está até 5 pontos abaixo disso ou acima, aparece **no ritmo**; abaixo, **atrás do ritmo**.
 
@@ -241,28 +261,11 @@ O cartão de cima tem um anel por quest ativa, na cor da dificuldade (fácil ver
 - **Eventos:** a IA não busca na web. Ela sugere o tipo de evento e onde procurar (Sympla, Meetup, Instagram), sem inventar data, endereço ou link: achar o evento é o primeiro passo. Ponha sua cidade em Perfil → Sua cidade.
 - **Para agentes:** `POST /api/quests/generate` devolve o rascunho (`category`, `difficulty`, `exclude`, `avoid_categories` opcionais); para aceitar, `POST /api/quests` com ele.
 
-## Autocontrole
+## Fluir
 
-Três abas: **Vícios**, **Fluir** e **Egos**. Elas conversam: **Estou com vontade agora** num vício abre o Fluir ligado a ele, e o placar dos Egos aparece no topo dos Vícios.
+O botão de ondas (no topo da barra lateral e no meio da barra de baixo, no celular) é para quando a vontade bate. Ele abre, de qualquer tela, direto na respiração: respirar, dar nota à vontade antes e depois e levar essa energia para outro lugar, em 4 passos. São cinco caminhos em destaque (Corpo, Dinheiro, Mente, Eu e Gente de verdade), ideias rápidas embaixo e um campo para escrever a sua; a lista fica em `CHANNELING_ACTIONS` (`game/catalog.ts`).
 
-### Vícios
-
-A aba **Vícios** (`#/vices`) mostra o que você está vencendo, um vício por vez (os botões com o nome de cada vício trocam qual está em foco).
-
-- **Contador:** o anel mostra os dias limpos e sobe ao vivo, até os segundos. O arco anda até o **próximo marco** (7, 30, 60, 100, 180 dias e 1 ano), e a trilha de marcos fica acesa conforme o seu recorde. O placar `bom × ruim` do topo é o dos Egos hoje.
-- **Últimos 35 dias:** cada dia é sequência atual, limpo, recaída ou ainda por vir, com o total de dias limpos no período.
-- **Registrar recaída:** escolha o que puxou e **segure o botão até a barra encher** (soltar antes cancela). O contador volta a zero, o recorde fica guardado e sai 20 XP. Por 10 segundos aparece **Desfazer**, que devolve contador, recorde e XP (`DELETE /api/vices/:id/relapses/:relapseId`, só a recaída mais recente).
-- **O que te derruba:** os gatilhos das recaídas com a proporção de cada um, o histórico, e um relógio de 24 horas com o horário de cada recaída (com três ou mais, ele aponta a faixa de horário mais comum).
-- **Seu plano pra essa hora:** o que fazer quando a vontade vier (`plan` em `PATCH /api/vices/:id`). Dá para escrever direto ou na revisão de uma recaída.
-- **Vontades vencidas:** vezes no Fluir ligadas a este vício nos últimos 30 dias, contra as recaídas do mesmo período. **Estou com vontade agora** abre o Fluir já ligado ao vício (`vice_id` em `POST /api/channelings`).
-
-### Fluir
-
-A aba **Fluir** (`#/channelings`, na API `channelings`) é para quando a vontade bate: respirar, dar nota a ela antes e depois e levar essa energia para outro lugar, em 4 passos. São cinco caminhos em destaque (Corpo, Dinheiro, Mente, Eu e Gente de verdade), ideias rápidas embaixo e um campo para escrever a sua; a lista fica em `CHANNELING_ACTIONS` (`game/catalog.ts`). O botão de foguete (no topo da barra lateral e no meio da barra de baixo, no celular) abre o mesmo fluxo de qualquer tela. A aba mostra as vezes recentes (a vontade antes → depois) e os seus números: total, hoje e a queda média da vontade.
-
-### Egos
-
-A aba **Egos** (`#/egos`) é o placar do dia entre o seu melhor e o seu pior lado, com uma corda que pende para quem está ganhando. Embaixo, os votos de hoje hora a hora, o balanço das reflexões dos últimos 21 dias, a reflexão do dia e a frase do dia.
+O botão **Histórico**, no topo da janela, mostra os seus números (total, hoje e a queda média da vontade) e as últimas 20 vezes, com a vontade antes → depois; a respiração espera enquanto você olha. O Fluir não tem tela própria: o endereço antigo (`#/channelings`) abre Vícios. Na API ele se chama `channelings`.
 
 ## Treinos
 

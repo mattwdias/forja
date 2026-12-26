@@ -9,7 +9,7 @@ const route = moduleRoutes('goals');
 
 /* ---------- identidade ---------- */
 route('GET', '/api/identity', {
-  tag: 'Goals', summary: 'Identidade: quem você é, o que sustenta e o que rejeita. É o critério que orienta as metas.',
+  tag: 'Goals', summary: 'Identidade: quem você é e os seus valores e princípios (o que sustenta e o que rejeita). É o critério que orienta as metas.',
 }, ({ user }) => user.settings.identity);
 
 route('PUT', '/api/identity', {

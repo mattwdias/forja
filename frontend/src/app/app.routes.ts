@@ -21,7 +21,6 @@ export const routes: Routes = [
   { path: 'diary', loadComponent: () => import('./screens/diary/diary').then(m => m.Diary) },
   { path: 'notes', loadComponent: () => import('./screens/notes/notes').then(m => m.Notes) },
   { path: 'vices', loadComponent: () => import('./screens/vices/vices').then(m => m.Vices) },
-  { path: 'channelings', loadComponent: () => import('./screens/channelings/channelings').then(m => m.Channelings) },
   { path: 'egos', loadComponent: () => import('./screens/egos/egos').then(m => m.Egos) },
   { path: 'challenges', loadComponent: () => import('./screens/challenges/challenges').then(m => m.Challenges) },
   { path: 'quests', loadComponent: () => import('./screens/quests/quests').then(m => m.Quests) },

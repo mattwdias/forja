@@ -26,7 +26,7 @@ const intents: Intent[] = [
     const steps = nextSteps(user);
     if (voice) return { text: `Meu conselho agora: ${steps.slice(0, 2).join(', depois ')}.`, suggestions: ['Como está meu dia?', 'Ajuda'] };
     return {
-      text: `O Sigo funciona em cadeia: **identidade → metas → plano de ação → ações na rotina e hábitos no checklist**. Para o seu momento, os próximos passos são:\n${bullets(steps.map(capitalize))}\n\nO **Tour pelo app** (menu Mais) mostra cada tela.`,
+      text: `O Sigo funciona em cadeia: **identidade e valores → metas → plano de ação → rotina e hábitos**. Para o seu momento, os próximos passos são:\n${bullets(steps.map(capitalize))}\n\nO **Tour pelo app** (menu Mais) mostra cada tela.`,
       suggestions: ['Como está meu dia?', 'Ajuda'],
     };
   } },
@@ -111,7 +111,7 @@ const intents: Intent[] = [
     const byArea = [...Map.groupBy(goals, goal => goal.area)].map(([name, items]) => `\n**${name}**\n${bullets(items.map(goalLine))}`);
     return { text: `Suas ${goals.length} metas ativas:\n${byArea.join('\n')}`, suggestions: ['Próximas ações', `Como está a meta ${first.title.split(' ').slice(0, 3).join(' ')}`] };
   } },
-  { id: 'identity', module: 'goals', pattern: /\b(quem (eu )?sou|minha identidade|meu norte|meus valores|o que eu rejeito)\b/, answer: ({ use, voice }) => {
+  { id: 'identity', module: 'goals', pattern: /\b(quem (eu )?sou|minha identidade|meu norte|meus (valores|principios)|o que eu rejeito)\b/, answer: ({ use, voice }) => {
     const { who_i_am, i_sustain, i_reject } = use('get_identity');
     if (!who_i_am) return { text: 'Sua identidade ainda está em branco. Preencha na tela Metas.' };
     const sustain = i_sustain.length ? ` Você sustenta ${list(i_sustain, voice ? 4 : 8)}.` : '', reject = i_reject.length ? ` E rejeita ${list(i_reject, 4)}.` : '';

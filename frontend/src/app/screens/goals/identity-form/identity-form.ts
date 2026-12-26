@@ -7,13 +7,14 @@ import { Field } from '../../../ui/field/field';
 import { ModalHead } from '../../../ui/modal/modal-parts';
 import { ModalService } from '../../../ui/modal/modal.service';
 
-/** Quem a pessoa é, o que sustenta e o que rejeita. */
+/** Quem a pessoa é e os seus valores e princípios: o que sustenta e o que rejeita. */
 @Component({
   selector: 'sigo-identity-form',
   imports: [Field, FormsModule, ModalHead],
   template: `
-    <sigo-modal-head heading="Identidade" sub="Quem eu sou, o que eu sustento e o que eu rejeito. É o critério das metas." />
+    <sigo-modal-head heading="Identidade e valores" sub="Quem eu sou, meus valores e princípios. É o critério das metas." />
     <sigo-field label="Quem eu sou"><textarea class="input short" rows="2" [(ngModel)]="whoIAm"></textarea></sigo-field>
+    <h3 class="mt24 mb12">Valores e princípios</h3>
     <sigo-field label="O que eu sustento" note="(um por linha)"><textarea class="input" rows="4" [(ngModel)]="sustain"></textarea></sigo-field>
     <sigo-field label="O que eu rejeito" note="(um por linha)"><textarea class="input" rows="4" [(ngModel)]="reject"></textarea></sigo-field>
     <div class="row end"><button class="btn" (click)="modal.close()">Cancelar</button><button class="btn pri" (click)="save()">Salvar</button></div>`,

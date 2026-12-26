@@ -927,7 +927,7 @@ curl -s "$BASE/api/calendar/2026-12-12" \
 
 | Método | Rota | O que faz |
 |---|---|---|
-| `GET` | `/api/identity` | Identidade: quem você é, o que sustenta e o que rejeita. É o critério que orienta as metas. |
+| `GET` | `/api/identity` | Identidade: quem você é e os seus valores e princípios (o que sustenta e o que rejeita). É o critério que orienta as metas. |
 | `PUT` | `/api/identity` | Define a identidade. |
 | `GET` | `/api/goals` | Metas com progresso, plano de ação (6 campos), ações, hábitos e blocos de rotina ligados. status: active (padrão), achieved, dropped ou all. |
 | `POST` | `/api/goals` | Cria uma meta. Áreas: health, career, finance, relationships, mind, learning, leisure, spirituality, personal. Os campos do plano de ação são opcionais. |
@@ -947,7 +947,7 @@ curl -s "$BASE/api/calendar/2026-12-12" \
 | `PUT` | `/api/weeks/:weekStart` | Define as prioridades (no máximo 3 metas) e o foco da semana. weekStart: qualquer dia da semana (vira a segunda-feira). |
 | `POST` | `/api/weeks/:weekStart/review` | Revisão semanal: o que avançou, o que travou e o que ajustar. A primeira revisão da semana dá +20 XP. |
 
-**GET /api/identity** — Identidade: quem você é, o que sustenta e o que rejeita. É o critério que orienta as metas.
+**GET /api/identity** — Identidade: quem você é e os seus valores e princípios (o que sustenta e o que rejeita). É o critério que orienta as metas.
 
 ```bash
 curl -s "$BASE/api/identity" \

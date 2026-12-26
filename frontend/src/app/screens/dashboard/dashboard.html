@@ -12,7 +12,7 @@
       </sigo-hero-ring>
     </a>
   } @else {
-    <a routerLink="/checklist" class="hx-ringlink" title="Abrir checklist">
+    <a routerLink="/checklist" class="hx-ringlink" title="Abrir hábitos">
       <sigo-hero-ring [value]="status().empty ? 1 : status().done / status().total">
         @if (status().empty) { <div class="hx-num rest"><sigo-icon name="moon" [size]="44" [stroke]="1.6" /></div><div class="hx-cap">dia livre</div> }
         @else { <div class="hx-num"><sigo-count [value]="status().done" /><small>/{{ status().total }}</small></div><div class="hx-cap">feitos hoje</div> }
@@ -78,7 +78,7 @@
     @for (habit of status().due.slice(0, 6); track habit.id) { <sigo-habit-row [habit]="habit" [day]="day" [compact]="true" /> } @empty {
       <div class="bar-accent muted">Nada programado para hoje. Hábitos da semana continuam valendo.</div>
     }
-    <a class="btn sm mt12" routerLink="/checklist">Abrir checklist <sigo-icon name="chev" [size]="14" /></a>
+    <a class="btn sm mt12" routerLink="/checklist">Abrir hábitos <sigo-icon name="chev" [size]="14" /></a>
   </div>
   <a class="card link" routerLink="/routine"><div class="ctitle"><span>Rotina de hoje</span><sigo-icon name="clock" [size]="16" /></div><sigo-today-routine /></a>
 </div>
@@ -124,7 +124,7 @@
   </div>
   @if (life.isOn('channelings')) {
     <button class="card link hx-cta" (click)="channel.open()">
-      <span class="icon-hero"><sigo-icon name="rocket" [size]="26" /></span>
+      <span class="icon-hero"><sigo-icon name="waves" [size]="26" /></span>
       <div><div class="mid">Fluir</div><div class="muted small">Bateu a vontade? Leve essa energia para outro lugar.{{ life.gamified ? ' +' + rules().first_channeling_of_day + ' XP na primeira do dia.' : '' }}</div></div>
     </button>
   }

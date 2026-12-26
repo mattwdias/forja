@@ -15,13 +15,14 @@ import { dayPlan, wroteDiary, type DayPlan } from './day-plan.ts';
 const SCREENS: [module: string, name: string, about: string][] = [
   ['dashboard', 'Início', 'painel do dia: checklist, rotina e o que vem a seguir. O dia começa aqui. Na aba Histórico, o mês inteiro: tocando num dia, tudo o que aconteceu nele.'],
   ['assistant', 'Assistente', 'não é uma tela: é a barra Fale com o Sigo, no Início; ao mandar uma mensagem, a conversa abre ali mesmo (o botão de chat ao lado do mic também abre, e dá para pôr em tela cheia). Tem este chat e o Modo voz (o mic). Lembretes pendentes aparecem num cartão do Início. Personas (no botão à esquerda da barra Fale com o Sigo, onde se escolhe com quem falar e se abre a tela Personas para criar e editar): assistentes com um papel (professor, personal trainer, engenheiro de IA…), um prompt próprio e notas ligadas como base de conhecimento; não mexem nos dados do app.'],
-  ['vision-board', 'Vision board', 'imagens e frases do que a pessoa quer viver, ligadas às metas. É o primeiro degrau da escada: o porquê antes do como.'],
-  ['goals', 'Metas', 'identidade (quem quer ser), metas e, em cada meta, o plano de ação com as ações (botão Ação). Também a semana: prioridades e revisão. Nova meta no botão Nova meta.'],
+  ['goals', 'Metas', 'onde tudo começa: a identidade (quem quer ser), os valores e princípios (o que sustenta e o que rejeita), as metas e, em cada meta, o plano de ação com as ações (botão Ação). Também a semana: prioridades e revisão. Nova meta no botão Nova meta.'],
+  ['vision-board', 'Vision board', 'as metas em imagens e frases: a vida que a pessoa quer viver. Cada item fica ligado a uma meta.'],
   ['routine', 'Rotina', 'os blocos de horário da semana. Novo bloco no botão Novo bloco; toque num bloco para editar.'],
-  ['checklist', 'Checklist', 'os hábitos do dia: tocar no hábito marca como feito. Novo hábito no botão Novo hábito.'],
+  ['checklist', 'Hábitos', 'o rastreador de hábitos. Na aba Do dia, o checklist: tocar no hábito marca como feito. Novo hábito no botão Novo hábito.'],
+  ['vices', 'Vícios e Egos', 'abas da tela Hábitos (antes ficavam em Autocontrole). Vícios são os hábitos que a pessoa quer largar: dias limpo de cada um (Novo vício); recaída se registra lá e se revisa em até 24h. Egos: o lado forte contra o fraco, cada ação do dia vira um voto e, à noite, a reflexão de quem venceu.'],
+  ['channelings', 'Fluir', 'não é uma tela: é o botão de ondas, no topo da barra lateral e no meio da barra de baixo no celular (antes se chamava Canalizar). Bateu a vontade: respirar, dar nota a ela e levar essa energia para uma ação boa (corpo, dinheiro, mente, se cuidar, gente de verdade), em 4 passos. O histórico abre no botão Histórico, no topo da janela.'],
   ['diary', 'Diário', 'no fim do dia: o que viveu, gratidão, marco do dia e emoções. Quem escreve no papel usa Escanear página: a IA transcreve a foto no texto do dia.'],
   ['notes', 'Notas', 'notas livres em Markdown, ligadas a metas e hábitos; [[Título]] liga uma nota a outra e o Mapa mostra tudo. Ler e Editar têm botão de tela cheia. Escanear transforma a foto de uma página de caderno numa nota.'],
-  ['vices', 'Autocontrole', 'três abas. Vícios: dias limpo de cada vício (Novo vício); recaída se registra lá e se revisa em até 24h. Fluir (antes se chamava Canalizar): bateu a vontade, respirar, dar nota a ela e levar essa energia para uma ação boa (corpo, dinheiro, mente, se cuidar, gente de verdade), em 4 passos (o botão fica sempre à mão). Egos: o lado forte contra o fraco, cada ação do dia vira um voto e, à noite, a reflexão de quem venceu.'],
   ['challenges', 'Desafios', 'duas abas. 30 dias: desafios com regras fixas, um por vez. Quests: missões fora da zona de conforto, com etapas e dificuldade; Nova quest no botão Nova quest, e Gerar quest sugere uma (pela identidade, metas e cidade do Perfil), que só entra se a pessoa aceitar.'],
   ['workouts', 'Treinos', 'fichas de treino (Nova ficha) e os treinos feitos.'],
   ['finance', 'Finanças', 'entradas e saídas (Nova entrada), contas recorrentes e caixinhas. O print ou PDF do extrato do banco entra pelo botão Lançar extrato da tela ou por este chat, e você lança tudo de uma vez.'],
@@ -40,7 +41,7 @@ export function guideText(user: User): string {
   ].filter(Boolean);
   const duringTheDay = [
     'seguir os blocos da Rotina',
-    'marcar no Checklist cada hábito feito' + worth('+5 XP; o dia todo completo dá +10 de combo'),
+    'marcar em Hábitos cada um que fez' + worth('+5 XP; o dia todo completo dá +10 de combo'),
     'concluir ações das metas' + worth('+10'),
     isOn('workouts') && 'registrar o treino' + worth('+15'),
     isOn('finance') && 'lançar os gastos',
@@ -49,10 +50,10 @@ export function guideText(user: User): string {
   ].filter(Boolean);
   const guide = [
     '# Como o Sigo funciona (use para guiar a pessoa)',
-    'A cadeia: Identidade (quem a pessoa quer ser) → Metas (área, porquê, prazo) → Plano de ação de cada meta → Ações, que viram blocos na Rotina, e Hábitos, que viram o Checklist do dia. Toda semana: até 3 metas prioritárias e uma revisão.',
+    'A cadeia, em 4 passos: 1. Quem eu sou: Identidade + Valores e princípios → 2. O que eu quero: Metas (área, porquê, prazo) + Vision board, que dá uma imagem a elas → 3. Como eu chego: o Plano de ação de cada meta → 4. O que eu repito: Rotina (blocos de horário) + Hábitos (o checklist do dia e os vícios a largar). Toda semana: até 3 metas prioritárias e uma revisão.',
     '',
     '## Por onde começar (pessoa nova ou perdida)',
-    '1. Identidade: na tela Metas, escrever quem quer ser, o que sustenta e o que rejeita.',
+    '1. Identidade: na tela Metas, escrever quem quer ser e os valores e princípios (o que sustenta e o que rejeita).',
     '2. Uma a três metas, cada uma com o porquê e um prazo.',
     '3. Em cada meta, duas ou três ações concretas com data.',
     '4. Dois ou três hábitos pequenos que sustentam a meta. Começar pequeno vence começar grande.',

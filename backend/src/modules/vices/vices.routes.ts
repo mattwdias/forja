@@ -1,4 +1,4 @@
-// Tela Autocontrole: vícios, recaídas e o plano para a hora difícil.
+// Aba Vícios (em Hábitos): vícios, recaídas e o plano para a hora difícil.
 import { moduleRoutes } from '../../http/router.ts';
 import { bool, int, read, required, text } from '../../http/validate.ts';
 import * as vices from './vices.service.ts';

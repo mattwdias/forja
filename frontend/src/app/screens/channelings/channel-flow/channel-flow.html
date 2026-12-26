@@ -1,11 +1,19 @@
 <div class="mhead">
-  <div>
-    <div class="eyebrow">Fluir · passo {{ step() }} de 4</div>
-    <div class="steps-dots">@for (n of steps; track n) { <i [class.on]="n <= step()"></i> }</div>
+  @if (showHistory()) {
+    <button class="btn sm" (click)="closeHistory()"><sigo-icon name="chevl" [size]="14" /> Voltar a respirar</button>
+  } @else {
+    <div>
+      <div class="eyebrow">Fluir · passo {{ step() }} de 4</div>
+      <div class="steps-dots">@for (n of steps; track n) { <i [class.on]="n <= step()"></i> }</div>
+    </div>
+  }
+  <div class="row gap8">
+    @if (step() === 1 && !showHistory()) { <button class="btn sm" (click)="openHistory()"><sigo-icon name="history" [size]="14" /> Histórico</button> }
+    <button class="iconbtn" (click)="modal.close()" aria-label="Fechar"><sigo-icon name="x" /></button>
   </div>
-  <button class="iconbtn" (click)="modal.close()" aria-label="Fechar"><sigo-icon name="x" /></button>
 </div>
 
+@if (showHistory()) { <sigo-channel-history /> } @else {
 @switch (step()) {
   @case (1) {
     <h2>Respira e deixa a vontade passar</h2>
@@ -71,4 +79,5 @@
       <button class="btn pri" (click)="save()">Sigo em frente <sigo-icon name="chev" [size]="15" /></button>
     </div>
   }
+}
 }

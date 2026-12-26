@@ -1,4 +1,4 @@
-// Aba Fluir (em Autocontrole): levar a energia do impulso para uma ação boa.
+// Botão Fluir: levar a energia do impulso para uma ação boa.
 import { CHANNELING_ACTIONS } from '../../game/catalog.ts';
 import { moduleRoutes } from '../../http/router.ts';
 import { int, limitOf, read, required, text } from '../../http/validate.ts';

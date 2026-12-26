@@ -1,4 +1,4 @@
-// Roteiro do dia: o que se faz todo dia (Checklist, ações de metas com prazo até hoje, Diário, a Rotina de agora e a
+// Roteiro do dia: o que se faz todo dia (Hábitos, ações de metas com prazo até hoje, Diário, a Rotina de agora e a
 // revisão de recaída que vence em 24 h), em ordem de horário, com feito ou não feito conferido nos dados.
 // A lista sai daqui, nunca do modelo: a IA só conduz (diz o próximo, oferece fazer, passa para o seguinte).
 import { all, exists, value } from '../db/db.ts';
@@ -44,7 +44,7 @@ function checklistItem(user: User, day: string): PlanItem | null {
   if (!total) return null;
   const short = tr(`marcar ${count} ${count === 1 ? 'hábito' : 'hábitos'}`, `check off ${count} ${count === 1 ? 'habit' : 'habits'}`);
   const allDone = tr(`os ${total} hábitos de hoje feitos`, `all ${total} of today's habits done`);
-  return { key: 'checklist', label: 'Checklist', when: 'dia', done: !count, detail: count ? `${short}: ${pending.slice(0, 4).join(', ')}` : allDone, short };
+  return { key: 'checklist', label: tr('Hábitos', 'Habits'), when: 'dia', done: !count, detail: count ? `${short}: ${pending.slice(0, 4).join(', ')}` : allDone, short };
 }
 function goalsItem(user: User, day: string): PlanItem | null {
   if (!isModuleOn(user, 'goals')) return null;
@@ -83,8 +83,8 @@ export function opening(user: User): { text: string; suggestions: string[] } {
   const hello = now < '12:00' ? tr('Bom dia', 'Good morning') : now < EVENING ? tr('Boa tarde', 'Good afternoon') : tr('Boa noite', 'Good evening');
   const greeting = `${hello}${name ? `, ${name}` : ''}!`, missing = items.filter(item => item.done === false), done = items.filter(item => item.done).length;
   if (!items.length) return {
-    text: `${greeting} ${tr('Ainda não tem nada para hoje no roteiro: monte hábitos no Checklist, blocos na Rotina ou ações com data nas Metas, e eu te guio por eles.',
-      "There's nothing on today's plan yet: set up habits in Checklist, blocks in Routine or dated actions in Goals, and I'll guide you through them.")}`,
+    text: `${greeting} ${tr('Ainda não tem nada para hoje no roteiro: monte seus Hábitos, blocos na Rotina ou ações com data nas Metas, e eu te guio por eles.',
+      "There's nothing on today's plan yet: set up your Habits, blocks in Routine or dated actions in Goals, and I'll guide you through them.")}`,
     suggestions: [tr('O que eu faço hoje?', 'What should I do today?')],
   };
   if (!missing.length) {

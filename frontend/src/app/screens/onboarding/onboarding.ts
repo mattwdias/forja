@@ -14,8 +14,8 @@ import type { IconName } from '../../ui/icon/icons';
 
 type Step = 'welcome' | 'size' | 'vices' | 'habits';
 const PILLARS: { icon: IconName; name: string; text: string }[] = [
-  { icon: 'checksq', name: 'Base', text: 'Checklist e vícios' }, { icon: 'book', name: 'Mente', text: 'Diário e gratidão' }, { icon: 'sword', name: 'Missões', text: 'Metas e desafios' },
-  { icon: 'rocket', name: 'Fluir', text: 'Transformar o impulso' }, { icon: 'mask', name: 'Egos', text: 'Seu lado forte contra o fraco' },
+  { icon: 'checksq', name: 'Base', text: 'Hábitos e vícios' }, { icon: 'book', name: 'Mente', text: 'Diário e gratidão' }, { icon: 'sword', name: 'Missões', text: 'Metas e desafios' },
+  { icon: 'waves', name: 'Fluir', text: 'Transformar o impulso' }, { icon: 'mask', name: 'Egos', text: 'Seu lado forte contra o fraco' },
 ];
 const PRESET_ICONS: Record<string, IconName> = { essential: 'target', balanced: 'grid' };
 
