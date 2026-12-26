@@ -77,7 +77,7 @@ Todos rodam pelo Transformers.js 4.3.2, que traz o ONNX Runtime Web. As revisõe
 | Paradee 8M v1.3 (inglês) | `sahilmahendrakar/Paradee-8M-v1.3` | processador sempre, 8,5 MB com todas as vozes | int8, 8,5 MB |
 | WeSpeaker ResNet34-LM (só com "Só a minha voz") | `onnx-community/wespeaker-voxceleb-resnet34-LM` | processador sempre, 7 MB | q8, 7 MB |
 
-- Vozes pt-BR: `pf_dora` (padrão) e `pm_alex`, um arquivo cada. Em inglês (app em inglês): `am_puck` (padrão, masculina) e `af_heart`, no mesmo arquivo, cada uma com um número; os fonemas saem do eSpeak em `en-us`, com o mesmo ajuste do misaki para o inglês americano (`ENGLISH_FIXES` em `voice/phonemes.ts`). Trocou o idioma, a voz guardada passa para a padrão da língua nova.
+- Vozes pt-BR: `pm_alex` (padrão, masculina) e `pf_dora`, um arquivo cada. Em inglês (app em inglês): `am_puck` (padrão, masculina) e `af_heart`, no mesmo arquivo, cada uma com um número; os fonemas saem do eSpeak em `en-us`, com o mesmo ajuste do misaki para o inglês americano (`ENGLISH_FIXES` em `voice/phonemes.ts`). Trocou o idioma, a voz guardada passa para a padrão da língua nova.
 - **Paradee no lugar do Kokoro (dezembro de 2026).** O Paradee é o Kokoro 82M destilado em 8M de parâmetros, com as mesmas vozes (licença Apache 2.0). No processador, em 4 frases (31 s de fala): Kokoro q8 levou 47 s, Paradee 1,5 s. Numa comparação de ouvido, soaram iguais. Saíram as vozes que ele não tem: Santa, Michael e Bella. O worker apaga do aparelho os arquivos do Kokoro (92 a 326 MB).
 - **O arquivo do Paradee é corrigido no aparelho** (`paradee-file.ts`). Ele faz uma conta em precisão dupla, que o ONNX Runtime Web não tem, e não abre ("Could not find an implementation for Cast(13)"). O worker troca esses 4 trechos por precisão simples logo depois do download, e é o arquivo corrigido que vai para o cache. Trocou a revisão do modelo? Se os trechos mudarem, a voz avisa em vez de tocar errado.
 - **Moonshine em inglês** (licença MIT). Em 40 gravações reais do LibriSpeech (280 s), no processador: Whisper base errou 11,1% das palavras em 90 s; Moonshine base, 6,8% em 21 s. O Moonshine tiny (28 MB, 8,3%, 9,5 s) **não serve**: em comandos curtos devolve vazio ("What's left today?" sumiu em 5 de 8 vezes). O Transformers.js limita o texto dele a 6 pedaços de palavra por segundo e corta frases curtas: por isso o worker manda o próprio limite. Em inglês, "Preciso" continua sendo o Whisper small.
@@ -118,7 +118,7 @@ O iPhone encerra a página que passa de ~1,5 GB de memória, e um pouco antes no
 O que segura a memória, em ordem de efeito:
 
 1. **Runtime sem a placa de vídeo.** O Safari compila o runtime inteiro em cada worker. Para o processador basta o `ort-wasm-simd-threaded.wasm` (14 MB) no lugar do `asyncify` (27 MB): metade do pico, e abre mais rápido. Quem troca é o `loadTransformers`.
-2. **Voz leve.** Com o Kokoro, o celular fraco falava com a voz do próprio aparelho. O Paradee não aumenta o pico, então a Dora fala em todos. A voz do aparelho continua nos ajustes e é a reserva se a página morrer.
+2. **Voz leve.** Com o Kokoro, o celular fraco falava com a voz do próprio aparelho. O Paradee não aumenta o pico, então a voz do Sigo fala em todos. A voz do aparelho continua nos ajustes e é a reserva se a página morrer.
 3. **Um modelo de cada vez** em todo celular: a voz só abre depois do ouvido.
 4. **Fechou a voz, fecham os workers** no celular fraco. Reabrir leva 1 a 2 s no Mac.
 

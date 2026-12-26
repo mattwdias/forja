@@ -34,12 +34,12 @@ test('celular forte e computador seguem com os modelos de sempre', () => {
 
 test('celular fraco começa com o Whisper leve e a voz do Sigo', () => {
   const { stt, voice, device } = loadVoiceSettings(true);
-  assert.deepEqual({ stt, voice, device }, { stt: 'fast', voice: 'pf_dora', device: 'auto' });
+  assert.deepEqual({ stt, voice, device }, { stt: 'fast', voice: 'pm_alex', device: 'auto' });
   assert.equal(loadVoiceSettings(false).stt, 'fast');
 });
 test('ajustes antigos não trazem os modelos pesados para o celular fraco, e o resto fica', () => {
   stored.set('forja.voz', JSON.stringify({ stt: 'small', voice: 'pf_dora', device: 'webgpu', wake: false, speed: 1.2 }));
-  assert.deepEqual(loadVoiceSettings(true), { engine: 'local', stt: 'fast', voice: 'pf_dora', device: 'auto', wake: false, speed: 1.2, onlyMe: false, rigor: 'normal' });
+  assert.deepEqual(loadVoiceSettings(true), { engine: 'local', stt: 'fast', voice: 'pm_alex', device: 'auto', wake: false, speed: 1.2, onlyMe: false, rigor: 'normal' });
   assert.equal(loadVoiceSettings(false).stt, 'small'); // no computador vale o que a pessoa escolheu
 });
 test('no celular fraco, o que a pessoa escolhe depois disso vale', () => {
@@ -50,8 +50,14 @@ test('no celular fraco, o que a pessoa escolhe depois disso vale', () => {
 });
 test('a voz do celular, que era a de fábrica no celular fraco, dá lugar à do Sigo', () => {
   stored.set('forja.voz', JSON.stringify({ stt: 'base', voice: SYSTEM_VOICE, v: 2 }));
-  assert.deepEqual([loadVoiceSettings(true).voice, loadVoiceSettings(true).stt], ['pf_dora', 'fast']);
+  assert.deepEqual([loadVoiceSettings(true).voice, loadVoiceSettings(true).stt], ['pm_alex', 'fast']);
   assert.equal(loadVoiceSettings(false).voice, SYSTEM_VOICE); // ali foi a pessoa que escolheu
+});
+test('a Dora, que era a de fábrica, dá lugar ao Alex; escolhida depois disso, ela fica', () => {
+  stored.set('forja.voz', JSON.stringify({ v: 4, voice: 'pf_dora' }));
+  assert.equal(loadVoiceSettings(false).voice, 'pm_alex');
+  saveVoiceSettings({ ...loadVoiceSettings(false), voice: 'pf_dora' });
+  assert.equal(loadVoiceSettings(false).voice, 'pf_dora');
 });
 test('depois de a página morrer: modelos leves e a voz do celular; se já eram, o navegador, quando ele sabe ouvir', () => {
   const strong = loadVoiceSettings(false), first = lighter(strong, true);
@@ -62,7 +68,7 @@ test('depois de a página morrer: modelos leves e a voz do celular; se já eram,
 test('a voz do celular serve nas duas línguas', () => {
   assert.equal(voiceFor('en', SYSTEM_VOICE), SYSTEM_VOICE);
   assert.equal(voiceFor('en', 'pf_dora'), 'am_puck');
-  for (const gone of ['pm_santa', 'am_michael']) assert.equal(voiceFor('pt', gone), 'pf_dora', gone); // vozes que saíram com o Kokoro
+  for (const gone of ['pm_santa', 'am_michael']) assert.equal(voiceFor('pt', gone), 'pm_alex', gone); // vozes que saíram com o Kokoro
 });
 
 test('"Sigo" como o Whisper leve escreve', () => {
