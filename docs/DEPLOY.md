@@ -95,6 +95,7 @@ aws ssm put-parameter --name /forja/env/FORJA_LLM_KEY --type SecureString --valu
 | `FORJA_PUBLIC_URL` | endereço do site: vai nos links dos e-mails, e a biometria fica presa a ele (mudou o endereço, cada pessoa cadastra de novo) |
 | `FORJA_MAIL_FROM` | remetente dos e-mails (verificado no SES). Sem ele, cadastro não pede confirmação e "esqueci a senha" fica desligado |
 | `FORJA_LLM_KEY` | liga a IA do assistente |
+| `FORJA_LLM_URL`, `FORJA_LLM_MODEL`, `FORJA_LLM_REASONING` | outro servidor de IA, o modelo e quanto ele pensa antes de responder (`low` por padrão) |
 
 **SES em sandbox.** Toda conta começa em sandbox: só envia para endereços verificados. Para duas pessoas, basta verificar os dois e-mails (`SES_VERIFY="voce@x.com mae@y.com"` no bootstrap; cada um clica no link que a AWS manda). Para qualquer pessoa, peça a saída do sandbox no console do SES (Account dashboard → Request production access).
 

@@ -59,9 +59,9 @@ interface Completion {
   error?: { message?: string; code?: number | string };
 }
 
-/** Raciocínio mínimo e sem devolver o texto dele, e só provedores que não guardam os dados. */
+/** Sem devolver o texto do raciocínio, e só provedores que não guardam os dados. */
 const openRouterOptions = {
-  reasoning: llm.reasoning === 'off' ? { enabled: false } : { effort: llm.reasoning, exclude: true },
+  reasoning: { exclude: true },
   provider: { data_collection: 'deny' }, plugins: [{ id: 'file-parser', pdf: { engine: llm.pdfEngine } }],
 };
 
@@ -71,8 +71,8 @@ export async function chat(messages: ChatMessage[], { max_tokens, temperature = 
     method: 'POST', signal: AbortSignal.timeout(timeout),
     headers: { 'content-type': 'application/json', ...(llm.key ? { authorization: `Bearer ${llm.key}` } : {}), ...(llm.openrouter ? { 'x-title': 'Sigo' } : {}) },
     body: JSON.stringify({
-      model: llm.model, temperature, messages, tools, tool_choice,
-      max_tokens: max_tokens + (llm.openrouter && llm.reasoning !== 'off' ? REASONING_ROOM : 0),
+      model: llm.model, reasoning_effort: llm.reasoning, temperature, messages, tools, tool_choice,
+      max_tokens: max_tokens + (llm.reasoning === 'none' ? 0 : REASONING_ROOM),
       ...(llm.openrouter ? openRouterOptions : {}),
     }),
   });

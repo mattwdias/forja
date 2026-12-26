@@ -55,7 +55,7 @@ Se o `npm install` reclamar ao compilar o `better-sqlite3` (acontece com versõe
 | `FORJA_AI_DIR` | `backend/data/ai` | Onde o servidor guarda os modelos de voz que baixa (uns 200 a 700 MB, conforme os aparelhos) |
 | `FORJA_LLM_KEY` | (vazia) | Chave do OpenRouter: liga a IA do assistente. Sem ela, responde o cérebro local |
 | `FORJA_LLM_MODEL` | `meta/muse-glimmer-1.5` | Modelo da IA |
-| `FORJA_LLM_REASONING` | `minimal` | Quanto a IA "pensa" antes de responder, no OpenRouter: `off`, `minimal`, `low`, `medium` ou `high`. O Muse Glimmer não aceita `off` |
+| `FORJA_LLM_REASONING` | `low` | Quanto a IA "pensa" antes de responder. Vai em toda chamada como `reasoning_effort`: `none`, `minimal`, `low`, `medium`, `high` ou `xhigh`, conforme o modelo (o Muse Glimmer não aceita `none`; o Qwen4 local aceita `none`, `low`, `high` e `xhigh`) |
 | `FORJA_LLM_URL` | `https://openrouter.ai/api/v1` | Outro servidor de IA com API no formato OpenAI (o servidor próprio, por exemplo) |
 | `FORJA_LLM_CONTEXT` | `32000` | Tokens que cabem numa mensagem para a IA (instruções, conversa e resposta). Passou disso, as mensagens antigas viram resumo |
 | `FORJA_MAIL_FROM` | (vazia) | Remetente dos e-mails da conta (`Sigo <voce@dominio.com>`, verificado no Amazon SES). Vazia: sem confirmação de e-mail nem "esqueci a senha". `console` imprime os e-mails no terminal (para testar) |

@@ -84,6 +84,7 @@ Crie um arquivo `.env` na raiz do projeto (ele fica fora do git) e reinicie o se
 ```bash
 FORJA_LLM_KEY=sk-or-...            # chave do OpenRouter
 FORJA_LLM_MODEL=meta/muse-glimmer-1.5 # opcional; este já é o padrão
+FORJA_LLM_REASONING=low               # opcional; quanto o modelo pensa antes de responder
 ```
 
 Ao subir, o terminal mostra `IA: meta/muse-glimmer-1.5 (openrouter)`, e `GET /api/assistant` responde `ai_connected: true`. Sem a chave, aparece `IA: desligada (cérebro local)`. Para trocar pelo servidor de IA próprio, basta apontar `FORJA_LLM_URL` para ele (qualquer API no formato OpenAI, com `/chat/completions` e "tool use", como vLLM, llama.cpp ou LM Studio). Nesse caso a chave é opcional.

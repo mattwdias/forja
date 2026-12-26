@@ -35,8 +35,8 @@ export const config = {
     key: env.FORJA_LLM_KEY || '',
     model: env.FORJA_LLM_MODEL || 'meta/muse-glimmer-1.5',
     openrouter: llmUrl.startsWith(OPENROUTER),
-    /** quanto o modelo pensa antes de responder; 'off' desliga */
-    reasoning: (env.FORJA_LLM_REASONING || 'minimal').trim().toLowerCase(),
+    /** quanto o modelo pensa antes de responder (reasoning_effort), em toda chamada; 'none' desliga */
+    reasoning: (env.FORJA_LLM_REASONING || 'low').trim().toLowerCase(),
     /** quem lê os PDFs anexados no OpenRouter (pdf-text é grátis) */
     pdfEngine: env.FORJA_LLM_PDF || 'pdf-text',
     /** a IA pode pesquisar na web (só pelo OpenRouter, que cobra por pesquisa); 'off' desliga */
