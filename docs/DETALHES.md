@@ -57,9 +57,9 @@ O `.zip` é montado e lido no navegador (`core/zip.ts`, `core/backup-files.ts`, 
 
 Página própria em TypeScript puro (`frontend/src/companion/`), montada pelo `build-extras.mjs` num arquivo só, de uns 33 KB. Três coisas: login, chat (`POST /api/assistant/messages` com `stream: true`, NDJSON) e voz em conversa contínua, com os mesmos workers do app.
 
-- Enquanto o reconhecimento baixa, ouve pelo reconhecimento do navegador; enquanto a voz do Sigo baixa, fala com a do navegador.
+- A conversa só começa com o ouvido aberto; até lá, a legenda diz "Preparando a voz" e um som avisa quando dá para falar. O reconhecimento do navegador é só reserva: ouve uma fala por vez e fica surdo enquanto o Sigo fala. Enquanto a voz do Sigo baixa, quem fala é a do navegador.
 - Enquanto o Sigo fala, o ouvido fica rígido, para o eco não interromper. No Chrome, a voz sai por uma conexão WebRTC local, que cancela o eco.
-- Falar por cima interrompe; 3 min sem fala desligam o modo voz; a tela fica acesa (Wake Lock).
+- Falar por cima interrompe; "pare de falar" ou um toque no círculo cala, e ele continua ouvindo; 3 min sem fala desligam o modo voz; a tela fica acesa (Wake Lock).
 - A conversa aberta fica em `sigo.cp.conv`. Manifest próprio (`companion.webmanifest`). Mudou o chat do app? O companion não muda junto.
 
 ## Idiomas

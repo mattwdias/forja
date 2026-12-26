@@ -151,7 +151,8 @@ O Paradee aprendeu com o Kokoro e precisa receber os fonemas no mesmo formato em
 `loading` → `sleeping` (esperando "Sigo") → `hearing` → `thinking` → `speaking` → `listening` (12 s) → `sleeping`.
 
 - **Palavra de ativação:** "Sigo" numa das três primeiras palavras, depois de "ei", "ok", "oi" e parecidos. Vale também o que o Whisper costuma escrever no lugar (`frontend/src/voice/wake-word.ts`: cigo, sego, sigu, sigou, seego…, e "see go"/"si go" em duas palavras). Lista fechada em vez de comparação aproximada: "sigo" está a uma letra de "digo", "siga" e "sino", que começam frases comuns. Quem reconhece é o próprio modelo do ouvido, no aparelho. Em inglês, o Moonshine escreve "Seago" ou "Seagull" e às vezes gruda o "okay" ("Ksego"); com esses na lista, acordou em 31 de 32 frases (4 vozes, 2 velocidades) e em nenhuma das 40 que não chamavam. O Whisper base, antes, acordava em 9 das mesmas 32.
-- **Interromper:** enquanto o Sigo fala, o detector fica mais exigente (chance ≥ 0,85 por 8 quadros, 256 ms), para o eco que sobrar não contar como fala. Quando você fala por cima, a voz some em fade e o estado vira `hearing`.
+- **Interromper:** enquanto o Sigo fala, o detector fica mais exigente (chance ≥ 0,85 por 8 quadros, 256 ms), para o eco que sobrar não contar como fala. Quando você fala por cima, a voz some em fade e o estado vira `hearing`. Como essa certeza só vem depois de 256 ms, o ouvido guarda ~1 s e volta até onde a fala começou: sem isso, "pare de falar" chegava como "falar" ou vazio.
+- **"Pare de falar" ou "stop talking"** (`voice/hush.ts`), nas duas línguas: ele cala, continua ouvindo e nada vai para a IA. Se estava pensando, a resposta só aparece escrita. Por cima da voz dele, valem também "para", "chega", "stop" e as formas tortas que o reconhecedor escreve. Com o app em português, o Bem-te-vi escreve "stop talking" como soa ("istoptokin", "stop tokin"): a lista aceita. Um toque no círculo faz o mesmo.
 - **A fala mais nova vale:** se você fala de novo enquanto ela pensa, a resposta antiga fica só no chat, sem voz por cima.
 - **Comandos:** "encerrar", "tchau" ou "sair" fecham o modo voz; "pode dormir", "obrigado", "valeu" ou "só isso" voltam a esperar o nome.
 - **Muletas no começo** ("espera,", "então,", "olha,", "por favor,"…) são ignoradas pelo cérebro local, então "espera, me lembra de…" cria o lembrete.
@@ -193,7 +194,7 @@ O detector avisa `maybe` quando ouve alguém. Só vira `start` (que cala o Sigo)
 - Não separa vozes ao mesmo tempo: se a TV fala junto com a pessoa, as palavras dela podem entrar no texto.
 - Não é senha. Uma gravação da voz ou alguém com voz parecida pode passar. Para trancar o app existe a biometria.
 - Voz rouca ou microfone muito diferente pedem **Refazer**.
-- Só funciona com o reconhecimento no aparelho. O do navegador ouve qualquer um; por isso, com o filtro ligado, o Companion não o usa enquanto os modelos abrem.
+- Só funciona com o reconhecimento no aparelho. O do navegador ouve qualquer um; por isso ele é só a reserva, quando os modelos não abrem.
 - Interromper o Sigo falando por cima leva cerca de 1 s a mais, o tempo de saber quem é.
 - **Falta conferir num iPhone de verdade.**
 

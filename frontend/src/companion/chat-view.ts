@@ -55,8 +55,9 @@ export class ChatView {
   startVoice(): void {
     if (this.busy) return;
     if (!VoiceConversation.supported) return this.status(TEXT.noRecognition);
-    this.bar.innerHTML = `<div class="voice" data-s="listen"><button class="stop only" title="${TEXT.onlyMe}" aria-label="${TEXT.onlyMe}" ${this.voice.canFilter ? '' : 'hidden'}>${ICON.onlyMe}</button><div class="orb" aria-hidden="true"></div><button class="stop" title="${TEXT.stop}" aria-label="${TEXT.stop}">${ICON.stop}</button></div>`;
+    this.bar.innerHTML = `<div class="voice" data-s="listen"><button class="stop only" title="${TEXT.onlyMe}" aria-label="${TEXT.onlyMe}" ${this.voice.canFilter ? '' : 'hidden'}>${ICON.onlyMe}</button><button class="orb" title="${TEXT.hush}" aria-label="${TEXT.hush}"></button><button class="stop" title="${TEXT.stop}" aria-label="${TEXT.stop}">${ICON.stop}</button></div>`;
     find('.stop:not(.only)', this.bar).onclick = () => this.voice.stop();
+    find('.orb', this.bar).onclick = () => this.voice.hush();
     const only = find<HTMLButtonElement>('.only', this.bar), mark = () => only.setAttribute('aria-pressed', String(this.voice.onlyMe));
     only.onclick = () => {
       if (!this.voice.setOnlyMe(!this.voice.onlyMe)) this.closeCalibration = openCalibration(this.root, this.voice, mark);

@@ -7,12 +7,19 @@ export interface Transcribes { transcribe(audio: Float32Array): Promise<string> 
 export interface RecognizesVoice { signature(audio: Float32Array): Promise<Voiceprint> }
 
 const FRAMES_BEFORE = 10;     // 320 ms antes do início
+const FRAMES_TO_START = 3;
+// com a voz do Sigo tocando, o início só é certo depois de 8 quadros bem claros: guarda ~1 s, para achar onde a fala começou
+// de verdade. Sem isso, "pare de falar" chegava como "falar"
+const STRICT_FRAMES_BEFORE = 32;
+const STRICT_FRAMES_TO_START = 8;
+const PAUSE_INSIDE = 6;       // ~190 ms: uma pausa menor que isso ainda é a mesma fala
 const SILENCE_TO_END = 20;    // 640 ms de silêncio encerram a fala
 const SILENCE_KEPT = 6;       // ~190 ms de silêncio ficam no fim
 const MIN_SPEECH_FRAMES = 8;  // menos de 256 ms de fala = barulho
 const MAX_FRAMES = 860;       // ~27 s (o Whisper lê até 30 s)
 const MAX_QUEUED_FRAMES = 400;
 const LEVEL_EVERY = 3;
+const VOICE_AT = 0.35;        // menos que isso é silêncio
 
 // só a minha voz: confere a voz durante a fala, em janelas. Com a TV ligada nunca há silêncio, e é assim que se sabe
 // onde a pessoa começou e onde parou.
@@ -54,6 +61,8 @@ export class Listener {
   private pumping = false;
   private speaking = false;
   private frames: Float32Array[] = [];
+  /** antes de a fala começar: em quais dos quadros guardados havia voz */
+  private voiced: boolean[] = [];
   private speechFrames = 0;
   private silentFrames = 0;
   private level = 0;
@@ -97,6 +106,7 @@ export class Listener {
   private restart(): void {
     this.speaking = this.confirmed = false;
     this.frames = [];
+    this.voiced = [];
     this.speechFrames = this.silentFrames = this.misses = this.lastMatch = 0;
     this.untilCheck = FIRST_CHECK;
     this.lastScore = -1;
@@ -115,18 +125,32 @@ export class Listener {
     if (!this.on) return;
     this.reportLevel(frame, probability);
     // enquanto a voz do Sigo toca, só conta como fala uma voz clara e contínua: evita interromper com o eco
-    const speechAt = this.strict ? 0.85 : 0.5, framesToStart = this.strict ? 8 : 3;
+    const speechAt = this.strict ? 0.85 : 0.5, framesToStart = this.strict ? STRICT_FRAMES_TO_START : FRAMES_TO_START;
     this.frames.push(frame);
     if (!this.speaking) {
-      if (this.frames.length > FRAMES_BEFORE) this.frames.shift();
+      this.voiced.push(probability >= VOICE_AT);
+      const extra = this.frames.length - (this.strict ? STRICT_FRAMES_BEFORE : FRAMES_BEFORE);
+      if (extra > 0) { this.frames.splice(0, extra); this.voiced.splice(0, extra); }
       this.speechFrames = probability >= speechAt ? this.speechFrames + 1 : 0;
-      if (this.speechFrames >= framesToStart) { this.speaking = true; this.silentFrames = 0; this.post({ type: this.filtering ? 'maybe' : 'start' }); }
+      if (this.speechFrames >= framesToStart) {
+        this.speaking = true;
+        this.silentFrames = 0;
+        this.frames.splice(0, this.framesBeforeVoice());
+        this.post({ type: this.filtering ? 'maybe' : 'start' });
+      }
       return;
     }
-    if (probability >= 0.35) { this.silentFrames = 0; if (probability >= speechAt) this.speechFrames++; } else this.silentFrames++;
+    if (probability >= VOICE_AT) { this.silentFrames = 0; if (probability >= speechAt) this.speechFrames++; } else this.silentFrames++;
     const [silence, longest] = this.enrolling ? [SAMPLE_SILENCE, MAX_SAMPLE_FRAMES] : [SILENCE_TO_END, MAX_FRAMES];
     if (this.silentFrames >= silence || this.frames.length >= longest) await this.finish();
     else if (this.filtering && --this.untilCheck <= 0 && !this.silentFrames) await this.checkVoice();
+  }
+
+  /** Quantos dos quadros guardados sobram: o que veio antes da fala, menos um pedacinho, para não cortar o começo. */
+  private framesBeforeVoice(): number {
+    let first = this.voiced.length;
+    for (let i = first - 1; i >= 0 && first - i <= PAUSE_INSIDE; i--) if (this.voiced[i]) first = i;
+    return Math.max(0, first - (FRAMES_BEFORE - FRAMES_TO_START));
   }
 
   private reportLevel(frame: Float32Array, p: number): void {
@@ -182,7 +206,7 @@ export class Listener {
     try {
       if (this.enrolling) return this.post({ type: 'sample', ...await this.sample(frames, speechFrames, ending) });
       if (this.filtering && !confirmed) { // acabou antes de dar para conferir, ou a primeira conferida ficou em dúvida
-        if (!await this.isMine(frames.slice(FRAMES_BEFORE - 3).slice(-OTHERS_KEPT), speechFrames, 'end')) return this.post({ type: 'other' });
+        if (!await this.isMine(frames.slice(FRAMES_BEFORE - FRAMES_TO_START).slice(-OTHERS_KEPT), speechFrames, 'end')) return this.post({ type: 'other' });
         this.post({ type: 'start' });
       }
     } catch (error) { return this.post({ type: 'error', where: 'speaker', message: messageOf(error) }); }
@@ -195,7 +219,7 @@ export class Listener {
 
   private async sample(frames: Float32Array[], speechFrames: number, ending: Float32Array[]): Promise<VoiceSample> {
     if (!this.recognizer) throw new Error('o modelo que reconhece a voz não abriu');
-    const speech = frames.slice(FRAMES_BEFORE - 3), voice = quantile(speech.map(loudness), 0.75), noise = quantile(ending.map(loudness), 0.5);
+    const speech = frames.slice(FRAMES_BEFORE - FRAMES_TO_START), voice = quantile(speech.map(loudness), 0.75), noise = quantile(ending.map(loudness), 0.5);
     return { voiceprint: await this.recognizer.signature(join(speech)), seconds: seconds(speechFrames), noise: noise / (voice || 1) };
   }
 }

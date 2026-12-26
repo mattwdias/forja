@@ -80,7 +80,7 @@ footer{padding:6px 14px max(14px,env(safe-area-inset-bottom))}
 
 /* modo voz: a barra vira o orbe que respira enquanto ouve, pensa ou fala */
 .voice{display:flex;align-items:center;justify-content:center;gap:18px;padding:10px 0 4px}
-.orb{width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--acc2),var(--acc));box-shadow:0 0 0 0 rgba(255,138,76,.35);transition:transform .2s}
+.orb{width:64px;height:64px;padding:0;border:0;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent;background:radial-gradient(circle at 35% 30%,var(--acc2),var(--acc));box-shadow:0 0 0 0 rgba(255,138,76,.35);transition:transform .2s}
 .voice[data-s=listen] .orb{transition:transform .12s ease-out;box-shadow:0 0 0 6px rgba(255,138,76,.12)} /* escala pelo volume do microfone (voice-conversation.ts) */
 .voice:not([data-s=listen]) .orb{transform:none!important}
 .voice[data-s=think] .orb{animation:spin 1.4s linear infinite;background:conic-gradient(var(--acc),var(--acc2),var(--acc))}

@@ -26,6 +26,8 @@ export class VoiceAudio {
 
   constructor(private readonly basePath: string, private readonly onOutputChange: () => void = () => undefined) {
     this.voice.connect(this.output);
+    // no iPhone, a voz do sistema ou uma ligação interrompe o áudio da página; sem retomar, o microfone fica aberto e surdo
+    this.context.onstatechange = () => { if (this.microphone && !this.running) void this.resume(); };
     this.ready = this.openEchoSafeOutput();
   }
 
@@ -33,7 +35,7 @@ export class VoiceAudio {
   get direct(): boolean { return this.output === this.context.destination; }
   get running(): boolean { return this.context.state === 'running'; }
   get listening(): boolean { return !!this.microphone; }
-  async resume(): Promise<void> { if (this.context.state === 'suspended') await this.context.resume().catch(() => undefined); }
+  async resume(): Promise<void> { if (!this.running && this.context.state !== 'closed') await this.context.resume().catch(() => undefined); }
 
   /** Liga o microfone e devolve o canal com os quadros a 16 kHz, para mandar ao ouvido. */
   async openMicrophone(): Promise<void> {
