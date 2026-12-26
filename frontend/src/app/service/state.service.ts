@@ -20,6 +20,7 @@ export class StateService {
   readonly state = this.current.asReadonly();
   /** Para as telas, que só abrem com a pessoa dentro. */
   readonly life = computed(() => this.current()!);
+  private get gamified(): boolean { return !!this.current()?.gamified; }
   /** A pessoa entrou, mas os dados ainda não vieram. */
   readonly failed = signal(false);
 
@@ -42,7 +43,7 @@ export class StateService {
     try {
       const result = await this.api.request<WriteResult<T>>(method, path, body, { quiet: true });
       this.celebrate(result.effects);
-      if (done && !result.effects?.xp_events.length) this.toast.show(done);
+      if (done && !(this.gamified && result.effects?.xp_events.length)) this.toast.show(done);
       await this.refresh({ quiet: true });
       return result;
     } catch (error) {
@@ -52,9 +53,9 @@ export class StateService {
     } finally { finished(); }
   }
 
-  /** Mostra o XP, as medalhas e o nível que vieram com uma escrita. */
+  /** Mostra o XP, as medalhas e o nível que vieram com uma escrita. Sem gamificação, nada aparece. */
   celebrate(effects?: Effects): void {
-    if (!effects) return;
+    if (!effects || !this.gamified) return;
     effects.xp_events.forEach(({ amount, reason }, i) =>
       setTimeout(() => this.toast.show({ lead: `${amount > 0 ? '+' : ''}${amount} XP`, tone: amount > 0 ? 'plus' : 'minus', text: reason }), i * 250));
     if (effects.xp_events.length) this.sound.play(effects.xp_delta >= 0 ? 'gain' : 'lose');

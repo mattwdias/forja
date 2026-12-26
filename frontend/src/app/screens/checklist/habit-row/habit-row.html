@@ -16,4 +16,4 @@
     <span class="small muted">{{ amount() }}/{{ habit().goal }} {{ unit() }}</span>
   }
 }
-@if (!compact()) { <span class="tag" [class.good]="done()">+{{ life().rules.habit_checked }}</span> }
+@if (!compact() && life().gamified) { <span class="tag" [class.good]="done()">+{{ life().rules.habit_checked }}</span> }

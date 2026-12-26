@@ -14,6 +14,8 @@ export const LAYOUTS = {
 };
 export type Layout = keyof typeof LAYOUTS;
 
+/** Sem gamificação, o que se faz não vira XP: fica no Histórico. */
+export const PLAIN_XP: Partial<MapNode> = { label: 'Histórico', icon: 'calendar', screen: 'calendar' };
 export const MAP_NODES: MapNode[] = [
   { id: 'vision', label: 'Vision board', icon: 'image', screen: 'vision-board', step: 0, desktop: [100, 78], mobile: [100, 58] },
   { id: 'goals', label: 'Metas', icon: 'target', screen: 'goals', step: 1, desktop: [280, 78], mobile: [100, 148] },

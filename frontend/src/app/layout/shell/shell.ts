@@ -102,7 +102,7 @@ export class Shell {
   }
 
   private onScreenChange(screen: string, animate: boolean): void {
-    document.title = `Sigo · ${t(screenTitle(screen))}`;
+    document.title = `Sigo · ${t(this.life().named(screenTitle(screen)))}`;
     document.body.classList.remove('scroll-down');
     this.lastScroll = 0;
     scrollTo(0, 0);

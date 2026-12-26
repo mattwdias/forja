@@ -2,6 +2,7 @@ import { Component, computed, DestroyRef, inject, input, signal } from '@angular
 import { clamp } from '../../../core/format';
 import type { NoteGraph, NoteLinkType } from '../../../model/api.types';
 import { LINK_KIND, LINK_TYPES } from '../../../model/note-links';
+import { StateService } from '../../../service/state.service';
 import { Empty } from '../../../ui/empty/empty';
 import { Icon } from '../../../ui/icon/icon';
 import { NotesStore } from '../notes-store.service';
@@ -17,6 +18,7 @@ const TURN_SPEED = .008, MAX_TILT = .7, DRAG_START_PX = 5, MORPH_MS = 700, LABEL
 export class NotesMap {
   readonly graph = input.required<NoteGraph>();
   private readonly notes = inject(NotesStore);
+  private readonly life = inject(StateService).life;
   protected readonly width = MAP_WIDTH;
   protected readonly height = MAP_HEIGHT;
 
@@ -34,7 +36,7 @@ export class NotesMap {
   protected readonly legend = computed(() => {
     const present = new Set(this.graph().nodes.map(node => node.type)), hidden = this.hidden();
     return [
-      ...LINK_TYPES.filter(type => present.has(type)).map(type => ({ type: type as MapPart, label: LINK_KIND[type].label, title: LINK_KIND[type].label, color: LINK_KIND[type].color as string | null })),
+      ...LINK_TYPES.filter(type => present.has(type)).map(type => ({ type: type as MapPart, label: this.life().named(LINK_KIND[type].label), title: this.life().named(LINK_KIND[type].label), color: LINK_KIND[type].color as string | null })),
       { type: 'wiki' as MapPart, label: 'citada no texto', title: 'citações no texto', color: null },
     ].map(item => ({ ...item, off: hidden.has(item.type) }));
   });
@@ -62,7 +64,7 @@ export class NotesMap {
         fontSize: (FONT_SIZE * clamp(point.scale, .85, 1.25)).toFixed(1), opacity: point.opacity.toFixed(2),
         textOpacity: clamp((point.opacity - .55) / .3, 0, 1).toFixed(2), // o nome de quem está no fundo some
         note: node.type === 'note', color: LINK_KIND[node.type].color, dim: dimmed[index], on: hovered === index || !!near?.has(index),
-        label: node.label.length > LABEL_CHARS ? node.label.slice(0, LABEL_CHARS - 1) + '…' : node.label, title: `${LINK_KIND[node.type].label}: ${node.label}`,
+        label: node.label.length > LABEL_CHARS ? node.label.slice(0, LABEL_CHARS - 1) + '…' : node.label, title: `${this.life().named(LINK_KIND[node.type].label)}: ${node.label}`,
       };
     }).sort((a, b) => b.z - a.z);
   });

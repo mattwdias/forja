@@ -27,14 +27,14 @@ export class Prelude {
   private readonly enter = viewChild.required<ElementRef<HTMLButtonElement>>('enter');
 
   protected readonly text = computed(() => {
-    const isOn = (...ids: string[]) => ids.some(id => this.life().isOn(id));
+    const { gamified } = this.life(), isOn = (...ids: string[]) => ids.some(id => this.life().isOn(id));
     const extra = [
+      isOn('vices', 'challenges', 'workouts') ? gamified ? 'Autocontrole, Desafios e Treinos também somam XP' : 'Autocontrole, Desafios e Treinos também entram nele' : '',
       isOn('notes', 'diary') ? 'Notas e Diário ajustam as metas' : '',
-      isOn('vices', 'challenges', 'workouts') ? 'Autocontrole, Desafios e Treinos também somam XP' : '',
       isOn('assistant') ? 'a IA atravessa tudo, por chat e voz' : '',
     ].filter(Boolean).join('; ');
     return 'Do porquê ao dia a dia: o Vision board dá sentido às Metas, que viram blocos na Rotina e hábitos no Checklist. '
-      + `Cada item feito vale XP, que sobe o seu nível.${extra ? ` ${capitalize(extra)}.` : ''}`;
+      + `${gamified ? 'Cada item feito vale XP, que sobe o seu nível.' : 'Tudo o que você faz fica no Histórico.'}${extra ? ` ${capitalize(extra)}.` : ''}`;
   });
 
   constructor() {

@@ -47,7 +47,7 @@ export class TourService {
     const keys = this.viewport.mobile() ? '' : ' Use as setas ← → do teclado, se preferir.';
     return [
       { kind: 'intro', title: 'Tour pelo app', text: `${mode}. São ${stops.length} paradas, na ordem em que o sistema funciona: do porquê (metas) ao dia a dia (rotina, checklist, diário).${keys}` },
-      ...stops.map((stop): TourStep => ({ kind: 'stop', ...stop })),
+      ...stops.map((stop): TourStep => ({ kind: 'stop', ...stop, text: life.gamified ? stop.text : stop.plain ?? stop.text })),
       { kind: 'outro', title: 'Pronto', text: 'Esse é o mapa do app. Para refazer o tour ou ver as dicas de uma tela, use este menu.' },
     ];
   }

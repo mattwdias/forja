@@ -5,7 +5,7 @@ import type { Toast } from './toast.service';
 
 export interface ProfileInput {
   name?: string; accent_color?: string; background_preset?: string; background_dim?: number; paper_diary?: boolean;
-  sounds_enabled?: boolean; timezone?: string; city?: string;
+  sounds_enabled?: boolean; gamification?: boolean; timezone?: string; city?: string;
 }
 export interface FirstSteps { preset?: string; vices: string[]; habits: { label: string; frequency: string }[] }
 

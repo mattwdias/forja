@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import type { Note, NoteLink } from '../../../model/api.types';
 import { LINK_KIND, LINK_TYPES } from '../../../model/note-links';
 import { ConnectionService } from '../../../service/connection.service';
+import { StateService } from '../../../service/state.service';
 import { ToastService } from '../../../service/toast.service';
 import { Icon } from '../../../ui/icon/icon';
 import { LoadError } from '../../../ui/load-error/load-error';
@@ -23,7 +24,7 @@ const keyOf = ({ type, id }: Pick<NoteLink, 'type' | 'id'>) => `${type}:${id}`;
     <div class="mt12 nlinks">
       @if (targets.isLoading()) { <sigo-loading /> } @else if (targets.error()) { <sigo-load-error (again)="targets.reload()" /> } @else {
         @for (group of groups(); track group.type) {
-          <div class="flabel mt12 mb8" [style.color]="group.color"><sigo-icon [name]="group.icon" [size]="12" /> {{ group.label }}s</div>
+          <div class="flabel mt12 mb8" [style.color]="group.color"><sigo-icon [name]="group.icon" [size]="12" /> {{ group.plural }}</div>
           <div class="row wrap gap6">@for (target of group.items; track target.id) { <button class="chip" [class.on]="chosen().has(keyOf(target))" (click)="toggle(target)">{{ target.label }}</button> }</div>
         } @empty { <div class="muted small">Nada encontrado.</div> }
       }
@@ -34,6 +35,7 @@ export class LinkDialog {
   readonly note = input.required<Note>();
   protected readonly modal = inject(ModalService);
   private readonly notes = inject(NotesStore);
+  private readonly life = inject(StateService).life;
   private readonly toast = inject(ToastService);
   protected readonly keyOf = keyOf;
   protected readonly query = signal('');
@@ -42,7 +44,7 @@ export class LinkDialog {
   protected readonly chosen = linkedSignal(() => new Set(this.note().linked_items.map(keyOf)));
   protected readonly groups = computed(() => {
     const query = this.query().toLowerCase(), found = this.found().filter(target => target.label.toLowerCase().includes(query));
-    return LINK_TYPES.map(type => ({ type, ...LINK_KIND[type], items: found.filter(target => target.type === type) })).filter(group => group.items.length);
+    return LINK_TYPES.map(type => ({ type, ...LINK_KIND[type], plural: this.life().named(LINK_KIND[type].label).replace(/ão$/, 'õe') + 's', items: found.filter(target => target.type === type) })).filter(group => group.items.length);
   });
 
   constructor() { inject(ConnectionService).reloadWhenBack(this.targets); }

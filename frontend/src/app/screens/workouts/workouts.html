@@ -12,7 +12,7 @@
     @else { <div class="hx-title">Monte sua primeira ficha</div> }
     <div class="small muted mt8">
       @if (sessions()[0]; as last) { Último treino: {{ last.name }}, {{ daysAgo(last.day) }}. O anel fecha quando todas as fichas forem feitas na semana. }
-      @else { Crie uma ficha e comece um treino por ela. Cada treino vale +{{ xp() }} XP. }
+      @else { Crie uma ficha e comece um treino por ela.{{ life().gamified ? ' Cada treino vale +' + xp() + ' XP.' : '' }} }
     </div>
     <hr class="divider">
     <div class="eyebrow mb8">Últimos 7 dias</div>
@@ -21,7 +21,7 @@
   <div class="hx-stats">
     <sigo-stat icon="trend" color="#4ade80" label="Volume na semana" [note]="comparison()">{{ integer(volume()) }} <small>kg</small></sigo-stat>
     <sigo-stat icon="clock" color="#60a5fa" label="Tempo treinando" note="nesta semana"><sigo-count [value]="minutes()" />&ngsp;<small>min</small></sigo-stat>
-    <sigo-stat icon="trophy" color="#facc15" label="Treinos no total" [note]="'+' + sessions().length * xp() + ' XP com treino'"><sigo-count [value]="sessions().length" /></sigo-stat>
+    <sigo-stat icon="trophy" color="#facc15" label="Treinos no total" [note]="life().gamified ? '+' + sessions().length * xp() + ' XP com treino' : 'desde o começo'"><sigo-count [value]="sessions().length" /></sigo-stat>
   </div>
 </sigo-hero>
 
@@ -40,7 +40,7 @@
         <div class="dy-row static">
           <sigo-date-block [day]="session.day" />
           <span class="dy-txt">
-            <span class="row between gap8"><b>{{ session.name }}</b><span class="tag good">+{{ xp() }}</span></span>
+            <span class="row between gap8"><b>{{ session.name }}</b>@if (life().gamified) { <span class="tag good">+{{ xp() }}</span> }</span>
             <span class="wk-hist">
               <span><sigo-icon name="clock" [size]="12" /> {{ session.duration_minutes }} min</span>
               <span><sigo-icon name="list" [size]="12" /> {{ setsDone(session) }} {{ plural(setsDone(session), 'série', 'séries') }}</span>

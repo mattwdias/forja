@@ -1,5 +1,7 @@
+import { toMissions } from '../core/missions';
+
 /** Dicas de cada tela: aparecem na primeira visita e no botão "?" do topo. */
-export const TIPS: Record<string, string[]> = {
+const TIPS: Record<string, string[]> = {
   dashboard: [
     'O anel mostra o seu nível e quanto falta para o próximo. Ao lado, o XP do dia e a barra do checklist, um tracinho por item.',
     'O chip "Próximo" marca o próximo item do checklist sem sair daqui. Sequência, vício, egos e diário ficam à direita e levam para cada tela.',
@@ -88,3 +90,57 @@ export const TIPS: Record<string, string[]> = {
     'Para conversar, toque em Conversar aqui ou no botão à esquerda da barra Fale com o Sigo, no Início.',
   ],
 };
+/** As mesmas dicas para quem usa sem gamificação, só nas telas em que mudam. */
+const PLAIN_TIPS: Record<string, string[]> = {
+  dashboard: [
+    'O anel e a barra mostram quanto do checklist de hoje já foi, um tracinho por item.',
+    TIPS['dashboard'][1], TIPS['dashboard'][2],
+  ],
+  checklist: [
+    'Marque cada item quando fizer. Completar todos os itens do dia mantém a sequência.',
+    'Dia que fecha incompleto zera a sequência, e o recorde fica guardado.',
+    TIPS['checklist'][3],
+  ],
+  diary: [
+    'Escreva no fim do dia. Esqueceu? Dá para voltar até 3 dias.',
+    TIPS['diary'][2],
+  ],
+  quests: [
+    'Missão é um desafio que tira da zona de conforto. Escolha a dificuldade e, se quiser, um prazo.',
+    'Quebre em passos, um por linha.',
+    'Missões que repetem voltam sozinhas depois de concluídas.',
+  ],
+  challenges: [
+    'Um desafio por vez, com começo e fim. O dia só conta com todas as regras cumpridas.',
+    'Ao completar o número de dias, o desafio fica guardado nos concluídos.',
+  ],
+  channelings: [
+    TIPS['channelings'][0],
+    'Depois escolha para onde a energia vai e faça.',
+  ],
+  workouts: [
+    TIPS['workouts'][0],
+    'A aba Evolução mostra a carga subindo ao longo do tempo.',
+  ],
+  calendar: [
+    'Cada quadrado mostra a intensidade do dia pelo que você fez. O pontinho mostra quem venceu: seu lado forte ou o fraco.',
+    TIPS['calendar'][1],
+  ],
+  egos: [
+    TIPS['egos'][0],
+    'No fim do dia, registre quem dominou.',
+    TIPS['egos'][2],
+  ],
+  profile: [
+    TIPS['profile'][0],
+    'Em Módulos você escolhe as telas. Ali também liga a Gamificação: XP, nível, medalhas e escudos.',
+  ],
+  goals: [
+    TIPS['goals'][0],
+    'Escolha no máximo 3 metas prioritárias por semana. No fim da semana, revise: o que avançou, o que travou, o que ajustar.',
+  ],
+  notes: [
+    TIPS['notes'][0], toMissions(TIPS['notes'][1]), TIPS['notes'][2],
+  ],
+};
+export const tipsOf = (screen: string, gamified: boolean): string[] => (!gamified && PLAIN_TIPS[screen]) || (TIPS[screen] ?? []);

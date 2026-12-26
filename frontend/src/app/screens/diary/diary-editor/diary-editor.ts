@@ -40,6 +40,7 @@ export class DiaryEditor implements OnInit {
   protected readonly isToday = computed(() => this.day() === today());
   protected readonly canScan = computed(() => this.life().isOn('assistant'));
   protected readonly worth = computed(() => {
+    if (!this.life().gamified) return this.isToday() && this.life().diary.has(this.day()) ? 'Editando a entrada de hoje.' : 'O que viveu, a gratidão e as emoções.';
     if (!this.isToday()) return 'Escrevendo atrasado: não pontua.';
     if (this.life().settings.paper_diary) return 'Modo diário de papel: não dá nem tira XP.';
     return this.life().diary.has(this.day()) ? 'Editando a entrada de hoje.' : `Vale +${this.life().rules.diary_written} XP.`;

@@ -18,7 +18,7 @@
       <button class="dy-today mt12" (click)="open(today())" translate="no">{{ entry.text }}</button>
     } @else {
       <div class="hx-title">Hoje ainda está <span class="acc">em branco</span></div>
-      <div class="small muted mt8">Escrever hoje vale +{{ life().rules.diary_written }} XP. Esqueceu? Dá para voltar até 3 dias, só que aí não pontua.</div>
+      <div class="small muted mt8">@if (life().gamified) { Escrever hoje vale +{{ life().rules.diary_written }} XP. Esqueceu? Dá para voltar até 3 dias, só que aí não pontua. } @else { Esqueceu de escrever? Dá para voltar até 3 dias. }</div>
     }
     <hr class="divider">
     <div class="eyebrow mb8">Últimos 7 dias</div>

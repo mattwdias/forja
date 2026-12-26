@@ -41,7 +41,7 @@ const MAX_ENTRIES = 60, MAX_NOTE = 6000;
 
 const TOOLS = {
   /* ---------- visão geral ---------- */
-  get_today: query('dashboard', 'Resumo de hoje: checklist (feito e pendente), blocos da rotina, lembretes do dia, XP e sequência.', {}, ({ user }) => {
+  get_today: query('dashboard', 'Resumo de hoje: checklist (feito e pendente), blocos da rotina, lembretes do dia, sequência e, com gamificação, XP.', {}, ({ user }) => {
     const day = today(user), { timezone } = user.settings, now = nowHM(timezone), { due, total } = dayStatus(user, day), blocks = blocksOn(user, day);
     const next = blocks.find(block => block.start > now);
     return {
@@ -49,12 +49,13 @@ const TOOLS = {
       checklist: { done: due.filter(habit => isDone(habit, day)).map(habit => habit.label), pending: due.filter(habit => !isDone(habit, day)).map(habit => habit.label), total },
       routine: { now: blocks.find(block => block.start <= now && now < block.end)?.name ?? null, next: next ? `${next.start} ${next.name}` : null, blocks: blocks.map(blockLine) },
       reminders: pendingReminders(user).filter(row => row.due_at && dayKey(timezone, new Date(row.due_at)) <= day).map(row => ({ id: row.id, text: row.text, when: describeWhen(row.due_at, timezone) })),
-      xp_today: xpOnDay(user, day).net, level: levelOf(totalXp(user)).level, streak: user.settings.streak.current,
+      streak: user.settings.streak.current, ...(user.settings.gamification ? { xp_today: xpOnDay(user, day).net, level: levelOf(totalXp(user)).level } : {}),
     };
   }),
-  get_progress: query('dashboard', 'Nível, XP total, faixa, sequência de dias e escudos.', {}, ({ user }) => {
+  get_progress: query('dashboard', 'Sequência de dias e, com gamificação, nível, XP total, faixa e escudos.', {}, ({ user }) => {
     const { level, total, xp_for_next_level, xp_in_level, tier, streak } = progressOf(user);
-    return { level, xp_total: total, xp_to_next: xp_for_next_level - xp_in_level, tier, streak: streak.current, best_streak: streak.best, shields: streak.shields };
+    const game = user.settings.gamification ? { level, xp_total: total, xp_to_next: xp_for_next_level - xp_in_level, tier, shields: streak.shields } : undefined;
+    return { streak: streak.current, best_streak: streak.best, game };
   }),
   get_identity: query('goals', 'Quem a pessoa quer ser: norte, o que sustenta e o que rejeita.', {}, ({ user }) => user.settings.identity),
 
@@ -63,7 +64,7 @@ const TOOLS = {
     const day = today(user);
     return activeHabits(user).map(habit => ({ id: habit.id, label: habit.label, due_today: isDue(habit, day), done_today: isDone(habit, day), frequency: habit.frequency }));
   }),
-  complete_habit: action('checklist', 'Marca um hábito como feito hoje (dá XP). Use quando a pessoa disser que fez algo do checklist.', { habit: required('nome ou parte do nome do hábito') }, ({ user, xp }, args) => {
+  complete_habit: action('checklist', 'Marca um hábito como feito hoje. Use quando a pessoa disser que fez algo do checklist.', { habit: required('nome ou parte do nome do hábito') }, ({ user, xp }, args) => {
     const habits = activeHabits(user), day = today(user), habit = bestMatch(args.habit, habits, item => item.label);
     if (!habit) return { found: false as const, habits: habits.map(item => item.label) };
     if (isDone(habit, day)) return { found: true as const, already_done: true as const, habit: habit.label };

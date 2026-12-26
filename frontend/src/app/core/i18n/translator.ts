@@ -1,3 +1,4 @@
+import { missionLine } from '../missions';
 import { EN, LOCALE } from './language';
 
 /**
@@ -18,7 +19,11 @@ class Translator {
     if (!EN) return;
     const { EN_DICTIONARY, EN_PHRASES } = await import('./en.dictionary');
     this.phrases.push(...EN_PHRASES);
-    for (const line of EN_DICTIONARY.split('\n')) this.learn(line);
+    for (const line of EN_DICTIONARY.split('\n')) {
+      this.learn(line);
+      const mission = missionLine(line);
+      if (mission) this.learn(mission);
+    }
     this.ignoreDateNames();
     this.translateTree(document.body);
     new MutationObserver(changes => this.onChanges(changes)).observe(document.body, {

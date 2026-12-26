@@ -54,21 +54,21 @@ const intents: Intent[] = [
   } },
 
   /* ---------- o dia ---------- */
-  { id: 'complete_habit', module: 'checklist', pattern: /^(?:ja )?(?:fiz|feito|terminei|conclui|completei|marquei|marca|marcar|marque|check(?:ei)?)\s+(?:o |a |os |as |meu |minha |o habito |a tarefa )?(.+)$/, answer: ({ use }, [, habit]) => {
-    const done = use('complete_habit', { habit: habit! });
+  { id: 'complete_habit', module: 'checklist', pattern: /^(?:ja )?(?:fiz|feito|terminei|conclui|completei|marquei|marca|marcar|marque|check(?:ei)?)\s+(?:o |a |os |as |meu |minha |o habito |a tarefa )?(.+)$/, answer: ({ user, use }, [, habit]) => {
+    const done = use('complete_habit', { habit: habit! }), { gamification } = user.settings;
     if (!done.found) return { text: `Não achei "${habit}" no seu checklist. Seus hábitos: ${list(done.habits, 8)}.` };
     if (done.already_done) return { text: `"${done.habit}" já estava marcado hoje.` };
-    const left = done.remaining > 0 ? ` ${done.remaining === 1 ? 'Falta 1' : `Faltam ${done.remaining}`} no checklist de hoje.` : ' Checklist do dia completo! Combo garantido.';
-    return { text: `Boa! Marquei "${done.habit}" (+5 XP).${left}` };
+    const left = done.remaining > 0 ? ` ${done.remaining === 1 ? 'Falta 1' : `Faltam ${done.remaining}`} no checklist de hoje.` : ` Checklist do dia completo!${gamification ? ' Combo garantido.' : ''}`;
+    return { text: `Boa! Marquei "${done.habit}"${gamification ? ' (+5 XP)' : ''}.${left}` };
   } },
   { id: 'today', pattern: /\b(como (esta|ta) (o )?meu dia|resumo do dia|o que (eu )?tenho (pra |para )?hoje|meu dia|bom dia|boa tarde|boa noite|agenda de hoje|o que tem hoje|status)\b/, answer: ({ use, heard }) => {
-    const { checklist: { pending, total }, routine, reminders, level, xp_today, streak } = use('get_today'), [greeting] = heard.match(/bom dia|boa tarde|boa noite/) ?? [];
+    const { checklist: { pending, total }, routine, reminders, level, xp_today = 0, streak } = use('get_today'), [greeting] = heard.match(/bom dia|boa tarde|boa noite/) ?? [];
     const parts = [
       !total ? 'Nada programado no checklist hoje' : pending.length ? `No checklist faltam ${pending.length} de ${total}: ${list(pending, 4)}` : `Checklist completo (${total} de ${total})`,
       routine.now && `Agora é hora de ${routine.now}`,
       routine.next && `depois vem ${routine.next}`,
       reminders.length && `lembretes: ${list(reminders.map(({ text, when }) => `${text} (${when})`), 3)}`,
-      `você está no nível ${level}, com ${xp_today >= 0 ? '+' : ''}${xp_today} XP hoje e ${streak} dia${plural(streak)} de sequência`,
+      level ? `você está no nível ${level}, com ${xp_today >= 0 ? '+' : ''}${xp_today} XP hoje e ${streak} dia${plural(streak)} de sequência` : streak > 0 && `sua sequência está em ${streak} dia${plural(streak)}`,
     ].filter(part => typeof part === 'string');
     const summary = parts.map(capitalize).join('. ').replace(/\. Depois vem/, ', depois vem');
     return { text: `${greeting ? `${capitalize(greeting)}! ` : ''}${summary}.`, suggestions: pending.slice(0, 1).map(habit => `Fiz ${habit}`) };
@@ -125,8 +125,10 @@ const intents: Intent[] = [
     return { text: voice ? `${capitalize(name)} você tem ${list(blocks, 5)}.` : `Rotina de ${name} (${day}):\n${bullets(blocks)}` };
   } },
   { id: 'progress', pattern: /\b(meu nivel|qual (e )?meu nivel|quanto(s)? xp|meu xp|minha sequencia|sequencia|streak|escudos?)\b/, answer: ({ use }) => {
-    const { level, tier, xp_total, xp_to_next, streak, best_streak, shields } = use('get_progress');
-    return { text: `Nível ${level} (${tier}), ${xp_total} XP no total, faltam ${xp_to_next} para o próximo. Sequência de ${streak} dia${plural(streak)} (recorde ${best_streak}) e ${shields} escudo${plural(shields)}.` };
+    const { game, streak, best_streak } = use('get_progress'), days = `Sequência de ${streak} dia${plural(streak)} (recorde ${best_streak})`;
+    if (!game) return { text: `${days}.` };
+    const { level, tier, xp_total, xp_to_next, shields } = game;
+    return { text: `Nível ${level} (${tier}), ${xp_total} XP no total, faltam ${xp_to_next} para o próximo. ${days} e ${shields} escudo${plural(shields)}.` };
   } },
   { id: 'finance', module: 'finance', pattern: /\b(quanto (eu )?gastei|gastos|financas|meu saldo|saldo|dinheiro do mes|entradas|despesas)\b/, answer: ({ use }) => {
     const { month, entries, income, expenses, balance, top_categories } = use('finance_summary');

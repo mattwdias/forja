@@ -467,6 +467,25 @@ async function biometrics(): Promise<void> {
 await refuses(401, 'POST', '/api/auth/password', { current_password: 'errada', new_password: 'qualquer1' });
 await as('', () => refuses(401, 'GET', '/api/dashboard'));
 await refuses(404, 'GET', '/api/nope');
+/* ---------- gamificação: desligada por padrão, e nada é descontado ---------- */
+{
+  const total = async () => (await get<StateDto>('/api/state')).progress.total;
+  /** Abandona uma quest nova e devolve quanto o XP mudou. */
+  const abandon = async () => {
+    const before = await total(), { id } = await post<QuestDto>('/api/quests', { title: 'Teste da gamificação', difficulty: 'easy' }, 201);
+    await post(`/api/quests/${id}/abandon`);
+    return await total() - before;
+  };
+  check('gamificação vem desligada', (await get<StateDto>('/api/state')).settings.gamification === false);
+  check('desligada, abandonar não desconta', await abandon() === 0);
+  const logged = (await get<StateDto>('/api/state')).xp_events.some(event => event.amount === 0 && event.reason.includes('abandonada'));
+  check('desligada, o que aconteceu fica no histórico', logged);
+  await call('PATCH', '/api/profile', { gamification: true });
+  check('dá para ligar', (await get<StateDto>('/api/state')).settings.gamification);
+  check('ligada, abandonar desconta', await abandon() < 0);
+  await call('PATCH', '/api/profile', { gamification: false });
+}
+
 await post('/api/import', await get('/api/export'));
 await get('/api/state');
 await post('/api/auth/logout');

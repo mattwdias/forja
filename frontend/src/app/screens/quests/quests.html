@@ -1,30 +1,35 @@
 <sigo-page-head [eyebrow]="eyebrow()" heading="Saia da zona de conforto" tips="quests"><ng-container [ngTemplateOutlet]="buttons" /></sigo-page-head>
 
 <sigo-hero>
-  <sigo-multi-ring [items]="rings()"><div class="hx-num"><sigo-count [value]="active().length" /></div><div class="hx-cap">{{ plural(active().length, 'quest ativa', 'quests ativas') }}</div></sigo-multi-ring>
+  <sigo-multi-ring [items]="rings()"><div class="hx-num"><sigo-count [value]="active().length" /></div><div class="hx-cap">{{ life().named(plural(active().length, 'quest ativa', 'quests ativas')) }}</div></sigo-multi-ring>
   <div class="hx-body">
-    <div class="eyebrow">Em jogo</div>
+    <div class="eyebrow">{{ life().gamified ? 'Em jogo' : 'Em andamento' }}</div>
     @if (active().length) {
-      <div class="hx-title"><span class="acc"><sigo-count [value]="worth(active())" /></span> XP esperando por você</div>
-      <div class="small muted mt8">O XP vem da dificuldade. Cada anel é uma quest ativa, na cor da dificuldade, e enche conforme os passos.</div>
+      @if (life().gamified) {
+        <div class="hx-title"><span class="acc"><sigo-count [value]="worth(active())" /></span> XP esperando por você</div>
+        <div class="small muted mt8">O XP vem da dificuldade. Cada anel é uma quest ativa, na cor da dificuldade, e enche conforme os passos.</div>
+      } @else {
+        <div class="hx-title">Um passo de cada vez</div>
+        <div class="small muted mt8">Cada anel é uma missão ativa, na cor da dificuldade, e enche conforme os passos.</div>
+      }
     } @else {
-      <div class="hx-title">Nenhuma quest em andamento</div>
-      <div class="small muted mt8">Crie um desafio que te tire da zona de conforto, ou peça uma sugestão. O XP vem da dificuldade.</div>
+      <div class="hx-title">{{ life().named('Nenhuma quest em andamento') }}</div>
+      <div class="small muted mt8">Crie um desafio que te tire da zona de conforto, ou peça uma sugestão.{{ life().gamified ? ' O XP vem da dificuldade.' : '' }}</div>
     }
     <div class="row wrap mt12 gap6">
       @if (steps(); as total) { <span class="chip"><b class="acc">{{ stepsDone() }}/{{ total }}</b> passos feitos</span> }
-      @for (option of difficulties; track option[0]) { <span class="chip"><span class="dot" [style.background]="colors[option[0]]"></span> {{ option[1] }} {{ life().rules.quest_completed[option[0]] }}</span> }
+      @for (option of difficulties; track option[0]) { <span class="chip"><span class="dot" [style.background]="colors[option[0]]"></span> {{ option[1] }}{{ life().gamified ? ' ' + life().rules.quest_completed[option[0]] : '' }}</span> }
     </div>
     @if (!active().length) { <div class="row wrap mt16 gap8"><ng-container [ngTemplateOutlet]="buttons" /></div> }
   </div>
   <div class="hx-stats">
-    <sigo-stat icon="trophy" color="#facc15" label="Concluídas" [note]="'+' + worth(done()) + ' XP ganhos com quests'"><sigo-count [value]="done().length" /></sigo-stat>
+    <sigo-stat icon="trophy" color="#facc15" label="Concluídas" [note]="life().gamified ? '+' + worth(done()) + ' XP ganhos com quests' : 'desde o começo'"><sigo-count [value]="done().length" /></sigo-stat>
     <sigo-stat icon="calendar" color="#60a5fa" label="Ritmo" [note]="doneThisMonth() ? 'continue saindo da zona' : 'nenhuma concluída este mês'"><sigo-count [value]="doneThisMonth()" />&ngsp;<small>no mês</small></sigo-stat>
     @if (nextDue(); as next) {
       <sigo-stat icon="clock" [color]="next.daysLeft! < 0 ? '#f87171' : '#fb923c'" [label]="next.quest.title" note="próxima a vencer">
         @if (next.daysLeft! < 0) { {{ -next.daysLeft! }}d <small>atrasada</small> } @else if (next.daysLeft === 0) { Hoje } @else { {{ next.daysLeft }} <small>{{ plural(next.daysLeft!, 'dia', 'dias') }}</small> }
       </sigo-stat>
-    } @else { <sigo-stat icon="clock" color="#a78bfa" label="Sem prazo" note="nenhuma quest com data">—</sigo-stat> }
+    } @else { <sigo-stat icon="clock" color="#a78bfa" label="Sem prazo" [note]="life().named('nenhuma quest com data')">—</sigo-stat> }
   </div>
 </sigo-hero>
 
@@ -34,12 +39,12 @@
 } @else {
   <div class="card">
     @if (tab() === 'active') {
-      <sigo-empty icon="sword" heading="Nenhuma quest ativa" text="Crie um desafio que te tire da zona de conforto, ou peça uma sugestão."><div class="row center mt16"><ng-container [ngTemplateOutlet]="buttons" /></div></sigo-empty>
-    } @else { <sigo-empty icon="trophy" heading="Nada concluído ainda" text="Suas quests concluídas ficam guardadas aqui." /> }
+      <sigo-empty icon="sword" [heading]="life().named('Nenhuma quest ativa')" text="Crie um desafio que te tire da zona de conforto, ou peça uma sugestão."><div class="row center mt16"><ng-container [ngTemplateOutlet]="buttons" /></div></sigo-empty>
+    } @else { <sigo-empty icon="trophy" heading="Nada concluído ainda" [text]="life().named('Suas quests concluídas ficam guardadas aqui.')" /> }
   </div>
 }
 
 <ng-template #buttons>
-  <button class="btn" (click)="generate()"><sigo-icon name="sparkle" [size]="16" /> Gerar quest</button>
-  <button class="btn pri" (click)="create()"><sigo-icon name="plus" [size]="16" /> Nova quest</button>
+  <button class="btn" (click)="generate()"><sigo-icon name="sparkle" [size]="16" /> {{ life().named('Gerar quest') }}</button>
+  <button class="btn pri" (click)="create()"><sigo-icon name="plus" [size]="16" /> {{ life().named('Nova quest') }}</button>
 </ng-template>

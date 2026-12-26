@@ -1,10 +1,10 @@
-<sigo-modal-head heading="Gerar quest" sub="Uma sugestão para sair da zona de conforto. Nada é salvo até você aceitar." />
+<sigo-modal-head [heading]="life().named('Gerar quest')" sub="Uma sugestão para sair da zona de conforto. Nada é salvo até você aceitar." />
 <sigo-field label="Tema">
   <div class="row wrap gap6">
     @for (option of categories(); track option[0]) { <button type="button" class="chip" [class.on]="option[0] === category()" (click)="choose(option[0])">{{ option[1] }}</button> }
   </div>
 </sigo-field>
-@if (busy()) { <div class="card muted small qg-wait"><sigo-icon name="sparkle" [size]="18" /> Pensando numa quest…</div> }
+@if (busy()) { <div class="card muted small qg-wait"><sigo-icon name="sparkle" [size]="18" /> {{ life().named('Pensando numa quest…') }}</div> }
 @else if (problem()) { <div class="card small bad">{{ problem() }}</div> }
 @else if (draft(); as quest) {
   <div class="card hl">

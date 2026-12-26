@@ -32,7 +32,7 @@ const volumeOf = (sessions: WorkoutSessionDto[]) => sum(sessions.map(session => 
 })
 export class Workouts {
   private readonly modal = inject(ModalService);
-  private readonly life = inject(StateService).life;
+  protected readonly life = inject(StateService).life;
   protected readonly plural = plural;
   protected readonly integer = integer;
   protected readonly daysAgo = daysAgo;

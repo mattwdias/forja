@@ -1,5 +1,7 @@
 export interface TourStop {
   screen: string; title: string; text: string;
+  /** o texto de quem usa sem gamificação, quando muda */
+  plain?: string;
   /** módulo que precisa estar ligado, quando não é o da própria tela */
   module?: string;
   /** parte da tela a destacar; sem ela, o destaque é o botão que abre a tela */
@@ -11,6 +13,7 @@ export const TOUR_STOPS: TourStop[] = [
   {
     screen: 'dashboard', title: 'Início',
     text: 'Seu painel do dia: XP, checklist, rotina e o que vem a seguir. É por aqui que o dia começa. Na aba Histórico, o mês inteiro: toque num dia para ver tudo o que aconteceu nele.',
+    plain: 'Seu painel do dia: checklist, rotina e o que vem a seguir. É por aqui que o dia começa. Na aba Histórico, o mês inteiro: toque num dia para ver tudo o que aconteceu nele.',
   },
   {
     screen: 'dashboard', title: 'Assistente', module: 'assistant', target: '#askf',
@@ -31,10 +34,12 @@ export const TOUR_STOPS: TourStop[] = [
   {
     screen: 'checklist', title: 'Checklist',
     text: 'Os hábitos de cada dia. Cada um marcado dá XP; completar o dia dá combo e mantém a sequência.',
+    plain: 'Os hábitos de cada dia. Completar o dia mantém a sequência.',
   },
   {
     screen: 'diary', title: 'Diário',
     text: 'No fim do dia, escreva o que viveu, a gratidão e as emoções. Escreve no papel? Escanear página transcreve a foto. Dia sem diário tira XP.',
+    plain: 'No fim do dia, escreva o que viveu, a gratidão e as emoções. Escreve no papel? Escanear página transcreve a foto.',
   },
   {
     screen: 'notes', title: 'Notas',
@@ -47,6 +52,7 @@ export const TOUR_STOPS: TourStop[] = [
   {
     screen: 'challenges', title: 'Desafios',
     text: 'Desafios de 30 dias com regras fixas, para dar um empurrão. Na aba Quests, missões com etapas e dificuldade; sem ideia, Gerar quest sugere uma.',
+    plain: 'Desafios de 30 dias com regras fixas, para dar um empurrão. Na aba Missões, desafios menores com etapas e dificuldade; sem ideia, Gerar missão sugere uma.',
   },
   {
     screen: 'workouts', title: 'Treinos',
@@ -63,5 +69,6 @@ export const TOUR_STOPS: TourStop[] = [
   {
     screen: 'profile', title: 'Perfil', target: '#modulesCard',
     text: 'Aparência, sons, fuso, acesso por API e os módulos: ligue só o que fizer sentido e o app se ajusta.',
+    plain: 'Aparência, sons, fuso, acesso por API e os módulos: ligue só o que fizer sentido e o app se ajusta. Gosta de jogo? Ligue a Gamificação.',
   },
 ];

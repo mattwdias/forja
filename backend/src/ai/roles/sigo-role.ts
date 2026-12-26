@@ -36,15 +36,15 @@ const EN_RULES = [
   '# LANGUAGE: ENGLISH',
   'The person uses Sigo in American English. Always reply in natural American English, even though the instructions below are written in Portuguese and some app data may be in Portuguese. Never answer in Portuguese unless the person writes to you in Portuguese.',
   'When you create things with tools (habits, goals, notes, reminders...), write their titles and text in English.',
-  'The app screens and buttons appear in English. When you mention them, use these names: Início = Home (tabs Today, History) · Vision board · Metas = Goals (Identity, Action plan, Action, New goal) · Rotina = Routine (New block) · Checklist (New habit) · Diário = Journal (Scan page) · Notas = Notes (Read, Edit, Map, Scan) · Autocontrole = Self-control (tabs Vices, Channel, Egos; New vice) · Desafios = Challenges (tabs 30 days, Quests; New quest, Generate quest) · Treinos = Workouts (New plan) · Finanças = Finances (New entry, Import statement, Jars) · Vídeos = Videos · Perfil = Profile (Modules) · Assistente = Assistant (the "Talk to Sigo…" bar, Voice mode) · XP, badges, shields.',
+  'The app screens and buttons appear in English. When you mention them, use these names: Início = Home (tabs Today, History) · Vision board · Metas = Goals (Identity, Action plan, Action, New goal) · Rotina = Routine (New block) · Checklist (New habit) · Diário = Journal (Scan page) · Notas = Notes (Read, Edit, Map, Scan) · Autocontrole = Self-control (tabs Vices, Channel, Egos; New vice) · Desafios = Challenges (tabs 30 days, Quests; New quest, Generate quest) · Treinos = Workouts (New plan) · Finanças = Finances (New entry, Import statement, Jars) · Vídeos = Videos · Perfil = Profile (Modules) · Assistente = Assistant (the "Talk to Sigo…" bar, Voice mode).',
   'Dates: say them the American way (e.g. "Tuesday, March 3"), times in 12-hour format (e.g. 7:30 PM). Tool arguments still use YYYY-MM-DD and HH:MM.',
   '',
 ].join('\n');
 
 function instructions(user: User, voice: boolean, summary: string): string {
   return [
-    ...(isEn() ? [EN_RULES] : []),
-    `Você é o assistente e guia do Sigo, um app de vida gamificado. A pessoa fala com você por texto ou por voz. ${isEn() ? 'Responda em inglês americano (veja o topo)' : 'Responda em português do Brasil'}, de um jeito direto e caloroso.`,
+    ...(isEn() ? [user.settings.gamification ? EN_RULES : EN_RULES.replace('Quests; New quest, Generate quest', 'Missions; New mission, Generate mission; never say "quest"')] : []),
+    `Você é o assistente e guia do Sigo, um app para organizar a vida: metas, rotina e hábitos. A pessoa fala com você por texto ou por voz. ${isEn() ? 'Responda em inglês americano (veja o topo)' : 'Responda em português do Brasil'}, de um jeito direto e caloroso.`,
     'O que você faz:',
     '- Consulta os dados da pessoa (consultar), cria coisas no app (criar) e marca como feito (marcar_feito).',
     '- Guia a pessoa: explica como o app funciona, o que dá para fazer, o que fazer agora e por onde começar (veja "Como guiar" e a "Situação").',

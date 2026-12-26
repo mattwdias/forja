@@ -13,7 +13,7 @@ import { blocks } from '../modules/routine/routine.service.ts';
 import { dayPlan, wroteDiary, type DayPlan } from './day-plan.ts';
 
 const SCREENS: [module: string, name: string, about: string][] = [
-  ['dashboard', 'Início', 'painel do dia: XP, checklist, rotina e o que vem a seguir. O dia começa aqui. Na aba Histórico, o mês inteiro: o XP de cada dia e, tocando num dia, tudo o que aconteceu nele.'],
+  ['dashboard', 'Início', 'painel do dia: checklist, rotina e o que vem a seguir. O dia começa aqui. Na aba Histórico, o mês inteiro: tocando num dia, tudo o que aconteceu nele.'],
   ['assistant', 'Assistente', 'não é uma tela: é a barra Fale com o Sigo, no Início; ao mandar uma mensagem, a conversa abre ali mesmo (o botão de chat ao lado do mic também abre, e dá para pôr em tela cheia). Tem este chat e o Modo voz (o mic). Lembretes pendentes aparecem num cartão do Início. Personas (no botão à esquerda da barra Fale com o Sigo, onde se escolhe com quem falar e se abre a tela Personas para criar e editar): assistentes com um papel (professor, personal trainer, engenheiro de IA…), um prompt próprio e notas ligadas como base de conhecimento; não mexem nos dados do app.'],
   ['vision-board', 'Vision board', 'imagens e frases do que a pessoa quer viver, ligadas às metas. É o primeiro degrau da escada: o porquê antes do como.'],
   ['goals', 'Metas', 'identidade (quem quer ser), metas e, em cada meta, o plano de ação com as ações (botão Ação). Também a semana: prioridades e revisão. Nova meta no botão Nova meta.'],
@@ -26,26 +26,28 @@ const SCREENS: [module: string, name: string, about: string][] = [
   ['workouts', 'Treinos', 'fichas de treino (Nova ficha) e os treinos feitos.'],
   ['finance', 'Finanças', 'entradas e saídas (Nova entrada), contas recorrentes e caixinhas. O print ou PDF do extrato do banco entra pelo botão Lançar extrato da tela ou por este chat, e você lança tudo de uma vez.'],
   ['videos', 'Vídeos', 'só os canais que a pessoa escolheu, e Shorts com tempo limite.'],
-  ['profile', 'Perfil', 'aparência, sons, fuso, música, acesso por API e Módulos (ligar e desligar telas).'],
+  ['profile', 'Perfil', 'aparência, sons, fuso, música, acesso por API e Módulos (ligar e desligar telas e a Gamificação: XP, nível, medalhas, combo e escudos).'],
 ];
 
 export function guideText(user: User): string {
-  const isOn = (module: string) => isModuleOn(user, module);
+  const isOn = (module: string) => isModuleOn(user, module), { gamification } = user.settings;
+  /** O que a ação vale no jogo; sem gamificação, nada. */
+  const worth = (text: string) => gamification ? ` (${text})` : '';
   const atNight = [
-    isOn('diary') && 'escrever o Diário (+10 XP; dia sem diário tira 5)',
-    isOn('egos') && 'fazer a reflexão dos Egos (+10)',
-    'conferir se o checklist fechou (dia incompleto tira 15; 7 dias seguidos completos dão 1 escudo, que protege a sequência)',
+    isOn('diary') && 'escrever o Diário' + worth('+10 XP; dia sem diário tira 5'),
+    isOn('egos') && 'fazer a reflexão dos Egos' + worth('+10'),
+    gamification ? 'conferir se o checklist fechou (dia incompleto tira 15; 7 dias seguidos completos dão 1 escudo, que protege a sequência)' : 'conferir se o checklist fechou (dia completo mantém a sequência)',
   ].filter(Boolean);
   const duringTheDay = [
     'seguir os blocos da Rotina',
-    'marcar no Checklist cada hábito feito (+5 XP; o dia todo completo dá +10 de combo)',
-    'concluir ações das metas (+10)',
-    isOn('workouts') && 'registrar o treino (+15)',
+    'marcar no Checklist cada hábito feito' + worth('+5 XP; o dia todo completo dá +10 de combo'),
+    'concluir ações das metas' + worth('+10'),
+    isOn('workouts') && 'registrar o treino' + worth('+15'),
     isOn('finance') && 'lançar os gastos',
-    isOn('quests') && 'avançar uma quest',
-    isOn('channelings') && 'se bater um impulso ruim, usar a Canalização (+20 na primeira do dia)',
+    isOn('quests') && (gamification ? 'avançar uma quest' : 'avançar uma missão'),
+    isOn('channelings') && 'se bater um impulso ruim, usar a Canalização' + worth('+20 na primeira do dia'),
   ].filter(Boolean);
-  return [
+  const guide = [
     '# Como o Sigo funciona (use para guiar a pessoa)',
     'A cadeia: Identidade (quem a pessoa quer ser) → Metas (área, porquê, prazo) → Plano de ação de cada meta → Ações, que viram blocos na Rotina, e Hábitos, que viram o Checklist do dia. Toda semana: até 3 metas prioritárias e uma revisão.',
     '',
@@ -62,8 +64,9 @@ export function guideText(user: User): string {
     '- Manhã: abrir o Início e ver o checklist e a rotina de hoje.',
     `- Durante o dia: ${duringTheDay.join('; ')}.`,
     `- Noite: ${atNight.join('; ')}.`,
-    '- Semana: escolher até 3 metas prioritárias (na tela Metas) e fazer a revisão: o que avançou, o que travou, o que ajustar (+20 XP).',
-    '- XP sobe de nível; perdas têm teto de 40 XP por dia.',
+    `- Semana: escolher até 3 metas prioritárias (na tela Metas) e fazer a revisão: o que avançou, o que travou, o que ajustar${worth('+20 XP')}.`,
+    gamification ? '- XP sobe de nível; perdas têm teto de 40 XP por dia.'
+      : '- Gamificação desligada: a pessoa não vê XP, nível, medalhas, combo nem escudos, então não fale deles. A aba Quests se chama Missões: diga missão, nunca quest (nas ferramentas o tipo continua quest). Se ela perguntar, dá para ligar em Perfil → Módulos → Gamificação.',
     '',
     '## Telas ligadas',
     ...SCREENS.filter(([id]) => isOn(id)).map(([, name, about]) => `- ${name}: ${about}`),
@@ -80,6 +83,7 @@ export function guideText(user: User): string {
     '- Quando a pessoa pedir para ser guiada ("me guia", "o que falta", "por onde começo hoje") ou aceitar a abertura do dia ("bora", "vamos", "sim"), conduza: um item por vez, começando pelo marcado PRÓXIMO. Diga o que fazer e em que tela, e ofereça fazer por ela quando der (marcar_feito para hábitos e ações, criar para gasto, treino ou entrada). Quando ela disser que fez algo que está [falta], registre por ela na hora (marcar_feito ou criar), sem pedir confirmação de novo, e passe ao seguinte dizendo quantos faltam. Treino: "treinei a ficha A" basta, crie com a ficha (os exercícios vêm dela).',
     '- [conferir] você não consegue checar: pergunte se fez. Se ela disser "agora não" ou mudar de assunto, respeite e não insista; o roteiro continua quando ela pedir.',
   ].join('\n');
+  return gamification ? guide : guide.replace('Quests: missões fora da zona de conforto, com etapas e dificuldade; Nova quest no botão Nova quest, e Gerar quest sugere uma', 'Missões: desafios fora da zona de conforto, com etapas e dificuldade; botões Nova missão e Gerar missão, que sugere uma');
 }
 
 /* ---------- situação ---------- */
@@ -109,7 +113,7 @@ export function situation(user: User): string {
     isModuleOn(user, 'diary') ? `- Diário de hoje: ${wroteDiary(user, day) ? 'escrito' : 'ainda não'}.` : null,
     planText(plan),
     `- Semana: ${priorities ? `${priorities} metas prioritárias` : 'sem prioridades escolhidas'}; revisão ${reviewed ? 'feita' : 'não feita'}.`,
-    `- Nível ${levelOf(totalXp(user)).level}, sequência de ${user.settings.streak.current} dias, XP de hoje ${xpOnDay(user, day).net}.`,
+    user.settings.gamification ? `- Nível ${levelOf(totalXp(user)).level}, sequência de ${user.settings.streak.current} dias, XP de hoje ${xpOnDay(user, day).net}.` : `- Sequência de ${user.settings.streak.current} dias.`,
     `- Próximos passos sugeridos, em ordem: ${stepsFrom(picture).join('; ')}.`,
   ].filter(Boolean).join('\n');
 }

@@ -39,21 +39,21 @@ const intents: Intent[] = [
     const reply = due_at ? `Got it. I'll remind you to "${text}" ${when}.` : `I added "${text}" to your reminders, with no time. Want a time? Say, for example, "remind me to ${text} tomorrow at 9am".`;
     return { text: reply, created: [{ type: 'reminder', id }] };
   } },
-  { id: 'complete_habit', module: 'checklist', pattern: /^(?:i )?(?:did|done|finished|completed|check(?:ed)?(?: off)?|mark(?:ed)?)\s+(?:my |the )?(.+?)(?: as done| done)?$/, answer: ({ use }, [, habit]) => {
-    const done = use('complete_habit', { habit: habit! });
+  { id: 'complete_habit', module: 'checklist', pattern: /^(?:i )?(?:did|done|finished|completed|check(?:ed)?(?: off)?|mark(?:ed)?)\s+(?:my |the )?(.+?)(?: as done| done)?$/, answer: ({ user, use }, [, habit]) => {
+    const done = use('complete_habit', { habit: habit! }), { gamification } = user.settings;
     if (!done.found) return { text: `I couldn't find "${habit}" in your checklist. Your habits: ${list(done.habits, 8)}.` };
     if (done.already_done) return { text: `"${done.habit}" was already checked today.` };
-    return { text: `Nice! Checked "${done.habit}" (+5 XP).${done.remaining > 0 ? ` ${done.remaining} left on today's checklist.` : " Today's checklist is complete! Combo earned."}` };
+    return { text: `Nice! Checked "${done.habit}"${gamification ? ' (+5 XP)' : ''}.${done.remaining > 0 ? ` ${done.remaining} left on today's checklist.` : ` Today's checklist is complete!${gamification ? ' Combo earned.' : ''}`}` };
   } },
 
   { id: 'today', pattern: /\b(how'?s my day|how is my day|my day|day summary|what do i have today|good morning|good afternoon|good evening|status)\b/, answer: ({ use, heard }) => {
-    const { checklist: { pending, total }, routine, reminders, level, xp_today, streak } = use('get_today'), [greeting] = heard.match(/good (morning|afternoon|evening)/) ?? [];
+    const { checklist: { pending, total }, routine, reminders, level, xp_today = 0, streak } = use('get_today'), [greeting] = heard.match(/good (morning|afternoon|evening)/) ?? [];
     const parts = [
       !total ? 'Nothing on your checklist today' : pending.length ? `On your checklist, ${pending.length} of ${total} left: ${list(pending, 4)}` : `Checklist complete (${total} of ${total})`,
       routine.now && `right now it's time for ${routine.now}`,
       routine.next && `next up is ${routine.next}`,
       reminders.length && `reminders: ${list(reminders.map(({ text, when }) => `${text} (${when})`), 3)}`,
-      `you're at level ${level}, with ${xp_today >= 0 ? '+' : ''}${xp_today} XP today and a ${streak}-day streak`,
+      level ? `you're at level ${level}, with ${xp_today >= 0 ? '+' : ''}${xp_today} XP today and a ${streak}-day streak` : streak > 0 && `you're on a ${streak}-day streak`,
     ].filter(part => typeof part === 'string');
     return { text: `${greeting ? `${capitalize(greeting)}! ` : ''}${parts.map(capitalize).join('. ')}.`, suggestions: pending.slice(0, 1).map(habit => `Did ${habit}`) };
   } },

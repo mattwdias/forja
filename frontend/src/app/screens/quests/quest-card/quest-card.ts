@@ -27,21 +27,24 @@ export class QuestCard {
   private readonly life = inject(StateService).life;
   protected readonly shortDay = shortDay;
   protected readonly progress = computed(() => new QuestProgress(this.quest()));
-  protected readonly xp = computed(() => this.life().rules.quest_completed[this.quest().difficulty]);
+  /** " · 20 XP", só com gamificação */
+  protected worth(sign = ''): string { return this.life().gamified ? ` · ${sign}${this.life().rules.quest_completed[this.quest().difficulty]} XP` : ''; }
   protected readonly category = computed(() => { const id = this.quest().category; return id ? this.life().catalog.quest_categories[id]?.[0] ?? id : ''; });
 
   protected async complete(): Promise<void> {
     const result = await this.quests.complete(this.quest());
     if (!result) return;
     this.sound.play('complete');
-    if (result.data.next_round) this.toast.show('A próxima rodada da quest já está nas ativas.');
+    if (result.data.next_round) this.toast.show(this.life().named('A próxima rodada da quest já está nas ativas.'));
   }
   protected async abandon(): Promise<void> {
-    const text = `Abandonar tira ${-this.life().rules.quest_abandoned} XP. Se o plano só mudou de tamanho, talvez valha ajustar os passos em vez de desistir.`;
-    if (await this.modal.confirm({ title: 'Abandonar quest?', text, ok: 'Abandonar' })) await this.quests.abandon(this.quest());
+    const { gamified, rules } = this.life(), text = `${gamified ? `Abandonar tira ${-rules.quest_abandoned} XP. ` : ''}Se o plano só mudou de tamanho, talvez valha ajustar os passos em vez de desistir.`;
+    if (await this.modal.confirm({ title: this.life().named('Abandonar quest?'), text, ok: 'Abandonar' })) await this.quests.abandon(this.quest());
   }
   protected async remove(): Promise<void> {
-    const text = this.progress().active ? 'Excluir uma quest ativa conta como abandonar e tira 10 XP.' : 'Ela sai da lista de concluídas. O XP ganho continua.';
-    if (await this.modal.confirm({ title: 'Excluir quest?', text, ok: 'Excluir' })) await this.quests.remove(this.quest());
+    const { active } = this.progress();
+    const text = !this.life().gamified ? (active ? 'Ela some da lista, e não dá para desfazer.' : 'Ela sai da lista de concluídas.')
+      : active ? 'Excluir uma quest ativa conta como abandonar e tira 10 XP.' : 'Ela sai da lista de concluídas. O XP ganho continua.';
+    if (await this.modal.confirm({ title: this.life().named('Excluir quest?'), text, ok: 'Excluir' })) await this.quests.remove(this.quest());
   }
 }

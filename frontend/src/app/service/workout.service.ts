@@ -12,5 +12,5 @@ export class WorkoutService {
     return plan ? this.store.write('PATCH', `/api/workouts/plans/${plan.id}`, input) : this.store.write('POST', '/api/workouts/plans', input);
   }
   removePlan(plan: WorkoutPlanDto) { return this.store.write('DELETE', `/api/workouts/plans/${plan.id}`); }
-  saveSession(input: SessionInput) { return this.store.write('POST', '/api/workouts/sessions', input); }
+  saveSession(input: SessionInput) { return this.store.write('POST', '/api/workouts/sessions', input, 'Treino salvo'); }
 }

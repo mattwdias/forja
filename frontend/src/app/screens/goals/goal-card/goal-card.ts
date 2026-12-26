@@ -60,7 +60,7 @@ export class GoalCard {
 
   protected async achieve(): Promise<void> { if (await this.goals.move(this.goal(), 'achieve')) this.sound.play('prestige'); }
   protected async drop(): Promise<void> {
-    const text = 'Sem perder XP: metas mudam, e tudo bem. Dá para reabrir depois.';
+    const text = (this.life().gamified ? 'Sem perder XP: metas mudam, e tudo bem.' : 'Metas mudam, e tudo bem.') + ' Dá para reabrir depois.';
     if (await this.modal.confirm({ title: 'Deixar a meta de lado?', text, ok: 'Deixar de lado', danger: false })) await this.goals.move(this.goal(), 'drop');
   }
   protected async remove(): Promise<void> {

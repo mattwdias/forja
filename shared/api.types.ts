@@ -24,6 +24,8 @@ export interface ShortsSettings { enabled: boolean; minutes: number; cooldown_ho
 export interface Settings {
   timezone: string; accent_color: string; background_preset: string; background_dim: number;
   avatar_url: string | null; background_url: string | null; sounds_enabled: boolean; paper_diary: boolean; notifications: boolean;
+  /** XP, nível, medalhas, combo e escudos aparecem. Desligada, os ganhos contam por trás e nada é descontado. */
+  gamification: boolean;
   good_ego_name: string; bad_ego_name: string; good_ego_profile: string; bad_ego_profile: string;
   city: string; identity: Identity; emotions: Emotions; modules: Record<string, boolean>;
   music: MusicSettings; shorts: ShortsSettings; tips_seen: Record<string, boolean>;

@@ -1,12 +1,12 @@
 import { Component, ElementRef, type OnDestroy, afterNextRender, computed, inject, output, signal } from '@angular/core';
 import { StateService } from '../../service/state.service';
 import { ICONS } from '../../ui/icon/icons';
-import { type Layout, LAYOUTS, MAP_LINKS, MAP_NODES, type MapNode, type Point } from './system-map.data';
+import { type Layout, LAYOUTS, MAP_LINKS, MAP_NODES, type MapNode, PLAIN_XP, type Point } from './system-map.data';
 
 const STEP_MS = 360, START_MS = 250;
 
 /**
- * Diagrama de como os módulos se conectam, do Vision board ao XP, com a IA em volta de tudo.
+ * Diagrama de como os módulos se conectam, do Vision board ao XP (ou ao Histórico, sem gamificação), com a IA em volta de tudo.
  * Desenha-se uma vez, passo a passo; com "reduzir movimento" fica parado, já completo.
  */
 @Component({
@@ -31,10 +31,11 @@ export class SystemMap implements OnDestroy {
 
   private draw(layout: Layout) {
     const { width, height, box, badge } = LAYOUTS[layout], isOn = (id: string) => this.life().isOn(id);
-    const nodes = MAP_NODES.filter(node => !node.module || isOn(node.module)), find = (id: string) => nodes.find(node => node.id === id);
+    const { gamified } = this.life();
+    const nodes = MAP_NODES.filter(node => !node.module || isOn(node.module)).map(node => (node.id === 'xp' && !gamified ? { ...node, ...PLAIN_XP } : node)), find = (id: string) => nodes.find(node => node.id === id);
     const links = MAP_LINKS.flatMap(link => {
       const from = find(link.from), to = find(link.to);
-      return from && to ? [{ ...this.line(from, to, layout), label: layout === 'mobile' && link.side ? '' : link.label, step: Math.max(from.step, to.step) }] : [];
+      return from && to ? [{ ...this.line(from, to, layout), label: (layout === 'mobile' && link.side) || (link.label === '+XP' && !gamified) ? '' : link.label, step: Math.max(from.step, to.step) }] : [];
     });
     return {
       layout, width, height, box, links, badge: isOn('assistant') ? badge : null, marker: `map-arrow-${layout}`,

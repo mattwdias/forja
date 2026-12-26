@@ -10,20 +10,21 @@
   }
   <div class="hx-body">
     <div class="row between gap8"><span class="eyebrow">{{ month().title }}</span><sigo-month-nav class="gap4" [size]="16" [(month)]="month" /></div>
-    <div class="hx-title"><span [class.bad]="net() < 0" [class.acc]="net() >= 0">{{ net() < 0 ? '−' : '+' }}<sigo-count [value]="abs(net())" /></span> XP no mês</div>
+    @if (life().gamified) { <div class="hx-title"><span [class.bad]="net() < 0" [class.acc]="net() >= 0">{{ net() < 0 ? '−' : '+' }}<sigo-count [value]="abs(net())" /></span> XP no mês</div> }
+    @else { <div class="hx-title"><span class="acc"><sigo-count [value]="net()" /></span> {{ plural(net(), 'coisa feita', 'coisas feitas') }} no mês</div> }
     <div class="cl-bars mt16" [style.--n]="days().length">
       @for (day of days(); track day.day) {
-        <button [class.today]="day.today" [class.sel]="day.day === selected()" (click)="chosen.set(day.day)" [title]="shortDay(day.day) + ': +' + day.gained + ' / −' + day.lost">
+        <button [class.today]="day.today" [class.sel]="day.day === selected()" (click)="chosen.set(day.day)" [title]="shortDay(day.day) + ': ' + (life().gamified ? '+' + day.gained + ' / −' + day.lost : day.gained + ' feitos')">
           <i [style.height.%]="day.gained ? max(8, day.gained / top() * 100) : 0"></i>
           @if (day.lost) { <em [style.height.%]="min(35, day.lost / top() * 100)"></em> }
         </button>
       }
     </div>
-    <div class="row between tiny muted mt8"><span>1</span><span>{{ 'XP ganho por dia' + (lost() ? ' · vermelho é o que saiu' : '') }}</span><span>{{ days().length }}</span></div>
+    <div class="row between tiny muted mt8"><span>1</span><span>{{ life().gamified ? 'XP ganho por dia' + (lost() ? ' · vermelho é o que saiu' : '') : 'Coisas feitas por dia' }}</span><span>{{ days().length }}</span></div>
   </div>
   <div class="hx-stats">
-    @if (best(); as day) { <sigo-stat icon="bolt" color="#facc15" label="Melhor dia" [note]="longDay(day.day)">+{{ day.gained }} <small>XP</small></sigo-stat> }
-    @else { <sigo-stat icon="bolt" color="#facc15" label="Melhor dia" note="nenhum XP no mês">—</sigo-stat> }
+    @if (best(); as day) { <sigo-stat icon="bolt" color="#facc15" label="Melhor dia" [note]="longDay(day.day)">{{ life().gamified ? '+' : '' }}{{ day.gained }} <small>{{ life().gamified ? 'XP' : 'feitos' }}</small></sigo-stat> }
+    @else { <sigo-stat icon="bolt" color="#facc15" label="Melhor dia" [note]="life().gamified ? 'nenhum XP no mês' : 'nada feito no mês'">—</sigo-stat> }
     @if (egos()) {
       <sigo-stat icon="mask" color="#a78bfa" [label]="egoNames()" note="dias na reflexão do mês"><span class="good">{{ wins('good') }}</span>&ngsp;<small>×</small>&ngsp;<span class="bad">{{ wins('bad') }}</span></sigo-stat>
     }
@@ -39,20 +40,20 @@
       @for (day of days(); track day.day) {
         <div class="d l{{ day.strength }}" role="button" [class.today]="day.today" [class.sel]="day.day === selected()" [class.fut]="day.future" (click)="chosen.set(day.day)">
           <span class="cl-n">{{ $index + 1 }}</span>
-          @if (day.gained) { <span class="cl-xp">+{{ day.gained }}</span> }
+          @if (day.gained) { <span class="cl-xp">{{ life().gamified ? '+' : '' }}{{ day.gained }}</span> }
           @if (day.winner) { <span class="eg" [style.background]="day.winner === 'good' ? 'var(--good)' : 'var(--bad)'"></span> }
         </div>
       }
     </div>
     <div class="legend">
-      <span><i style="background: rgba(255, 255, 255, .08)"></i>Sem atividade</span><span><i style="background: rgba(var(--accent-rgb), .3)"></i>Ativo</span><span><i style="background: var(--accent)"></i>Dia forte · 100+ XP</span>
+      <span><i style="background: rgba(255, 255, 255, .08)"></i>Sem atividade</span><span><i style="background: rgba(var(--accent-rgb), .3)"></i>Ativo</span><span><i style="background: var(--accent)"></i>Dia forte · {{ life().gamified ? '100+ XP' : '8+ feitos' }}</span>
       @if (egos()) { <span><i style="background: var(--good)"></i>{{ life().egoName('good') }}</span><span><i style="background: var(--bad)"></i>{{ life().egoName('bad') }}</span> }
     </div>
   </div>
   <div class="card">
     @if (selected(); as day) { <sigo-day-detail [day]="day" /> } @else {
       <div class="ctitle">Escolha um dia</div>
-      <p class="small muted">Toque num quadrado ou numa barra. Cada dia guarda o que você registrou: checklist, diário, canalização, egos e o XP que entrou e saiu.</p>
+      <p class="small muted">Toque num quadrado ou numa barra. Cada dia guarda o que você registrou: {{ life().gamified ? 'checklist, diário, canalização, egos e o XP que entrou e saiu.' : 'checklist, diário, canalização e egos.' }}</p>
     }
   </div>
 </div>

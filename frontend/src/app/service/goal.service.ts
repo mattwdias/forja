@@ -22,7 +22,9 @@ export class GoalService {
   }
   updateMetric(goal: GoalDto, current: number) { return this.store.write('PATCH', `/api/goals/${goal.id}`, { metric_current: current }, 'Métrica atualizada'); }
   remove(goal: GoalDto) { return this.store.write('DELETE', `/api/goals/${goal.id}`); }
-  move(goal: GoalDto, to: 'achieve' | 'drop' | 'reopen') { return this.store.write('POST', `/api/goals/${goal.id}/${to}`); }
+  move(goal: GoalDto, to: 'achieve' | 'drop' | 'reopen') {
+    return this.store.write('POST', `/api/goals/${goal.id}/${to}`, undefined, to === 'achieve' ? { text: 'Meta alcançada:', name: goal.title } : undefined);
+  }
 
   addAction(goal: GoalDto, input: { title: string; how: string; due_day?: string }) { return this.store.write('POST', `/api/goals/${goal.id}/actions`, input); }
   setActionStatus(goal: GoalDto, action: GoalActionDto, status: ActionStatus) { return this.store.write('PATCH', `/api/goals/${goal.id}/actions/${action.id}`, { status }); }
