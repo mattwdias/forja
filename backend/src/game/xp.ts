@@ -24,6 +24,12 @@ export function effectsOf(context: XpContext): Effects {
   };
 }
 
+/** Para o que pode ser refeito (saveLate, em http/store.ts): cada tentativa parte do XP que já havia, sem somar o da anterior. */
+export function redoable<T>(context: XpContext, work: () => T): () => T {
+  const { events, badges } = context;
+  return () => { Object.assign(context, { events: [...events], badges: [...badges] }); return work(); };
+}
+
 /* ---------- total e nível ---------- */
 export const allXp = (user: User): number => value<number>('SELECT COALESCE(SUM(amount),0) FROM xp_events WHERE user_id = ?', user.id) ?? 0;
 /** O XP desde o último prestígio. */

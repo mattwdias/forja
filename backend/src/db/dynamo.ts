@@ -241,6 +241,17 @@ export function abort({ db, userId }: UserDb): void {
   try { if (changedRows(db).length) cache.delete(userId); } catch { cache.delete(userId); }
 }
 
+/**
+ * Traz para este mesmo banco, no meio da requisição, o que outra Lambda gravou depois que ele abriu. O que ainda não foi
+ * gravado se perde: quem chama refaz.
+ */
+export async function reload(userDb: UserDb): Promise<void> {
+  if (!userDb.userId) return;
+  const { db, version, directory, parts, blobs } = await load(userDb.userId);
+  Object.assign(userDb, { db, version, directory, parts, blobs, isNew: false });
+  cache.set(userDb.userId, userDb);
+}
+
 /* ---------- bytes das imagens ---------- */
 /** Traz do DynamoDB os bytes das imagens e anexos pedidos (só os que ainda não estão na memória). */
 export async function fill({ db, userId, blobs }: UserDb, ids: string[]): Promise<void> {

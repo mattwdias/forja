@@ -222,8 +222,10 @@ def main(p):
     step('escolher a persona na barra', 'dashboard', pick_persona, lambda: any((item['persona'] or {}).get('id') == api('personas')[0]['id'] for item in api('assistant/conversations')))
     step('voltar ao Sigo pela barra', 'dashboard', lambda: (page.locator('.askbar-who').click(), page.locator('.pm button').first.click(), page.locator('.askbar-who').filter(has_text='Sigo').wait_for()))
     def ask():
-        page.locator('.askbar-in').click(); page.wait_for_timeout(400); button('Nova conversa').click(); page.locator('.askbar-in').fill('o que falta hoje?')
-        page.keyboard.press('Enter'); page.wait_for_timeout(2500); shot('conversa')
+        field = page.locator('.askbar-in'); field.fill('oi'); page.keyboard.press('Enter'); page.locator('sigo-chat-message').first.wait_for()
+        button('Nova conversa').click(); button('Nova conversa').wait_for(state='detached') # sem esperar a resposta: conversa vazia, sem o botão
+        field.fill('o que falta hoje?'); page.keyboard.press('Enter'); page.wait_for_timeout(2500); shot('conversa')
+        asked = [item.inner_text() for item in page.locator('sigo-chat-message').all()]; assert len(asked) == 2 and 'o que falta hoje?' in asked[0], asked
     step('perguntar ao Sigo', 'dashboard', ask, lambda: api('assistant/conversations'))
 
     def offline():

@@ -136,7 +136,7 @@ route('POST', '/api/vices', { status: 201, tag: 'Vices', summary: 'O que faz…'
 - Só `addXp(xp, …)` e `undoXp` mexem em XP; os valores ficam em `RULES` (`game/catalog.ts`).
 - A gamificação é opcional (`settings.gamification`, desligada por padrão). Tela, aviso ou resposta da IA que fale de XP, nível, medalha, combo, escudo ou quest precisa servir nos dois modos: `life().gamified` e `life().named()` no frontend, `user.settings.gamification` no backend.
 - Rota que outro app do ecossistema pode chamar leva `apps: ['companion']`; sem isso, o token dele recebe 403. As chamadas que a IA faz por dentro passam (`INNER_PROOF`, `http/store.ts`).
-- Rota que espera algo de fora (IA, YouTube, e-mail) leva `async: true`: sem transação automática. Chame `saveNow()` antes da parte lenta.
+- Rota que espera algo de fora (IA, YouTube, e-mail) leva `async: true`: sem transação automática. Chame `saveNow()` antes da parte lenta e grave o que vem depois dela com `saveLate()`, que refaz a gravação se outra aba mudou os dados durante a espera.
 - Texto que o servidor devolve: `tr('português', 'english')`. A língua vem no cabeçalho `x-lang`.
 
 **Banco em dois modos, mesmo código.** `file`: `backend/data/forja.db`. `dynamo`: cada requisição usa um SQLite em memória com os dados de **uma** pessoa, carregado do DynamoDB se a versão mudou; no fim só as linhas alteradas são gravadas, numa transação que exige a versão lida (conflito recarrega e repete). Por isso: nada de consulta que cruze pessoas, nem banco guardado em variável de módulo. `media.data` chega vazio: chame `loadMedia(ids)` antes de ler os bytes.

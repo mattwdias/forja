@@ -3,6 +3,8 @@
 // Se a IA falhar, quem responde é o cérebro local (local/local-brain.ts). Persona não tem cérebro local: ele só sabe ser o Sigo.
 import type { AttachmentDto, CreatedItem } from '../../../shared/api.types.ts';
 import { config } from '../config.ts';
+import { redoable } from '../game/xp.ts';
+import { saveLate } from '../http/store.ts';
 import { isEn, tr } from '../lib/lang.ts';
 import { isObject, messageOf } from '../lib/util.ts';
 import type { LoadedPersona } from '../modules/personas/personas.service.ts';
@@ -58,7 +60,7 @@ export async function respond(turn: Turn): Promise<Answer> {
     if (persona) return { ...answered('persona', outage === 'credit' ? NO_CREDIT() : 'A IA não respondeu agora. Tente de novo daqui a pouco.', 'ai'), tools: used, ai_error: reason };
     // se a IA já mudou algo, o cérebro local não repete (criaria o lembrete duas vezes)
     if (changes.length) return { ...answered('ai', `Feito (${changes.join(', ')}), mas a IA parou de responder antes de terminar.`, 'ai'), tools: used, ai_error: reason };
-    return { ...answerLocally(turn, outage), ai_error: reason };
+    return saveLate(redoable(context.xp, () => ({ ...answerLocally(turn, outage), ai_error: reason })));
   }
 }
 const NO_CREDIT = () => tr('Estou sem a IA agora: acabou o crédito dela no OpenRouter. Quando recarregar, volto a conversar.', "I don't have my AI right now: its OpenRouter credit ran out. Once it's topped up, we can talk again.");

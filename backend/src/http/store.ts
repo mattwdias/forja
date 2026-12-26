@@ -2,7 +2,7 @@
 // em memória, deixa disponível para db.ts e grava no fim o que mudou.
 import type { Request } from 'express';
 import { config } from '../config.ts';
-import { requestDb } from '../db/db.ts';
+import { requestDb, transaction } from '../db/db.ts';
 import type * as DynamoStore from '../db/dynamo.ts';
 import type { UserDb } from '../db/dynamo.ts';
 import { randomHex, sleep } from '../lib/util.ts';
@@ -25,10 +25,14 @@ export async function withStore<T>(req: Request, work: () => Promise<T>, retries
     } catch (error) {
       dynamo.abort(userDb);
       if (!(error instanceof dynamo.Conflict) || attempt >= retries) throw error;
-      await sleep(40 + Math.random() * 160 * (attempt + 1));
+      await pause(attempt);
+      if (userDb.innerCalls) await dynamo.reload(userDb); // a IA usando o app: o banco é o da mensagem, que continua aberto
     } finally { dynamo.close(userDb); }
   }
 }
+
+/** Duas gravações que se cruzaram não tentam de novo no mesmo instante. */
+const pause = (attempt: number) => sleep(40 + Math.random() * 160 * (attempt + 1));
 
 /** O que o pedido diz sobre o dono dos dados: o token, o e-mail do login, o token de um link, a passkey ou uma imagem. */
 function ownerHints(req: Request, mediaId?: string): DynamoStore.OwnerHints {
@@ -53,6 +57,26 @@ export const INNER_PROOF_HEADER = 'x-forja-inner', INNER_PROOF = randomHex(32);
 export async function saveNow(): Promise<void> {
   const userDb = currentUserDb();
   if (dynamo && userDb) await dynamo.commit(userDb);
+}
+const LATE_RETRIES = 4;
+/**
+ * Grava o fim de uma rota que esperou algo de fora. Se outra aba, outro aparelho ou outra pergunta gravou durante a espera,
+ * recarrega os dados e refaz `work`: sem isto, a resposta da IA se perderia no conflito.
+ */
+export async function saveLate<T>(work: () => T): Promise<T> {
+  const userDb = currentUserDb();
+  if (!dynamo || !userDb) return transaction(work);
+  for (let attempt = 0; ; attempt++) {
+    const result = transaction(work);
+    try {
+      await dynamo.commit(userDb);
+      return result;
+    } catch (error) {
+      if (!(error instanceof dynamo.Conflict) || attempt >= LATE_RETRIES) throw error;
+      await pause(attempt);
+      await dynamo.reload(userDb);
+    }
+  }
 }
 /** Na AWS, media.data chega vazio e os bytes vêm sob demanda: chame antes de ler media.data. */
 export async function loadMedia(ids: string[]): Promise<void> {
