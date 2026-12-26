@@ -1,5 +1,5 @@
 // O que o app pega do YouTube, sem chave de API: os feeds públicos (RSS) dos canais e o título de um vídeo (oEmbed).
-// O YouTube costuma bloquear IPs de datacenter: rode o servidor na sua máquina.
+// O YouTube pode bloquear IPs de datacenter. Da AWS ele responde; se parar, rode o servidor na sua máquina.
 const RSS = 'https://www.youtube.com/feeds/videos.xml?';
 
 export interface FeedVideo { id: string; title: string; channel: string; published: string }
@@ -16,7 +16,7 @@ const parseFeed = (xml: string): FeedVideo[] =>
   })).filter(video => video.id);
 
 async function feed(query: string): Promise<FeedVideo[]> {
-  const response = await fetch(RSS + query, { headers: { 'user-agent': 'sigo-feed' }, signal: AbortSignal.timeout(10000) });
+  const response = await fetch(RSS + query, { headers: { 'user-agent': 'sigo-feed' }, signal: AbortSignal.timeout(5000) });
   if (!response.ok) throw new Error(`${RSS}${query} -> ${response.status}`);
   return parseFeed(await response.text());
 }

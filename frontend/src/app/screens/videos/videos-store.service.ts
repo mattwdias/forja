@@ -4,6 +4,8 @@ import { ToastService } from '../../service/toast.service';
 import { VideoService } from '../../service/video.service';
 
 export const FAVORITES = 'fav';
+/** Canal há mais tempo que isso sem busca é atualizado ao abrir a tela. */
+const STALE_HOURS = 6;
 
 /** Categoria aberta, busca e a lista de vídeos: fica guardado ao trocar de tela. */
 @Injectable({ providedIn: 'root' })
@@ -19,11 +21,29 @@ export class VideosStore {
   readonly list = signal<VideoDto[] | null>(null);
   /** não deu para carregar, e não há lista para mostrar */
   readonly failed = signal(false);
+  /** buscando vídeos novos por conta própria */
+  readonly catchingUp = signal(false);
+  /** a última busca automática que deu certo: um canal que sempre falha não faz buscar de novo a cada visita */
+  private caughtUpAt = 0;
   /** só o pedido mais novo vale */
   private listRequest = 0;
 
   async refresh(): Promise<void> {
     await this.attempt(async () => { await this.loadCategories(); await this.loadList(); });
+  }
+  /** Ao abrir a tela: mostra o que já está guardado e, por trás, busca nos canais parados. Se falhar, fica como está. */
+  async open(): Promise<void> {
+    await this.refresh();
+    const limit = Date.now() - STALE_HOURS * 3600e3;
+    const isStale = this.categories()?.some(category => category.channels.some(channel => Date.parse(channel.last_fetched_at ?? '1970-01-01') < limit));
+    if (!isStale || this.failed() || this.catchingUp() || this.caughtUpAt > limit) return;
+    this.catchingUp.set(true);
+    try {
+      await this.api.refreshOldFeeds(STALE_HOURS);
+      this.caughtUpAt = Date.now();
+      await this.loadCategories();
+      await this.loadList();
+    } catch { /* tenta de novo na próxima visita */ } finally { this.catchingUp.set(false); }
   }
   private async loadCategories(): Promise<void> {
     const categories = await this.api.categories();
