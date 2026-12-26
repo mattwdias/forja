@@ -6,7 +6,7 @@ import { type Layout, LAYOUTS, MAP_LINKS, MAP_NODES, type MapNode, PLAIN_XP, typ
 const STEP_MS = 360, START_MS = 250;
 
 /**
- * Diagrama de como os módulos se conectam, do Vision board ao XP (ou ao Histórico, sem gamificação), com a IA em volta de tudo.
+ * Diagrama de como os módulos se conectam, da identidade ao XP (ou ao Histórico, sem gamificação), com a IA em volta de tudo.
  * Desenha-se uma vez, passo a passo; com "reduzir movimento" fica parado, já completo.
  */
 @Component({
@@ -53,10 +53,11 @@ export class SystemMap implements OnDestroy {
     };
     const [x1, y1] = edge(from[layout], to[layout]), [x2, y2] = edge(to[layout], from[layout]);
     const flat = Math.abs(y2 - y1) < 2, upright = Math.abs(x2 - x1) < Math.abs(y2 - y1), midX = (x1 + x2) / 2, midY = (y1 + y2) / 2;
-    // na horizontal o texto fica acima das caixas; na vertical, à direita; na diagonal, abaixo e à direita do meio
+    const falling = (x2 - x1) * (y2 - y1) > 0;
+    // na horizontal o texto fica acima das caixas; na vertical, à direita; na diagonal, à direita do meio, do lado que a linha deixa livre
     return {
       path: `M${x1.toFixed(1)} ${y1.toFixed(1)} L${x2.toFixed(1)} ${y2.toFixed(1)}`,
-      anchor: flat ? 'middle' : 'start', labelX: flat ? midX : midX + (upright ? 8 : 12), labelY: flat ? midY - box.height / 2 - 9 : midY + (upright ? 4 : 16),
+      anchor: flat ? 'middle' : 'start', labelX: flat ? midX : midX + (upright ? 8 : 12), labelY: flat ? midY - box.height / 2 - 9 : midY + (upright ? 4 : falling ? -6 : 16),
     };
   }
 

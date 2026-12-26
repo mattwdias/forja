@@ -5,15 +5,15 @@ import type { User } from './user.ts';
 
 export const MODULES: ModuleDto[] = [
   { id: 'dashboard', name: 'Início', description: 'Painel do dia: checklist, rotina e o que vem a seguir.', core: true },
-  { id: 'checklist', name: 'Checklist', description: 'Hábitos do dia e sequência.', core: true },
-  { id: 'vision-board', name: 'Vision board', description: 'Imagens e frases do que você quer viver, ligadas às metas.', core: true },
-  { id: 'goals', name: 'Metas', description: 'Identidade, metas, planos de ação e a semana.', core: true },
+  { id: 'goals', name: 'Metas', description: 'Identidade, valores e princípios, metas, planos de ação e a semana.', core: true },
+  { id: 'vision-board', name: 'Vision board', description: 'Suas metas em imagens e frases.', core: true },
   { id: 'routine', name: 'Rotina', description: 'Blocos do dia ligados às metas.', core: true },
+  { id: 'checklist', name: 'Hábitos', description: 'Checklist do dia e sequência.', core: true },
   { id: 'profile', name: 'Perfil', description: 'Conta, personalização, módulos e dados.', core: true },
   { id: 'assistant', name: 'Assistente', description: 'Chat e voz que consulta seus dados, cria lembretes e anota ideias.' },
   { id: 'diary', name: 'Diário', description: 'Escrita do dia, gratidão e emoções.' },
   { id: 'notes', name: 'Notas', description: 'Notas livres em Markdown, ligadas a metas e hábitos, com mapa.' },
-  { id: 'vices', name: 'Autocontrole', description: 'Vícios (dias limpo, recaídas e revisão), Fluir (a energia do impulso vai para outro lugar) e Egos (seu lado forte contra o fraco).' },
+  { id: 'vices', name: 'Autocontrole', description: 'As abas Vícios e Egos, em Hábitos, e o botão Fluir (a energia do impulso vai para outro lugar).' },
   { id: 'challenges', name: 'Desafios', description: 'Desafios de 30 dias com regras fixas e missões com etapas e dificuldade.' },
   { id: 'workouts', name: 'Treinos', description: 'Fichas, sessões e volume.' },
   { id: 'finance', name: 'Finanças', description: 'Entradas, saídas, recorrentes e caixinhas.' },
@@ -21,7 +21,7 @@ export const MODULES: ModuleDto[] = [
 ];
 const EXTENSIONS = MODULES.filter(module => !module.core);
 
-/** Telas que viraram abas de outra: ligam e desligam junto com ela. Mudou aqui, mude em frontend/src/app/model/navigation.ts. */
+/** Partes sem chave própria: ligam e desligam junto com o módulo. No menu, Vícios e Egos aparecem como abas de Hábitos (TABS em frontend/src/app/model/navigation.ts). */
 const PARENT: Record<string, string> = { channelings: 'vices', egos: 'vices', quests: 'challenges', calendar: 'dashboard' };
 /** Ids em português, de antes da tradução: continuam aceitos. */
 const OLD_NAMES: Record<string, string> = {
@@ -29,7 +29,7 @@ const OLD_NAMES: Record<string, string> = {
 };
 
 export const MODULE_PRESETS: Record<string, ModulePreset> = {
-  essential: { name: 'Essencial', description: 'O núcleo (vision board, metas, rotina e hábitos) mais diário, treinos, finanças e assistente.', on: ['diary', 'workouts', 'finance', 'assistant'] },
+  essential: { name: 'Essencial', description: 'O núcleo (metas, vision board, rotina e hábitos) mais diário, treinos, finanças e assistente.', on: ['diary', 'workouts', 'finance', 'assistant'] },
   balanced: { name: 'Equilibrado', description: 'Núcleo + assistente, diário, notas, autocontrole, desafios, treinos e finanças.', on: ['assistant', 'diary', 'notes', 'vices', 'challenges', 'workouts', 'finance'] },
   complete: { name: 'Completo', description: 'Tudo ligado.', on: EXTENSIONS.map(module => module.id) },
 };

@@ -54,7 +54,7 @@ export class Shell {
   /** Celular: a barra de baixo tem quatro telas e o "Mais"; o botão do meio é o Fluir, quando o módulo está ligado. */
   protected readonly bottom = computed(() => {
     const links: { id: string; name: string; icon: IconName }[] = [
-      { id: 'dashboard', name: 'Início', icon: 'home' }, { id: 'checklist', name: 'Checklist', icon: 'checksq' },
+      { id: 'dashboard', name: 'Início', icon: 'home' }, { id: 'checklist', name: 'Hábitos', icon: 'checksq' },
       ...(this.hasChannel() ? [] : [{ id: 'goals', name: 'Metas', icon: 'target' as IconName }]),
       this.life().isOn('diary') ? { id: 'diary', name: 'Diário', icon: 'book' } : { id: 'routine', name: 'Rotina', icon: 'clock' },
     ];

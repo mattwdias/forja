@@ -29,11 +29,11 @@ export class Prelude {
   protected readonly text = computed(() => {
     const { gamified } = this.life(), isOn = (...ids: string[]) => ids.some(id => this.life().isOn(id));
     const extra = [
-      isOn('vices', 'challenges', 'workouts') ? gamified ? 'Autocontrole, Desafios e Treinos também somam XP' : 'Autocontrole, Desafios e Treinos também entram nele' : '',
+      isOn('challenges', 'workouts') ? gamified ? 'Desafios e Treinos também somam XP' : 'Desafios e Treinos também entram nele' : '',
       isOn('notes', 'diary') ? 'Notas e Diário ajustam as metas' : '',
       isOn('assistant') ? 'a IA atravessa tudo, por chat e voz' : '',
     ].filter(Boolean).join('; ');
-    return 'Do porquê ao dia a dia: o Vision board dá sentido às Metas, que viram blocos na Rotina e hábitos no Checklist. '
+    return 'Do porquê ao dia a dia: quem você é e os seus valores orientam as Metas, o Vision board dá uma imagem a elas, e os planos de ação viram Rotina e Hábitos. '
       + `${gamified ? 'Cada item feito vale XP, que sobe o seu nível.' : 'Tudo o que você faz fica no Histórico.'}${extra ? ` ${capitalize(extra)}.` : ''}`;
   });
 

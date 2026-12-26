@@ -1,0 +1,17 @@
+<h2>Seu histórico</h2>
+@if (total) {
+  <div class="ch-numbers">
+    <div><b>{{ total }}</b><span class="tiny muted">Total</span></div>
+    <div><b>{{ today }}</b><span class="tiny muted">Hoje</span></div>
+    <div><b class="good">−{{ averageDrop }}</b><span class="tiny muted">Queda média da vontade</span></div>
+  </div>
+  <div class="flabel mt24 mb8">Recentes</div>
+  @for (one of recent; track one.id) {
+    <div class="item">
+      <div class="ch-urge"><div class="lbl">{{ one.urge_before }}→{{ one.urge_after }}</div><div class="tiny dim">vontade</div></div>
+      <div class="fill"><div class="lbl small">{{ one.action }}</div><div class="tiny muted">{{ detail(one) }}</div></div>
+    </div>
+  }
+} @else {
+  <sigo-empty icon="waves" heading="Nenhuma ainda" text="Toda vez que o impulso bater, você escolhe para onde ele vai, e o registro fica aqui." />
+}

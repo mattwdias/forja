@@ -78,7 +78,7 @@ export class Profile {
       : { label: 'Dias completos', value: this.life().combos.size, icon: 'bolt', color: '#fbbf24' },
     { label: 'Hábitos feitos', value: this.life().habitsDone, icon: 'checksq', color: '#4ade80' },
     { label: 'Melhor sequência limpa', value: this.life().bestClean, icon: 'noentry', color: '#34d399' },
-    { label: 'Vontades vencidas', value: this.life().channelings.length, icon: 'rocket', color: '#fb923c' },
+    { label: 'Vontades vencidas', value: this.life().channelings.length, icon: 'waves', color: '#fb923c' },
     { label: 'Reflexões', value: this.life().reflections.size, icon: 'mask', color: '#a78bfa' },
   ] as const);
   protected readonly losses = computed(() => {

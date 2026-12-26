@@ -1,4 +1,4 @@
-<sigo-page-head eyebrow="Identidade → metas → planos → rotina" heading="Suas metas" tips="goals"><button class="btn pri" (click)="add()"><sigo-icon name="plus" [size]="16" /> Nova meta</button></sigo-page-head>
+<sigo-page-head eyebrow="Identidade → metas → planos → rotina e hábitos" heading="Suas metas" tips="goals"><button class="btn pri" (click)="add()"><sigo-icon name="plus" [size]="16" /> Nova meta</button></sigo-page-head>
 
 <div class="card hero">
   <div class="hx gl-hx">
@@ -9,10 +9,6 @@
     <div class="hx-body">
       <div class="row between"><span class="eyebrow">Identidade · o critério de tudo</span><button class="btn sm" (click)="editIdentity()"><sigo-icon name="edit" [size]="13" /> Editar</button></div>
       <p class="gl-who">@if (identity().who_i_am; as who) { {{ who }} } @else { <span class="muted">Quem você é? Escreva em uma frase.</span> }</p>
-      <div class="gl-id">
-        <div><div class="flabel mb8 good">O que eu sustento</div><div class="row wrap gap6">@for (item of identity().i_sustain; track $index) { <span class="chip gl-sus"><sigo-icon name="check" [size]="12" [stroke]="2.6" /> {{ item }}</span> } @empty { <span class="small dim">—</span> }</div></div>
-        <div><div class="flabel mb8 bad">O que eu rejeito</div><div class="row wrap gap6">@for (item of identity().i_reject; track $index) { <span class="chip gl-rej"><sigo-icon name="x" [size]="12" [stroke]="2.6" /> {{ item }}</span> } @empty { <span class="small dim">—</span> }</div></div>
-      </div>
     </div>
     <div class="panel">
       <div class="row between"><span class="eyebrow">Semana de {{ shortDay(week) }}</span><button class="iconbtn" (click)="editWeek()" aria-label="Editar prioridades da semana"><sigo-icon name="edit" [size]="14" /></button></div>
@@ -26,6 +22,13 @@
       @else { <button class="btn sm pri mt12" (click)="review(week)">Revisar esta semana{{ life().gamified ? ' · +20 XP' : '' }}</button> }
       @if (lastPlan(); as last) { @if (!last.review.reviewed_at) { <button class="btn sm mt8" (click)="review(last.week_start)">Revisar semana passada</button> } }
     </div>
+    <section class="gl-values">
+      <h2>Valores e princípios</h2>
+      <div class="gl-id">
+        <div><div class="flabel mb8 good">O que eu sustento</div><div class="row wrap gap6">@for (item of identity().i_sustain; track $index) { <span class="chip gl-sus"><sigo-icon name="check" [size]="12" [stroke]="2.6" /> {{ item }}</span> } @empty { <span class="small dim">—</span> }</div></div>
+        <div><div class="flabel mb8 bad">O que eu rejeito</div><div class="row wrap gap6">@for (item of identity().i_reject; track $index) { <span class="chip gl-rej"><sigo-icon name="x" [size]="12" [stroke]="2.6" /> {{ item }}</span> } @empty { <span class="small dim">—</span> }</div></div>
+      </div>
+    </section>
   </div>
 </div>
 

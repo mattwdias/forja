@@ -32,7 +32,7 @@ export class GoalService {
   schedule(goal: GoalDto, action: GoalActionDto, input: ScheduleInput) {
     return this.store.write('POST', `/api/goals/${goal.id}/actions/${action.id}/schedule`, input, 'Bloco criado na rotina');
   }
-  addHabit(goal: GoalDto, input: GoalHabitInput) { return this.store.write('POST', `/api/goals/${goal.id}/habits`, input, 'Hábito criado no checklist'); }
+  addHabit(goal: GoalDto, input: GoalHabitInput) { return this.store.write('POST', `/api/goals/${goal.id}/habits`, input, 'Hábito criado'); }
 
   saveIdentity(identity: Identity) { return this.store.write('PUT', '/api/identity', identity, 'Identidade salva'); }
   saveWeek(week: Day, priorities: string[], focus: string) { return this.store.write('PUT', `/api/weeks/${week}`, { priorities, focus }, 'Semana definida'); }

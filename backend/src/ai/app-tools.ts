@@ -34,7 +34,7 @@ const QUERIES: Record<string, Query> = {
   hoje: { module: 'dashboard', about: 'resumo de hoje: checklist, rotina, lembretes e sequência', run: context => local(context, 'get_today') },
   progresso: { module: 'dashboard', about: 'sequência de dias e, com gamificação, nível, XP e escudos', run: context => local(context, 'get_progress') },
   buscar: { module: 'dashboard', about: 'procura um assunto (busca) em metas, notas, hábitos, rotina e lembretes', run: (context, { busca }) => local(context, 'search_everything', { query: busca }) },
-  identidade: { module: 'goals', about: 'quem a pessoa quer ser, o que sustenta e o que rejeita', run: context => local(context, 'get_identity') },
+  identidade: { module: 'goals', about: 'quem a pessoa quer ser e os valores e princípios dela (o que sustenta e o que rejeita)', run: context => local(context, 'get_identity') },
   metas: { module: 'goals', about: 'metas ativas com progresso', run: context => local(context, 'list_goals') },
   meta: { module: 'goals', about: 'uma meta em detalhe (busca = nome da meta): porquê, prazo, ações, hábitos', run: (context, { busca }) => local(context, 'get_goal', { goal: busca }) },
   acoes: { module: 'goals', about: 'próximas ações pendentes dos planos', run: context => local(context, 'next_actions') },

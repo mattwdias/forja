@@ -9,16 +9,17 @@ import { Field } from '../../../ui/field/field';
 import { Icon } from '../../../ui/icon/icon';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { Scale } from '../../../ui/scale/scale';
+import { ChannelHistory } from '../channel-history/channel-history';
 import { BreathingTimer } from './breathing-timer';
 
 /** O motivo fica guardado só neste navegador. */
 const REASON_KEY = 'forja.reason';
 const STEPS = [1, 2, 3, 4];
 
-/** Fluir em quatro passos: respirar, escolher para onde a energia vai, fazer e contar como ficou. */
+/** Fluir em quatro passos: respirar, escolher para onde a energia vai, fazer e contar como ficou. Abre direto na respiração; o histórico fica num botão. */
 @Component({
   selector: 'sigo-channel-flow',
-  imports: [Field, FormsModule, Icon, Scale],
+  imports: [ChannelHistory, Field, FormsModule, Icon, Scale],
   templateUrl: './channel-flow.html',
   styleUrl: './channel-flow.scss',
   encapsulation: ViewEncapsulation.None,
@@ -54,6 +55,12 @@ export class ChannelFlow {
     this.breathing.begin();
     inject(DestroyRef).onDestroy(() => { this.breathing.pause(); clearInterval(this.doingTimer); });
   }
+
+  protected readonly showHistory = signal(false);
+  private wasBreathing = false;
+  /** A respiração espera enquanto a pessoa olha o histórico. */
+  protected openHistory(): void { this.wasBreathing = this.breathing.running(); this.breathing.pause(); this.showHistory.set(true); }
+  protected closeHistory(): void { this.showHistory.set(false); if (this.wasBreathing) this.breathing.toggle(); }
 
   protected toggleBreathing(event?: Event): void { event?.preventDefault(); this.breathing.toggle(); }
   protected leaveBreathing(): void {

@@ -1,0 +1,28 @@
+/* histórico do Fluir */
+
+.ch-numbers {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.6fr;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.ch-numbers > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.ch-numbers b {
+  font-size: 22px;
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.ch-urge {
+  width: 42px;
+  text-align: center;
+}

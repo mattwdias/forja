@@ -57,7 +57,7 @@ const TOOLS = {
     const game = user.settings.gamification ? { level, xp_total: total, xp_to_next: xp_for_next_level - xp_in_level, tier, shields: streak.shields } : undefined;
     return { streak: streak.current, best_streak: streak.best, game };
   }),
-  get_identity: query('goals', 'Quem a pessoa quer ser: norte, o que sustenta e o que rejeita.', {}, ({ user }) => user.settings.identity),
+  get_identity: query('goals', 'Quem a pessoa quer ser (norte) e os valores e princípios dela: o que sustenta e o que rejeita.', {}, ({ user }) => user.settings.identity),
 
   /* ---------- hábitos ---------- */
   list_habits: query('checklist', 'Hábitos ativos e se foram feitos hoje.', {}, ({ user }) => {

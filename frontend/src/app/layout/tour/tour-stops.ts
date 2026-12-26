@@ -20,21 +20,25 @@ export const TOUR_STOPS: TourStop[] = [
     text: 'Não é uma tela: é a barra Fale com o Sigo, aqui no Início. Mande uma mensagem e a conversa abre ali mesmo, embaixo do cabeçalho (o botão de chat ao lado do mic também abre). Pergunte sobre seus dados, marque hábitos e crie lembretes. O Modo voz é para usar andando, só falando.',
   },
   {
-    screen: 'vision-board', title: 'Vision board',
-    text: 'O primeiro degrau da escada: imagens e frases do que você quer viver, cada uma ligada a uma meta. O porquê antes do como.',
+    screen: 'goals', title: 'Metas',
+    text: 'Tudo começa aqui: quem você é, seus valores e princípios e, a partir deles, suas metas. Cada meta tem um plano de ação: o que fazer, como e quando. Toda semana, até 3 prioridades e uma revisão.',
   },
   {
-    screen: 'goals', title: 'Metas',
-    text: 'Quem você quer ser, suas metas e, para cada uma, o plano de ação: o que fazer, como e quando. Toda semana, até 3 prioridades e uma revisão.',
+    screen: 'vision-board', title: 'Vision board',
+    text: 'Suas metas em imagens e frases: a vida que você quer viver. Cada item fica ligado a uma meta, para lembrar o porquê.',
   },
   {
     screen: 'routine', title: 'Rotina',
     text: 'As ações das metas viram blocos do dia. É aqui que o plano vira agenda.',
   },
   {
-    screen: 'checklist', title: 'Checklist',
+    screen: 'checklist', title: 'Hábitos',
     text: 'Os hábitos de cada dia. Cada um marcado dá XP; completar o dia dá combo e mantém a sequência.',
     plain: 'Os hábitos de cada dia. Completar o dia mantém a sequência.',
+  },
+  {
+    screen: 'vices', title: 'Vícios e Egos',
+    text: 'Vícios também são hábitos, só que os que você quer largar: conte os dias limpo e, se recair, registre e revise em até 24h. Na aba Egos, seu lado forte contra o fraco: no fim do dia você vê quem ganhou. Bateu a vontade? O botão Fluir, sempre à mão, leva essa energia para outro lugar, em 4 passos.',
   },
   {
     screen: 'diary', title: 'Diário',
@@ -44,10 +48,6 @@ export const TOUR_STOPS: TourStop[] = [
   {
     screen: 'notes', title: 'Notas',
     text: 'Notas livres em Markdown, ligadas a metas e hábitos. [[Título]] conecta uma nota a outra, e o mapa mostra tudo. O botão de tela cheia deixa ler e escrever sem distração, e Escanear transforma a foto de uma página de caderno numa nota.',
-  },
-  {
-    screen: 'vices', title: 'Autocontrole',
-    text: 'Vícios: conte os dias limpo e, se recair, registre e revise em até 24h. Fluir: bateu a vontade, respire e leve essa energia para outro lugar, em 4 passos (o botão fica sempre à mão). Egos: seu lado forte contra o fraco, e no fim do dia você vê quem ganhou.',
   },
   {
     screen: 'challenges', title: 'Desafios',

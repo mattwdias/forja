@@ -1,4 +1,4 @@
-// Aba Egos (em Autocontrole): o lado forte contra o fraco.
+// Aba Egos (em Hábitos): o lado forte contra o fraco.
 import { moduleRoutes } from '../../http/router.ts';
 import { limitOf, oneOf, read, required, text } from '../../http/validate.ts';
 import * as egos from './egos.service.ts';

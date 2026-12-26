@@ -37,10 +37,6 @@ const TIPS: Record<string, string[]> = {
     'Um desafio por vez, com começo e fim. Cada dia com todas as regras cumpridas vale +10 XP.',
     'Ao completar o número de dias, você ganha +60 XP e uma medalha.',
   ],
-  channelings: [
-    'Quando o impulso bater, respire primeiro: a vontade costuma baixar em poucos minutos.',
-    'Depois escolha para onde a energia vai e faça. A primeira vez do dia vale +20 XP.',
-  ],
   workouts: [
     'Monte fichas com séries, repetições, carga e RIR. Comece o treino pela ficha e marque cada série.',
     'Cada treino finalizado vale +15 XP. A aba Evolução mostra a carga subindo ao longo do tempo.',
@@ -63,7 +59,7 @@ const TIPS: Record<string, string[]> = {
     'No nível 30 dá para fazer prestígio: volta ao nível 1 com uma estrela.',
   ],
   goals: [
-    'O sistema funciona em cadeia: a identidade orienta as metas, cada meta ganha um plano de ação, e as ações viram blocos na rotina ou hábitos no checklist.',
+    'O sistema funciona em cadeia: sua identidade e seus valores orientam as metas, cada meta ganha um plano de ação, e as ações viram blocos na rotina ou hábitos.',
     'Escolha no máximo 3 metas prioritárias por semana. No fim da semana, revise: o que avançou, o que travou, o que ajustar (+20 XP).',
     'Cada ação concluída vale +10 XP e alcançar a meta vale +50.',
   ],
@@ -113,10 +109,6 @@ const PLAIN_TIPS: Record<string, string[]> = {
   challenges: [
     'Um desafio por vez, com começo e fim. O dia só conta com todas as regras cumpridas.',
     'Ao completar o número de dias, o desafio fica guardado nos concluídos.',
-  ],
-  channelings: [
-    TIPS['channelings'][0],
-    'Depois escolha para onde a energia vai e faça.',
   ],
   workouts: [
     TIPS['workouts'][0],

@@ -16,6 +16,6 @@
   ],
   "shortcuts": [
     { "name": "Assistente por voz", "url": "./#/assistente?voz=1", "icons": [{ "src": "icon-192.png?v=2", "sizes": "192x192" }] },
-    { "name": "Checklist de hoje", "url": "./#/checklist", "icons": [{ "src": "icon-192.png?v=2", "sizes": "192x192" }] }
+    { "name": "Hábitos de hoje", "url": "./#/checklist", "icons": [{ "src": "icon-192.png?v=2", "sizes": "192x192" }] }
   ]
 }

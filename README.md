@@ -9,7 +9,7 @@ O backend (TypeScript, Node.js + Express) guarda tudo num **SQLite** e expõe um
 **A ideia.** Você diz quem quer ser, o Sigo transforma isso em metas, as metas viram rotina e hábitos, e cada coisa feita conta:
 
 ```
-Identidade ─► Metas ─► Plano de ação ─► Rotina e Checklist do dia ─► XP, níveis, escudos e medalhas
+Identidade e valores ─► Metas e Vision board ─► Plano de ação ─► Rotina e Hábitos ─► XP, níveis, escudos e medalhas
                                               ▲                                   │
                                               └──── revisão da semana ◄───────────┘
 ```

@@ -2,6 +2,7 @@ import { Component, ElementRef, ViewEncapsulation, computed, effect, inject, sig
 import { clamp } from '../../core/format';
 import { Viewport } from '../../core/viewport';
 import { t } from '../../core/i18n/translator';
+import { menuScreen } from '../../model/navigation';
 import { Icon } from '../../ui/icon/icon';
 import { TourService, type TourStep } from './tour.service';
 
@@ -61,7 +62,7 @@ export class Tour {
   }
 
   private navigationButton(screen: string): HTMLElement | null {
-    return document.querySelector(`${this.mobile() ? '.bottombar a' : '.side a.navbtn'}[href$="#/${screen}"]`);
+    return document.querySelector(`${this.mobile() ? '.bottombar a' : '.side a.navbtn'}[href$="#/${menuScreen(screen)}"]`);
   }
   private moreButton(): HTMLElement | null { return document.querySelector(`${this.mobile() ? '.bottombar' : '.side'} .more`); }
 

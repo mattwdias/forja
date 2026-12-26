@@ -218,8 +218,7 @@ body:has(.nfull) .main > router-outlet + * {
 
 .navbtn.channel svg,
 .bottombar .center svg {
-  animation: chFlick 1.5s ease-in-out infinite alternate;
-  transform-origin: 50% 80%;
+  animation: chWave 2.8s ease-in-out infinite alternate;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -394,6 +393,15 @@ body:has(.nfull) .main > router-outlet + * {
 
 body.hc-max .main > router-outlet + * {
   animation: none;
+}
+
+@keyframes chWave {
+  from {
+    transform: translateX(-1.5px);
+  }
+  to {
+    transform: translateX(1.5px);
+  }
 }
 
 @keyframes chBreath {

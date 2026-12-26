@@ -1,4 +1,4 @@
-// Tela Checklist: hábitos e o checklist do dia.
+// Tela Hábitos: hábitos e o checklist do dia.
 import type { Frequency, HabitType } from '../../../../shared/api.types.ts';
 import { activeHabits, allHabits } from '../../game/habits.ts';
 import { today } from '../../game/user.ts';
