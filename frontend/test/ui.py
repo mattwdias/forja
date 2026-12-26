@@ -170,6 +170,26 @@ def main(p):
     step('foto de perfil', 'profile', avatar, lambda: settings()['avatar_url'])
     step('desligar módulo', 'profile', lambda: page.locator('sigo-modules-card [aria-label="Vídeos"]').click(), lambda: settings()['modules'].get('videos') is False)
     step('religar módulo', 'profile', lambda: page.locator('sigo-modules-card [aria-label="Vídeos"]').click(), lambda: settings()['modules'].get('videos') is not False)
+
+    # ---------- extensões: no menu "…" ----------
+    def added(): return [extension['id'] for extension in state()['extensions'] if extension['added']]
+    def in_menu(name): return page.locator('#more .mm-extension').filter(has_text=name).count()
+    def extensions():
+        button('Mais telas').click(); page.locator('#more .mm-extension').filter(has_text='Sigo Companion').wait_for()
+        page.wait_for_timeout(300); shot('menu-extensoes'); page.locator('#more').get_by_role('button', name='Extensões').click(); page.wait_for_timeout(300); shot('janela-extensoes')
+        button('Tirar Sigo Companion do menu').click()
+    step('tirar uma extensão', 'dashboard', extensions, lambda: 'companion' not in added())
+    step('saiu do menu', 'goals', lambda: button('Mais telas').click(), lambda: page.locator('#more').count() and not in_menu('Sigo Companion'))
+    def add_back():
+        page.keyboard.press('Escape'); button('Mais telas').click(); page.locator('#more').get_by_role('button', name='Extensões').click()
+        dialog().locator('.item').filter(has_text='Sigo Companion').get_by_role('button', name='Adicionar').click()
+    step('adicionar uma extensão', 'dashboard', add_back, lambda: 'companion' in added())
+    if any(extension['id'] == 'teacher' for extension in state()['extensions']):
+        def add_teacher():
+            button('Mais telas').click(); page.locator('#more').get_by_role('button', name='Extensões').click(); dialog().locator('.item').filter(has_text='Teacher').get_by_role('button', name='Adicionar').click()
+        step('adicionar o Teacher', 'dashboard', add_teacher, lambda: 'teacher' in added())
+        step('os dois no menu', 'goals', lambda: (button('Mais telas').click(), page.wait_for_timeout(300), shot('menu-duas-extensoes')), lambda: in_menu('Teacher') and in_menu('Sigo Companion')); page.keyboard.press('Escape')
+
     fingerprint = context.new_cdp_session(page); fingerprint.send('WebAuthn.enable')
     fingerprint.send('WebAuthn.addVirtualAuthenticator', {'options': {
         'protocol': 'ctap2', 'transport': 'internal', 'hasResidentKey': True, 'hasUserVerification': True, 'isUserVerified': True, 'automaticPresenceSimulation': True}})

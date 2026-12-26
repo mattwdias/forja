@@ -116,6 +116,8 @@ curl -s "$BASE/api/health"
 | `POST` | `/api/auth/passkeys/options` | Começa o cadastro da biometria deste aparelho (pede a senha). Só em sessão de login: token de API não cadastra. |
 | `POST` | `/api/auth/passkeys` | Guarda a biometria que o aparelho acabou de criar: só a chave pública, que não serve para entrar. |
 | `DELETE` | `/api/auth/passkeys/:id` | Remove a biometria de um aparelho: ele volta a pedir a senha. |
+| `POST` | `/api/auth/apps/code` | Leva a conta para outro app do ecossistema (GET /api/extensions): devolve o endereço dele com um código de uso único, que vale 2 minutos. challenge é o SHA-256, em base64url, do segredo que o app guardou. Só em sessão de login. |
+| `POST` | `/api/auth/apps/token` | O app troca o código e o segredo dele pela conta: user (id, nome e e-mail) e, se ele usa a API do Sigo, session com um token de 30 dias que só alcança as rotas dele. *(sem token)* |
 
 **POST /api/auth/verify-email** — Confirma o e-mail do cadastro com o token do link recebido por e-mail e já devolve um token de sessão.
 
@@ -274,6 +276,23 @@ curl -s -X DELETE "$BASE/api/auth/passkeys/ID" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
+**POST /api/auth/apps/code** — Leva a conta para outro app do ecossistema (GET /api/extensions): devolve o endereço dele com um código de uso único, que vale 2 minutos. challenge é o SHA-256, em base64url, do segredo que o app guardou. Só em sessão de login.
+
+```bash
+curl -s -X POST "$BASE/api/auth/apps/code" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"app":"companion","challenge":"SHA-256 do segredo, em base64url","state":"texto que o app sorteou e confere na volta"}'
+```
+
+**POST /api/auth/apps/token** — O app troca o código e o segredo dele pela conta: user (id, nome e e-mail) e, se ele usa a API do Sigo, session com um token de 30 dias que só alcança as rotas dele.
+
+```bash
+curl -s -X POST "$BASE/api/auth/apps/token" \
+  -H 'Content-Type: application/json' \
+  -d '{"app":"companion","code":"o código que veio no endereço","verifier":"o segredo que o app guardou"}'
+```
+
 ## Perfil e configurações
 
 | Método | Rota | O que faz |
@@ -350,6 +369,8 @@ curl -s -X POST "$BASE/api/profile/tips-seen" \
 | `GET` | `/api/modules` | Módulos do app: núcleo (core, sempre ligado) e extensões que podem ser desligadas. Desligar só esconde do app e pausa as regras do módulo; os dados ficam guardados e as rotas da API continuam respondendo. |
 | `PATCH` | `/api/modules` | Liga e desliga extensões. Mande "modules" com {id: true|false} ou "preset" (essential, balanced, complete). Módulos do núcleo são ignorados. |
 | `PUT` | `/api/modules/:id` | Liga ou desliga um módulo só. |
+| `GET` | `/api/extensions` | Extensões: os outros apps do ecossistema (cada um com endereço próprio e o mesmo login), e quais a pessoa adicionou ao menu do Sigo. |
+| `PUT` | `/api/extensions/:id` | Adiciona um app ao menu do Sigo ou tira. Tirar não apaga nada: o app e os dados dele continuam no endereço próprio. |
 
 **GET /api/modules** — Módulos do app: núcleo (core, sempre ligado) e extensões que podem ser desligadas. Desligar só esconde do app e pausa as regras do módulo; os dados ficam guardados e as rotas da API continuam respondendo.
 
@@ -374,6 +395,22 @@ curl -s -X PUT "$BASE/api/modules/ID" \
   -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"enabled":false}'
+```
+
+**GET /api/extensions** — Extensões: os outros apps do ecossistema (cada um com endereço próprio e o mesmo login), e quais a pessoa adicionou ao menu do Sigo.
+
+```bash
+curl -s "$BASE/api/extensions" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+**PUT /api/extensions/:id** — Adiciona um app ao menu do Sigo ou tira. Tirar não apaga nada: o app e os dados dele continuam no endereço próprio.
+
+```bash
+curl -s -X PUT "$BASE/api/extensions/ID" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"added":true}'
 ```
 
 ## Painel e estado

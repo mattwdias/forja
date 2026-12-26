@@ -36,7 +36,7 @@ function ownerHints(req: Request, mediaId?: string): DynamoStore.OwnerHints {
   return {
     innerCall: req.get(INNER_CALL_HEADER) ?? '',
     token: tokenOf(req),
-    linkToken: typeof body.token === 'string' ? body.token : '',
+    linkToken: typeof body.token === 'string' ? body.token : typeof body.code === 'string' ? body.code : '', // code: outro app entrando (app-login.service.ts)
     email: typeof body.email === 'string' ? body.email.trim().toLowerCase() : '',
     passkey: typeof body.passkey_id === 'string' ? body.passkey_id.trim() : '',
     mediaId,
@@ -46,6 +46,8 @@ function ownerHints(req: Request, mediaId?: string): DynamoStore.OwnerHints {
 /** Cabeçalho com que a IA chama a própria API e reaproveita o banco já aberto (ai/api-client.ts). */
 export const INNER_CALL_HEADER = 'x-forja-ctx';
 export const innerCallKey = (): string => currentUserDb()?.key ?? '';
+/** Prova de que a chamada saiu deste mesmo processo: a IA age por inteiro, mesmo quando a mensagem veio de um app que só alcança o chat. */
+export const INNER_PROOF_HEADER = 'x-forja-inner', INNER_PROOF = randomHex(32);
 
 /** Grava agora o que a requisição já mudou, sem esperar o fim dela. */
 export async function saveNow(): Promise<void> {

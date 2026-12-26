@@ -3,8 +3,8 @@
 //   direto no API Gateway com CDN:  FORJA_ORIGIN_SECRET=... node test/smoke.ts https://<api>/prod
 import crypto from 'node:crypto';
 import type {
-  AnswerDto, ApiTokenDto, AssistantInfo, ChannelingDto, ConversationDto, FinanceEntryDto, GoalActionDto, GoalDto, HabitDto, MusicSettings, Note, NoteGraph, NoteImport, NoteSummary, PasskeyDto, PasskeySignInOptions, PasskeySignUpOptions, PersonaDto, PersonaPreview,
-  PersonaTemplate, QuestDraft, QuestDto, RecurringDto, ReminderDto, RoteiroStart, RoutineBlockDto, SavingsGoalDto, ShortsSession, StateDto, ViceDto, VideoCategoryDto, VideoDto, VisionItemDto, WorkoutPlanDto,
+  AnswerDto, ApiTokenDto, AssistantInfo, ChannelingDto, ConversationDto, ExtensionDto, FinanceEntryDto, GoalActionDto, GoalDto, HabitDto, MusicSettings, Note, NoteGraph, NoteImport, NoteSummary, PasskeyDto, PasskeySignInOptions, PasskeySignUpOptions, PersonaDto, PersonaPreview,
+  PersonaTemplate, QuestDraft, QuestDto, RecurringDto, ReminderDto, RoteiroStart, RoutineBlockDto, SavingsGoalDto, ShortsSession, StateDto, UserDto, ViceDto, VideoCategoryDto, VideoDto, VisionItemDto, WorkoutPlanDto,
 } from '../../shared/api.types.ts';
 import { addDays } from '../src/lib/dates.ts';
 
@@ -461,6 +461,58 @@ async function biometrics(): Promise<void> {
 
   await call('DELETE', `/api/auth/passkeys/${added.id}`);
   await enter(answer('get', await start()), 401);
+}
+
+/* ---------- extensões e o login dos outros apps ---------- */
+{
+  const list = () => get<ExtensionDto[]>('/api/extensions'), listed = await list(), companion = listed.find(({ id }) => id === 'companion');
+  check('o Companion já vem adicionado', companion?.added === true, listed);
+  await call('PUT', '/api/extensions/companion', { added: false });
+  check('tirar do menu fica guardado', (await get<StateDto>('/api/state')).extensions.find(({ id }) => id === 'companion')?.added === false);
+  await call('PUT', '/api/extensions/companion', { added: true });
+  await refuses(404, 'PUT', '/api/extensions/nada', { added: true });
+
+  const hash = (text: string) => crypto.createHash('sha256').update(text).digest('base64url'), state = crypto.randomBytes(16).toString('base64url');
+  /** O que o app guarda, e o código com que o Sigo devolve a pessoa a ele. */
+  const connect = async (app: string) => {
+    const verifier = crypto.randomBytes(32).toString('base64url'), { url } = await post<{ url: string }>('/api/auth/apps/code', { app, challenge: hash(verifier), state });
+    const back = new URLSearchParams(new URL(url).hash.slice(1));
+    check('volta ao endereço do app, com o state dele', url.startsWith(listed.find(({ id }) => id === app)!.url + '#') && back.get('state') === state, url);
+    return { app, verifier, code: back.get('code')! };
+  };
+  const trade = (body: object, expected = 200) => as('', () => post<{ user: UserDto; session?: { token: string } }>('/api/auth/apps/token', body, expected));
+
+  await refuses(404, 'POST', '/api/auth/apps/code', { app: 'nada', challenge: hash('x'), state });
+  await refuses(400, 'POST', '/api/auth/apps/code', { app: 'companion', challenge: 'curto', state });
+  await as('', () => refuses(401, 'POST', '/api/auth/apps/code', { app: 'companion', challenge: hash('x'), state }));
+  await as(agent, () => refuses(401, 'POST', '/api/auth/apps/code', { app: 'companion', challenge: hash('x'), state })); // token de API não entra em outro app
+
+  const ticket = await connect('companion');
+  await trade({ ...ticket, verifier: 'outro-segredo' }, 400); // viu o código, mas não tem o segredo
+  await trade({ ...ticket, app: 'teacher' }, 400);
+  await trade({ ...ticket, code: ticket.code.slice(0, -1) + (ticket.code.endsWith('A') ? 'B' : 'A') }, 400);
+  const { user, session } = await trade(ticket);
+  check('o app recebe a conta certa', user.email === email && !!session, user);
+  await trade(ticket, 400); // o mesmo código não entra duas vezes
+
+  await as(session!.token, async () => {
+    await get('/api/auth/me');
+    await post('/api/voice/phonemize', { text: 'Oi.' });
+    // a IA age por inteiro (aqui, cria um lembrete), mas o app sozinho não alcança o resto
+    const { conversation_id } = await post<AnswerDto>('/api/assistant/messages', { content: 'me lembra de regar as plantas amanhã às 10h' });
+    await get(`/api/assistant/conversations/${conversation_id}`);
+    for (const path of ['state', 'notes', 'export', 'reminders', 'auth/tokens', 'extensions']) await refuses(403, 'GET', `/api/${path}`);
+    await refuses(403, 'POST', '/api/auth/tokens', { name: 'x' });
+    await refuses(403, 'POST', '/api/auth/apps/code', { app: 'companion', challenge: hash('x'), state });
+    await post('/api/auth/logout');
+    await refuses(401, 'GET', '/api/auth/me');
+  });
+  if (listed.some(({ id }) => id === 'teacher')) check('o Teacher recebe só quem é a pessoa, sem token', !(await trade(await connect('teacher'))).session);
+
+  const ask = (from: string) => fetch(base + '/api/assistant/messages', { method: 'OPTIONS', headers: { origin: from, 'access-control-request-method': 'POST', ...origin } });
+  const theirs = new URL(companion!.url).origin;
+  check('o navegador deixa o Companion chamar a API', (await ask(theirs)).headers.get('access-control-allow-origin') === theirs);
+  check('e só ele', !(await ask('https://outro.exemplo.com')).headers.has('access-control-allow-origin'));
 }
 
 /* ---------- senha, backup e sair ---------- */

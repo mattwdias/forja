@@ -14,9 +14,10 @@ interface Owned { id: string; user_id: string }
 
 export interface UserTable { id: string; email: string; name: string; password_hash: string; settings: string; created_at: Timestamp; email_verified_at: Timestamp | null }
 export interface ApiToken extends Owned {
-  token_hash: string; name: string; kind: 'session' | 'api'; created_at: Timestamp; last_used_at: Timestamp | null; expires_at: Timestamp | null; vault_until: Timestamp | null;
+  token_hash: string; name: string; kind: 'session' | 'api' | 'app'; created_at: Timestamp; last_used_at: Timestamp | null; expires_at: Timestamp | null; vault_until: Timestamp | null;
 }
-export type MailTokenKind = 'verify' | 'reset' | 'email';
+/** `app` não vai por e-mail: é o código com que outro app do ecossistema recebe a conta (app-login.service.ts) */
+export type MailTokenKind = 'verify' | 'reset' | 'email' | 'app';
 export interface MailToken extends Owned { kind: MailTokenKind; token_hash: string; email: string | null; created_at: Timestamp; expires_at: Timestamp; used_at: Timestamp | null }
 /** Biometria de um aparelho (passkey). `credential_id` e `public_key` em base64url; a chave privada nunca sai do aparelho. */
 export interface Passkey extends Owned {

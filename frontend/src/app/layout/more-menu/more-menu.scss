@@ -1,10 +1,10 @@
 /* menu mais: o que é só dele (o resto é o .menu do design system) */
 
-.mm-companion span {
+.mm-extension span {
   line-height: 1.25;
 }
 
-.mm-companion small {
+.mm-extension small {
   display: block;
   color: var(--muted);
   font-size: 11.5px;
@@ -45,7 +45,7 @@
     font-size: 13.5px;
     min-height: 44px;
   }
-  .menu.sheet .mm-companion {
+  .menu.sheet .mm-extension {
     grid-column: 1 / -1;
   }
 }

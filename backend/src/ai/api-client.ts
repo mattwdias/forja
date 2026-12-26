@@ -2,7 +2,7 @@
 import type { Effects } from '../../../shared/api.types.ts';
 import type { XpContext } from '../game/xp.ts';
 import type { Method } from '../http/router.ts';
-import { INNER_CALL_HEADER } from '../http/store.ts';
+import { INNER_CALL_HEADER, INNER_PROOF, INNER_PROOF_HEADER } from '../http/store.ts';
 import { MINUTE } from '../lib/dates.ts';
 import { isObject } from '../lib/util.ts';
 
@@ -14,7 +14,7 @@ export type ApiAnswer = Record<string, unknown>;
 export async function callApi(api: InnerApi, xp: XpContext, method: Method, path: string, body?: unknown): Promise<ApiAnswer> {
   const response = await fetch(api.base + path, {
     method, signal: AbortSignal.timeout(MINUTE),
-    headers: { authorization: api.authorization, ...(api.key ? { [INNER_CALL_HEADER]: api.key } : {}), ...(body ? { 'content-type': 'application/json' } : {}) },
+    headers: { authorization: api.authorization, [INNER_PROOF_HEADER]: INNER_PROOF, ...(api.key ? { [INNER_CALL_HEADER]: api.key } : {}), ...(body ? { 'content-type': 'application/json' } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   });
   const answer: unknown = await response.json().catch(() => null), content = isObject(answer) ? answer : {};

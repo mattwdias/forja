@@ -1,4 +1,4 @@
-// Tokens de sessão (login) e de API: Authorization: Bearer <token>. No banco fica só o hash.
+// Tokens de sessão (login), de API e dos outros apps do ecossistema: Authorization: Bearer <token>. No banco fica só o hash.
 import crypto from 'node:crypto';
 import type { Request } from 'express';
 import { insert, one, update } from '../db/db.ts';
@@ -12,7 +12,7 @@ const SESSION_DAYS = 30;
 
 export function issueToken(userId: string, kind: ApiToken['kind'] = 'session', name = 'session') {
   const token = 'fj_' + crypto.randomBytes(24).toString('base64url');
-  const id = randomHex(8), now = Date.now(), expires = kind === 'session' ? now + SESSION_DAYS * DAY : null;
+  const id = randomHex(8), now = Date.now(), expires = kind === 'api' ? null : now + SESSION_DAYS * DAY;
   insert('api_tokens', { id, user_id: userId, token_hash: sha256(token), name, kind, created_at: now, expires_at: expires });
   return { id, token, token_type: 'Bearer', kind, name, expires_at: iso(expires) };
 }

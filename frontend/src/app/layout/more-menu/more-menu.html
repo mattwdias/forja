@@ -12,10 +12,13 @@
   }
   @if (items().length) { <hr> }
   <div class="mm-acts">
-    <a class="mm-companion" href="companion.html" title="App só de chat e voz, instalável à parte">
-      <sigo-icon name="chat" [size]="17" />
-      <span>Sigo Companion<small>Sigo com você em qualquer lugar</small></span>
-    </a>
+    @for (extension of extensions.added(); track extension.id) {
+      <a class="mm-extension" [href]="openAddress(extension.url)" target="_blank" rel="noopener">
+        <sigo-icon [name]="iconOf(extension.id)" [size]="17" />
+        <span>{{ extension.name }}<small>{{ extension.description }}</small></span>
+      </a>
+    }
+    @if (extensions.all().length) { <button (click)="manageExtensions()"><sigo-icon name="grid" [size]="17" /> Extensões</button> }
     <button (click)="prelude.show()"><sigo-icon name="sigo" [size]="17" /> Como o Sigo se conecta</button>
     <button (click)="tour.start()"><sigo-icon name="compass" [size]="17" /> Tour pelo app</button>
     @if (tips.has(screen())) { <button (click)="tips.open(screen())"><sigo-icon name="help" [size]="17" /> Dicas desta tela</button> }

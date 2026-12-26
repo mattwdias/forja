@@ -27,7 +27,7 @@ const SCREENS: [module: string, name: string, about: string][] = [
   ['workouts', 'Treinos', 'fichas de treino (Nova ficha) e os treinos feitos.'],
   ['finance', 'Finanças', 'entradas e saídas (Nova entrada), contas recorrentes e caixinhas. O print ou PDF do extrato do banco entra pelo botão Lançar extrato da tela ou por este chat, e você lança tudo de uma vez.'],
   ['videos', 'Vídeos', 'só os canais que a pessoa escolheu, e Shorts com tempo limite.'],
-  ['profile', 'Perfil', 'aparência, sons, fuso, música, acesso por API e Módulos (ligar e desligar telas e a Gamificação: XP, nível, medalhas, combo e escudos).'],
+  ['profile', 'Perfil', 'aparência, sons, fuso, música, acesso por API e Módulos (ligar e desligar telas e a Gamificação: XP, nível, medalhas, combo e escudos). Extensões não ficam aqui, e sim no menu … da barra: lá a pessoa adiciona ao Sigo os outros apps, com a mesma conta: o Sigo Companion (só chat e voz) e o Teacher (professor de inglês por voz).'],
 ];
 
 export function guideText(user: User): string {

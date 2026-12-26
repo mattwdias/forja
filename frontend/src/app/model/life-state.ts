@@ -26,6 +26,7 @@ export class LifeState {
   get progress() { return this.dto.progress; }
   get rules() { return this.dto.rules; }
   get catalog() { return this.dto.catalog; }
+  get extensions() { return this.dto.extensions; }
   get quests() { return this.dto.quests; }
   get vices() { return this.dto.vices; }
   get blocks() { return this.dto.routine_blocks; }

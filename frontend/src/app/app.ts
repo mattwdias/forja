@@ -7,6 +7,7 @@ import { Toasts } from './layout/toasts/toasts';
 import { Tour } from './layout/tour/tour';
 import { TourService } from './layout/tour/tour.service';
 import { Auth } from './screens/auth/auth';
+import { ConnectService } from './screens/auth/connect.service';
 import { Onboarding } from './screens/onboarding/onboarding';
 import { ApiService } from './service/api.service';
 import { ConnectionService } from './service/connection.service';
@@ -31,6 +32,7 @@ const REFRESH_MS = 5 * 60 * 1000;
 })
 export class App {
   private readonly api = inject(ApiService);
+  private readonly connect = inject(ConnectService);
   private readonly modal = inject(ModalService);
   protected readonly connection = inject(ConnectionService);
   protected readonly store = inject(StateService);
@@ -40,7 +42,7 @@ export class App {
 
   protected readonly page = computed(() => {
     const state = this.store.state();
-    if (!this.api.token()) return 'auth';
+    if (!this.api.token() || this.connect.request()) return 'auth'; // outro app pediu a conta: entra (se precisar) e volta para ele
     if (!state) return 'loading';
     return state.settings.onboarded ? 'shell' : 'onboarding';
   });

@@ -19,6 +19,21 @@ Mais fundo, só se precisar: [detalhes por assunto](docs/DETALHES.md) (marca, IA
 
 A pessoa vê os passos em **Mais → Como o Sigo se conecta** (`layout/prelude/`) e a IA os lê em `ai/guide.ts`. Mudou um passo: mude nos dois, aqui e no [guia](docs/GUIA.md#o-sistema-em-cadeia).
 
+## O ecossistema
+
+São três apps, cada um com repositório, publicação e endereço próprios, e **uma conta só, que é a do Sigo**:
+
+| App | Repositório | O que recebe do Sigo |
+|---|---|---|
+| **Sigo** (este) | `forja` | é o dono das contas e dos dados |
+| **Sigo Companion** (só chat e voz) | `sigo-companion` | um token que só alcança as rotas marcadas com `apps: ['companion']` |
+| **Teacher** (inglês por voz) | `teacher` | só id, nome e e-mail, sem token |
+
+- **Extensões:** no menu **…**, a pessoa adiciona os outros dois ao Sigo (`game/extensions.ts`, `layout/extensions/`). Tirar do menu não apaga nada.
+- **Login:** o app manda a pessoa para `#/connect`, o Sigo confere quem é e a devolve com um código de uso único. Os passos estão em `modules/auth/app-login.service.ts`.
+- **Endereços:** `FORJA_APP_COMPANION_URL` e `FORJA_APP_TEACHER_URL`. Sem endereço, o app não aparece.
+- Função do Companion ou do Teacher vai no repositório dele, não aqui. Nenhum app cria um segundo cadastro de contas.
+
 ## Regras
 
 - **Todo push na `main` publica na AWS.** Trabalhe numa branch, abra PR e só faça merge com o sim do dono.
@@ -58,6 +73,7 @@ O Node roda os `.ts` direto, sem compilar: importe com a extensão (`./x.ts`), u
 
 ```
 shared/api.types.ts     o contrato da API. Mudou um campo? O build acusa o lado que ficou para trás
+shared/voice-models.ts  os modelos de voz e a revisão de cada um
 backend/src/
   server.ts lambda.ts   entradas: computador e AWS (o mesmo app Express)
   config.ts env.ts paths.ts   toda variável de ambiente é lida em config.ts, uma vez, ao carregar
@@ -98,7 +114,7 @@ infra/                  forja.yml (pilha), bootstrap.sh (cria/atualiza), deploy.
 | Treinos | `workouts` | workouts | workout_plans, workout_sessions |
 | Finanças | `finance` | finance | finance_entries, finance_recurring, savings_goals |
 | Vídeos | `videos` | videos, shorts, music | video_categories, video_channels, videos |
-| Perfil | `profile` | profile, modules, progress, xp, badges, stats, rules, catalog, onboarding | users.settings (JSON), xp_events, badges |
+| Perfil | `profile` | profile, modules, extensions, progress, xp, badges, stats, rules, catalog, onboarding | users.settings (JSON), xp_events, badges |
 | sem tela | `auth`, `core`, `voice` | auth · state, export, import, demo, data · voice | users, api_tokens, auth_tokens, passkeys |
 
 Desligar um módulo (Perfil → Módulos) esconde a tela e pausa as regras dela. Quem liga e desliga cada parte é o `PARENT` de `game/app-modules.ts`; em que tela ela aparece como aba é o `TABS` de `model/navigation.ts`. Os dois podem ser diferentes: Vícios e Egos são abas de Hábitos, mas ligam pelo módulo Autocontrole.
@@ -119,6 +135,7 @@ route('POST', '/api/vices', { status: 201, tag: 'Vices', summary: 'O que faz…'
 - Banco: `rowsOf`, `rowOf`, `owned` (404 se não for da pessoa), `insert`, `update`, `remove`. Sempre filtrado pela pessoa.
 - Só `addXp(xp, …)` e `undoXp` mexem em XP; os valores ficam em `RULES` (`game/catalog.ts`).
 - A gamificação é opcional (`settings.gamification`, desligada por padrão). Tela, aviso ou resposta da IA que fale de XP, nível, medalha, combo, escudo ou quest precisa servir nos dois modos: `life().gamified` e `life().named()` no frontend, `user.settings.gamification` no backend.
+- Rota que outro app do ecossistema pode chamar leva `apps: ['companion']`; sem isso, o token dele recebe 403. As chamadas que a IA faz por dentro passam (`INNER_PROOF`, `http/store.ts`).
 - Rota que espera algo de fora (IA, YouTube, e-mail) leva `async: true`: sem transação automática. Chame `saveNow()` antes da parte lenta.
 - Texto que o servidor devolve: `tr('português', 'english')`. A língua vem no cabeçalho `x-lang`.
 

@@ -1,5 +1,6 @@
 // Tela Perfil: nome, foto, fundo, configurações, progresso, medalhas, regras e módulos ligados.
 import { BADGES, badgesOf } from '../../game/badges.ts';
+import { extensionsOf } from '../../game/extensions.ts';
 import { LIFE_AREAS, ROUTINE_CATEGORIES, RULES, TIERS } from '../../game/catalog.ts';
 import { statsOf } from '../../game/stats.ts';
 import { progressOf } from '../../game/xp.ts';
@@ -77,6 +78,15 @@ route('PATCH', '/api/modules', {
 route('PUT', '/api/modules/:id', {
   tag: 'Modules', summary: 'Liga ou desliga um módulo só.', body: { enabled: false },
 }, ({ user, params, body }) => profile.switchModule(user, params.id, read(body, { enabled: required(bool) }).enabled));
+
+/* ---------- extensões ---------- */
+route('GET', '/api/extensions', {
+  tag: 'Modules', summary: 'Extensões: os outros apps do ecossistema (cada um com endereço próprio e o mesmo login), e quais a pessoa adicionou ao menu do Sigo.',
+}, ({ user }) => extensionsOf(user));
+
+route('PUT', '/api/extensions/:id', {
+  tag: 'Modules', summary: 'Adiciona um app ao menu do Sigo ou tira. Tirar não apaga nada: o app e os dados dele continuam no endereço próprio.', body: { added: true },
+}, ({ user, params, body }) => profile.switchExtension(user, params.id, read(body, { added: required(bool) }).added));
 
 /* ---------- primeiro acesso ---------- */
 route('POST', '/api/onboarding', {

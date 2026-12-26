@@ -31,7 +31,8 @@ export interface Settings {
   music: MusicSettings; shorts: ShortsSettings; tips_seen: Record<string, boolean>;
   onboarded: boolean; start_day: Day | null; last_closed_day: Day | null;
 }
-export interface ApiTokenDto { id: string; name: string; kind: 'api' | 'session'; current: boolean; created_at: string; last_used_at: string | null; expires_at: string | null }
+/** `app`: a sessão de outro app do ecossistema, e `name` é o id dele */
+export interface ApiTokenDto { id: string; name: string; kind: 'api' | 'session' | 'app'; current: boolean; created_at: string; last_used_at: string | null; expires_at: string | null }
 
 /** Um aparelho em que a pessoa entra com biometria (passkey). */
 export interface PasskeyDto { id: string; name: string; created_at: string; last_used_at: string | null }
@@ -58,6 +59,8 @@ export interface Rules {
   action_completed: number; goal_achieved: number; weekly_review: number; max_weekly_priorities: number;
 }
 export interface ModuleDto { id: string; name: string; description: string; core?: boolean }
+/** Outro app do ecossistema, que a pessoa pode pôr no menu do Sigo. */
+export interface ExtensionDto { id: string; name: string; description: string; url: string; added: boolean }
 export interface ModulePreset { name: string; description: string; on: string[] }
 export interface ChallengeDef { slug: string; name: string; days: number; description: string; rules: string[] }
 export interface Catalog {
@@ -189,7 +192,7 @@ export interface ShortsSession {
 
 /* ---------- o retrato completo e as escritas ---------- */
 export interface StateDto {
-  user: UserDto; settings: Settings; progress: Progress; today: Day; now: string; rules: Rules; catalog: Catalog;
+  user: UserDto; settings: Settings; progress: Progress; today: Day; now: string; rules: Rules; catalog: Catalog; extensions: ExtensionDto[];
   xp_events: XpEvent[]; habits: HabitDto[]; habit_logs: HabitLog[]; combos: Day[]; diary: DiaryEntry[];
   quests: QuestDto[]; vices: ViceDto[]; routine_blocks: RoutineBlockDto[]; reminders: ReminderDto[];
   challenges: ChallengeDto[]; channelings: ChannelingDto[]; workout_plans: WorkoutPlanDto[];

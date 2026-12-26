@@ -2,6 +2,7 @@ import type { Catalog, HabitLog, StateDto } from '../../../../shared/api.types.t
 import { all, column, insert, rowsOf, run } from '../../db/db.ts';
 import { USER_TABLES, type Table } from '../../db/tables.ts';
 import { MODULE_PRESETS, MODULES } from '../../game/app-modules.ts';
+import { extensionsOf } from '../../game/extensions.ts';
 import { badgesOf } from '../../game/badges.ts';
 import { CHALLENGES, CHANNELING_ACTIONS, FINANCE_CATEGORIES, LIFE_AREAS, QUEST_CATEGORIES, RULES } from '../../game/catalog.ts';
 import { allHabits } from '../../game/habits.ts';
@@ -34,7 +35,7 @@ export const CATALOG_LISTS: Catalog = {
 
 /** Tudo de uma vez, menos vídeos e notas: é o que o app web carrega ao abrir. */
 export const fullState = (user: User): StateDto => ({
-  user: userDto(user), settings: settingsDto(user), progress: progressOf(user), today: today(user), now: nowHM(user.settings.timezone), rules: RULES, catalog: CATALOG_LISTS,
+  user: userDto(user), settings: settingsDto(user), progress: progressOf(user), today: today(user), now: nowHM(user.settings.timezone), rules: RULES, catalog: CATALOG_LISTS, extensions: extensionsOf(user),
   xp_events: rowsOf('xp_events', user, 'ORDER BY ts').map(xpEventDto),
   habits: allHabits(user),
   habit_logs: all<HabitLog>('SELECT habit_id, day, value FROM habit_logs WHERE user_id=?', user.id),

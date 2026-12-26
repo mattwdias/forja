@@ -52,6 +52,7 @@ Testado no Chromium sem tela, simulando cada falha: nos quatro casos a frase sai
 | `frontend/src/workers/voz-microfone.ts` | AudioWorklet do microfone |
 | `frontend/src/workers/transformers.ts` e `model-fetch.ts` | carregam o Transformers.js e cuidam da rede dos modelos |
 | `backend/src/voice/phonemes.ts` | texto → texto falável → frases → fonemas (eSpeak NG pt-br) |
+| `shared/voice-models.ts` | a lista dos modelos e a revisão de cada um; o Sigo Companion usa a mesma |
 | `backend/src/voice/model-files.ts` | baixa, guarda e serve os modelos e o runtime em `/ai/...` |
 | `backend/src/modules/voice/voice.routes.ts` | `GET /api/voice` (modelos, cache, fonemas) e `POST /api/voice/phonemize` |
 | `frontend/public/sw.js` | o service worker não guarda nada de `/ai/` e só apaga os próprios caches (`forja-shell-*`) |
@@ -246,4 +247,4 @@ O processador usa um núcleo só porque a página não tem isolamento de origem 
 
 **Sem CloudFront (como está hoje)**, a Lambda responde `/ai` com um redirecionamento para o Hugging Face ou o jsDelivr, na revisão fixada, e o aparelho baixa de lá. Modelo novo só precisa estar em `MODEL_REVISIONS`.
 
-**Com CloudFront:** na nuvem não há servidor ligado para baixar e guardar os modelos. Eles ficam no S3, nos mesmos caminhos que o app pede (`/ai/hf/<repo>/resolve/main/<arquivo>` e `/ai/npm/<pacote>`), e o CloudFront entrega como se fosse o proxy: os aparelhos continuam sem falar com o Hugging Face nem com o jsDelivr. O `infra/bootstrap.sh` com `MODELS=1` envia o que está em `backend/data/ai` (as revisões fixadas em `voice/model-files.ts`). Modelo que nunca foi baixado no computador não existe na nuvem: use-o uma vez no `npm start` e rode o bootstrap de novo com `MODELS=1`. Os fonemas (eSpeak NG, GPL-3) rodam na Lambda `forja-backend-voice`, só no servidor, como antes.
+**Com CloudFront:** na nuvem não há servidor ligado para baixar e guardar os modelos. Eles ficam no S3, nos mesmos caminhos que o app pede (`/ai/hf/<repo>/resolve/main/<arquivo>` e `/ai/npm/<pacote>`), e o CloudFront entrega como se fosse o proxy: os aparelhos continuam sem falar com o Hugging Face nem com o jsDelivr. O `infra/bootstrap.sh` com `MODELS=1` envia o que está em `backend/data/ai` (as revisões fixadas em `shared/voice-models.ts`). Modelo que nunca foi baixado no computador não existe na nuvem: use-o uma vez no `npm start` e rode o bootstrap de novo com `MODELS=1`. Os fonemas (eSpeak NG, GPL-3) rodam na Lambda `forja-backend-voice`, só no servidor, como antes.

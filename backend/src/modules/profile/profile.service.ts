@@ -3,6 +3,7 @@ import { insert, json, rowsOf } from '../../db/db.ts';
 import { dropImage, saveImage } from '../../db/images.ts';
 import { applyPreset, findModule, MODULE_PRESETS, modulesOf, setModules } from '../../game/app-modules.ts';
 import { RULES } from '../../game/catalog.ts';
+import { extensionsOf, findApp } from '../../game/extensions.ts';
 import { defaultSettings, saveUser, settingsDto, today, userDto, type User, type UserSettings } from '../../game/user.ts';
 import { allXp, progressOf } from '../../game/xp.ts';
 import { addDays } from '../../lib/dates.ts';
@@ -92,6 +93,15 @@ export function switchModule(user: User, id: string, enabled: boolean) {
   setModules(user, { [module.id]: enabled });
   saveUser(user);
   return modulesOf(user).find(item => item.id === module.id);
+}
+
+/* ---------- extensões ---------- */
+export function switchExtension(user: User, id: string, added: boolean) {
+  const app = findApp(id);
+  if (!app) throw notFound('Extension');
+  user.settings.extensions = { ...user.settings.extensions, [app.id]: added };
+  saveUser(user);
+  return extensionsOf(user).find(extension => extension.id === app.id);
 }
 
 /* ---------- primeiro acesso ---------- */

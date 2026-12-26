@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import { type CanActivateFn, Router, type Routes } from '@angular/router';
 import { ROUTE_ALIASES } from './model/navigation';
 import { emailLinkGuard } from './screens/auth/auth-flow.service';
+import { connectGuard } from './screens/auth/connect.service';
 import { HomeChatService } from './screens/dashboard/home-chat/home-chat.service';
 
 /** O chat não é uma tela: #/assistant abre o Início com a conversa aberta, e ?voz=1 (atalho do app instalado) já entra no modo voz. */
@@ -29,6 +30,7 @@ export const routes: Routes = [
   { path: 'videos', loadComponent: () => import('./screens/videos/videos').then(m => m.Videos) },
   { path: 'profile', loadComponent: () => import('./screens/profile/profile').then(m => m.Profile) },
   { path: 'personas', loadComponent: () => import('./screens/personas/personas').then(m => m.Personas) },
+  { path: 'connect', canActivate: [connectGuard], children: none },
   { path: 'assistant', canActivate: [openAssistant], children: none },
   ...['confirm-email', 'reset-password', 'confirm-new-email'].map(path => ({ path, canActivate: [emailLinkGuard], children: none })),
   ...Object.entries(ROUTE_ALIASES).map(([path, screen]) => ({ path, redirectTo: screen })),
