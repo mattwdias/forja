@@ -58,7 +58,7 @@ O `.zip` é montado e lido no navegador (`core/zip.ts`, `core/backup-files.ts`, 
 O Sigo Companion e o Teacher têm repositório, publicação e endereço próprios. O catálogo está em `game/extensions.ts`, e `settings.extensions` guarda só o que a pessoa mudou: sem escolha, a extensão vem adicionada.
 
 - **Entrar:** o app sorteia um segredo e manda a pessoa para `#/connect`; o Sigo a devolve com um código que vale 2 minutos, uma vez, e só com aquele segredo (`modules/auth/app-login.service.ts`). O código vai depois do `#`, então não chega a servidor nem a log.
-- **Token do Companion:** `api_tokens.kind = 'app'`, 30 dias. Só alcança as rotas com `apps: ['companion']`. Redefinir a senha pelo e-mail o derruba, junto com as sessões; trocar no Perfil, não.
+- **Token do Companion:** `api_tokens.kind = 'app'`, 30 dias. Só alcança as rotas com `apps: ['companion']`: conversar, falar, anexar arquivo e ler a lista de personas (criar e editar, só no Sigo). Redefinir a senha pelo e-mail o derruba, junto com as sessões; trocar no Perfil, não.
 - **CORS:** só para o endereço de quem usa a API, tirado de `FORJA_APP_COMPANION_URL`.
 - **`/companion.html`:** era onde o Companion morava. Hoje redireciona para o endereço novo.
 

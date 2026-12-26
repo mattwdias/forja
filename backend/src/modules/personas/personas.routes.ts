@@ -9,7 +9,7 @@ const FIELDS = { name: text, icon: text, prompt: text, sources: list, template: 
 const EXAMPLE_SOURCES = [{ kind: 'folder', value: 'Saúde/Treino' }, { kind: 'tag', value: 'dieta' }, { kind: 'note', value: 'ID_DA_NOTA' }];
 
 route('GET', '/api/personas', {
-  tag: 'Personas',
+  tag: 'Personas', apps: ['companion'],
   summary: 'Personas do assistente, com as fontes (notas, pastas, tags) e o tamanho da base de conhecimento: knowledge.mode é inline (as notas vão inteiras para a IA) ou search (passaram do espaço e a IA busca nelas). O Sigo (assistente do app) é a padrão e não aparece aqui.',
 }, ({ user }) => personas.personas(user));
 

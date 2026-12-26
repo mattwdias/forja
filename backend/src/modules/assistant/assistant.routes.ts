@@ -107,7 +107,7 @@ async function streamAnswer(res: Response, work: (send: (event: AnswerEvent) => 
 
 /* ---------- anexos e escanear ---------- */
 route('POST', '/api/assistant/attachments', {
-  status: 201, raw: '6mb', tag: 'Assistant',
+  status: 201, raw: '6mb', tag: 'Assistant', apps: ['companion'],
   summary: 'Envia um arquivo (até 4 MB; o app reduz fotos antes de enviar) para anexar numa mensagem: corpo binário, com Content-Type do arquivo e o nome em X-Filename. Devolve o id para usar em attachment_ids. Ex.: curl --data-binary @foto.jpg -H "Content-Type: image/jpeg" -H "X-Filename: foto.jpg".',
 }, ({ user, req }) => {
   assistant.requireAssistant(user);
