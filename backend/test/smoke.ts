@@ -467,7 +467,7 @@ async function biometrics(): Promise<void> {
 const listed = await get<ExtensionDto[]>('/api/extensions'), companion = listed.find(({ id }) => id === 'companion');
 if (!companion) console.log('  (sem FORJA_APP_COMPANION_URL no servidor: pulando as extensões)');
 else {
-  check('o Companion já vem adicionado', companion.added === true, listed);
+  check('as extensões já vêm adicionadas', listed.every(({ added }) => added), listed);
   await call('PUT', '/api/extensions/companion', { added: false });
   check('tirar do menu fica guardado', (await get<StateDto>('/api/state')).extensions.find(({ id }) => id === 'companion')?.added === false);
   await call('PUT', '/api/extensions/companion', { added: true });

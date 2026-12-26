@@ -29,7 +29,7 @@ São três apps, cada um com repositório, publicação e endereço próprios, e
 | **Sigo Companion** (só chat e voz) | `sigo-companion` | um token que só alcança as rotas marcadas com `apps: ['companion']` |
 | **Teacher** (inglês por voz) | `teacher` | só id, nome e e-mail, sem token |
 
-- **Extensões:** no menu **…**, a pessoa adiciona os outros dois ao Sigo (`game/extensions.ts`, `layout/extensions/`). Tirar do menu não apaga nada.
+- **Extensões:** os outros dois já vêm no menu **…**, e a pessoa tira os que não quiser (`game/extensions.ts`, `layout/extensions/`). Tirar do menu não apaga nada.
 - **Login:** o app manda a pessoa para `#/connect`, o Sigo confere quem é e a devolve com um código de uso único. Os passos estão em `modules/auth/app-login.service.ts`.
 - **Endereços:** `FORJA_APP_COMPANION_URL` e `FORJA_APP_TEACHER_URL`. Sem endereço, o app não aparece.
 - Função do Companion ou do Teacher vai no repositório dele, não aqui. Nenhum app cria um segundo cadastro de contas.

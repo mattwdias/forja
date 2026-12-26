@@ -185,9 +185,6 @@ def main(p):
         dialog().locator('.item').filter(has_text='Sigo Companion').get_by_role('button', name='Adicionar').click()
     step('adicionar uma extensão', 'dashboard', add_back, lambda: 'companion' in added())
     if any(extension['id'] == 'teacher' for extension in state()['extensions']):
-        def add_teacher():
-            button('Mais telas').click(); page.locator('#more').get_by_role('button', name='Extensões').click(); dialog().locator('.item').filter(has_text='Teacher').get_by_role('button', name='Adicionar').click()
-        step('adicionar o Teacher', 'dashboard', add_teacher, lambda: 'teacher' in added())
         step('os dois no menu', 'goals', lambda: (button('Mais telas').click(), page.wait_for_timeout(300), shot('menu-duas-extensoes')), lambda: in_menu('Teacher') and in_menu('Sigo Companion')); page.keyboard.press('Escape')
 
     fingerprint = context.new_cdp_session(page); fingerprint.send('WebAuthn.enable')

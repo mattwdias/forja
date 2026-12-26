@@ -138,7 +138,7 @@ O app funciona em **português (Brasil)** e em **inglês (EUA)**. Na primeira ve
 
 O Sigo é o app principal, e outros dois podem entrar nele como extensões: o **Sigo Companion** (só chat e voz) e o **Teacher** (professor de inglês por voz). Cada um é um app à parte, com endereço e ícone próprios, e também funciona sozinho. **A conta é uma só, a do Sigo.**
 
-- **Adicionar ou tirar:** menu **…** → **Extensões**. O que você adiciona fica no topo do menu **…**; o Companion já vem adicionado. Tirar do menu não apaga nada.
+- **Adicionar ou tirar:** menu **…** → **Extensões**. Os dois já vêm adicionados, no topo do menu **…**. Tirar do menu não apaga nada, e dá para adicionar de novo quando quiser.
 - **Entrar:** aberto pelo menu, o app já entra com a sua conta. Aberto sozinho, o botão **Entrar com o Sigo** leva à tela de entrar do Sigo (senha ou biometria) e volta. No iPhone, cada app instalado guarda o próprio login, então pede para entrar uma vez em cada um.
 - **O que cada um vê:** o Companion usa o chat e a voz; o Teacher recebe só o seu nome e e-mail. Entrando pelo Sigo, nenhum deles vê a sua senha.
 
