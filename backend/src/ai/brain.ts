@@ -3,12 +3,12 @@
 // Se a IA falhar, quem responde é o cérebro local (local/local-brain.ts). Persona não tem cérebro local: ele só sabe ser o Sigo.
 import type { AttachmentDto, CreatedItem } from '../../../shared/api.types.ts';
 import { config } from '../config.ts';
-import { isEn } from '../lib/lang.ts';
+import { isEn, tr } from '../lib/lang.ts';
 import { isObject, messageOf } from '../lib/util.ts';
 import type { LoadedPersona } from '../modules/personas/personas.service.ts';
 import type { AppContext } from './app-tools.ts';
 import { historyOf, messageTokens, stamp, textTokens, TOKEN_LIMIT, totalTokens, type Summarize } from './context.ts';
-import { aiEnabled, chat, complete, withAttachments, type ChatMessage, type FunctionTool, type Reply, type ToolCall, type ToolMessage } from './llm.ts';
+import { aiEnabled, chat, complete, OutOfCredit, withAttachments, type ChatMessage, type FunctionTool, type Reply, type ToolCall, type ToolMessage } from './llm.ts';
 import { answerLocally } from './local/local-brain.ts';
 import { personaRole } from './roles/persona-role.ts';
 import { system, type Role, type UsedTool } from './roles/role.ts';
@@ -53,14 +53,15 @@ export async function respond(turn: Turn): Promise<Answer> {
   try {
     return await converse(turn, role, used);
   } catch (error) {
-    const reason = messageOf(error), changes = changesMade(used);
+    const reason = messageOf(error), changes = changesMade(used), outage = error instanceof OutOfCredit ? 'credit' : 'failure';
     console.warn(`  IA falhou (${role.name}):`, reason);
-    if (persona) return { ...answered('persona', 'A IA não respondeu agora. Tente de novo daqui a pouco.', 'ai'), tools: used, ai_error: reason };
+    if (persona) return { ...answered('persona', outage === 'credit' ? NO_CREDIT() : 'A IA não respondeu agora. Tente de novo daqui a pouco.', 'ai'), tools: used, ai_error: reason };
     // se a IA já mudou algo, o cérebro local não repete (criaria o lembrete duas vezes)
     if (changes.length) return { ...answered('ai', `Feito (${changes.join(', ')}), mas a IA parou de responder antes de terminar.`, 'ai'), tools: used, ai_error: reason };
-    return { ...answerLocally(turn), ai_error: reason };
+    return { ...answerLocally(turn, outage), ai_error: reason };
   }
 }
+const NO_CREDIT = () => tr('Estou sem a IA agora: acabou o crédito dela no OpenRouter. Quando recarregar, volto a conversar.', "I don't have my AI right now: its OpenRouter credit ran out. Once it's topped up, we can talk again.");
 
 async function converse({ context: { user, source }, text, attachments, conversationId, messageId, onTool }: Turn, role: Role, used: UsedTool[]): Promise<Answer> {
   const voice = source === 'voice', maxAnswer = attachments.length ? ANSWER.files : ANSWER.normal;

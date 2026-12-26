@@ -122,7 +122,7 @@ route('POST', '/api/vices', { status: 201, tag: 'Vices', summary: 'O que faz…'
 
 ## Assistente (`backend/src/ai/`)
 
-`brain.ts` responde: monta o papel (`roles/sigo-role.ts` ou `persona-role.ts`), chama o modelo (`llm.ts`, API no formato OpenAI; hoje Muse Glimmer pelo OpenRouter) e roda as ferramentas. Sem chave, ou se a IA falhar, responde o cérebro local (`local/`, só regras).
+`brain.ts` responde: monta o papel (`roles/sigo-role.ts` ou `persona-role.ts`), chama o modelo (`llm.ts`, API no formato OpenAI; hoje Muse Glimmer pelo OpenRouter) e roda as ferramentas. Sem chave, ou se a IA falhar, responde o cérebro local (`local/`, só regras); se ela falhou e ele não entendeu, avisa que está sem a IA (`outage`).
 
 - **Só três ferramentas do app, por decisão do dono:** `consultar`, `criar`, `marcar_feito` (`app-tools.ts`), mais `pesquisar_web` (`web-search.ts`), que ele pediu porque a IA chutava fatos do mundo. Para a web vai só a frase da pesquisa, limpa por `personal-data.ts`. Editar e apagar ficam nas telas. As de `tools.ts` são do cérebro local e de `POST /api/assistant/tools/:name`.
 - `guide.ts` diz à IA como o app funciona, a situação da pessoa e os próximos passos; `day-plan.ts` faz o roteiro do dia. As listas saem do código, nunca do modelo.

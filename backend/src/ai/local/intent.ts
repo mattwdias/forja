@@ -3,8 +3,12 @@ import type { CreatedItem } from '../../../../shared/api.types.ts';
 import type { User } from '../../game/user.ts';
 import type { ToolArgs, ToolName, ToolResult } from '../tools.ts';
 
+/** Por que a IA, que está ligada, não respondeu: acabou o crédito, ou outra falha. */
+export type Outage = 'credit' | 'failure';
 export interface Talk {
   user: User;
+  /** vazio = o servidor não tem IA */
+  outage?: Outage;
   /** a resposta vai ser ouvida: curta e sem listas */
   voice: boolean;
   /** o que a pessoa disse */
@@ -26,7 +30,7 @@ export interface Language {
   intents: Intent[];
   silence: string;
   moduleOff: (moduleName: string) => LocalAnswer;
-  /** não entendeu: procura o assunto nos dados */
+  /** não entendeu: procura o assunto nos dados; se a IA caiu, só avisa (a busca devolveria notas sem relação com a conversa) */
   fallback: (talk: Talk) => LocalAnswer;
   attachmentsSaved: (names: string[]) => string;
 }

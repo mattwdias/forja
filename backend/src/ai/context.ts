@@ -40,7 +40,7 @@ export const nowLine = (user: User): string =>
   `Agora: ${clock(user, Date.now())} (fuso ${user.settings.timezone}). Hoje na API: ${today(user)}. A hora certa é só esta. Na conversa, as falas entre colchetes [dia e hora] mostram quando foram ditas: se a conversa parou e voltou, não repita a hora, o cumprimento nem o conselho de antes ("é tarde", "vai dormir"). Não escreva esses colchetes na resposta.`;
 
 /* ---------- histórico ---------- */
-interface Meta { attachments?: AttachmentDto[]; tools?: ToolUse[] }
+interface Meta { attachments?: AttachmentDto[]; tools?: ToolUse[]; intent?: string; ai_error?: string }
 interface Entry { row: MessageRow; meta: Meta; messages: ChatMessage[]; tokens: number }
 export interface History { summary: string; messages: ChatMessage[]; compacted: boolean }
 export type Summarize = (previous: string, conversation: string) => Promise<string>;
@@ -98,8 +98,10 @@ function personMessage({ content }: MessageRow, meta: Meta, when: string): ChatM
   const files = attachmentNames(meta), text = files ? `${content}\n${files}` : content;
   return text.trim() ? [{ role: 'user', content: when + text }] : [];
 }
+const OUTAGE_INTENTS = new Set(['fallback', 'greeting', 'persona']);
 /** Vai com as ferramentas que usou: sem elas, o modelo vê "Meta criada" sem nenhuma chamada e passa a imitar, dizendo que fez sem fazer. */
-function assistantMessages({ id, content }: MessageRow, { tools = [] }: Meta): ChatMessage[] {
+function assistantMessages({ id, content }: MessageRow, { tools = [], intent = '', ai_error }: Meta): ChatMessage[] {
+  if (ai_error && OUTAGE_INTENTS.has(intent)) return []; // "estou sem a IA agora": quando ela volta, não pode repetir isso
   const calls: ToolCall[] = tools.map(({ name, args = {} }, index) => ({ id: `h${id.slice(0, 8)}_${index}`, type: 'function', function: { name, arguments: JSON.stringify(args) } }));
   return [
     ...(calls.length ? [{ role: 'assistant' as const, content: '', tool_calls: calls }] : []),
