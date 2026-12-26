@@ -2,7 +2,9 @@ import { Component, ElementRef, ViewEncapsulation, afterNextRender, computed, in
 import { RouterLink } from '@angular/router';
 import { clamp } from '../../core/format';
 import { Viewport } from '../../core/viewport';
+import { extensionIcon, openAddress } from '../../model/extensions';
 import { menuScreen, type Screen } from '../../model/navigation';
+import { ExtensionService } from '../../service/extension.service';
 import { InstallService } from '../../service/install.service';
 import { NavigationService } from '../../service/navigation.service';
 import { SessionService } from '../../service/session.service';
@@ -10,6 +12,7 @@ import { TipsService } from '../../service/tips.service';
 import { Icon } from '../../ui/icon/icon';
 import { ModalService } from '../../ui/modal/modal.service';
 import { About } from '../about/about';
+import { Extensions } from '../extensions/extensions';
 import { PreludeService } from '../prelude/prelude.service';
 import { TourService } from '../tour/tour.service';
 
@@ -30,6 +33,9 @@ export class MoreMenu {
   readonly anchor = input.required<DOMRect>();
   readonly closed = output();
 
+  protected readonly extensions = inject(ExtensionService);
+  protected readonly iconOf = extensionIcon;
+  protected readonly openAddress = openAddress;
   protected readonly mobile = inject(Viewport).mobile;
   protected readonly install = inject(InstallService);
   protected readonly prelude = inject(PreludeService);
@@ -44,6 +50,7 @@ export class MoreMenu {
   constructor() { afterNextRender(() => { if (!this.mobile()) this.placeBesideButton(); }); }
 
   protected about(): void { this.modal.open(About); }
+  protected manageExtensions(): void { this.modal.open(Extensions); }
 
   /** Qualquer toque fecha: numa opção, depois de ela agir; fora do menu, na hora. */
   protected onClick(event: Event): void {

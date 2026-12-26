@@ -5,6 +5,7 @@ import { PATHS } from './paths.ts';
 const env = process.env;
 const OPENROUTER = 'https://openrouter.ai/api/v1';
 const viaCdn = env.FORJA_VIA_CDN === '1';
+const publicUrl = (env.FORJA_PUBLIC_URL || `http://localhost:${env.PORT || 3000}`).replace(/\/+$/, '');
 const llmUrl = (env.FORJA_LLM_URL || OPENROUTER).replace(/\/+$/, '');
 
 export const config = {
@@ -25,7 +26,12 @@ export const config = {
   originSecret: viaCdn ? env.FORJA_ORIGIN_SECRET || '' : '',
 
   /** endereço público do app, usado nos links dos e-mails */
-  publicUrl: (env.FORJA_PUBLIC_URL || `http://localhost:${env.PORT || 3000}`).replace(/\/+$/, ''),
+  publicUrl,
+  /** os outros apps do ecossistema (game/extensions.ts); vazio = não aparece */
+  apps: {
+    companion: (env.FORJA_APP_COMPANION_URL || `${publicUrl}/companion.html`).trim(),
+    teacher: (env.FORJA_APP_TEACHER_URL || '').trim(),
+  },
   /** vazio = sem e-mail; 'console' = imprime no terminal; "Sigo <voce@dominio.com>" = Amazon SES */
   mailFrom: (env.FORJA_MAIL_FROM || '').trim(),
 

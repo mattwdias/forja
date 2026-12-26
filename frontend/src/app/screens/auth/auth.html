@@ -10,7 +10,7 @@
 
     @switch (mode()) {
       @case ('busy') { <div class="muted center-text wait"><span class="spin"></span></div> }
-      @case ('info') { <button class="btn pri block mt16" (click)="flow.show('login')">Entrar</button> }
+      @case ('info') { <button class="btn pri block mt16" (click)="leaveNotice()">{{ connect.problem() ? 'Ir para o Sigo' : 'Entrar' }}</button> }
       @case ('sent') { <button class="btn block mt16" (click)="resend()">Reenviar e-mail</button> }
       @default {
         <form class="mt24" ngNativeValidate (ngSubmit)="submit()">

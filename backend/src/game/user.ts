@@ -9,7 +9,10 @@ export interface StoredMusic extends MusicSettings { v: number }
 export interface ShortsState { remaining_ms: number | null; locked_until: number; deck: string[]; seen: string[] }
 /** O que fica em users.settings (JSON). */
 export interface UserSettings {
-  timezone: string; modules: Record<string, boolean>; accent_color: string; background_preset: string; background_dim: number;
+  timezone: string; modules: Record<string, boolean>;
+  /** o que a pessoa adicionou ou tirou do menu (game/extensions.ts) */
+  extensions: Partial<Record<string, boolean>>;
+  accent_color: string; background_preset: string; background_dim: number;
   avatar_media_id: string | null; background_media_id: string | null; sounds_enabled: boolean; paper_diary: boolean; notifications: boolean;
   gamification: boolean; prestige: number; xp_offset: number; good_ego_name: string; bad_ego_name: string; good_ego_profile: string; bad_ego_profile: string;
   start_day: string | null; last_closed_day: string | null; city: string;
@@ -31,7 +34,7 @@ const MUSIC_VERSION = 2;
 
 export function defaultSettings(timezone?: string): UserSettings {
   return {
-    timezone: timezone || 'America/Sao_Paulo', modules: {}, accent_color: '#ffffff', background_preset: 'estacao', background_dim: 0.6,
+    timezone: timezone || 'America/Sao_Paulo', modules: {}, extensions: {}, accent_color: '#ffffff', background_preset: 'estacao', background_dim: 0.6,
     avatar_media_id: null, background_media_id: null, sounds_enabled: true, paper_diary: false, notifications: true,
     gamification: false, prestige: 0, xp_offset: 0, good_ego_name: 'Titã', bad_ego_name: 'Sombra', good_ego_profile: '', bad_ego_profile: '',
     start_day: null, last_closed_day: null, city: '',

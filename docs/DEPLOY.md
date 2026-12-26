@@ -93,6 +93,7 @@ aws ssm put-parameter --name /forja/env/FORJA_LLM_KEY --type SecureString --valu
 |---|---|
 | `FORJA_ORIGIN_SECRET` | segredo que o CloudFront manda à API; sem ele a API recusa (criado pelo bootstrap) |
 | `FORJA_PUBLIC_URL` | endereço do site: vai nos links dos e-mails, e a biometria fica presa a ele (mudou o endereço, cada pessoa cadastra de novo) |
+| `FORJA_APP_COMPANION_URL`, `FORJA_APP_TEACHER_URL` | endereços do Sigo Companion e do Teacher, com a barra no fim: é o que os põe em **… → Extensões** e deixa entrar com a conta do Sigo |
 | `FORJA_MAIL_FROM` | remetente dos e-mails (verificado no SES). Sem ele, cadastro não pede confirmação e "esqueci a senha" fica desligado |
 | `FORJA_LLM_KEY` | liga a IA do assistente: a senha do servidor do modelo ou a chave do OpenRouter |
 | `FORJA_LLM_URL`, `FORJA_LLM_MODEL`, `FORJA_LLM_REASONING` | outro servidor de IA, o modelo e quanto ele pensa antes de responder (`low` por padrão) |

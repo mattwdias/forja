@@ -1,10 +1,11 @@
 // Voz. Ouvir (detector de fala + Bem-te-vi, Moonshine ou Whisper) e falar (Paradee) rodam no aparelho, no navegador. O servidor entrega os arquivos
 // dos modelos (/ai/..., voice/model-files.ts) e converte texto em fonemas (voice/phonemes.ts). Nenhuma chamada de IA é gasta com áudio.
+import { TRANSFORMERS } from '../../../../shared/voice-models.ts';
 import { moduleRoutes } from '../../http/router.ts';
 import { list, read, text } from '../../http/validate.ts';
 import { badRequest } from '../../lib/errors.ts';
 import { isEn } from '../../lib/lang.ts';
-import { cachedSize, cachedTotal, TRANSFORMERS } from '../../voice/model-files.ts';
+import { cachedSize, cachedTotal } from '../../voice/model-files.ts';
 import { loadPhonemes, phonemesStatus, speechOf, speechOfSentences } from '../../voice/phonemes.ts';
 
 const route = moduleRoutes('voice');
@@ -34,7 +35,7 @@ route('GET', '/api/voice', {
 }));
 
 route('POST', '/api/voice/phonemize', {
-  async: true, tag: 'Voice',
+  async: true, tag: 'Voice', apps: ['companion'],
   summary: 'Texto (pode ser Markdown) → frases prontas para falar, com os fonemas de cada uma na língua do app. Ou "texts" para converter várias frases já separadas.',
   body: { text: 'Bom dia! Você tem 3 lembretes hoje, o primeiro às 9h.' },
 }, async ({ body }) => {

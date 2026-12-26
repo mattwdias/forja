@@ -12,7 +12,7 @@ import { DAY, HOUR, iso, MINUTE } from '../../lib/dates.ts';
 import { badRequest, conflict, HttpError } from '../../lib/errors.ts';
 import { randomHex, sha256, uid } from '../../lib/util.ts';
 
-const LINKS: Record<MailTokenKind, { page: string; lifetime: number }> = {
+const LINKS: Record<Exclude<MailTokenKind, 'app'>, { page: string; lifetime: number }> = {
   verify: { page: 'confirm-email', lifetime: DAY }, reset: { page: 'reset-password', lifetime: HOUR }, email: { page: 'confirm-new-email', lifetime: HOUR },
 };
 const isEmail = (text: string): boolean => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(text);
@@ -25,13 +25,13 @@ export const signIn = (userId: string) => ({ ...issueToken(userId), user: userDt
 
 /* ---------- links por e-mail ---------- */
 /** Cria um link novo e invalida os anteriores do mesmo tipo. */
-function newLink(userId: string, kind: MailTokenKind, email?: string): string {
+function newLink(userId: string, kind: keyof typeof LINKS, email?: string): string {
   const token = crypto.randomBytes(32).toString('base64url'), now = Date.now(), { page, lifetime } = LINKS[kind];
   run('DELETE FROM auth_tokens WHERE user_id = ? AND kind = ?', userId, kind);
   insert('auth_tokens', { id: randomHex(8), user_id: userId, kind, token_hash: sha256(token), email, created_at: now, expires_at: now + lifetime });
   return `${config.publicUrl}/#/${page}?token=${token}`;
 }
-const consumeToken = (token: string, kind: MailTokenKind): MailToken => transaction(() => {
+export const consumeToken = (token: string, kind: MailTokenKind): MailToken => transaction(() => {
   const row = one<MailToken>('SELECT * FROM auth_tokens WHERE token_hash = ? AND kind = ? AND used_at IS NULL AND expires_at > ?', sha256(token), kind, Date.now());
   if (!row) throw new HttpError(400, 'invalid_token', 'Este link é inválido, já foi usado ou expirou. Peça um novo.');
   run('UPDATE auth_tokens SET used_at = ? WHERE id = ?', Date.now(), row.id);
@@ -85,7 +85,7 @@ export function resetPassword(token: string, password: string) {
   if (password.length < MIN_PASSWORD) throw badRequest(`A senha precisa ter pelo menos ${MIN_PASSWORD} caracteres`);
   const { user_id } = consumeToken(token, 'reset');
   run('UPDATE users SET password_hash = ?, email_verified_at = COALESCE(email_verified_at, ?) WHERE id = ?', hashPassword(password), Date.now(), user_id);
-  run("DELETE FROM api_tokens WHERE user_id = ? AND kind = 'session'", user_id);
+  run("DELETE FROM api_tokens WHERE user_id = ? AND kind IN ('session', 'app')", user_id);
   run('DELETE FROM passkeys WHERE user_id = ?', user_id);
   return signIn(user_id);
 }

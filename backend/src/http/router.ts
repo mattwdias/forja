@@ -7,11 +7,13 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { config } from '../config.ts';
 import { transaction } from '../db/db.ts';
 import { closeDays } from '../game/day-close.ts';
+import type { AppId } from '../game/extensions.ts';
 import type { User } from '../game/user.ts';
 import { effectsOf, startXp, type XpContext } from '../game/xp.ts';
+import { HttpError } from '../lib/errors.ts';
 import { langFromHeader, runInLang } from '../lib/lang.ts';
 import { authenticate } from './session.ts';
-import { withStore } from './store.ts';
+import { INNER_PROOF, INNER_PROOF_HEADER, withStore } from './store.ts';
 
 export type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 type ParamNames<Path> = Path extends `${string}:${infer Name}/${infer Rest}` ? Name | ParamNames<Rest> : Path extends `${string}:${infer Name}` ? Name : never;
@@ -27,6 +29,8 @@ export interface RouteInfo {
   query?: Record<string, string>;
   /** corpo de exemplo, para o catálogo */
   body?: unknown;
+  /** os outros apps do ecossistema que podem chamar com o token deles; sem isso, só o Sigo (e os tokens de API) */
+  apps?: AppId[];
   /** aceita corpo binário até este tamanho (upload de arquivo) */
   raw?: string;
 }
@@ -70,6 +74,7 @@ const serveRoute = (entry: CatalogRoute, handler: (call: BaseCall<string> & { us
         const call: Parameters<typeof handler>[0] = { req, res, body: req.body || {}, params: req.params, query: req.query as Record<string, string | undefined> };
         if (entry.auth) {
           call.user = authenticate(req);
+          requireReach(entry, call.user, req);
           closeDays(call.user);
           call.xp = startXp(call.user);
         }
@@ -80,6 +85,12 @@ const serveRoute = (entry: CatalogRoute, handler: (call: BaseCall<string> & { us
       if (answer && !res.headersSent) res.status(entry.status ?? 200).json(answer);
     } catch (error) { next(error); }
   };
+
+/** O token de outro app só alcança as rotas marcadas para ele: o Companion conversa, mas não lê o cofre nem troca a senha. */
+function requireReach({ apps }: CatalogRoute, { token }: User, req: Request): void {
+  if (token?.kind !== 'app' || apps?.includes(token.name as AppId) || req.get(INNER_PROOF_HEADER) === INNER_PROOF) return;
+  throw new HttpError(403, 'app_not_allowed', `The "${token.name}" app cannot use this route.`);
+}
 
 // [finance] POST /api/finance/entries 201 84ms
 function logWhenDone(entry: CatalogRoute, req: Request, res: Response): void {

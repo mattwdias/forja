@@ -82,7 +82,7 @@ route('POST', '/api/auth/login', {
   return auth.login(email, password);
 });
 
-route('POST', '/api/auth/logout', { tag: 'Auth', summary: 'Invalida o token usado nesta requisição.' }, ({ user }) => {
+route('POST', '/api/auth/logout', { tag: 'Auth', apps: ['companion'], summary: 'Invalida o token usado nesta requisição.' }, ({ user }) => {
   remove('api_tokens', user.token!.id);
   return { logged_out: true };
 });
@@ -95,7 +95,7 @@ route('POST', '/api/auth/password', {
 });
 
 /* ---------- tokens ---------- */
-route('GET', '/api/auth/me', { tag: 'Auth', summary: 'Quem é o dono do token, e de que tipo é o token.' }, ({ user }) => auth.whoAmI(user));
+route('GET', '/api/auth/me', { tag: 'Auth', apps: ['companion'], summary: 'Quem é o dono do token, e de que tipo é o token.' }, ({ user }) => auth.whoAmI(user));
 
 route('POST', '/api/auth/tokens', {
   status: 201, tag: 'Auth', summary: 'Cria um token de API sem validade, para um agente de IA ou script. O valor só aparece nesta resposta.', body: { name: 'meu-agente' },

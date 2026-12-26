@@ -1,10 +1,11 @@
 // O servidor HTTP: segurança da entrada, rotas da API, arquivos e o site. Roda igual no computador e na Lambda.
-import express, { type ErrorRequestHandler, type RequestHandler } from 'express';
+import express, { type ErrorRequestHandler, type NextFunction, type Request, type RequestHandler, type Response } from 'express';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { config } from '../config.ts';
 import { HttpError } from '../lib/errors.ts';
+import { appOrigins } from '../game/extensions.ts';
 import '../modules/index.ts';
 import { PATHS } from '../paths.ts';
 import { serveModelFiles } from '../voice/model-files.ts';
@@ -15,6 +16,7 @@ export const app = express();
 app.disable('x-powered-by');
 if (config.trustProxy) app.set('trust proxy', config.trustProxy);
 if (config.originSecret) app.use(onlyFromCdn(Buffer.from(config.originSecret)));
+app.use('/api', allowOtherApps);
 app.use(express.json({ limit: '12mb' }));
 app.use(router);
 serveModelFiles(app);
@@ -30,6 +32,15 @@ function onlyFromCdn(secret: Buffer): RequestHandler {
     if (req.path === '/api/health' || (given.length === secret.length && crypto.timingSafeEqual(given, secret))) return next();
     res.status(403).json(errorBody('forbidden', 'Acesso direto não permitido.'));
   };
+}
+
+/** Os outros apps do ecossistema moram em endereços próprios e chamam a API de lá. O navegador pergunta antes (OPTIONS) e guarda a resposta por 2 horas. */
+function allowOtherApps(req: Request, res: Response, next: NextFunction): void {
+  const origin = req.get('origin');
+  if (!origin || !appOrigins.has(origin)) return next();
+  res.vary('Origin').set('Access-Control-Allow-Origin', origin);
+  if (req.method !== 'OPTIONS') return next();
+  res.set({ 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'authorization, content-type, x-lang', 'Access-Control-Max-Age': '7200' }).status(200).end();
 }
 
 /** O que tem hash no nome nunca muda; páginas, service worker e workers de voz são conferidos a cada abertura (as mesmas regras do infra/deploy.sh). */

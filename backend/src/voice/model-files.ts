@@ -1,44 +1,22 @@
 // Os arquivos de IA da voz, que roda no aparelho: o runtime (Transformers.js + ONNX Runtime Web) e os modelos.
 // O servidor baixa cada arquivo uma vez (Hugging Face e jsDelivr), guarda em data/ai e entrega daqui: os aparelhos não falam
-// com serviços de fora e, na rede de casa, o download é rápido. Só passa o que está nas listas abaixo, na revisão testada.
+// com serviços de fora e, na rede de casa, o download é rápido. Só passa o que está em shared/voice-models.ts, na revisão testada.
 import type { Express, Request, Response } from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
+import { MODEL_REVISIONS, modelSource } from '../../../shared/voice-models.ts';
 import { config } from '../config.ts';
 import { messageOf, randomHex, sum } from '../lib/util.ts';
 
-export const TRANSFORMERS = '4.3.2';
-const MODEL_REVISIONS: Record<string, string> = {
-  'onnx-community/silero-vad': 'e71cae966052b992a7eca6b17738916ce0eca4ec',
-  'marcelolx/bemtevi': 'f8f05f54a1b63b8edb8c8886d2b33e3908ea459e',
-  'onnx-community/whisper-base': '27a07b4b52b3a4c5886134bb4320e93e1a4bbc7c',
-  'onnx-community/whisper-small': '36050c46d777d46dc4b5f43f6d90574fc38f8732',
-  'onnx-community/moonshine-base-ONNX': 'b1e9b6aae3c3c7298f10c3798393fdf38e8fbbad',
-  'onnx-community/wespeaker-voxceleb-resnet34-LM': '6a61a1833ff2583aabeba044f5c8221f00b67ceb',
-  'eraldohug/Paradee-8M-PtBr': '413c93ca4bb77182e5c1962b7a8aded331da8a6a',
-  'sahilmahendrakar/Paradee-8M-v1.3': 'b569f5efb789af5ba643a44af348427242ceb784',
-};
-const RUNTIME_FILES = [
-  new RegExp(`^@huggingface/transformers@${TRANSFORMERS.replace(/\./g, '\\.')}/dist/transformers\\.min\\.js$`),
-  /^onnxruntime-web@[\w.-]+\/dist\/ort-wasm-simd-threaded(\.asyncify|\.jsep|\.jspi)?\.(mjs|wasm)$/,
-];
-
 export function serveModelFiles(app: Express): void {
-  app.get(/^\/ai\/hf\/([\w.-]+\/[\w.-]+)\/resolve\/[\w.%-]+\/(.+)$/, (req, res) => {
-    const { 0: repo = '', 1: file = '' } = req.params as Record<number, string>, revision = MODEL_REVISIONS[repo];
-    if (!revision || !isSafe(file)) return void res.status(404).end();
-    void serve(req, res, `https://huggingface.co/${repo}/resolve/${revision}/${file}`, path.join(config.voiceModels, 'hf', repo, revision, file));
-  });
-  app.get(/^\/ai\/npm\/(.+)$/, (req, res) => {
-    const { 0: file = '' } = req.params as Record<number, string>;
-    if (!RUNTIME_FILES.some(allowed => allowed.test(file)) || hasParent(file)) return void res.status(404).end();
-    void serve(req, res, `https://cdn.jsdelivr.net/npm/${file}`, path.join(config.voiceModels, 'npm', file));
+  app.get(/^(\/ai\/.+)$/, (req, res) => {
+    const source = modelSource((req.params as Record<number, string>)[0] ?? '');
+    if (!source) return void res.status(404).end();
+    void serve(req, res, source.url, path.join(config.voiceModels, source.saved));
   });
 }
-const hasParent = (file: string): boolean => file.split('/').includes('..');
-const isSafe = (file: string): boolean => /^[\w.-]+(\/[\w.-]+)*$/.test(file) && !hasParent(file);
 
 /** Quantos bytes de cada modelo já estão guardados aqui. */
 export const cachedSize = (repo: string): number => sizeOf(path.join(config.voiceModels, 'hf', repo, MODEL_REVISIONS[repo] ?? ''));

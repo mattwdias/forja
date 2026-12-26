@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS api_tokens (
   user_id      TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   token_hash   TEXT NOT NULL UNIQUE,            -- só o hash SHA-256 fica salvo
   name         TEXT NOT NULL DEFAULT 'session',
-  kind         TEXT NOT NULL DEFAULT 'session',  -- session | api
+  kind         TEXT NOT NULL DEFAULT 'session',  -- session | api | app (outro app do ecossistema; name = id dele)
   created_at   INTEGER NOT NULL,
   last_used_at INTEGER,
   expires_at   INTEGER                            -- NULL = não expira (tokens de API)
@@ -388,7 +388,7 @@ CREATE TABLE IF NOT EXISTS persona_sources (
 CREATE TABLE IF NOT EXISTS auth_tokens (
   id         TEXT PRIMARY KEY,
   user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  kind       TEXT NOT NULL,              -- verify | reset | email
+  kind       TEXT NOT NULL,              -- verify | reset | email | app
   token_hash TEXT NOT NULL UNIQUE,
   email      TEXT,                       -- novo e-mail (kind = email)
   created_at INTEGER NOT NULL,

@@ -2,13 +2,14 @@ import { Component, computed, inject, resource, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { canUsePasskey } from '../../core/passkey';
 import { PreludeService } from '../../layout/prelude/prelude.service';
-import { ApiError } from '../../service/api.service';
+import { ApiError, ApiService } from '../../service/api.service';
 import { AuthService } from '../../service/auth.service';
 import { ToastService } from '../../service/toast.service';
 import { Field } from '../../ui/field/field';
 import { Icon } from '../../ui/icon/icon';
 import { LanguageSwitch } from '../../ui/language-switch/language-switch';
 import { AuthFlowService, type AuthMode } from './auth-flow.service';
+import { ConnectService } from './connect.service';
 
 const TITLES: Record<AuthMode, string> = {
   login: 'Entrar no Sigo', register: 'Criar conta', forgot: 'Esqueci a senha', sent: 'Confirme seu e-mail', reset: 'Nova senha', busy: 'Um instante…', info: '',
@@ -28,13 +29,21 @@ const SUBMIT: Partial<Record<AuthMode, string>> = { login: 'Entrar', register: '
 })
 export class Auth {
   protected readonly flow = inject(AuthFlowService);
+  private readonly api = inject(ApiService);
   private readonly auth = inject(AuthService);
   private readonly prelude = inject(PreludeService);
   private readonly toast = inject(ToastService);
 
-  protected readonly mode = computed(() => this.flow.screen().mode);
-  protected readonly title = computed(() => this.flow.screen().title ?? TITLES[this.mode()]);
-  protected readonly subtitle = computed(() => this.flow.screen().text ?? SUBTITLES[this.mode()]);
+  protected readonly connect = inject(ConnectService);
+
+  /** Já com a conta aberta e a caminho de outro app, não há o que preencher. */
+  protected readonly mode = computed((): AuthMode => !this.connect.request() || !this.api.token() ? this.flow.screen().mode : this.connect.problem() ? 'info' : 'busy');
+  protected readonly title = computed(() => {
+    const app = this.connect.request()?.name;
+    if (app && this.api.token()) return this.connect.problem() ? `Não deu para abrir o ${app}` : `Abrindo o ${app}…`;
+    return this.flow.screen().title ?? (app && this.mode() === 'login' ? `Entrar no ${app}` : TITLES[this.mode()]);
+  });
+  protected readonly subtitle = computed(() => this.connect.problem() || (this.flow.screen().text ?? (this.connect.request() && this.mode() === 'login' ? 'Com a sua conta do Sigo.' : SUBTITLES[this.mode()])));
   protected readonly submitLabel = computed(() => SUBMIT[this.mode()]);
   protected readonly asksEmail = computed(() => this.mode() !== 'reset');
   protected readonly asksPassword = computed(() => this.mode() !== 'forgot');
@@ -55,10 +64,10 @@ export class Auth {
         this.flow.show('login');
         this.toast.show('Senha alterada. Você já está dentro.');
       } else if (mode === 'register') {
-        if (await this.auth.register({ email, password, name: this.name() })) this.flow.show('sent'); else this.prelude.show();
+        if (await this.auth.register({ email, password, name: this.name() })) this.flow.show('sent'); else this.enter();
       } else {
         await this.auth.login({ email, password });
-        this.prelude.show();
+        this.enter();
       }
       this.password.set('');
     } catch (error) {
@@ -72,9 +81,13 @@ export class Auth {
 
   protected async enterWithBiometrics(): Promise<void> {
     this.waiting.set(true);
-    try { await this.auth.loginWithPasskey(); this.prelude.show(); } catch (error) { this.toast.error(error); }
+    try { await this.auth.loginWithPasskey(); this.enter(); } catch (error) { this.toast.error(error); }
     finally { this.waiting.set(false); }
   }
+  /** Entrou: volta para o app que pediu a conta ou abre o Sigo. */
+  private enter(): void { if (this.connect.request()) void this.connect.goBack(); else this.prelude.show(); }
+  /** O botão do aviso: fica no Sigo, se não deu para voltar ao app, ou vai para o formulário de entrar. */
+  protected leaveNotice(): void { if (this.connect.problem()) this.connect.cancel(); else this.flow.show('login'); }
   protected async resend(): Promise<void> {
     try {
       await this.auth.resendVerification(this.flow.email());

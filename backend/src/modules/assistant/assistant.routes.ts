@@ -51,7 +51,7 @@ route('POST', '/api/assistant/roteiro/start', {
 });
 
 route('GET', '/api/assistant/conversations/:id', {
-  tag: 'Assistant', summary: 'Uma conversa com todas as mensagens.',
+  tag: 'Assistant', apps: ['companion'], summary: 'Uma conversa com todas as mensagens.',
 }, ({ user, params }) => conversations.withMessages(user, params.id));
 
 route('PATCH', '/api/assistant/conversations/:id', {
@@ -67,7 +67,7 @@ route('DELETE', '/api/assistant/conversations/:id', {
 const MESSAGE = { content: text, conversation_id: text, persona_id: text, voice: bool, attachment_ids: list, stream: bool };
 
 route('POST', '/api/assistant/messages', {
-  async: true, tag: 'Assistant',
+  async: true, tag: 'Assistant', apps: ['companion'],
   summary: 'Manda uma mensagem e recebe a resposta. Com stream=true a resposta vem em NDJSON, uma linha por evento: start, tool (cada ferramenta que a IA usa), ping (a cada 10 s), done (o mesmo { data, effects } do modo normal) ou error. Sem conversation_id, abre uma conversa nova, com o Sigo ou com a persona de persona_id (GET /api/personas). voice=true pede resposta curta, boa para ouvir, e a resposta traz reply.speech (frases com fonemas para a voz do aparelho). attachment_ids anexa arquivos enviados antes em /api/assistant/attachments (content pode ficar vazio); com a IA ligada, ela lê fotos, PDFs e arquivos de texto. A resposta diz quem respondeu (brain: ai ou local), quais ferramentas foram usadas e o que foi criado (lembretes, notas).',
   body: { content: 'Me lembra de ligar pro dentista amanhã às 10h', conversation_id: null, persona_id: null, voice: false, attachment_ids: [] },
 }, async ({ user, xp, body, req, res }) => {
