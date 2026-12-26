@@ -31,8 +31,8 @@ export interface Calibration { onLoading(loading: Loading): void; onReady(): voi
 const IDLE_MS = 3 * 60_000; // ninguém fala há 3 min: desliga (bateria)
 const QUICK_END_MS = 1_000, MAX_WAIT_MS = 5_000;
 const OTHER_VOICE_MS = 2_500;
-/** Em inglês, voz masculina americana (Puck); em português, a Dora. */
-const VOICE = EN ? 'am_puck' : 'pf_dora';
+/** Em inglês, voz masculina americana (Puck); em português, o Alex. */
+const VOICE = EN ? 'am_puck' : 'pm_alex';
 
 /**
  * Conversa por voz, sem as mãos: ouve, manda, fala a resposta e volta a ouvir, até tocar em parar.

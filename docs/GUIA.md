@@ -52,7 +52,7 @@ Ouvir e falar rodam **no seu aparelho**, dentro do navegador, sem gastar chamada
 | Detectar fala | Silero VAD | 2 MB | processador |
 | Ouvir (transcrever) | **Rápido** (padrão): Bem-te-vi em português, Moonshine em inglês. Em português, **Com inglês** (Whisper base) entende palavras como "dashboard" e "feedback"; **Preciso** (Whisper small) é o que menos erra e o mais lento | 48 MB (Bem-te-vi), 63 MB (Moonshine), 77 a 410 MB (Whisper) | processador (WebAssembly); o Whisper também na placa de vídeo (WebGPU) |
 | Saber se é você (opcional) | WeSpeaker ResNet34 | 7 MB | processador |
-| Falar | Paradee 8M, uma versão do Kokoro dez vezes menor. Vozes Dora e Alex; em inglês, Puck e Heart | 8,5 MB | processador, em qualquer aparelho |
+| Falar | Paradee 8M, uma versão do Kokoro dez vezes menor. Vozes Alex (padrão) e Dora; em inglês, Puck e Heart | 8,5 MB | processador, em qualquer aparelho |
 | Texto → fonemas | eSpeak NG (pt-br) | fica no servidor | servidor do Sigo (~1 ms por frase) |
 
 Como o modo voz se comporta:
@@ -140,7 +140,7 @@ Um app à parte, só para conversar com o Sigo: abre em `companion.html` (no men
 É de propósito mínimo: **login, chat e voz**, mais nada. Sem fundo, sem cartões, sem abas; claro ou escuro conforme o aparelho, em português ou inglês (o mesmo idioma do app).
 
 - **Chat:** escreva e o Sigo responde com os seus dados (o dia, o checklist, metas, lembretes…). A conversa continua quando você volta; **+** começa outra e a seta sai da conta.
-- **Voz:** com a caixa vazia, o botão é o **mic**. Tocou, a conversa vira voz e segue sozinha: você fala, ele responde falando e volta a ouvir, até você tocar em parar (ou 3 minutos sem ninguém falar). Falou por cima, ele para e escuta. Diga **pare de falar** (ou **stop talking**), ou toque no círculo, e ele cala e continua ouvindo. Ouve com o mesmo motor do modo voz do app (no aparelho) e fala com a voz do Sigo: em inglês, uma voz masculina americana (Puck); em português, a Dora. Na primeira vez os modelos baixam (uns 60 MB em português, ou 75 MB em inglês; uma vez só): a legenda mostra quanto falta, e um som avisa quando já dá para falar. A tela fica acesa durante o modo voz. O atalho **Modo voz** do ícone já abre falando. O botão de pessoa ao lado do parar liga **Só a minha voz**: na primeira vez ele pede para ler 4 frases, e a calibragem do Companion instalado no iPhone é separada da do app.
+- **Voz:** com a caixa vazia, o botão é o **mic**. Tocou, a conversa vira voz e segue sozinha: você fala, ele responde falando e volta a ouvir, até você tocar em parar (ou 3 minutos sem ninguém falar). Falou por cima, ele para e escuta. Diga **pare de falar** (ou **stop talking**), ou toque no círculo, e ele cala e continua ouvindo. Ouve com o mesmo motor do modo voz do app (no aparelho) e fala com a voz do Sigo: em inglês, uma voz masculina americana (Puck); em português, uma masculina brasileira (Alex). Na primeira vez os modelos baixam (uns 60 MB em português, ou 75 MB em inglês; uma vez só): a legenda mostra quanto falta, e um som avisa quando já dá para falar. A tela fica acesa durante o modo voz. O atalho **Modo voz** do ícone já abre falando. O botão de pessoa ao lado do parar liga **Só a minha voz**: na primeira vez ele pede para ler 4 frases, e a calibragem do Companion instalado no iPhone é separada da do app.
 - **Claro ou escuro:** segue o aparelho. O sol ou a lua no topo troca, e a escolha fica guardada; se você voltar para o mesmo tema do aparelho, ele volta a seguir o aparelho.
 - Link para uma tela numa resposta abre o Sigo completo nessa tela.
 
