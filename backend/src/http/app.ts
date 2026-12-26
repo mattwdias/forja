@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { config } from '../config.ts';
 import { HttpError } from '../lib/errors.ts';
-import { appOrigins } from '../game/extensions.ts';
+import { addressOf, appOrigins } from '../game/extensions.ts';
 import '../modules/index.ts';
 import { PATHS } from '../paths.ts';
 import { serveModelFiles } from '../voice/model-files.ts';
@@ -21,6 +21,8 @@ app.use(express.json({ limit: '12mb' }));
 app.use(router);
 serveModelFiles(app);
 app.get('/media/:id', serveMedia);
+// o Companion morava aqui: quem guardou o link ou instalou o app antigo chega ao novo (o que vem depois do # segue junto)
+app.get('/companion.html', (_req, res) => res.redirect(addressOf('companion') || './'));
 if (fs.existsSync(PATHS.site)) app.use(express.static(PATHS.site, { setHeaders: (res, file) => res.set('Cache-Control', siteCache(path.basename(file))) }));
 app.use('/api', (req, res) => void res.status(404).json(errorBody('not_found', `No route ${req.method} ${req.originalUrl}. See GET /api for the full list.`)));
 app.use(errorHandler());

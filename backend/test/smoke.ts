@@ -464,9 +464,10 @@ async function biometrics(): Promise<void> {
 }
 
 /* ---------- extensões e o login dos outros apps ---------- */
-{
-  const list = () => get<ExtensionDto[]>('/api/extensions'), listed = await list(), companion = listed.find(({ id }) => id === 'companion');
-  check('o Companion já vem adicionado', companion?.added === true, listed);
+const listed = await get<ExtensionDto[]>('/api/extensions'), companion = listed.find(({ id }) => id === 'companion');
+if (!companion) console.log('  (sem FORJA_APP_COMPANION_URL no servidor: pulando as extensões)');
+else {
+  check('o Companion já vem adicionado', companion.added === true, listed);
   await call('PUT', '/api/extensions/companion', { added: false });
   check('tirar do menu fica guardado', (await get<StateDto>('/api/state')).extensions.find(({ id }) => id === 'companion')?.added === false);
   await call('PUT', '/api/extensions/companion', { added: true });
@@ -510,9 +511,12 @@ async function biometrics(): Promise<void> {
   if (listed.some(({ id }) => id === 'teacher')) check('o Teacher recebe só quem é a pessoa, sem token', !(await trade(await connect('teacher'))).session);
 
   const ask = (from: string) => fetch(base + '/api/assistant/messages', { method: 'OPTIONS', headers: { origin: from, 'access-control-request-method': 'POST', ...origin } });
-  const theirs = new URL(companion!.url).origin;
+  const theirs = new URL(companion.url).origin;
   check('o navegador deixa o Companion chamar a API', (await ask(theirs)).headers.get('access-control-allow-origin') === theirs);
   check('e só ele', !(await ask('https://outro.exemplo.com')).headers.has('access-control-allow-origin'));
+
+  const old = await fetch(base + '/companion.html', { redirect: 'manual', headers: origin });
+  check('o link antigo do Companion leva ao novo', old.status === 302 && old.headers.get('location') === companion.url, old.headers.get('location'));
 }
 
 /* ---------- senha, backup e sair ---------- */

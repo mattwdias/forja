@@ -90,7 +90,7 @@ Se o `npm install` reclamar ao compilar o `better-sqlite3` (acontece com versõe
 | `npm run start:rede` | Igual ao start, mas aberto para o celular no mesmo Wi-Fi (mostra o endereço) |
 | `npm run migrar` | Cria a conta preenchida com o vida-pessoal (`--email`, `--senha`, `--refazer`) |
 | `npm run dev` | Servidor reiniciando sozinho a cada mudança no backend |
-| `npm run build` | Confere os tipos (backend e frontend) e gera o app web em `frontend/dist` (Angular) e o companion em `frontend/dist/companion.html` |
+| `npm run build` | Confere os tipos (backend e frontend) e gera o app web em `frontend/dist` (Angular) |
 | `npm --prefix frontend start` | Só o frontend, recarregando a cada mudança, em http://localhost:4200 (com o servidor em :3000) |
 | `npm run docs` | Regera `docs/API.md` a partir das rotas do código |
 | `npm test` | Passa por todas as rotas da API (com o servidor rodando) |
@@ -159,16 +159,15 @@ forja/
 │   ├── src/app/layout/      o que envolve as telas: barra lateral, menu Mais, Tour, prelúdio, player
 │   ├── src/app/core/        datas, imagens, .zip, Markdown e i18n/ (o dicionário de inglês)
 │   ├── src/styles/          cores, medidas e estilos comuns
-│   ├── src/voice/           ouvir e falar no aparelho, para o app e para o companion
+│   ├── src/voice/           ouvir e falar no aparelho (o Sigo Companion copia daqui)
 │   ├── src/workers/         workers de voz (voz-ouvido, voz-fala, voz-microfone) e a rede deles
-│   ├── src/companion/       o Sigo Companion: só login, chat e voz, em TypeScript puro
-│   ├── public/              ícones, manifests (Sigo e Sigo Companion), service worker e a foto de fundo padrão
+│   ├── public/              ícones, manifest, service worker e a foto de fundo padrão
 │   ├── test/                testes unitários (npm run test:unit) e ui.py (o app no navegador, como uma pessoa)
-│   ├── build-extras.mjs     depois do Angular: workers, companion e a versão do service worker
+│   ├── build-extras.mjs     depois do Angular: workers e a versão do service worker
 │   └── dist/                o que o servidor entrega (gerado, fora do git)
 └── docs/
     ├── API.md               um curl para cada uma das rotas
-    ├── DETALHES.md          o que não dá para adivinhar no código, por assunto (marca, IA, backup, companion, idiomas)
+    ├── DETALHES.md          o que não dá para adivinhar no código, por assunto (marca, IA, backup, idiomas)
     ├── GUIA.md              como o sistema funciona: módulos, assistente, celular, XP, metas, notas, vídeos
     ├── VOZ.md               a voz no aparelho por dentro: modelos, fonemas, downloads, medições e o que falta
     ├── ARQUITETURA.md       o Sigo na AWS por dentro: desenhos, divisão das peças e as decisões de custo zero

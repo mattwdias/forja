@@ -1,4 +1,4 @@
-// A biometria do aparelho (passkey): a conversa com o navegador, para o app e para o Companion.
+// A biometria do aparelho (passkey): a conversa com o navegador.
 // A digital e o rosto nunca saem do aparelho; quem confere a assinatura é o servidor (backend: http/webauthn.ts).
 import type { PasskeySignInOptions, PasskeySignUpOptions } from '../model/api.types';
 

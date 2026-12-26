@@ -71,7 +71,7 @@ Ele cria a pilha `forja` (CloudFormation, `infra/forja.yml`), guarda a configura
 
 `.github/workflows/deploy.yml` roda o smoke (300 chamadas contra um banco de teste) e, se passar, `infra/deploy.sh`:
 
-1. gera o frontend (`npm run build`: confere os tipos e monta o Angular, os workers de voz e o companion);
+1. gera o frontend (`npm run build`: confere os tipos e monta o Angular e os workers de voz);
 2. junta o TypeScript do backend num arquivo só (`lambda.mjs`, com o esbuild), empacota para as Lambdas (o `better-sqlite3` já traz o binário pronto para Linux, nada é compilado) e troca o código das 3;
 3. gera as rotas do API Gateway a partir do catálogo e publica no estágio `prod`;
 4. envia o site para o S3 (o que tem hash no nome fica um ano em cache; as páginas são conferidas sempre) e limpa o cache do CloudFront;

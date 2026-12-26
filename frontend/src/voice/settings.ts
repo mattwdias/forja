@@ -24,7 +24,7 @@ const LIGHT = { stt: 'fast', device: 'auto' } as const satisfies Partial<VoiceSe
 /** Se nem isso couber: também sem a voz do Sigo. */
 const LIGHTEST = { ...LIGHT, voice: SYSTEM_VOICE } as const;
 
-/** Ficam no aparelho (cada um tem a sua placa de vídeo e o seu microfone); o app e o companion usam as mesmas. */
+/** Ficam no aparelho (cada um tem a sua placa de vídeo e o seu microfone); o Sigo e o Companion, cada um as suas. */
 export function loadVoiceSettings(light = isLightDevice()): VoiceSettings {
   const defaults = light ? { ...DEFAULTS, ...LIGHT } : DEFAULTS;
   try {
