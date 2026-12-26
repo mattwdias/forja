@@ -1,7 +1,7 @@
 <div class="layout">
   <aside class="side" [class.dense]="ladder().dense" aria-label="Navegação principal">
     @if (hasChannel()) {
-      <button class="navbtn channel" (click)="channel.open()" aria-label="Canalizar"><sigo-icon name="rocket" /><span class="tip">Canalizar</span></button>
+      <button class="navbtn channel" (click)="channel.open()" aria-label="Fluir"><sigo-icon name="rocket" /><span class="tip">Fluir <small>Bateu a vontade?</small></span></button>
     }
     <div class="sep"></div>
     @for (group of ladder().groups; track group.name) {
@@ -37,7 +37,7 @@
 
   <nav class="bottombar" aria-label="Navegação">
     @for (item of bottom().left; track item.id) { <a [routerLink]="'/' + item.id" [class.on]="menuItem() === item.id"><sigo-icon [name]="item.icon" [size]="21" />{{ item.name }}</a> }
-    @if (hasChannel()) { <button class="center" (click)="channel.open()" aria-label="Canalizar"><sigo-icon name="rocket" [size]="24" /></button> }
+    @if (hasChannel()) { <button class="center" (click)="channel.open()" aria-label="Fluir"><sigo-icon name="rocket" [size]="24" /></button> }
     @for (item of bottom().right; track item.id) { <a [routerLink]="'/' + item.id" [class.on]="menuItem() === item.id"><sigo-icon [name]="item.icon" [size]="21" />{{ item.name }}</a> }
     <button class="more" [class.on]="!bottom().ids.includes(menuItem())" (click)="toggleMore($event)"><sigo-icon name="grid" [size]="21" />Mais</button>
   </nav>

@@ -13,7 +13,7 @@ export const MODULES: ModuleDto[] = [
   { id: 'assistant', name: 'Assistente', description: 'Chat e voz que consulta seus dados, cria lembretes e anota ideias.' },
   { id: 'diary', name: 'Diário', description: 'Escrita do dia, gratidão e emoções.' },
   { id: 'notes', name: 'Notas', description: 'Notas livres em Markdown, ligadas a metas e hábitos, com mapa.' },
-  { id: 'vices', name: 'Autocontrole', description: 'Vícios (dias limpo, recaídas e revisão), Canalização do impulso e Egos (seu lado forte contra o fraco).' },
+  { id: 'vices', name: 'Autocontrole', description: 'Vícios (dias limpo, recaídas e revisão), Fluir (a energia do impulso vai para outro lugar) e Egos (seu lado forte contra o fraco).' },
   { id: 'challenges', name: 'Desafios', description: 'Desafios de 30 dias com regras fixas e missões com etapas e dificuldade.' },
   { id: 'workouts', name: 'Treinos', description: 'Fichas, sessões e volume.' },
   { id: 'finance', name: 'Finanças', description: 'Entradas, saídas, recorrentes e caixinhas.' },
@@ -25,7 +25,7 @@ const EXTENSIONS = MODULES.filter(module => !module.core);
 const PARENT: Record<string, string> = { channelings: 'vices', egos: 'vices', quests: 'challenges', calendar: 'dashboard' };
 /** Ids em português, de antes da tradução: continuam aceitos. */
 const OLD_NAMES: Record<string, string> = {
-  inicio: 'dashboard', metas: 'goals', rotina: 'routine', perfil: 'profile', assistente: 'assistant', diario: 'diary', notas: 'notes', vicios: 'vices', canalizacao: 'channelings', desafios: 'challenges', treinos: 'workouts', financas: 'finance', calendario: 'calendar', visao: 'vision-board',
+  inicio: 'dashboard', metas: 'goals', rotina: 'routine', perfil: 'profile', assistente: 'assistant', diario: 'diary', notas: 'notes', vicios: 'vices', canalizacao: 'channelings', fluir: 'channelings', desafios: 'challenges', treinos: 'workouts', financas: 'finance', calendario: 'calendar', visao: 'vision-board',
 };
 
 export const MODULE_PRESETS: Record<string, ModulePreset> = {

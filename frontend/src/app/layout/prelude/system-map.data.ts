@@ -33,5 +33,5 @@ export const MAP_LINKS: MapLink[] = [
   { from: 'vision', to: 'goals', label: 'dá o porquê' }, { from: 'goals', to: 'routine', label: 'vira ações' },
   { from: 'routine', to: 'checklist', label: 'hábitos do dia' }, { from: 'checklist', to: 'xp', label: '+XP' },
   { from: 'notes', to: 'goals', label: 'ideias', side: true }, { from: 'diary', to: 'goals', label: 'reflexão', side: true },
-  { from: 'workouts', to: 'xp', label: '+XP', side: true }, { from: 'challenges', to: 'xp', label: '+XP', side: true }, { from: 'vices', to: 'xp', label: 'canalizar', side: true },
+  { from: 'workouts', to: 'xp', label: '+XP', side: true }, { from: 'challenges', to: 'xp', label: '+XP', side: true }, { from: 'vices', to: 'xp', label: 'fluir', side: true },
 ];

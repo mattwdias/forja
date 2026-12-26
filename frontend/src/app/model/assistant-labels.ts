@@ -4,7 +4,7 @@ import type { ToolUse } from './api.types';
 /** nomes das ferramentas da IA (consultar, criar, marcar_feito) em português de gente */
 const NOUNS: Record<string, string> = {
   acoes: 'ações', acao: 'ação', vicios: 'vícios', vicio: 'vício', financas: 'finanças', diario: 'diário', habitos: 'hábitos', habito: 'hábito',
-  lancamento: 'lançamento', lancamentos: 'lançamentos', bloco_rotina: 'bloco da rotina', revisao_semana: 'revisão da semana', canalizacao: 'canalização', modulos: 'módulos',
+  lancamento: 'lançamento', lancamentos: 'lançamentos', bloco_rotina: 'bloco da rotina', revisao_semana: 'revisão da semana', fluir: 'Fluir', canalizacao: 'Fluir', modulos: 'módulos',
 };
 /** ferramentas do cérebro local, sem IA */
 const LOCAL_TOOLS: Record<string, string> = {

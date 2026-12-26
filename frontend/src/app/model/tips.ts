@@ -5,7 +5,7 @@ const TIPS: Record<string, string[]> = {
   dashboard: [
     'O anel mostra o seu nível e quanto falta para o próximo. Ao lado, o XP do dia e a barra do checklist, um tracinho por item.',
     'O chip "Próximo" marca o próximo item do checklist sem sair daqui. Sequência, vício, egos e diário ficam à direita e levam para cada tela.',
-    'Bateu a vontade de fazer besteira? O botão Canalizar está sempre à mão.',
+    'Bateu a vontade de fazer besteira? O botão Fluir está sempre à mão.',
   ],
   checklist: [
     'Cada item marcado vale +5 XP. Completar todos os itens do dia dá mais +10 de combo.',
@@ -27,7 +27,7 @@ const TIPS: Record<string, string[]> = {
     'O contador sobe sozinho, até os segundos. Você só mexe nele quando registra uma recaída, e o recorde fica guardado.',
     'Registrar recaída pede o que puxou e que você segure o botão até a barra encher. Errou? Dá para desfazer por 10 segundos.',
     '"O que te derruba" junta os gatilhos e o relógio mostra a que horas você cai. Escreva o seu plano pra essa hora.',
-    '"Estou com vontade agora" abre a canalização ligada a este vício: cada vontade vencida conta aqui.',
+    '"Estou com vontade agora" abre o Fluir ligado a este vício: cada vontade vencida conta aqui.',
   ],
   routine: [
     'Monte a semana em blocos de tempo. Toque num bloco para editar.',
@@ -39,7 +39,7 @@ const TIPS: Record<string, string[]> = {
   ],
   channelings: [
     'Quando o impulso bater, respire primeiro: a vontade costuma baixar em poucos minutos.',
-    'Depois escolha para onde a energia vai e faça. A primeira canalização do dia vale +20 XP.',
+    'Depois escolha para onde a energia vai e faça. A primeira vez do dia vale +20 XP.',
   ],
   workouts: [
     'Monte fichas com séries, repetições, carga e RIR. Comece o treino pela ficha e marque cada série.',

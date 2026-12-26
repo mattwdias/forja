@@ -70,7 +70,7 @@ function channel(demo: Demo, vices: Setup['vices'], day: Day): void {
     id: uid(), user_id: demo.user.id, ts, breathing_minutes: demo.pick([3, 5, 10]), urge_before: demo.between(6, 4), urge_after: demo.between(2, 3),
     reason: 'Quero chegar nos 90 dias', action: demo.pick(CHANNELING_ACTIONS), vice_id: demo.chance(0.6) ? vices.apps : vices.scroll,
   });
-  demo.xp(day, ts, RULES.first_channeling_of_day, 'Canalização', 'channeling');
+  demo.xp(day, ts, RULES.first_channeling_of_day, 'Fluir', 'channeling');
 }
 
 /** Uma ficha por vez, em rodízio, com 2,5 kg a mais a cada volta. */

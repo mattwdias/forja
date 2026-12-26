@@ -132,7 +132,7 @@
           <div class="tiny muted vc-win">{{ dayOf(win.ts) }}, {{ hourMark(win.ts) }} · vontade {{ win.urge_before }} → {{ win.urge_after }} · {{ win.action }}</div>
         }
       } @else { <p class="muted small mt12">Nenhuma vontade registrada nos últimos 30 dias. Quando ela vier, toque no botão.</p> }
-      <p class="small mt12">{{ egos() ? 'Vencer e canalizar vale um voto do ' + goodName() + '.' : 'Vencer e canalizar conta no seu dia.' }}</p>
+      <p class="small mt12">{{ egos() ? 'Vencer a vontade vale um voto do ' + goodName() + '.' : 'Vencer a vontade conta no seu dia.' }}</p>
       <button class="vc-cta mt12" (click)="channel.open(p.vice.id)"><sigo-icon name="bolt" [size]="18" /> Estou com vontade agora</button>
     </div>
   </div>

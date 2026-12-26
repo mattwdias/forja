@@ -15,7 +15,7 @@ import { BreathingTimer } from './breathing-timer';
 const REASON_KEY = 'forja.reason';
 const STEPS = [1, 2, 3, 4];
 
-/** Canalizar em quatro passos: respirar, escolher uma ação, fazer e contar como ficou. */
+/** Fluir em quatro passos: respirar, escolher para onde a energia vai, fazer e contar como ficou. */
 @Component({
   selector: 'sigo-channel-flow',
   imports: [Field, FormsModule, Icon, Scale],
@@ -30,7 +30,10 @@ export class ChannelFlow {
   private readonly channelings = inject(ChannelingService);
   private readonly sound = inject(SoundService);
   private readonly toast = inject(ToastService);
-  protected readonly actions = inject(StateService).life().catalog.channeling_actions;
+  private readonly actions = inject(StateService).life().catalog.channeling_actions;
+  /** "Corpo: treinar agora" é um caminho, em destaque; as outras são ideias rápidas. */
+  protected readonly paths = this.actions.filter(isPath).map(action => { const [area, what] = action.split(': '); return { action, area, what }; });
+  protected readonly quick = this.actions.filter(action => !isPath(action));
 
   protected readonly steps = STEPS;
   protected readonly step = signal(1);
@@ -84,4 +87,5 @@ export class ChannelFlow {
   }
 }
 
+const isPath = (action: string) => action.includes(': ');
 function savedReason(): string { try { return localStorage.getItem(REASON_KEY) ?? ''; } catch { return ''; } }

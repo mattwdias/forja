@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { ChannelFlow } from './channel-flow';
 
-/** Abre o passo a passo de canalizar de qualquer lugar do app. */
+/** Abre o passo a passo do Fluir de qualquer lugar do app. */
 @Injectable({ providedIn: 'root' })
 export class ChannelLauncher {
   private readonly modal = inject(ModalService);

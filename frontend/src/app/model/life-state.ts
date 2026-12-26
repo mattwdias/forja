@@ -113,8 +113,8 @@ export class LifeState {
   /** O que a pessoa fez ou registrou, sem o que é só do jogo. */
   get allDid(): XpEvent[] { return this.xp.filter(isDeed); }
   did(day: Day): XpEvent[] { return (this.xpByDay.get(day) ?? []).filter(isDeed); }
-  /** "Quest: correr 5 km" vira "Missão: correr 5 km" sem gamificação; o título é da pessoa e não muda. */
-  reasonOf({ reason }: XpEvent): string { return reason.replace(/^Quest\b/, quest => this.named(quest)); }
+  /** "Quest: correr 5 km" vira "Missão: correr 5 km" sem gamificação; o título é da pessoa e não muda. O Fluir já se chamou Canalização. */
+  reasonOf({ reason }: XpEvent): string { return reason === 'Canalização' ? 'Fluir' : reason.replace(/^Quest\b/, quest => this.named(quest)); }
   /** Quantas coisas boas ela fez no dia. */
   doneCount(day: Day): number { return this.did(day).filter(event => event.amount > 0).length; }
   get activeDays(): number { return new Set([...this.xpByDay.keys(), ...this.diary.keys()]).size; }

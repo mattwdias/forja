@@ -41,7 +41,7 @@
   background: var(--accent);
 }
 
-/* canalizar: bola que respira dentro do anel */
+/* fluir: bola que respira dentro do anel */
 
 .cf-breath {
   position: relative;
@@ -120,6 +120,11 @@
 }
 
 .cf-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  width: 100%;
   text-align: left;
 }
 

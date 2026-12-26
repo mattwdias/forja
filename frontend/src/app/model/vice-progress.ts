@@ -45,7 +45,7 @@ export class ViceProgress {
     return `mais ${Math.floor(seconds / 3600)} h ${pad(Math.floor(seconds % 3600 / 60))} min ${pad(seconds % 60)} s`;
   }
 
-  /** Vontades canalizadas nos últimos 30 dias. Com um vício só, as que não dizem de qual são contam para ele. */
+  /** Vontades vencidas no Fluir nos últimos 30 dias. Com um vício só, as que não dizem de qual são contam para ele. */
   recentWins(channelings: ChannelingDto[], onlyVice: boolean): ChannelingDto[] {
     const since = Date.now() - WINDOW_MS;
     return channelings.filter(one => one.ts >= since && (one.vice_id === this.vice.id || (onlyVice && !one.vice_id)));

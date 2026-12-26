@@ -51,7 +51,7 @@ export class Shell {
   });
   protected readonly inMoreMenu = computed(() => this.ladder().rest.some(screen => screen.id === this.menuItem()));
 
-  /** Celular: a barra de baixo tem quatro telas e o "Mais"; o botão do meio é o Canalizar, quando o módulo está ligado. */
+  /** Celular: a barra de baixo tem quatro telas e o "Mais"; o botão do meio é o Fluir, quando o módulo está ligado. */
   protected readonly bottom = computed(() => {
     const links: { id: string; name: string; icon: IconName }[] = [
       { id: 'dashboard', name: 'Início', icon: 'home' }, { id: 'checklist', name: 'Checklist', icon: 'checksq' },

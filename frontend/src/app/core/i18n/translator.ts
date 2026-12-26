@@ -72,7 +72,7 @@ class Translator {
       if (withNumbers != null) { let i = 0; return withNumbers.replace(/#/g, () => numbers[i++] ?? '#'); }
     }
     for (const [pattern, to] of this.phrases) if (pattern.test(key)) return key.replace(pattern, to);
-    // texto composto ("Almoço · 12:00", "Raro · fechada. 30 canalizações"): traduz parte por parte
+    // texto composto ("Almoço · 12:00", "Raro · fechada. 30 vontades vencidas"): traduz parte por parte
     for (const separator of [' · ', '. ', ': ', ' — ']) {
       const joined = key.includes(separator) ? this.findParts(key.split(separator), separator) : null;
       if (joined != null) return joined;
