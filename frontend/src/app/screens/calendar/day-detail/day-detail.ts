@@ -6,7 +6,7 @@ import { StateService } from '../../../service/state.service';
 import { ModalService } from '../../../ui/modal/modal.service';
 import { DiaryReader } from '../../diary/diary-reader/diary-reader';
 
-/** Tudo o que ficou registrado num dia: XP (com gamificação), checklist, canalizações, egos e diário. */
+/** Tudo o que ficou registrado num dia: XP (com gamificação), checklist, vezes no Fluir, egos e diário. */
 @Component({ selector: 'sigo-day-detail', templateUrl: './day-detail.html' })
 export class DayDetail {
   readonly day = input.required<Day>();

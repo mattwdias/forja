@@ -1,6 +1,6 @@
 <div class="mhead">
   <div>
-    <div class="eyebrow">Canalizar · passo {{ step() }} de 4</div>
+    <div class="eyebrow">Fluir · passo {{ step() }} de 4</div>
     <div class="steps-dots">@for (n of steps; track n) { <i [class.on]="n <= step()"></i> }</div>
   </div>
   <button class="iconbtn" (click)="modal.close()" aria-label="Fechar"><sigo-icon name="x" /></button>
@@ -34,8 +34,14 @@
   @case (2) {
     <h2>Para onde vai essa energia?</h2>
     <p class="muted small">Escolha algo que dê para fazer agora, em poucos minutos.</p>
-    <div class="col mt16">
-      @for (option of actions; track option) { <button class="item cf-action" [class.on]="action() === option" (click)="choose(option)">{{ option }}</button> }
+    <div class="mt16">
+      @for (option of paths; track option.action) {
+        <button class="item cf-action" [class.on]="action() === option.action" (click)="choose(option.action)"><b>{{ option.area }}</b> <span class="small muted">{{ option.what }}</span></button>
+      }
+    </div>
+    <div class="flabel mt16 mb8">Ou algo rápido</div>
+    <div class="row wrap gap6">
+      @for (option of quick; track option) { <button class="chip" [class.on]="action() === option" (click)="choose(option)">{{ option }}</button> }
     </div>
     <sigo-field class="mt12" label="Ou escreva a sua"><input class="input" [(ngModel)]="custom" placeholder="Ex: tocar violão"></sigo-field>
     <div class="row between">
@@ -58,11 +64,11 @@
     <div class="flabel mt16 mb8">Vontade agora</div>
     <sigo-scale [(value)]="after" />
     <sigo-field class="mt16" label="Observação" note="(opcional)">
-      <textarea class="input cf-note" rows="2" [(ngModel)]="note" placeholder="O que você sentiu antes de canalizar"></textarea>
+      <textarea class="input cf-note" rows="2" [(ngModel)]="note" placeholder="O que você sentiu quando a vontade bateu"></textarea>
     </sigo-field>
     <div class="row between">
       <button class="btn" (click)="beginDoing()"><sigo-icon name="chevl" [size]="15" /> Voltar</button>
-      <button class="btn pri" (click)="save()">Registrar</button>
+      <button class="btn pri" (click)="save()">Sigo em frente <sigo-icon name="chev" [size]="15" /></button>
     </div>
   }
 }

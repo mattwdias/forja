@@ -97,7 +97,7 @@ const CREATORS: Record<string, Creator> = {
   treino: { module: 'workouts', create: logWorkout, example: ownExample({
     plan: 'nome da ficha (com ficha, sets e duration_minutes são opcionais: "treinei a ficha A" já basta)', name: 'Treino A', duration_minutes: 50, sets: [{ exercise: 'Supino reto', weight_kg: 60, reps: 10 }],
   }) },
-  canalizacao: byRoute('channelings', '/api/channelings'),
+  fluir: byRoute('channelings', '/api/channelings'),
   desafio: { module: 'challenges', example: ownExample({ slug: 'monk-mode, screen-fast, gym-month ou money-reset' }), create: (context, { slug }) => post(context, `/api/challenges/${encodeURIComponent(String(slug ?? ''))}/start`) },
 };
 function insideGoal(context: AppContext, name: unknown, what: 'actions' | 'habits', data: Data) {

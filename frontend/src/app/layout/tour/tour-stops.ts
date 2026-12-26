@@ -47,7 +47,7 @@ export const TOUR_STOPS: TourStop[] = [
   },
   {
     screen: 'vices', title: 'Autocontrole',
-    text: 'Vícios: conte os dias limpo e, se recair, registre e revise em até 24h. Canalizar: bateu o impulso, respire e troque por uma ação boa, em 4 passos (o botão fica sempre à mão). Egos: seu lado forte contra o fraco, e no fim do dia você vê quem ganhou.',
+    text: 'Vícios: conte os dias limpo e, se recair, registre e revise em até 24h. Fluir: bateu a vontade, respire e leve essa energia para outro lugar, em 4 passos (o botão fica sempre à mão). Egos: seu lado forte contra o fraco, e no fim do dia você vê quem ganhou.',
   },
   {
     screen: 'challenges', title: 'Desafios',

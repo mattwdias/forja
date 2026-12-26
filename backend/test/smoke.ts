@@ -112,12 +112,12 @@ await call('PUT', '/api/diary-emotions', { cultivate: ['Calma', 'Coragem'] });
   const undone = await call<ViceDto>('DELETE', `${path}/relapses/${relapse_id}`);
   check('desfazer a recaída volta o contador', undone.relapses.length === 1 && undone.clean_since_ts === afterFirst.clean_since_ts, undone);
   const channeling = await post<ChannelingDto>('/api/channelings', { urge_before: 8, urge_after: 3, action: 'Banho gelado', vice_id: vice.id }, 201);
-  check('a canalização fica ligada ao vício', channeling.vice_id === vice.id, channeling);
+  check('o Fluir fica ligado ao vício', channeling.vice_id === vice.id, channeling);
   await refuses(404, 'POST', '/api/channelings', { urge_before: 8, urge_after: 3, action: 'x', vice_id: 'nope' });
   await call('DELETE', path);
 }
 
-/* ---------- rotina, desafios, canalização e egos ---------- */
+/* ---------- rotina, desafios, Fluir e egos ---------- */
 {
   const block = await post<RoutineBlockDto>('/api/routine/blocks', { name: 'Bloco', start: '10:00', end: '11:00', category: 'study', weekdays: [1] }, 201);
   await refuses(400, 'PATCH', `/api/routine/blocks/${block.id}`, { end: '09:00' });

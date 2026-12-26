@@ -9,6 +9,6 @@ export interface ChannelingInput {
 export class ChannelingService {
   private readonly store = inject(StateService);
   save(input: ChannelingInput) {
-    return this.store.write('POST', '/api/channelings', input, `Canalização registrada. Vontade de ${input.urge_before} para ${input.urge_after}.`);
+    return this.store.write('POST', '/api/channelings', input, `Você seguiu em frente. Vontade de ${input.urge_before} para ${input.urge_after}.`);
   }
 }

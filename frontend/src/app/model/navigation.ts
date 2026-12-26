@@ -20,7 +20,7 @@ export const NAV_SCREENS = NAV_LADDER.flatMap(group => group.screens);
 /** Telas que são abas de outra: têm rota própria, mas o menu mostra só a que as contém (MODULE_PARENT no servidor). */
 export const TABS: Record<string, [id: string, label: string][]> = {
   dashboard: [['dashboard', 'Hoje'], ['calendar', 'Histórico']],
-  vices: [['vices', 'Vícios'], ['channelings', 'Canalizar'], ['egos', 'Egos']],
+  vices: [['vices', 'Vícios'], ['channelings', 'Fluir'], ['egos', 'Egos']],
   challenges: [['challenges', '30 dias'], ['quests', 'Quests']],
 };
 const PARENT: Record<string, string> = { channelings: 'vices', egos: 'vices', quests: 'challenges', calendar: 'dashboard' };
@@ -29,7 +29,7 @@ export const menuScreen = (id: string) => PARENT[id] ?? id;
 
 const TITLES: Record<string, string> = {
   ...Object.fromEntries(NAV_SCREENS.map(screen => [screen.id, screen.name])),
-  profile: 'Perfil', personas: 'Personas', calendar: 'Histórico', channelings: 'Canalização', egos: 'Egos', quests: 'Quests',
+  profile: 'Perfil', personas: 'Personas', calendar: 'Histórico', channelings: 'Fluir', egos: 'Egos', quests: 'Quests',
 };
 export const screenTitle = (id: string) => TITLES[id] ?? id;
 const MODULE_ICON: Record<string, IconName> = { ...Object.fromEntries(NAV_SCREENS.map(screen => [screen.id, screen.icon])), profile: 'user', assistant: 'chat' };
@@ -38,5 +38,5 @@ export const moduleIcon = (id: string): IconName => MODULE_ICON[id] ?? 'grid';
 /** Endereços antigos, em português, continuam funcionando: #/financas abre #/finance. */
 export const ROUTE_ALIASES: Record<string, string> = {
   inicio: 'dashboard', metas: 'goals', rotina: 'routine', perfil: 'profile', assistente: 'assistant', diario: 'diary', notas: 'notes',
-  vicios: 'vices', canalizacao: 'channelings', desafios: 'challenges', treinos: 'workouts', financas: 'finance', calendario: 'calendar', visao: 'vision-board',
+  vicios: 'vices', canalizacao: 'channelings', fluir: 'channelings', desafios: 'challenges', treinos: 'workouts', financas: 'finance', calendario: 'calendar', visao: 'vision-board',
 };

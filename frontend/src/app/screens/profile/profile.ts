@@ -78,7 +78,7 @@ export class Profile {
       : { label: 'Dias completos', value: this.life().combos.size, icon: 'bolt', color: '#fbbf24' },
     { label: 'Hábitos feitos', value: this.life().habitsDone, icon: 'checksq', color: '#4ade80' },
     { label: 'Melhor sequência limpa', value: this.life().bestClean, icon: 'noentry', color: '#34d399' },
-    { label: 'Canalizações', value: this.life().channelings.length, icon: 'rocket', color: '#fb923c' },
+    { label: 'Vontades vencidas', value: this.life().channelings.length, icon: 'rocket', color: '#fb923c' },
     { label: 'Reflexões', value: this.life().reflections.size, icon: 'mask', color: '#a78bfa' },
   ] as const);
   protected readonly losses = computed(() => {
@@ -92,11 +92,11 @@ export class Profile {
     ];
   });
   protected readonly sounds = computed((): { id: SoundName; name: string; text: string }[] => (this.life().gamified ? [
-    { id: 'complete', name: 'Checklist completo', text: 'vitória curta' }, { id: 'levelup', name: 'Subiu de nível', text: 'fanfarra' }, { id: 'channel', name: 'Canalização', text: 'impulso' },
+    { id: 'complete', name: 'Checklist completo', text: 'vitória curta' }, { id: 'levelup', name: 'Subiu de nível', text: 'fanfarra' }, { id: 'channel', name: 'Fluir', text: 'impulso' },
     { id: 'streak', name: 'Sequência', text: 'combo' }, { id: 'lose', name: 'XP perdido', text: 'baque' }, { id: 'relapse', name: 'Recaída', text: 'tom neutro' },
     { id: 'prestige', name: 'Prestígio', text: 'ascensão' }, { id: 'badge', name: 'Medalha nova', text: 'conquista' }, { id: 'reflection', name: 'Reflexão', text: 'sino suave' },
   ] : [
-    { id: 'complete', name: 'Conclusão', text: 'vitória curta' }, { id: 'prestige', name: 'Meta alcançada', text: 'ascensão' }, { id: 'channel', name: 'Canalização', text: 'impulso' },
+    { id: 'complete', name: 'Conclusão', text: 'vitória curta' }, { id: 'prestige', name: 'Meta alcançada', text: 'ascensão' }, { id: 'channel', name: 'Fluir', text: 'impulso' },
     { id: 'streak', name: 'Fim do descanso', text: 'no treino' }, { id: 'badge', name: 'Lembrete', text: 'aviso' }, { id: 'reflection', name: 'Reflexão', text: 'sino suave' },
   ]));
 

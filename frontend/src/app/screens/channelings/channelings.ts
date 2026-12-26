@@ -10,7 +10,7 @@ import { ChannelLauncher } from './channel-flow/channel-launcher';
 
 const RECENT = 8;
 
-/** Canalizar um impulso agora e ver as últimas vezes. */
+/** Fluir: levar a energia de um impulso para outro lugar agora, e ver as últimas vezes. */
 @Component({
   selector: 'sigo-channelings',
   imports: [Empty, Icon, PageHead],
@@ -22,7 +22,7 @@ export class Channelings {
   protected readonly launcher = inject(ChannelLauncher);
   protected readonly life = inject(StateService).life;
   protected readonly today = computed(() => this.life().channelings.filter(one => dayOfTimestamp(one.ts) === today()).length);
-  protected readonly eyebrow = computed(() => `${this.today()} canalizaç${this.today() === 1 ? 'ão' : 'ões'} hoje`);
+  protected readonly eyebrow = computed(() => `Fluir · ${this.today()} ${this.today() === 1 ? 'vez' : 'vezes'} hoje`);
   protected readonly recent = computed(() => [...this.life().channelings].sort((a, b) => b.ts - a.ts).slice(0, RECENT));
   protected readonly averageDrop = computed(() => {
     const drops = this.life().channelings.map(one => one.urge_before - one.urge_after);

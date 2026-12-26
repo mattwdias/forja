@@ -64,7 +64,7 @@ curl -s -X POST $BASE/api/goals/$GOAL/habits -H "Authorization: Bearer $TOKEN" -
 | Método | Rota | O que faz |
 |---|---|---|
 | `GET` | `/api/rules` | Quanto XP cada ação dá ou tira, teto diário, escudos e prestígio. *(sem token)* |
-| `GET` | `/api/catalog` | Listas fixas: desafios, ações de canalização, categorias de finanças, quests e rotina, áreas da vida, medalhas. *(sem token)* |
+| `GET` | `/api/catalog` | Listas fixas: desafios, ações do Fluir, categorias de finanças, quests e rotina, áreas da vida, medalhas. *(sem token)* |
 | `GET` | `/api` | Catálogo de todas as rotas da API, com corpo de exemplo. Comece por aqui. *(sem token)* |
 | `GET` | `/api/health` | Verifica se o servidor está no ar. *(sem token)* |
 
@@ -74,7 +74,7 @@ curl -s -X POST $BASE/api/goals/$GOAL/habits -H "Authorization: Bearer $TOKEN" -
 curl -s "$BASE/api/rules"
 ```
 
-**GET /api/catalog** — Listas fixas: desafios, ações de canalização, categorias de finanças, quests e rotina, áreas da vida, medalhas.
+**GET /api/catalog** — Listas fixas: desafios, ações do Fluir, categorias de finanças, quests e rotina, áreas da vida, medalhas.
 
 ```bash
 curl -s "$BASE/api/catalog"
@@ -829,11 +829,11 @@ curl -s -X POST "$BASE/api/challenges/active/quit" \
 
 | Método | Rota | O que faz |
 |---|---|---|
-| `GET` | `/api/channelings` | Histórico de canalizações (impulso transformado em ação), mais recentes primeiro. |
+| `GET` | `/api/channelings` | Histórico do Fluir (impulso transformado em ação), mais recentes primeiro. |
 | `GET` | `/api/channelings/actions` | Sugestões de ações para onde mandar a energia do impulso. *(sem token)* |
-| `POST` | `/api/channelings` | Registra uma canalização (uma vontade vencida): vontade antes e depois (0 a 10) e a ação feita. vice_id liga a vontade a um vício. A primeira do dia dá +20 XP. |
+| `POST` | `/api/channelings` | Registra uma vez no Fluir (uma vontade vencida): vontade antes e depois (0 a 10) e a ação feita. vice_id liga a vontade a um vício. A primeira do dia dá +20 XP. |
 
-**GET /api/channelings** — Histórico de canalizações (impulso transformado em ação), mais recentes primeiro.
+**GET /api/channelings** — Histórico do Fluir (impulso transformado em ação), mais recentes primeiro.
 
 - `limit`: padrão 50
 
@@ -848,7 +848,7 @@ curl -s "$BASE/api/channelings" \
 curl -s "$BASE/api/channelings/actions"
 ```
 
-**POST /api/channelings** — Registra uma canalização (uma vontade vencida): vontade antes e depois (0 a 10) e a ação feita. vice_id liga a vontade a um vício. A primeira do dia dá +20 XP.
+**POST /api/channelings** — Registra uma vez no Fluir (uma vontade vencida): vontade antes e depois (0 a 10) e a ação feita. vice_id liga a vontade a um vício. A primeira do dia dá +20 XP.
 
 ```bash
 curl -s -X POST "$BASE/api/channelings" \
@@ -905,7 +905,7 @@ curl -s -X PATCH "$BASE/api/egos" \
 | Método | Rota | O que faz |
 |---|---|---|
 | `GET` | `/api/calendar` | Mapa do mês: XP ganho e perdido por dia, dia ativo, dia forte (100+ XP) e quem venceu (egos). |
-| `GET` | `/api/calendar/:day` | Tudo que aconteceu num dia: eventos de XP, checklist, diário, canalizações, reflexão. |
+| `GET` | `/api/calendar/:day` | Tudo que aconteceu num dia: eventos de XP, checklist, diário, vezes no Fluir, reflexão. |
 
 **GET /api/calendar** — Mapa do mês: XP ganho e perdido por dia, dia ativo, dia forte (100+ XP) e quem venceu (egos).
 
@@ -916,7 +916,7 @@ curl -s "$BASE/api/calendar" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
-**GET /api/calendar/:day** — Tudo que aconteceu num dia: eventos de XP, checklist, diário, canalizações, reflexão.
+**GET /api/calendar/:day** — Tudo que aconteceu num dia: eventos de XP, checklist, diário, vezes no Fluir, reflexão.
 
 ```bash
 curl -s "$BASE/api/calendar/2026-12-12" \

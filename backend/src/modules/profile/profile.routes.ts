@@ -59,7 +59,7 @@ route('GET', '/api/rules', {
 }, () => ({ rules: RULES, life_areas: LIFE_AREAS, tiers: TIERS, xp_to_next_level: 'XP do nível L para o L+1 = 50 + (L-1) × 25' }));
 
 route('GET', '/api/catalog', {
-  auth: false, tag: 'Meta', summary: 'Listas fixas: desafios, ações de canalização, categorias de finanças, quests e rotina, áreas da vida, medalhas.',
+  auth: false, tag: 'Meta', summary: 'Listas fixas: desafios, ações do Fluir, categorias de finanças, quests e rotina, áreas da vida, medalhas.',
 }, () => ({ ...CATALOG_LISTS, routine_categories: ROUTINE_CATEGORIES, badges: BADGES }));
 
 /* ---------- módulos ---------- */

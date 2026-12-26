@@ -2,7 +2,7 @@
 <div class="row wrap gap6">
   @if (life().gamified) { <span class="tag good">+{{ xp().gained }}</span><span class="tag bad">−{{ xp().lost }}</span> }
   @if (status().total; as total) { <span class="tag">checklist {{ status().done }}/{{ total }}</span> }
-  @if (channelings(); as count) { <span class="tag">{{ count }} canalização</span> }
+  @if (channelings(); as count) { <span class="tag">Fluir · {{ count }}×</span> }
   @if (winner(); as side) { <span class="tag" [class.good]="side === 'good'" [class.bad]="side === 'bad'">{{ life().egoName(side) }}</span> }
 </div>
 <div class="feed mt12">

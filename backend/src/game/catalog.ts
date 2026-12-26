@@ -22,7 +22,12 @@ export const CHALLENGES: ChallengeDef[] = [
   { slug: 'gym-month', name: 'Mês de Treino', days: 30, description: 'Criar o hábito da academia de verdade.', rules: ['Treino do dia (ou descanso planejado)', 'Proteína na meta', 'Dormir 7h ou mais'] },
   { slug: 'money-reset', name: 'Faxina Financeira', days: 30, description: 'Saber para onde vai cada real.', rules: ['Anotar todos os gastos', 'Guardar algo na caixinha', 'Zero aposta', 'Nenhuma compra por impulso'] },
 ];
-export const CHANNELING_ACTIONS = ['Treino rápido (flexões, agachamentos)', 'Banho gelado', 'Caminhada de 10 minutos', 'Ler algumas páginas', 'Escrever no diário', 'Ligar para alguém', 'Arrumar algo da casa', 'Estudar 15 minutos'];
+/** Para onde levar a energia de um impulso (Fluir). As que têm "área: ação" aparecem em destaque. */
+export const CHANNELING_ACTIONS = [
+  'Corpo: treinar agora, nem que sejam 10 minutos', 'Dinheiro: avançar uma tarefa do trabalho', 'Mente: estudar 15 minutos',
+  'Eu: me cuidar, me arrumar, me sentir bem', 'Gente de verdade: sair, puxar conversa, flertar ao vivo',
+  'Banho gelado', 'Arrumar algo da casa', 'Ler algumas páginas', 'Caminhada de 10 minutos', 'Escrever no diário', 'Ligar para alguém',
+];
 // categorias de quest: [nome, do que se trata] (a descrição vai para a IA em "Gerar quest")
 export const QUEST_CATEGORIES: Record<QuestCategory, [name: string, about: string]> = {
   social: ['Social', 'conexão com pessoas: puxar conversa, convidar, fazer e manter amigos'],

@@ -25,6 +25,6 @@ export function create(xp: XpContext, input: ChannelingInput): ChannelingDto {
   if ([input.urge_before, input.urge_after].some(urge => urge < 0 || urge > 10)) throw badRequest('urge_before and urge_after must be 0..10');
   const isFirst = !channelingsOn(user, today(user)).length;
   insert('channelings', { ...input, id, user_id: user.id, ts: Date.now() });
-  if (isFirst) addXp(xp, RULES.first_channeling_of_day, 'Canalização', 'channeling');
+  if (isFirst) addXp(xp, RULES.first_channeling_of_day, 'Fluir', 'channeling');
   return channelingDto(owned('channelings', id, user));
 }

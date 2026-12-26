@@ -21,7 +21,7 @@ const SCREENS: [module: string, name: string, about: string][] = [
   ['checklist', 'Checklist', 'os hábitos do dia: tocar no hábito marca como feito. Novo hábito no botão Novo hábito.'],
   ['diary', 'Diário', 'no fim do dia: o que viveu, gratidão, marco do dia e emoções. Quem escreve no papel usa Escanear página: a IA transcreve a foto no texto do dia.'],
   ['notes', 'Notas', 'notas livres em Markdown, ligadas a metas e hábitos; [[Título]] liga uma nota a outra e o Mapa mostra tudo. Ler e Editar têm botão de tela cheia. Escanear transforma a foto de uma página de caderno numa nota.'],
-  ['vices', 'Autocontrole', 'três abas. Vícios: dias limpo de cada vício (Novo vício); recaída se registra lá e se revisa em até 24h. Canalizar: bateu o impulso, respirar, dar nota à vontade e trocar por uma ação boa, em 4 passos (o botão fica sempre à mão). Egos: o lado forte contra o fraco, cada ação do dia vira um voto e, à noite, a reflexão de quem venceu.'],
+  ['vices', 'Autocontrole', 'três abas. Vícios: dias limpo de cada vício (Novo vício); recaída se registra lá e se revisa em até 24h. Fluir (antes se chamava Canalizar): bateu a vontade, respirar, dar nota a ela e levar essa energia para uma ação boa (corpo, dinheiro, mente, se cuidar, gente de verdade), em 4 passos (o botão fica sempre à mão). Egos: o lado forte contra o fraco, cada ação do dia vira um voto e, à noite, a reflexão de quem venceu.'],
   ['challenges', 'Desafios', 'duas abas. 30 dias: desafios com regras fixas, um por vez. Quests: missões fora da zona de conforto, com etapas e dificuldade; Nova quest no botão Nova quest, e Gerar quest sugere uma (pela identidade, metas e cidade do Perfil), que só entra se a pessoa aceitar.'],
   ['workouts', 'Treinos', 'fichas de treino (Nova ficha) e os treinos feitos.'],
   ['finance', 'Finanças', 'entradas e saídas (Nova entrada), contas recorrentes e caixinhas. O print ou PDF do extrato do banco entra pelo botão Lançar extrato da tela ou por este chat, e você lança tudo de uma vez.'],
@@ -45,7 +45,7 @@ export function guideText(user: User): string {
     isOn('workouts') && 'registrar o treino' + worth('+15'),
     isOn('finance') && 'lançar os gastos',
     isOn('quests') && (gamification ? 'avançar uma quest' : 'avançar uma missão'),
-    isOn('channelings') && 'se bater um impulso ruim, usar a Canalização' + worth('+20 na primeira do dia'),
+    isOn('channelings') && 'se bater um impulso ruim, usar o Fluir' + worth('+20 na primeira do dia'),
   ].filter(Boolean);
   const guide = [
     '# Como o Sigo funciona (use para guiar a pessoa)',
