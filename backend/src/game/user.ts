@@ -17,7 +17,8 @@ export interface UserSettings {
   gamification: boolean; prestige: number; xp_offset: number; good_ego_name: string; bad_ego_name: string; good_ego_profile: string; bad_ego_profile: string;
   start_day: string | null; last_closed_day: string | null; city: string;
   shorts: ShortsSettings; shorts_state: ShortsState; music: StoredMusic; identity: Identity; emotions: Emotions;
-  streak: { current: number; best: number; shields: number }; shield_log: { day: string; type: 'earned' | 'used' }[];
+  /** missed: o último dia com itens fechou incompleto */
+  streak: { current: number; best: number; shields: number; missed?: boolean }; shield_log: { day: string; type: 'earned' | 'used' }[];
   tips_seen: Record<string, boolean>; onboarded: boolean;
   /** dia em que o roteiro já abriu a conversa */
   roteiro_day?: string;

@@ -1,13 +1,17 @@
 import { Injectable, inject } from '@angular/core';
 import { ApiService } from './api.service';
 import { StateService } from './state.service';
+import type { LifeArea } from '../model/api.types';
 import type { Toast } from './toast.service';
 
 export interface ProfileInput {
   name?: string; accent_color?: string; background_preset?: string; background_dim?: number; paper_diary?: boolean;
   sounds_enabled?: boolean; gamification?: boolean; timezone?: string; city?: string;
 }
-export interface FirstSteps { preset?: string; vices: string[]; habits: { label: string; frequency: string }[] }
+export interface FirstSteps {
+  identity?: { who_i_am: string; i_sustain: string[] }; goal?: { title: string; area: LifeArea; why: string };
+  preset?: string; vices: string[]; habits: { label: string; frequency: string }[];
+}
 
 /** Conta, aparência, módulos e o primeiro acesso. */
 @Injectable({ providedIn: 'root' })

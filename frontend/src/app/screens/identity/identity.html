@@ -1,0 +1,55 @@
+<sigo-page-head eyebrow="Identidade, valores e princípios" heading="Quem eu sou" tips="identity"><button class="btn pri" (click)="edit()"><sigo-icon name="edit" [size]="16" /> Editar</button></sigo-page-head>
+
+@if (blank()) {
+  <div class="card">
+    <sigo-empty icon="compass" heading="Comece por aqui" text="Quem você quer ser e o que importa para você. Uma frase basta: ela vira o critério das suas metas."><button class="btn pri mt16" (click)="edit()"><sigo-icon name="edit" [size]="16" /> Escrever quem eu sou</button></sigo-empty>
+  </div>
+} @else {
+  <div class="card hero main">
+    <div>
+      <span class="eyebrow">O critério de tudo</span>
+      @if (identity().who_i_am; as who) { <p class="who" translate="no">{{ who }}</p> } @else { <p class="who muted">Quem você é? Escreva em uma frase.</p> }
+    </div>
+    <div class="values">
+      @for (group of values(); track group.title) {
+        <section>
+          <h2 class="flabel mb8">{{ group.title }}</h2>
+          <div class="row wrap gap6">@for (item of group.items; track $index) { <span class="chip {{ group.look }}"><sigo-icon [name]="group.icon" [size]="12" [stroke]="2.6" /> <span translate="no">{{ item }}</span></span> } @empty { <span class="small dim">—</span> }</div>
+        </section>
+      }
+    </div>
+  </div>
+}
+
+<div class="grid g2 mt16">
+  <div class="card">
+    <div class="ctitle"><span>Como eu tenho estado</span></div>
+    @if (hasFeelings()) {
+      <div class="weeks">
+        @for (week of weeks(); track week.start) {
+          <div [title]="week.title"><div class="bar"><i [style.height.%]="week.height" [style.background]="week.color"></i></div><b>{{ week.label }}</b></div>
+        }
+      </div>
+      <p class="tiny muted mt8">Uma barra por semana, da sua resposta na revisão: quanto mais alta, melhor você estava.</p>
+    } @else { <p class="small muted">A revisão da semana pergunta como você está. Com o tempo, aqui dá para ver se a vida está melhorando.</p> }
+    @if (!reviewed()) { <button class="btn sm mt12" (click)="review()">Revisar esta semana</button> }
+
+    @if (life().isOn('diary')) {
+      <hr class="divider">
+      <div class="ctitle"><span>O que eu mais senti em 30 dias</span></div>
+      @for (emotion of emotions(); track emotion.name) {
+        <div class="felt"><i [style.background]="emotion.color"></i><span class="fill">{{ emotion.name }}</span><b>{{ emotion.count }} {{ plural(emotion.count, 'dia', 'dias') }}</b>@if (emotion.before !== null) { <span class="tiny muted">antes {{ emotion.before }}</span> }</div>
+      } @empty { <p class="small muted">Marque as emoções do dia no Diário e elas aparecem aqui.</p> }
+    }
+  </div>
+
+  <div class="card">
+    <div class="ctitle"><span>O que eu quero</span><a class="small" routerLink="/goals">Ver metas</a></div>
+    @for (goal of life().activeGoals; track goal.id) {
+      <a class="item goal" routerLink="/goals" [style.--c]="colors[goal.area]"><i></i><div class="fill"><div class="lbl" translate="no">{{ goal.title }}</div>@if (goal.why) { <div class="tiny muted" translate="no">{{ goal.why }}</div> }</div></a>
+    } @empty {
+      <p class="small muted">Quem você quer ser aponta o que você quer. Crie a primeira meta e diga por que ela importa.</p>
+      <a class="btn sm mt12" routerLink="/goals"><sigo-icon name="target" [size]="13" /> Ir para Metas</a>
+    }
+  </div>
+</div>

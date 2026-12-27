@@ -13,7 +13,7 @@ const intents: Intent[] = [
     ({ text: outage ? `Hi! ${outageNotice(outage)}` : "Hi! All good here. What do you need?", suggestions: ["How's my day?", 'Help'] }) },
   { id: 'guide', pattern: /\b(where (do|should) i start|how do i start|what (should|do) i do (now|today|first|next)|how does (this|the app|sigo) work|i'?m lost|guide me|next step|what'?s left (for )?today|today'?s plan|plan for today)\b/, answer: ({ user, voice }) => {
     const { items, next: nextKey } = dayPlan(user), missing = items.filter(item => item.done === false), next = missing.find(item => item.key === nextKey);
-    if (!items.length) return { text: 'Sigo works as a chain: **identity and values → goals → action plan → routine and habits**. Start in **Goals**: write who you want to be and one goal, then add habits in **Habits** and blocks in **Routine**.' };
+    if (!items.length) return { text: 'Sigo works as a chain: **identity and values → goals → action plan → routine and habits**. Start in **Identity**: write who you want to be. Then add one goal in **Goals**, habits in **Habits** and blocks in **Routine**.' };
     if (!next) return { text: `Today's plan is all done (${items.length} of ${items.length}). Nice work.` };
     return { text: voice ? `Next up: ${next.detail}.` : `Today's plan, ${missing.length} left:\n${bullets(missing.map(item => capitalize(item.detail)))}\n\nStart with: **${next.detail}**.` };
   } },

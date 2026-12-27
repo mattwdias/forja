@@ -1,5 +1,5 @@
 import type {
-  ChallengeDef, ChallengeDto, Day, DiaryEntry, EgoSide, GoalDto, HabitDto, HabitLog, ReminderDto, RoutineBlockDto, StateDto, ViceDto, VisionItemDto, XpEvent,
+  ChallengeDef, ChallengeDto, Day, DiaryEntry, EgoSide, Emotions, GoalDto, HabitDto, HabitLog, ReminderDto, RoutineBlockDto, StateDto, ViceDto, VisionItemDto, WeeklyPlanDto, XpEvent,
 } from './api.types';
 import { addDays, dayOfTimestamp, daysBetween, daysSince, minutesOf, timeOf, today, weekdayOf, weekStart } from '../core/dates';
 import { sum } from '../core/format';
@@ -8,13 +8,15 @@ import { toMissions } from '../core/missions';
 export interface DaySummary { gained: number; lost: number; net: number; events: XpEvent[] }
 export interface DayStatus { due: HabitDto[]; done: number; total: number; left: number; empty: boolean }
 export interface EgoVote { side: EgoSide; ts: number; what: string }
+export interface EmotionCount { name: string; count: number; color: string }
 
+const EMOTION_COLOR: Record<keyof Emotions, string> = { cultivate: 'var(--good)', observe: 'var(--warn)', reduce: 'var(--bad)' };
 /** Pilares que contam como voto do lado forte. */
 const VOTING_PILLARS = ['basics', 'mind', 'quests', 'channeling', 'workout', 'challenge'];
 /** O que só existe no jogo: não é algo que a pessoa fez. */
 const GAME_ONLY = /^(Combo do dia|Checklist incompleto|Sequência zerada|Diário não escrito)/;
 /** Telas do núcleo: não desligam. */
-const CORE_MODULES = ['dashboard', 'checklist', 'vision-board', 'goals', 'routine', 'profile'];
+const CORE_MODULES = ['dashboard', 'identity', 'checklist', 'vision-board', 'goals', 'routine', 'profile'];
 
 /**
  * Retrato dos dados da pessoa, como veio de GET /api/state, com as contas que as telas fazem em cima dele.
@@ -128,9 +130,6 @@ export class LifeState {
     for (const vice of this.vices)
       for (const relapse of vice.relapses)
         if (dayOfTimestamp(relapse.ts) === day) list.push({ side: 'bad', ts: relapse.ts, what: 'Recaída: ' + vice.name });
-    if (day === today())
-      for (const habit of this.habits)
-        if (this.isLate(habit)) list.push({ side: 'bad', ts: Date.now(), what: 'Passou do horário: ' + habit.label });
     list.sort((a, b) => a.ts - b.ts);
     const good = list.filter(vote => vote.side === 'good').length;
     return { list, good, bad: list.length - good };
@@ -152,6 +151,21 @@ export class LifeState {
   /* ---------- metas ---------- */
   goal(id: string | null | undefined): GoalDto | undefined { return this.goals.find(goal => goal.id === id); }
   get activeGoals(): GoalDto[] { return this.goals.filter(goal => goal.status === 'active'); }
+
+  /** A última revisão, se foi desta semana ou da passada: depois disso, o que ela disse já pode ter mudado. */
+  get lastReview(): WeeklyPlanDto | undefined {
+    const since = addDays(weekStart(today()), -7);
+    return this.weeks.filter(plan => plan.review.reviewed_at && plan.week_start >= since).sort((a, b) => b.week_start.localeCompare(a.week_start))[0];
+  }
+
+  /* ---------- emoções do diário ---------- */
+  /** Quantos dias cada emoção foi marcada entre duas datas, da mais marcada para a menos. */
+  emotionsBetween(from: Day, until: Day): EmotionCount[] {
+    const counts = new Map<string, number>(), groups = Object.entries(this.settings.emotions) as [keyof Emotions, string[]][];
+    for (const [day, { emotions }] of this.diary) if (day >= from && day <= until) for (const name of emotions) counts.set(name, (counts.get(name) ?? 0) + 1);
+    const colorOf = (name: string) => { const group = groups.find(([, names]) => names.includes(name)); return group ? EMOTION_COLOR[group[0]] : 'var(--muted)'; };
+    return [...counts].map(([name, count]) => ({ name, count, color: colorOf(name) })).sort((a, b) => b.count - a.count);
+  }
 
   /** O quadro de um ano, na ordem que a pessoa deu. */
   visionOf(year: number): VisionItemDto[] { return this.dto.vision_items.filter(item => item.year === year).sort((a, b) => a.position - b.position); }

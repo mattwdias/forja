@@ -1,12 +1,14 @@
 // Lê e confere o corpo de um pedido. O tipo do resultado sai da própria descrição dos campos:
 //   const input = read(body, { title: required(text), goal: number })   →   { title: string; goal?: number }
-// Campo ausente, null ou '' conta como "não veio". Campo desconhecido é ignorado.
+// Campo ausente, null ou '' (menos em clearableText) conta como "não veio". Campo desconhecido é ignorado.
 import type { Day } from '../../../shared/api.types.ts';
 import { isDay, isTime } from '../lib/dates.ts';
 import { badRequest } from '../lib/errors.ts';
 
 export interface Field<T, Required extends boolean = false> {
   readonly required: Required;
+  /** '' também vale: a pessoa apagou o texto */
+  readonly clearable?: boolean;
   readonly parse: (value: unknown, name: string) => T;
 }
 
@@ -19,7 +21,7 @@ export function read<S extends Record<string, AnyField>>(body: Record<string, un
   const result: Record<string, unknown> = {};
   for (const [name, field] of Object.entries(fields)) {
     const value = body[name];
-    if (value !== undefined && value !== null && value !== '') result[name] = field.parse(value, name);
+    if (value !== undefined && value !== null && (value !== '' || field.clearable)) result[name] = field.parse(value, name);
     else if (field.required) throw badRequest(`Field "${name}" is required`);
   }
   return result as Input<S>;
@@ -34,6 +36,7 @@ export const text = field((value, name) => {
   if (typeof value !== 'string') throw mustBe(name, 'string');
   return value.trim();
 });
+export const clearableText: Field<string> = { ...text, clearable: true };
 export const number = field((value, name) => {
   const parsed = Number(value);
   if (!Number.isFinite(parsed)) throw mustBe(name, 'number');

@@ -38,11 +38,11 @@ const QUERIES: Record<string, Query> = {
   hoje: { module: 'dashboard', about: 'resumo de hoje: checklist, rotina, lembretes e sequência', run: context => local(context, 'get_today') },
   progresso: { module: 'dashboard', about: 'sequência de dias e, com gamificação, nível, XP e escudos', run: context => local(context, 'get_progress') },
   buscar: { module: 'dashboard', about: 'procura um assunto (busca) em metas, notas, hábitos, rotina e lembretes', run: (context, { busca }) => local(context, 'search_everything', { query: busca }) },
-  identidade: { module: 'goals', about: 'quem a pessoa quer ser e os valores e princípios dela (o que sustenta e o que rejeita)', run: context => local(context, 'get_identity') },
+  identidade: { module: 'identity', about: 'quem a pessoa quer ser e os valores e princípios dela (o que sustenta e o que rejeita)', run: context => local(context, 'get_identity') },
   metas: { module: 'goals', about: 'metas ativas com progresso', run: context => local(context, 'list_goals') },
   meta: { module: 'goals', about: 'uma meta em detalhe (busca = nome da meta): porquê, prazo, ações, hábitos', run: (context, { busca }) => local(context, 'get_goal', { goal: busca }) },
   acoes: { module: 'goals', about: 'próximas ações pendentes dos planos', run: context => local(context, 'next_actions') },
-  semana: { module: 'goals', about: 'prioridades e revisão da semana', run: ({ user }) => thisWeek(user) },
+  semana: { module: 'goals', about: 'prioridades e revisão da semana: como a pessoa está (feeling, de 1 = mal a 5 = muito bem) e as metas que ela quer repensar', run: ({ user }) => thisWeek(user) },
   habitos: { module: 'checklist', about: 'hábitos e se foram feitos hoje', run: context => local(context, 'list_habits') },
   rotina: { module: 'routine', about: 'blocos da rotina de um dia (dia opcional)', run: (context, { dia }) => local(context, 'get_routine', { day: dia }) },
   lembretes: { module: 'assistant', about: 'lembretes pendentes', run: context => local(context, 'list_reminders') },
@@ -69,7 +69,8 @@ function thisWeek(user: User) {
   const row = rowOf('weekly_plans', user, 'AND week_start=?', weekStart(today(user)));
   if (!row) return { priorities: [], reviewed: false };
   const { week_start, focus, priorities, review } = weekDto(row);
-  return { week_start, focus, priorities: priorities.map(id => rowOf('goals', user, 'AND id=?', id)?.title).filter(Boolean), review };
+  const titles = (ids: string[]) => ids.map(id => rowOf('goals', user, 'AND id=?', id)?.title).filter(Boolean);
+  return { week_start, focus, priorities: titles(priorities), review: { ...review, rethink: titles(review.rethink) } };
 }
 const latestNotes = (user: User) =>
   rowsOf('notes', user, `${PUBLIC_NOTES} ORDER BY pinned DESC, updated_at DESC LIMIT 15`).map(({ title, folder }) => ({ title, folder }));
@@ -85,14 +86,14 @@ const CREATORS: Record<string, Creator> = {
   lembrete: { ...byRoute('assistant', '/api/reminders'), create: (context, data) => post(context, '/api/reminders', { ...data, source: context.source }) },
   nota: { module: 'notes', example: ownExample({ title: 'Ideia de viagem', body: 'texto em Markdown', folder: 'Ideias', tags: ['viagem'] }), create: (context, data) => post(context, '/api/notes', { folder: 'Ideias', ...data }) },
   diario: { module: 'diary', example: ownExample({ text: 'o que escrever no diário de hoje' }), create: (context, { text }) => change(context, () => local(context, 'append_diary', { text })) },
-  identidade: { module: 'goals', example: routeExample('PUT', '/api/identity'), create: ({ api, xp }, data) => callApi(api, xp, 'PUT', '/api/identity', data) },
+  identidade: { module: 'identity', example: routeExample('PUT', '/api/identity'), create: ({ api, xp }, data) => callApi(api, xp, 'PUT', '/api/identity', data) },
   meta: byRoute('goals', '/api/goals'),
   acao: { module: 'goals', example: ownExample({ meta: 'nome da meta', title: 'Comprar tênis de corrida', how: 'Loja do shopping, até R$ 400', due_day: '2026-12-20' }),
     create: (context, { meta, ...data }) => insideGoal(context, meta, 'actions', data) },
   habito: { module: 'checklist', example: routeExample('POST', '/api/habits', { meta: 'nome da meta que o hábito sustenta, opcional' }),
     create: (context, { meta, ...data }) => meta ? insideGoal(context, meta, 'habits', data) : post(context, '/api/habits', data) },
   bloco_rotina: byRoute('routine', '/api/routine/blocks'),
-  revisao_semana: { ...byRoute('goals', '/api/weeks/:weekStart/review'), create: (context, data) => post(context, `/api/weeks/${weekStart(today(context.user))}/review`, data) },
+  revisao_semana: { module: 'goals', example: routeExample('POST', '/api/weeks/:weekStart/review', { rethink: ['nome da meta'] }), create: reviewWeek },
   quest: byRoute('quests', '/api/quests'),
   vicio: byRoute('vices', '/api/vices'),
   lancamento: byRoute('finance', '/api/finance/entries'),
@@ -107,6 +108,12 @@ const CREATORS: Record<string, Creator> = {
 function insideGoal(context: AppContext, name: unknown, what: 'actions' | 'habits', data: Data) {
   const goals = activeGoals(context.user), goal = bestMatch(String(name ?? ''), goals, item => item.title);
   return goal ? post(context, `/api/goals/${goal.id}/${what}`, data) : { error: 'meta não encontrada', metas: goals.map(item => item.title) };
+}
+/** A IA conhece as metas pelo nome; a rota, pelo id. */
+function reviewWeek(context: AppContext, { rethink, ...data }: Data) {
+  const goals = activeGoals(context.user), names = Array.isArray(rethink) ? rethink.map(String) : [], found = names.map(name => bestMatch(name, goals, item => item.title));
+  if (found.includes(undefined)) return { error: 'meta não encontrada', metas: goals.map(item => item.title) };
+  return post(context, `/api/weeks/${weekStart(today(context.user))}/review`, { ...data, ...(names.length ? { rethink: found.map(goal => goal!.id) } : {}) });
 }
 async function importStatement(context: AppContext, data: Data) {
   const answer = await post(context, '/api/finance/import', { items: data.items || data.itens || data.lancamentos });

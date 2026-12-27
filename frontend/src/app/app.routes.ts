@@ -17,6 +17,7 @@ export const routes: Routes = [
   { path: 'calendar', loadComponent: () => import('./screens/calendar/calendar').then(m => m.Calendar) },
   { path: 'checklist', loadComponent: () => import('./screens/checklist/checklist').then(m => m.Checklist) },
   { path: 'vision-board', loadComponent: () => import('./screens/vision-board/vision-board').then(m => m.VisionBoard) },
+  { path: 'identity', loadComponent: () => import('./screens/identity/identity').then(m => m.Identity) },
   { path: 'goals', loadComponent: () => import('./screens/goals/goals').then(m => m.Goals) },
   { path: 'routine', loadComponent: () => import('./screens/routine/routine').then(m => m.Routine) },
   { path: 'diary', loadComponent: () => import('./screens/diary/diary').then(m => m.Diary) },

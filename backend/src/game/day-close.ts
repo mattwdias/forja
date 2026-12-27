@@ -35,6 +35,7 @@ export function closeDay(context: XpContext, day: Day, habits: HabitDto[]): void
   const { user } = context, { settings } = user, { streak } = settings, status = dayStatus(user, day, habits);
   const options = { day, ts: parseDay(day).getTime() + 10 * HOUR, silent: true };
   if (status.all_done) {
+    streak.missed = false;
     streak.current++;
     streak.best = Math.max(streak.best, streak.current);
     if (streak.current % RULES.shield_every_days === 0 && streak.shields < RULES.shield_max) {
@@ -43,13 +44,18 @@ export function closeDay(context: XpContext, day: Day, habits: HabitDto[]): void
     }
   } else if (!status.rest_day) {
     addXp(context, RULES.checklist_incomplete, 'Checklist incompleto', 'basics', options);
-    if (streak.shields > 0 && settings.gamification) { // o escudo segura a sequência; sem gamificação a pessoa não o vê, então ele fica guardado
-      streak.shields--;
-      settings.shield_log.push({ day, type: 'used' });
-    } else if (streak.current > 0) {
-      addXp(context, RULES.streak_lost, 'Sequência zerada', 'basics', options);
-      streak.current = 0;
+    // Um dia ruim não apaga a sequência: ela só para de somar. Cai no segundo seguido, e aí o escudo ainda segura
+    // (sem gamificação a pessoa não vê o escudo, então ele fica guardado).
+    if (streak.missed && streak.current > 0) {
+      if (streak.shields > 0 && settings.gamification) {
+        streak.shields--;
+        settings.shield_log.push({ day, type: 'used' });
+      } else {
+        addXp(context, RULES.streak_lost, 'Sequência zerada', 'basics', options);
+        streak.current = 0;
+      }
     }
+    streak.missed = true;
   }
   const mustWrite = isModuleOn(user, 'diary') && !settings.paper_diary && settings.start_day && diffDays(settings.start_day, day) >= 0;
   if (mustWrite && !exists('SELECT 1 FROM diary_entries WHERE user_id=? AND day=?', user.id, day)) addXp(context, RULES.diary_missed, 'Diário não escrito', 'mind', options);

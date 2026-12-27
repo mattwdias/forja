@@ -10,7 +10,9 @@ import { goalSummary } from './goals.service.ts';
 
 export const weekDto = (row: WeeklyPlanRow): WeeklyPlanDto => ({
   week_start: row.week_start, priorities: fromJson(row.priorities, []), focus: row.focus,
-  review: { went_well: row.went_well, got_stuck: row.got_stuck, adjust: row.adjust, reviewed_at: iso(row.reviewed_at) },
+  review: {
+    feeling: row.feeling ?? null, went_well: row.went_well, got_stuck: row.got_stuck, adjust: row.adjust, rethink: fromJson(row.rethink, []), reviewed_at: iso(row.reviewed_at),
+  },
 });
 
 /** A semana, criada na primeira vez que alguém pede. */
@@ -36,13 +38,16 @@ export function plan(user: User, day: string, { priorities, focus }: { prioritie
   return weekDto(weekOf(user, monday));
 }
 
-export interface ReviewInput { went_well?: string; got_stuck?: string; adjust?: string }
-/** A primeira revisão da semana dá XP. */
-export function review(xp: XpContext, day: string, { went_well, got_stuck, adjust }: ReviewInput): WeeklyPlanDto {
-  if (!went_well && !got_stuck && !adjust) throw badRequest('Fill at least one of went_well, got_stuck, adjust');
+export interface ReviewInput { feeling?: number; went_well?: string; got_stuck?: string; adjust?: string; rethink?: unknown[] }
+/** Basta uma resposta: num dia ruim, dizer como está já é a revisão. A primeira da semana dá XP; o que não veio fica como estava. */
+export function review(xp: XpContext, day: string, { feeling, went_well, got_stuck, adjust, rethink }: ReviewInput): WeeklyPlanDto {
+  if (!feeling && !went_well && !got_stuck && !adjust && !rethink) throw badRequest('Fill at least one of feeling, went_well, got_stuck, adjust, rethink');
+  if (feeling !== undefined && (feeling < 1 || feeling > 5)) throw badRequest('feeling goes from 1 to 5');
+  const goals = rethink?.map(String);
+  goals?.forEach(id => owned('goals', id, xp.user));
   const { user } = xp, monday = mondayOf(user, day), week = weekOf(user, monday), ref = 'review:' + monday;
-  run('UPDATE weekly_plans SET went_well=?, got_stuck=?, adjust=?, reviewed_at=? WHERE user_id=? AND week_start=?',
-    went_well ?? week.went_well, got_stuck ?? week.got_stuck, adjust ?? week.adjust, Date.now(), user.id, monday);
+  run('UPDATE weekly_plans SET feeling=?, went_well=?, got_stuck=?, adjust=?, rethink=?, reviewed_at=? WHERE user_id=? AND week_start=?',
+    feeling ?? week.feeling, went_well ?? week.went_well, got_stuck ?? week.got_stuck, adjust ?? week.adjust, goals ? json(goals) : week.rethink, Date.now(), user.id, monday);
   if (!week.reviewed_at && !hasXp(user, ref)) addXp(xp, RULES.weekly_review, 'Revisão semanal', 'goals', { ref });
   return weekDto(weekOf(user, monday));
 }

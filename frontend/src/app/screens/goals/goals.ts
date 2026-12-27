@@ -1,8 +1,9 @@
 import { Component, ViewEncapsulation, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { addDays, today, weekStart } from '../../core/dates';
 import { shortDay, sum } from '../../core/format';
 import type { Day } from '../../model/api.types';
-import { AREA_COLOR, type Option } from '../../model/labels';
+import { AREA_COLOR, FEELING_LABEL, type Option } from '../../model/labels';
 import { StateService } from '../../service/state.service';
 import { Count } from '../../ui/count/count';
 import { Empty } from '../../ui/empty/empty';
@@ -13,17 +14,16 @@ import { MultiRing } from '../../ui/rings/multi-ring';
 import { Tabs } from '../../ui/tabs/tabs';
 import { GoalCard } from './goal-card/goal-card';
 import { GoalForm } from './goal-form/goal-form';
-import { IdentityForm } from './identity-form/identity-form';
 import { WeekForm } from './week-form/week-form';
 import { WeekReview } from './week-review/week-review';
 
 type GoalTab = 'active' | 'achieved' | 'all';
 const FEATURED = 3;
 
-/** Identidade, prioridades da semana e as metas com o plano de cada uma. */
+/** Prioridades da semana e as metas com o plano de cada uma. */
 @Component({
   selector: 'sigo-goals',
-  imports: [Count, Empty, GoalCard, Icon, MultiRing, PageHead, Tabs],
+  imports: [Count, Empty, GoalCard, Icon, MultiRing, PageHead, RouterLink, Tabs],
   templateUrl: './goals.html',
   styleUrl: './goals.scss',
   encapsulation: ViewEncapsulation.None,
@@ -37,6 +37,7 @@ export class Goals {
   protected readonly identity = computed(() => this.life().settings.identity);
   protected readonly week = weekStart(today());
   protected readonly plan = computed(() => this.life().weeks.find(plan => plan.week_start === this.week));
+  protected readonly feeling = computed(() => FEELING_LABEL[this.plan()?.review.feeling ?? 0] ?? '');
   protected readonly lastPlan = computed(() => this.life().weeks.find(plan => plan.week_start === addDays(this.week, -7)));
   protected readonly priorities = computed(() => (this.plan()?.priorities ?? []).flatMap(id => this.life().goal(id) ?? []));
 
@@ -51,7 +52,6 @@ export class Goals {
   protected readonly tabs = computed(() => ([['active', 'Ativas'], ['achieved', 'Alcançadas'], ['all', 'Todas']] as Option<GoalTab>[]).map(([id, label]): Option<GoalTab> => [id, `${label} · ${this.in(id).length}`]));
 
   protected add(): void { this.modal.open(GoalForm, { wide: true, sticky: true }); }
-  protected editIdentity(): void { this.modal.open(IdentityForm); }
   protected editWeek(): void { this.modal.open(WeekForm, { inputs: { week: this.week } }); }
-  protected review(week: Day): void { this.modal.open(WeekReview, { inputs: { week }, sticky: true }); }
+  protected review(week: Day): void { this.modal.open(WeekReview, { inputs: { week }, wide: true, sticky: true }); }
 }

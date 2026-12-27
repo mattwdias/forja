@@ -78,14 +78,20 @@ function addFinances(demo: Demo): void {
   savings('Reserva de emergência', 10000, 4300);
 }
 
+/** Como a pessoa disse que estava, da semana passada para trás: começou mal e foi melhorando. */
+const FEELINGS = [4, 3, 3, 2];
+
 function addWeeks(demo: Demo, goals: Goals): void {
-  const user_id = demo.user.id, thisWeek = weekStart(demo.today), lastWeek = addDays(thisWeek, -7), sunday = addDays(thisWeek, -1), reviewed_at = demo.at(sunday, 20);
+  const user_id = demo.user.id, thisWeek = weekStart(demo.today);
   insert('weekly_plans', { user_id, week_start: thisWeek, priorities: json([goals.run, goals.aws]), focus: 'Constância no treino e 3 sessões de estudo.' });
-  insert('weekly_plans', {
-    user_id, week_start: lastWeek, priorities: json([goals.run, goals.money]), focus: 'Voltar a correr.', went_well: 'Corri 3 vezes e não pedi comida nenhuma vez.',
-    got_stuck: 'Diário à noite: cheguei cansado demais.', adjust: 'Escrever o diário no almoço.', reviewed_at,
+  FEELINGS.forEach((feeling, index) => {
+    const week_start = addDays(thisWeek, -7 * (index + 1)), sunday = addDays(week_start, 6), reviewed_at = demo.at(sunday, 20);
+    insert('weekly_plans', { user_id, week_start, feeling, reviewed_at, ...(index ? {} : {
+      priorities: json([goals.run, goals.money]), focus: 'Voltar a correr.', went_well: 'Corri 3 vezes e não pedi comida nenhuma vez.',
+      got_stuck: 'Diário à noite: cheguei cansado demais.', adjust: 'Escrever o diário no almoço.',
+    }) });
+    demo.xp(sunday, reviewed_at, RULES.weekly_review, 'Revisão semanal', 'goals', 'review:' + week_start);
   });
-  demo.xp(sunday, reviewed_at, RULES.weekly_review, 'Revisão semanal', 'goals', 'review:' + lastWeek);
 }
 
 /** Só frases e textos: as imagens são da pessoa. */

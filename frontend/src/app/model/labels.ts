@@ -42,6 +42,11 @@ export const AREA_COLOR: Record<LifeArea, string> = {
   leisure: '#2dd4bf', spirituality: '#c4b5fd', personal: '#94a3b8',
 };
 
+/** Como a pessoa está, na revisão da semana. */
+export const FEELINGS: Option<number>[] = [[1, 'Mal'], [2, 'Meio mal'], [3, 'Ok'], [4, 'Bem'], [5, 'Muito bem']];
+export const FEELING_LABEL: Record<number, string> = Object.fromEntries(FEELINGS);
+export const FEELING_COLOR: Record<number, string> = { 1: '#f87171', 2: '#fb923c', 3: '#fbbf24', 4: '#a3e635', 5: '#4ade80' };
+
 export const PLAN_FIELDS: { key: PlanField; label: string; hint: string }[] = [
   { key: 'obstacles', label: 'Possíveis dificuldades', hint: 'O que pode atrapalhar' },
   { key: 'short_term_benefits', label: 'Benefícios a curto prazo', hint: 'Ganho imediato' },

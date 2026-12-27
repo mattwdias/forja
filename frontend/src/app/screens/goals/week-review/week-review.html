@@ -1,0 +1,30 @@
+<sigo-modal-head heading="Revisão semanal" [sub]="'Semana de ' + shortDay(week()) + (life().gamified ? ' · vale +20 XP' : '')" />
+<div class="cols">
+  <div>
+    <sigo-field label="Como eu estou?">
+      <div class="seg">@for (option of feelings; track option[0]) { <button type="button" [class.on]="feeling() === option[0]" [attr.aria-pressed]="feeling() === option[0]" (click)="feeling.set(option[0])">{{ option[1] }}</button> }</div>
+      @if (emotions().length) {
+        <div class="tiny muted mt12 mb8">No diário desta semana</div>
+        <div class="row wrap gap6">@for (emotion of emotions(); track emotion.name) { <span class="chip"><i class="dot" [style.background]="emotion.color"></i> {{ emotion.name }} <b>{{ emotion.count }}×</b></span> }</div>
+      }
+    </sigo-field>
+    @if (life().activeGoals.length) {
+      <sigo-field label="Isso ainda é o que eu quero?">
+        <p class="tiny muted mb8">Toque nas metas que perderam o sentido. Mudar de ideia também é avançar.</p>
+        <div class="col gap6">
+          @for (goal of life().activeGoals; track goal.id) {
+            <button type="button" class="item goal" [class.off]="rethink().includes(goal.id)" [attr.aria-pressed]="rethink().includes(goal.id)" (click)="toggle(goal.id)">
+              <span class="fill lbl" translate="no">{{ goal.title }}</span><span class="tag">{{ rethink().includes(goal.id) ? 'repensar' : 'ainda quero' }}</span>
+            </button>
+          }
+        </div>
+      </sigo-field>
+    }
+  </div>
+  <div>
+    <sigo-field label="O que avançou"><textarea class="input" rows="3" [(ngModel)]="wentWell"></textarea></sigo-field>
+    <sigo-field label="O que travou"><textarea class="input" rows="3" [(ngModel)]="gotStuck"></textarea></sigo-field>
+    <sigo-field label="O que ajustar"><textarea class="input" rows="3" [(ngModel)]="adjust"></textarea></sigo-field>
+  </div>
+</div>
+<div class="row end wrap"><span class="tiny muted fill">Responda só o que quiser. Dizer como você está já vale.</span><button class="btn" (click)="modal.close()">Cancelar</button><button class="btn pri" [disabled]="empty()" (click)="save()">Salvar revisão</button></div>

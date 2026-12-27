@@ -8,7 +8,7 @@ export interface GoalInput extends Partial<Record<PlanField, string>> {
 }
 export interface ScheduleInput { weekdays: number[]; start: string; end: string; category: BlockCategory }
 export interface GoalHabitInput { label: string; frequency: string; weekdays?: number[]; times_per_week?: number }
-export interface WeekReview { went_well: string; got_stuck: string; adjust: string }
+export interface WeekReview { feeling?: number; went_well?: string; got_stuck?: string; adjust?: string; rethink?: string[] }
 
 /** Metas, ações do plano, identidade e a semana (prioridades e revisão). */
 @Injectable({ providedIn: 'root' })
@@ -36,5 +36,5 @@ export class GoalService {
 
   saveIdentity(identity: Identity) { return this.store.write('PUT', '/api/identity', identity, 'Identidade salva'); }
   saveWeek(week: Day, priorities: string[], focus: string) { return this.store.write('PUT', `/api/weeks/${week}`, { priorities, focus }, 'Semana definida'); }
-  reviewWeek(week: Day, review: WeekReview) { return this.store.write('POST', `/api/weeks/${week}/review`, review, 'Revisão salva'); }
+  reviewWeek(week: Day, review: WeekReview, done = 'Revisão salva') { return this.store.write('POST', `/api/weeks/${week}/review`, review, done); }
 }

@@ -47,7 +47,7 @@ export function progressOf(user: User): Progress {
   return {
     ...level, tier: TIERS.findLast(tier => level.level >= tier.level)!.name,
     prestige, can_prestige: level.level >= RULES.prestige_level && prestige < RULES.prestige_max,
-    streak: { current: streak.current, best: streak.best, shields: streak.shields, shield_max: RULES.shield_max }, xp_offset,
+    streak: { current: streak.current, best: streak.best, shields: streak.shields, shield_max: RULES.shield_max, at_risk: !!streak.missed && streak.current > 0 }, xp_offset,
   };
 }
 

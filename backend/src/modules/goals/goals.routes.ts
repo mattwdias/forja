@@ -1,21 +1,11 @@
-// Tela Metas: identidade, metas com plano de ação e a semana.
+// Tela Metas: metas com plano de ação e a semana.
 import { AREAS, ROUTINE_CATEGORIES } from '../../game/catalog.ts';
 import { moduleRoutes } from '../../http/router.ts';
-import { day, int, list, number, oneOf, read, required, text, time } from '../../http/validate.ts';
+import { clearableText, day, int, list, number, oneOf, read, required, text, time } from '../../http/validate.ts';
 import * as goals from './goals.service.ts';
 import * as weeks from './weeks.service.ts';
 
 const route = moduleRoutes('goals');
-
-/* ---------- identidade ---------- */
-route('GET', '/api/identity', {
-  tag: 'Goals', summary: 'Identidade: quem você é e os seus valores e princípios (o que sustenta e o que rejeita). É o critério que orienta as metas.',
-}, ({ user }) => user.settings.identity);
-
-route('PUT', '/api/identity', {
-  tag: 'Goals', summary: 'Define a identidade.',
-  body: { who_i_am: 'Alguém que cumpre o que promete a si mesmo', i_sustain: ['Treino', 'Sono', 'Honestidade'], i_reject: ['Rolagem infinita', 'Promessa vazia'] },
-}, ({ user, body }) => goals.setIdentity(user, read(body, { who_i_am: text, i_sustain: list, i_reject: list })));
 
 /* ---------- metas ---------- */
 const GOAL_FIELDS = {
@@ -96,6 +86,6 @@ route('PUT', '/api/weeks/:weekStart', {
 }, ({ user, params, body }) => weeks.plan(user, params.weekStart, read(body, { priorities: list, focus: text })));
 
 route('POST', '/api/weeks/:weekStart/review', {
-  tag: 'Goals', summary: 'Revisão semanal: o que avançou, o que travou e o que ajustar. A primeira revisão da semana dá +20 XP.',
-  body: { went_well: 'Treinei 3x', got_stuck: 'Diário à noite', adjust: 'Escrever no almoço' },
-}, ({ xp, params, body }) => weeks.review(xp, params.weekStart, read(body, { went_well: text, got_stuck: text, adjust: text })));
+  tag: 'Goals', summary: 'Revisão semanal: como a pessoa está (feeling, de 1 = mal a 5 = muito bem), o que avançou, o que travou, o que ajustar e as metas que perderam o sentido (rethink). Basta um dos campos. A primeira revisão da semana dá +20 XP.',
+  body: { feeling: 4, went_well: 'Treinei 3x', got_stuck: 'Diário à noite', adjust: 'Escrever no almoço', rethink: ['ID_META_1'] },
+}, ({ xp, params, body }) => weeks.review(xp, params.weekStart, read(body, { feeling: int, went_well: clearableText, got_stuck: clearableText, adjust: clearableText, rethink: list })));

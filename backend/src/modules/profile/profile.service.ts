@@ -2,14 +2,17 @@ import type { Day, Frequency, Settings, XpEvent } from '../../../../shared/api.t
 import { insert, json, rowsOf } from '../../db/db.ts';
 import { dropImage, saveImage } from '../../db/images.ts';
 import { applyPreset, findModule, MODULE_PRESETS, modulesOf, setModules } from '../../game/app-modules.ts';
-import { RULES } from '../../game/catalog.ts';
+import { AREAS, RULES } from '../../game/catalog.ts';
 import { extensionsOf, findApp } from '../../game/extensions.ts';
 import { defaultSettings, saveUser, settingsDto, today, userDto, type User, type UserSettings } from '../../game/user.ts';
 import { allXp, progressOf } from '../../game/xp.ts';
+import { list, oneOf, read, required, text } from '../../http/validate.ts';
 import { addDays } from '../../lib/dates.ts';
 import { badRequest, conflict, notFound } from '../../lib/errors.ts';
 import { clamp, isObject, uid } from '../../lib/util.ts';
 import { xpEventDto } from '../calendar/calendar.service.ts';
+import { create as createGoal } from '../goals/goals.service.ts';
+import { setIdentity } from '../identity/identity.service.ts';
 
 export const profile = (user: User) => ({ user: userDto(user), settings: settingsDto(user) });
 
@@ -105,10 +108,13 @@ export function switchExtension(user: User, id: string, added: boolean) {
 }
 
 /* ---------- primeiro acesso ---------- */
-/** Os hábitos iniciais já vêm com os dias escolhidos: a pessoa ajusta depois, em Hábitos. */
-export function onboard(user: User, { preset, vices = [], habits = [] }: { preset?: string; vices?: unknown[]; habits?: unknown[] }) {
+export interface FirstSteps { preset?: string; identity?: unknown; goal?: unknown; vices?: unknown[]; habits?: unknown[] }
+/** Começa pelo passo 1 da cadeia: quem a pessoa é e o que ela quer. Os hábitos já vêm com os dias escolhidos: ela ajusta depois, em Hábitos. */
+export function onboard(user: User, { preset, identity, goal, vices = [], habits = [] }: FirstSteps) {
   const now = Date.now(), start = today(user);
   if (preset) requirePreset(user, preset);
+  if (isObject(identity)) setIdentity(user, read(identity, { who_i_am: text, i_sustain: list, i_reject: list }));
+  if (isObject(goal)) createGoal(user, read(goal, { title: required(text), area: oneOf(AREAS), why: text }));
   vices.forEach((name, index) => insert('vices', { id: uid(), user_id: user.id, name: String(name), clean_since: now, focus: index === 0 ? 1 : 0, created_at: now }));
   for (const habit of habits) {
     const { label, frequency = 'daily' } = isObject(habit) ? habit as { label?: string; frequency?: Frequency } : { label: String(habit) };

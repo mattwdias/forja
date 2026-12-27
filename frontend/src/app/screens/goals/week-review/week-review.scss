@@ -1,0 +1,41 @@
+.cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 24px;
+}
+
+.seg button {
+  padding: 8px 10px;
+}
+
+.goal {
+  width: 100%;
+  margin: 0;
+  padding: 10px 12px;
+  text-align: left;
+}
+
+.goal.off .lbl {
+  color: var(--muted);
+}
+
+.goal.off .tag {
+  color: var(--warn);
+  background: rgba(251, 191, 36, .14);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+textarea {
+  min-height: 72px;
+}
+
+@media (max-width: 760px) {
+  .cols {
+    grid-template-columns: 1fr;
+  }
+}

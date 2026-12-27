@@ -86,7 +86,7 @@ export class Profile {
     return [
       { name: 'Recaída', text: `por recaída registrada; revisar em até 24h devolve +${rules.relapse_reviewed}`, xp: rules.relapse },
       { name: 'Checklist incompleto', text: 'por dia que fecha incompleto', xp: rules.checklist_incomplete },
-      { name: 'Sequência zerada', text: 'dia incompleto sem escudo; o escudo segura a sequência e evita essa perda', xp: rules.streak_lost },
+      { name: 'Sequência zerada', text: 'dois dias incompletos seguidos, sem escudo; o escudo segura a sequência e evita essa perda', xp: rules.streak_lost },
       { name: 'Diário não escrito', text: 'por dia sem escrever', xp: rules.diary_missed },
       { name: 'Quest abandonada', text: 'por quest abandonada', xp: rules.quest_abandoned },
     ];

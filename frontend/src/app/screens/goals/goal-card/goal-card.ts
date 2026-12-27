@@ -39,6 +39,7 @@ export class GoalCard {
   protected readonly color = computed(() => AREA_COLOR[this.goal().area]);
   protected readonly active = computed(() => this.goal().status === 'active');
   protected readonly pace = computed(() => goalPace(this.goal()));
+  protected readonly rethinking = computed(() => this.active() && !!this.life().lastReview?.review.rethink.includes(this.goal().id));
   protected readonly deadline = computed(() => {
     const day = this.goal().target_date;
     if (!day || !this.active()) return null;
@@ -58,6 +59,11 @@ export class GoalCard {
   protected addHabit(): void { this.modal.open(GoalHabitForm, { inputs: { goal: this.goal() } }); }
   protected schedule(action: GoalActionDto): void { this.modal.open(ScheduleForm, { inputs: { goal: this.goal(), action } }); }
 
+  /** Pensou de novo e ainda quer: o aviso sai. */
+  protected keep(): void {
+    const { week_start, review } = this.life().lastReview!;
+    void this.goals.reviewWeek(week_start, { rethink: review.rethink.filter(id => id !== this.goal().id) }, 'A meta continua');
+  }
   protected async achieve(): Promise<void> { if (await this.goals.move(this.goal(), 'achieve')) this.sound.play('prestige'); }
   protected async drop(): Promise<void> {
     const text = (this.life().gamified ? 'Sem perder XP: metas mudam, e tudo bem.' : 'Metas mudam, e tudo bem.') + ' Dá para reabrir depois.';
