@@ -6,6 +6,7 @@ import { isEn } from '../../lib/lang.ts';
 import { plain } from '../../lib/util.ts';
 import { noteAsText, type LoadedPersona } from '../../modules/personas/personas.service.ts';
 import type { ToolDefinition } from '../app-tools.ts';
+import { careRules } from '../care.ts';
 import { nowLine } from '../context.ts';
 import { matches } from '../match.ts';
 import { UNDERSTAND_RULES, VOICE_RULE, type Role } from './role.ts';
@@ -36,6 +37,7 @@ function instructions(user: User, { name, prompt, knowledge: { notes, mode } }: 
     '- Se vier foto, PDF ou documento, leia e responda sobre ele.',
     ...UNDERSTAND_RULES,
     voice ? VOICE_RULE : '- Pode usar Markdown (negrito, listas, tabelas, blocos de código).',
+    '', careRules(user),
     ...(hasNotes ? ['', '# Base de conhecimento: notas da pessoa', ...(mode === 'inline' ? notes.map(noteAsText) : ['As notas são muitas para virem inteiras: aqui só estão os títulos, e você NÃO sabe o que está escrito nelas. Antes de responder qualquer coisa sobre a pessoa ou sobre o que as notas dizem, chame consultar_notas (por título ou assunto) e responda só com o que voltou. Nunca diga o que uma nota diz sem ter lido. As notas que existem:', ...notes.map(noteLine)])] : []),
     '',
     ...(summary ? ['# Resumo da conversa até aqui', 'As mensagens antigas viraram este resumo.', summary, ''] : []),

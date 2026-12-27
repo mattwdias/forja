@@ -3,12 +3,14 @@
 // Se a IA falhar, quem responde é o cérebro local (local/local-brain.ts). Persona não tem cérebro local: ele só sabe ser o Sigo.
 import type { AttachmentDto, CreatedItem } from '../../../shared/api.types.ts';
 import { config } from '../config.ts';
+import { all } from '../db/db.ts';
 import { redoable } from '../game/xp.ts';
 import { saveLate } from '../http/store.ts';
 import { isEn, tr } from '../lib/lang.ts';
 import { isObject, messageOf } from '../lib/util.ts';
 import type { LoadedPersona } from '../modules/personas/personas.service.ts';
 import type { AppContext } from './app-tools.ts';
+import { careAnswer, careNotice, inDanger, maybeUnwell, withHelp } from './care.ts';
 import { historyOf, messageTokens, stamp, textTokens, TOKEN_LIMIT, totalTokens, type Summarize } from './context.ts';
 import { aiEnabled, chat, complete, OutOfCredit, withAttachments, type ChatMessage, type FunctionTool, type Reply, type ToolCall, type ToolMessage } from './llm.ts';
 import { answerLocally } from './local/local-brain.ts';
@@ -33,7 +35,7 @@ export interface Turn {
   onTool?: (name: string, args: Record<string, unknown>) => void;
 }
 export interface Answer {
-  /** o que a resposta foi: 'ai', 'persona' ou a intenção que o cérebro local reconheceu */
+  /** o que a resposta foi: 'ai', 'persona', 'care' (ajuda, sem a IA) ou a intenção que o cérebro local reconheceu */
   intent: string;
   text: string;
   tools: UsedTool[];
@@ -48,8 +50,9 @@ export interface Answer {
 const answered = (intent: string, text: string, brain: Answer['brain']): Answer => ({ intent, text, brain, tools: [], suggestions: [], created: [], links: [] });
 
 export async function respond(turn: Turn): Promise<Answer> {
-  const { context, text, attachments, persona } = turn;
-  if (!aiEnabled) return persona ? answered('persona', `A persona ${persona.name} precisa da IA, que está desligada neste servidor. Para falar com o app sem IA, abra uma conversa com o Sigo.`, 'local') : answerLocally(turn);
+  const { context, text, attachments, persona } = turn, danger = inDanger(text);
+  const help = () => answered('care', careAnswer(context.user), 'local');
+  if (!aiEnabled) return danger ? help() : orCare(turn, persona ? answered('persona', `A persona ${persona.name} precisa da IA, que está desligada neste servidor. Para falar com o app sem IA, abra uma conversa com o Sigo.`, 'local') : answerLocally(turn));
   const role = persona ? personaRole(context.user, persona, text, context.source === 'voice') : sigoRole(context, text, attachments.length > 0);
   const used: UsedTool[] = [];
   try {
@@ -57,16 +60,24 @@ export async function respond(turn: Turn): Promise<Answer> {
   } catch (error) {
     const reason = messageOf(error), changes = changesMade(used), outage = error instanceof OutOfCredit ? 'credit' : 'failure';
     console.warn(`  IA falhou (${role.name}):`, reason);
-    if (persona) return { ...answered('persona', outage === 'credit' ? NO_CREDIT() : 'A IA não respondeu agora. Tente de novo daqui a pouco.', 'ai'), tools: used, ai_error: reason };
+    if (danger) return { ...help(), tools: used, ai_error: reason };
+    if (persona) return { ...orCare(turn, answered('persona', outage === 'credit' ? NO_CREDIT() : 'A IA não respondeu agora. Tente de novo daqui a pouco.', 'ai')), tools: used, ai_error: reason };
     // se a IA já mudou algo, o cérebro local não repete (criaria o lembrete duas vezes)
     if (changes.length) return { ...answered('ai', `Feito (${changes.join(', ')}), mas a IA parou de responder antes de terminar.`, 'ai'), tools: used, ai_error: reason };
-    return saveLate(redoable(context.xp, () => ({ ...answerLocally(turn, outage), ai_error: reason })));
+    return saveLate(redoable(context.xp, () => ({ ...orCare(turn, answerLocally(turn, outage)), ai_error: reason })));
   }
 }
+/** Sem a IA e sem ter entendido: se a pessoa parece não estar bem, ou disse há pouco nesta conversa que queria morrer, a resposta é ajuda. */
+function orCare({ context: { user }, text, conversationId, messageId }: Turn, reply: Answer): Answer {
+  if (reply.intent !== 'fallback' && reply.intent !== 'persona') return reply; // era um pedido simples, e foi atendido
+  const lately = () => all<{ content: string }>("SELECT content FROM chat_messages WHERE conversation_id=? AND role='user' AND id!=? AND created_at>? ORDER BY created_at DESC LIMIT 6", conversationId, messageId, Date.now() - CARE_MS);
+  return maybeUnwell(text) || lately().some(({ content }) => inDanger(content)) ? answered('care', careNotice(user), 'local') : reply;
+}
+const CARE_MS = 12 * 3600_000;
 const NO_CREDIT = () => tr('Estou sem a IA agora: acabou o crédito dela no OpenRouter. Quando recarregar, volto a conversar.', "I don't have my AI right now: its OpenRouter credit ran out. Once it's topped up, we can talk again.");
 
 async function converse({ context: { user, source }, text, attachments, conversationId, messageId, onTool }: Turn, role: Role, used: UsedTool[]): Promise<Answer> {
-  const voice = source === 'voice', maxAnswer = attachments.length ? ANSWER.files : ANSWER.normal;
+  const danger = inDanger(text), voice = source === 'voice', maxAnswer = attachments.length ? ANSWER.files : ANSWER.normal;
   const tools = role.tools.map(asFunction), toolTokens = textTokens(JSON.stringify(tools));
   const question: ChatMessage = { role: 'user', content: withAttachments(user, stamp(user, Date.now()) + (text.trim() || 'O que tem neste anexo?'), attachments) };
 
@@ -85,7 +96,7 @@ async function converse({ context: { user, source }, text, attachments, conversa
     return reply;
   };
   const finish = ({ content }: Reply): Answer => ({
-    ...answered(role.intent, content || emptyAnswer(used), 'ai'), tools: used, created: used.flatMap(createdItem), model: config.llm.model,
+    ...answered(role.intent, danger ? withHelp(user, content) : content || emptyAnswer(used), 'ai'), tools: used, created: used.flatMap(createdItem), model: config.llm.model,
     context: { limit: TOKEN_LIMIT, prompt_tokens: promptTokens || undefined, compacted: history.compacted },
   });
 
@@ -101,7 +112,7 @@ async function converse({ context: { user, source }, text, attachments, conversa
       wasEmpty = true;
       continue;
     }
-    const problem = rechecked ? null : role.recheck(reply.content, used);
+    const problem = rechecked || danger ? null : role.recheck(reply.content, used);
     if (!problem) return finish(reply);
     console.warn(`  ${problem.why}; pedindo de novo:`, reply.content.slice(0, 80));
     if (problem.keepDraft) messages.push({ role: 'assistant', content: reply.raw });
