@@ -3,6 +3,7 @@ import { isModuleOn } from '../../game/app-modules.ts';
 import type { User } from '../../game/user.ts';
 import { isEn } from '../../lib/lang.ts';
 import { appToolDefinitions, changesData, runAppTool, type AppContext } from '../app-tools.ts';
+import { careRules } from '../care.ts';
 import { nowLine } from '../context.ts';
 import { guideText, situation } from '../guide.ts';
 import { MAX_SEARCHES, searchWeb, WEB_SEARCH, webSearchEnabled } from '../web-search.ts';
@@ -64,6 +65,7 @@ function instructions(user: User, voice: boolean, summary: string): string {
     '- Notas com a tag "privada" não aparecem nas buscas. Não tente contornar.',
     '- Se algo é de uma tela desligada, diga que dá para ligar em Perfil → Módulos.',
     ...(voice ? [VOICE_RULE] : ['- Pode usar Markdown simples (negrito, listas curtas). Seja breve.', ...(webSearchEnabled ? ['- Quando pesquisar na web, termine com a fonte: [nome do site](endereço), com um endereço que veio na pesquisa.'] : [])]),
+    '', careRules(user),
     '', guideText(user), '',
     ...(summary ? ['# Resumo da conversa até aqui', 'As mensagens antigas viraram este resumo. É só a memória do que foi conversado, não os dados do app: para responder sobre dados, consulte de novo; para criar ou marcar, chame a ferramenta.', summary, ''] : []),
     situation(user),
