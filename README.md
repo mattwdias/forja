@@ -1,6 +1,6 @@
 # Sigo
 
-Sistema de vida, com gamificação opcional: checklist de hábitos, **assistente por chat e voz com lembretes e anexos (a IA usa as ferramentas do app e, com o OpenRouter, lê fotos e PDFs; ouvir e falar rodam no aparelho: Bem-te-vi + Paradee pt-BR, com palavra de ativação "Sigo")**, vícios, diário com emoções, **notas em Markdown**, quests (com **Gerar quest**: a IA sugere um desafio pela sua identidade e metas), **metas → planos de ação → rotina**, vision board, curadoria de vídeos com **Shorts de tempo limitado**, música de fundo, treinos, finanças (com **extrato do banco pelo print**: a IA lança tudo sem repetir), desafios, Fluir e egos. Tudo com XP, níveis, escudos, prestígio e medalhas. O núcleo (Início, Checklist, Metas, Rotina, Perfil) fica sempre ligado; o resto são **módulos** que cada pessoa liga ou desliga em Perfil → Módulos. Instala no celular como app (PWA).
+Sistema de vida, com gamificação opcional: checklist de hábitos, **assistente por chat e voz com lembretes e anexos (a IA usa as ferramentas do app e, com o OpenRouter, lê fotos e PDFs; ouvir e falar rodam no aparelho: Bem-te-vi + Paradee pt-BR, com palavra de ativação "Sigo")**, vícios, diário com emoções, **notas em Markdown**, quests (com **Gerar quest**: a IA sugere um desafio pela sua identidade e metas), **metas → planos de ação → rotina**, vision board, curadoria de vídeos com **Shorts de tempo limitado**, música de fundo, treinos, finanças (com **extrato do banco pelo print**: a IA lança tudo sem repetir), desafios, Fluir e egos. Tudo com XP, níveis, escudos, prestígio e medalhas. O núcleo (Início, Identidade, Metas, Vision board, Rotina, Hábitos, Perfil) fica sempre ligado; o resto são **módulos** que cada pessoa liga ou desliga em Perfil → Módulos. Instala no celular como app (PWA).
 
 O backend (TypeScript, Node.js + Express) guarda tudo num **SQLite** e expõe uma **API REST** com rotas autoexplicativas. O frontend é só uma interface em cima dessa API, então um agente de IA consegue fazer tudo que você faz pelo app, com curl.
 
@@ -14,7 +14,7 @@ Identidade e valores ─► Metas e Vision board ─► Plano de ação ─► R
                                               └──── revisão da semana ◄───────────┘
 ```
 
-XP, níveis, escudos e medalhas são opcionais: vêm desligados e ligam em **Perfil → Módulos → Gamificação**. Com eles, marcar um hábito dá XP; deixar o dia incompleto tira, com um teto de perda por dia. Depois da meia-noite, a primeira vez que você abre o app fecha o dia anterior e faz as contas. As regras ficam no servidor, então valem igual na tela, no chat e na API.
+XP, níveis, escudos e medalhas são opcionais: vêm desligados e ligam em **Perfil → Módulos → Gamificação**. Com eles, marcar um hábito dá XP; deixar o dia incompleto tira, com um teto de perda por dia. Um dia ruim não zera a sequência: só dois seguidos. Depois da meia-noite, a primeira vez que você abre o app fecha o dia anterior e faz as contas. As regras ficam no servidor, então valem igual na tela, no chat e na API.
 
 **O que acontece quando você fala com ele:**
 

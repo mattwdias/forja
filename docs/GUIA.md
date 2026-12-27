@@ -13,7 +13,8 @@ Como o sistema funciona por dentro: a cadeia de metas, as regras de XP, as notas
                        └─ Hábitos que sustentam a meta ──→ checklist do dia
 4. O que eu repito  Rotina (blocos de horário) + Hábitos (o checklist do dia e os vícios a largar)
 
-Semana: até 3 metas prioritárias + revisão (o que avançou / travou / ajustar)
+Semana: até 3 metas prioritárias + revisão (como eu estou, isso ainda é o que eu quero,
+        o que avançou / travou / ajustar) ──→ volta para Quem eu sou
 Notas: textos livres ligados a qualquer item acima (e entre si, com [[Título]])
 ```
 
@@ -21,13 +22,14 @@ Essa cadeia veio das premissas do repositório vida-pessoal: identidade e metas 
 
 ## Módulos
 
-O app tem um **núcleo sempre ligado** (Início, Metas, Vision board, Rotina, Hábitos e Perfil) e **extensões** que cada pessoa liga ou desliga em **Perfil → Módulos**: Assistente, Diário, Notas, Autocontrole, Desafios, Treinos, Finanças e Vídeos.
+O app tem um **núcleo sempre ligado** (Início, Identidade, Metas, Vision board, Rotina, Hábitos e Perfil) e **extensões** que cada pessoa liga ou desliga em **Perfil → Módulos**: Assistente, Diário, Notas, Autocontrole, Desafios, Treinos, Finanças e Vídeos.
 
 Algumas telas juntam outras em **abas** no topo: **Início** (Hoje e Histórico), **Hábitos** (Do dia, Vícios e Egos) e **Desafios** (30 dias e Quests, que se chama Missões com a [gamificação](#gamificação) desligada). Cada aba continua com o seu endereço (`#/calendar`, `#/vices`, `#/egos`, `#/quests`) e as suas rotas na API. Histórico está sempre ligado e Quests segue Desafios. **Vícios**, **Egos** e o botão **Fluir** ligam e desligam juntos, pelo módulo **Autocontrole**; sem ele, Hábitos fica só com o checklist. Quem tinha só uma das partes ligada (Quests, por exemplo) continua vendo a tela inteira.
 
 - Desligar um módulo tira a tela do menu e do Início e pausa as regras dele (Diário desligado não tira XP por dia sem diário). Os dados ficam guardados e voltam quando você religar.
 - Três conjuntos prontos: **Essencial** (núcleo + diário, treinos, finanças e assistente), **Equilibrado** e **Completo**. Quem cria conta escolhe um no começo.
-- **Barra lateral em escada:** a ordem é fixa e conta a história do sistema, de cima para baixo, com uma divisória entre os degraus: **Início** | **Metas**, **Vision board** (o que eu quero; a identidade e os valores ficam no topo de Metas) | **Rotina**, **Hábitos** (o que eu repito) | **Diário**, **Notas** (reflexão) | **Desafios**, **Treinos** (força) | **Finanças**, **Vídeos** (recursos) | **Perfil**, embaixo. Passando o mouse, o ícone mostra o nome e o degrau. Embaixo, o **avatar** (com o nível) é o Perfil; em cima, o **Fluir**. Telas de módulos desligados somem da escada. Em janela baixa os ícones ficam menores para caber; só o que mesmo assim não couber vai para o **…**. Hábitos e Diário mostram um ponto enquanto houver algo pendente hoje.
+- **Primeiro acesso:** segue a ordem da cadeia. Nome → **Quem você quer ser?** (uma frase e o que importa para você) → **O que você quer para a sua vida agora?** (vira a primeira meta, com o porquê) → tamanho do app → vícios, se o conjunto tiver → hábitos. Os dois passos novos podem ser pulados.
+- **Barra lateral em escada:** a ordem é fixa e conta a história do sistema, de cima para baixo, com uma divisória entre os degraus: **Início** | **Identidade** (quem eu sou) | **Metas**, **Vision board** (o que eu quero) | **Rotina**, **Hábitos** (o que eu repito) | **Diário**, **Notas** (reflexão) | **Desafios**, **Treinos** (força) | **Finanças**, **Vídeos** (recursos) | **Perfil**, embaixo. Passando o mouse, o ícone mostra o nome e o degrau. Embaixo, o **avatar** (com o nível) é o Perfil; em cima, o **Fluir**. Telas de módulos desligados somem da escada. Em janela baixa os ícones ficam menores para caber; só o que mesmo assim não couber vai para o **…**. Hábitos e Diário mostram um ponto enquanto houver algo pendente hoje.
 - O **Assistente** não é uma tela: é a barra **Fale com o Sigo**, no **Início**, logo abaixo da saudação. Fechada, é só a barra (campo, **mic** do modo voz e **Enviar**). Ao mandar uma mensagem (ou tocar em Enviar com ela vazia), ela desliza para baixo e abre a conversa ali mesmo, em cima do campo, já com a resposta; a conversa continua até você tocar em **+** (nova conversa), que aparece quando há uma conversa na tela. Dá para tocar nele sem esperar a resposta: o Sigo termina e guarda na conversa antiga. A seta recolhe de volta para a barra. Quando a IA marca ou cria algo, o Início se atualiza na hora. Endereços antigos (`#/assistant`) abrem o Início com a conversa aberta.
 - **Roteiro do dia:** na primeira vez do dia que você abre o chat ou o modo voz, o Sigo abre uma conversa "Roteiro de hoje" dizendo o que falta hoje nas telas de todo dia (**Hábitos**, **Metas**, **Rotina** e **Diário**, as que estiverem ligadas) e qual é o primeiro passo. No modo voz, ele fala. Diga **bora** e ele te guia um item por vez: diz o que fazer e onde, e marca ou registra o que você contar que fez ("treinei a ficha A" já registra o treino com os exercícios da ficha). **Agora não** encerra sem insistir; depois é só pedir "me guia no dia" ou "o que falta". O roteiro sai dos seus dados, em ordem de horário: hábitos do checklist, ações das metas com prazo, treino, gastos do dia, desafio, recaída a revisar (sempre, pelo prazo de 24 h), quest e, à noite, diário e Egos. Pela API: `GET /api/assistant/roteiro`.
 - **Tela cheia**: o botão de setas no topo da conversa cobre o app e deixa só a conversa, para focar. Esc ou o mesmo botão sai; trocar de tela também.
@@ -164,7 +166,7 @@ XP, nível, medalhas, prestígio, combo e escudos são opcionais e vêm **deslig
 - **Nada do jogo aparece:** nem números, nem avisos e sons de ganho. No Início e no Perfil, o anel mostra o checklist do dia. O Histórico e os últimos 7 dias contam as coisas feitas, em vez de XP. A sequência de dias continua.
 - **Quests viram Missões**, com a mesma tela, o mesmo endereço e as mesmas rotas. O assistente também fala em missões e não cita XP.
 - **Os ganhos continuam contando por trás:** quem ligar depois já começa no nível que acumulou.
-- **Nada é descontado:** o fechamento do dia não tira XP. Recaída e quest abandonada ficam no histórico valendo 0. Os escudos são ganhos, mas não gastos, então um dia incompleto zera a sequência.
+- **Nada é descontado:** o fechamento do dia não tira XP. Recaída e quest abandonada ficam no histórico valendo 0. Os escudos são ganhos, mas não gastos: dois dias incompletos seguidos zeram a sequência.
 
 O servidor decide os descontos (`addXp` em `game/xp.ts`); no frontend, as telas perguntam a `life().gamified`, e `life().named()` troca a palavra quest por missão.
 
@@ -176,7 +178,7 @@ As regras ficam no servidor (`backend/src/game/`, também em `GET /api/rules`). 
 |---|---|---|---|
 | Hábito marcado | +5 | Recaída | −20 (revisar em até 24h devolve +10) |
 | Combo do dia (checklist completo) | +10 | Dia com checklist incompleto | −15 |
-| Diário escrito no dia | +10 | Sequência zerada sem escudo | −20 |
+| Diário escrito no dia | +10 | Sequência zerada (dois dias incompletos seguidos, sem escudo) | −20 |
 | Reflexão dos egos | +10 | Dia sem diário | −5 |
 | Primeira vez no Fluir no dia | +20 | Quest abandonada | −10 |
 | Treino registrado | +15 | | |
@@ -188,7 +190,8 @@ As regras ficam no servidor (`backend/src/game/`, também em `GET /api/rules`). 
 
 - **Níveis:** do nível L para o L+1 são `50 + (L−1) × 25` XP. Faixas: Bronze (1), Prata (10), Ouro (20), Platina (30).
 - **Prestígio:** no nível 30 dá para voltar ao 1 com uma estrela (até 3).
-- **Escudos:** 1 a cada 7 dias seguidos de checklist completo, no máximo 2. Um escudo segura a sequência num dia incompleto.
+- **Sequência:** soma 1 a cada dia com o checklist completo. **Um dia incompleto não a apaga:** ela para e continua no próximo dia completo. Só cai com dois incompletos seguidos. Dia sem nada para fazer não conta, nem a favor nem contra. Um deslize isolado quase não atrapalha um hábito; o que atrapalha é desistir depois dele.
+- **Escudos:** 1 a cada 7 dias completos na sequência, no máximo 2. Um escudo é gasto só quando a sequência cairia.
 - **Virada do dia:** na primeira requisição depois da meia-noite (no fuso do usuário), o servidor fecha os dias que passaram, aplica as penalidades, conta a sequência e gasta ou ganha escudos. Não precisa de cron.
 
 ## Início
@@ -226,7 +229,7 @@ A aba **Vícios** (`#/vices`) mostra o que você está vencendo, um vício por v
 
 ### Egos
 
-A aba **Egos** (`#/egos`) é o placar do dia entre o seu melhor e o seu pior lado, com uma corda que pende para quem está ganhando. Embaixo, os votos de hoje hora a hora, o balanço das reflexões dos últimos 21 dias, a reflexão do dia e a frase do dia.
+A aba **Egos** (`#/egos`) é o placar do dia entre o seu melhor e o seu pior lado, com uma corda que pende para quem está ganhando. O que você faz vota no melhor lado, e só recaída vota no pior: atrasar uma tarefa não conta contra você. Embaixo, os votos de hoje hora a hora, o balanço das reflexões dos últimos 21 dias, a reflexão do dia e a frase do dia.
 
 ## Vision board
 
@@ -234,9 +237,19 @@ As metas em imagens e frases (`#/vision-board`): a vida que você quer viver, um
 
 O quadro aparece **inteiro ou nada**: enquanto as fotos chegam (no máximo 4 por vez), fica um carregando só, com a contagem ("Carregando o quadro 3 de 8"), e quando todas chegaram o quadro entra de uma vez. Fotos já vistas não fazem o carregando voltar. Com rede ruim, depois de 40 s ele mostra o que tiver. Se uma foto não vier, o app tenta de novo sozinho (até 3 vezes); se ainda assim falhar, aparece **A imagem não carregou** com **Tentar de novo**.
 
+## Identidade
+
+O passo 1 da cadeia (`#/identity`), antes de Metas no menu:
+
+- **Quem eu sou:** uma frase, com o que eu sustento e o que eu rejeito (valores e princípios). É o critério das metas.
+- **Como eu tenho estado:** uma barra por semana, das últimas 8, com a resposta de "Como eu estou?" na revisão. Embaixo, as emoções mais marcadas no Diário em 30 dias; com pelo menos 10 dias escritos no mês anterior, aparece também quantas vezes eram.
+- **O que eu quero:** as metas ativas, com o porquê de cada uma.
+
 ## Metas
 
-O cartão de cima junta a cadeia: um anel por meta (as prioridades da semana, ou as ativas), na cor da área da vida, com a média no meio; a identidade (quem eu sou); a semana, com as prioridades, o foco e a revisão; e, embaixo, na largura toda, os **Valores e princípios** (o que eu sustento e o que eu rejeito).
+O cartão de cima junta a cadeia: um anel por meta (as prioridades da semana, ou as ativas), na cor da área da vida, com a média no meio; a frase de quem eu sou, com o atalho para Identidade; e a semana, com as prioridades, o foco e a revisão.
+
+**Revisão da semana:** pergunta **Como eu estou?** (mal, meio mal, ok, bem, muito bem), com as emoções do Diário daquela semana ao lado; **Isso ainda é o que eu quero?**, em que você toca nas metas que perderam o sentido; e o que avançou, travou e o que ajustar. Dá para responder só o que quiser. A meta marcada ganha um aviso no cartão dela, com **Ainda quero**, **Mudar a meta** e **Deixar de lado**. O aviso vale até a semana seguinte.
 
 Cada meta mostra o progresso grande e uma linha com a marca **hoje**: onde ela deveria estar pelo tempo entre a criação e o prazo. Se o progresso está até 5 pontos abaixo disso ou acima, aparece **no ritmo**; abaixo, **atrás do ritmo**.
 
@@ -267,7 +280,7 @@ Desafios fora da zona de conforto, com passos, dificuldade (o XP vem dela) e pra
 O cartão de cima tem um anel por quest ativa, na cor da dificuldade (fácil verde, normal azul, difícil laranja, lendária roxa), que enche conforme os passos, e o XP em jogo. À direita, as concluídas, o ritmo do mês e a próxima a vencer.
 
 - **Gerar quest:** o botão na aba Quests sugere uma quest. Escolha um tema (Social, Coragem, Corpo, Mente, Aventura, Gentileza, Responsa, Evento) ou deixe em Surpresa. Nada é salvo até você tocar em **Aceitar**; **Outra** pede uma nova, sem repetir as que já apareceram.
-- **De onde vem:** com a IA ligada, ela escreve a quest a partir da sua identidade (Metas → Identidade), das metas ativas, da cidade do Perfil e das suas últimas quests. Escreva na identidade quem você quer ser ("um homem presente e corajoso", por exemplo) e as sugestões seguem essa direção. Sem IA, ou se ela falhar, vem uma das 51 quests prontas (`backend/src/modules/quests/ready-quests.ts`), e a janela avisa.
+- **De onde vem:** com a IA ligada, ela escreve a quest a partir da sua identidade (tela Identidade), das metas ativas, da cidade do Perfil e das suas últimas quests. Escreva na identidade quem você quer ser ("um homem presente e corajoso", por exemplo) e as sugestões seguem essa direção. Sem IA, ou se ela falhar, vem uma das 51 quests prontas (`backend/src/modules/quests/ready-quests.ts`), e a janela avisa.
 - **Dificuldade em degraus:** sem histórico, começa fácil. Três concluídas seguidas sobem um degrau; se a última foi abandonada, desce um. Lendária só se você pedir pela API.
 - **Ideias por trás:** conversar com desconhecidos costuma ser melhor do que a gente imagina, e amizade nasce de tempo repetido com as mesmas pessoas (umas 50 horas até a amizade casual). Por isso, quests de fazer amigos pedem para voltar ao mesmo grupo várias vezes.
 - **Eventos:** a IA não busca na web. Ela sugere o tipo de evento e onde procurar (Sympla, Meetup, Instagram), sem inventar data, endereço ou link: achar o evento é o primeiro passo. Ponha sua cidade em Perfil → Sua cidade.

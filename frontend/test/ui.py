@@ -13,7 +13,7 @@ from playwright.sync_api import sync_playwright
 
 URL, OUT = sys.argv[1].rstrip('/'), sys.argv[2]
 BROWSER = sys.argv[3] if len(sys.argv) > 3 else None
-ROUTES = ['dashboard', 'calendar', 'vision-board', 'goals', 'routine', 'checklist', 'diary', 'notes', 'vices', 'channelings', 'egos',
+ROUTES = ['dashboard', 'calendar', 'identity', 'vision-board', 'goals', 'routine', 'checklist', 'diary', 'notes', 'vices', 'channelings', 'egos',
           'challenges', 'quests', 'workouts', 'finance', 'videos', 'profile', 'personas']
 IMAGE = os.path.join(os.path.dirname(__file__), '..', 'public', 'icon-192.png')
 IGNORED = ('ytimg', 'youtube', 'ERR_')
@@ -97,6 +97,14 @@ def main(p):
     def new_action(): card.get_by_role('button', name='Ação', exact=True).click(); dialog().locator('input').first.fill('Passo de teste'); save()
     step('nova ação', 'goals', new_action, lambda: find(goal()['actions'], title='Passo de teste'))
     step('ação feita', 'goals', lambda: card.locator('button[aria-label*="Passo de teste"].check').click(), lambda: find(goal()['actions'], title='Passo de teste')['status'] == 'done')
+    def edit_identity():
+        button('Editar').first.click(); dialog().locator('textarea').first.fill('Alguém de teste'); save()
+    step('quem eu sou', 'identity', edit_identity, lambda: state()['settings']['identity']['who_i_am'] == 'Alguém de teste')
+    def last_review(): return max((week for week in state()['weekly_plans'] if week['review']['reviewed_at']), key=lambda week: week['week_start'])['review']
+    def review_week():
+        button('Revisar esta semana').first.click(); dialog().get_by_role('button', name='Bem', exact=True).click(); dialog().locator('button').filter(has_text='Meta de teste').click(); shot('janela-revisao'); save()
+    step('revisar a semana', 'identity', review_week, lambda: last_review()['feeling'] == 4 and last_review()['rethink'] == [goal()['id']])
+    step('ainda quero a meta', 'goals', lambda: (card.locator('.gl-rethink').wait_for(), shot('meta-repensar'), card.get_by_role('button', name='Ainda quero').click()), lambda: last_review()['rethink'] == [] and last_review()['feeling'] == 4)
     def delete_goal(): card.get_by_role('button', name='Apagar').first.click(); save_danger()
     def save_danger(): dialog().locator('.btn').last.click()
     step('apagar meta', 'goals', delete_goal, lambda: not goal())
@@ -246,10 +254,12 @@ def main(p):
     en = english.new_page(); watch(en, 'inglês'); en.goto(URL); en.wait_for_timeout(1500)
     headers['Authorization'] = f"Bearer {account['token']}"
     def welcome():
-        en.get_by_role('button', name='Start from scratch').click(); en.locator('.preset').last.click()
+        main = en.locator('sigo-onboarding .btn.pri')
+        en.get_by_role('button', name='Start from scratch').click(); en.locator('sigo-onboarding textarea').fill('Someone present'); en.get_by_role('button', name='Family').click(); main.click()
+        en.locator('sigo-onboarding input').first.fill('Sleep better'); main.click(); en.locator('.preset').last.click()
         for chosen in range(2): en.locator('sigo-onboarding .btn.pri').click(); en.wait_for_timeout(400); en.locator('sigo-onboarding .chip').nth(chosen).click()
         en.locator('sigo-onboarding .btn.pri').click(); en.locator('sigo-shell').wait_for()
-    step('boas-vindas em inglês', None, welcome, lambda: find(context.request.get(f'{URL}/api/habits', headers=headers).json(), label='Work out'))
+    step('boas-vindas em inglês', None, welcome, lambda: find(context.request.get(f'{URL}/api/habits', headers=headers).json(), label='Work out') and [goal['title'] for goal in context.request.get(f'{URL}/api/goals', headers=headers).json()] == ['Sleep better'])
     untranslated = en.evaluate('[...sigoTranslator.missing]')
     context.request.post(f'{URL}/api/demo', headers=headers); en.reload(); en.wait_for_timeout(1500); leave_prelude(en)
     for route in ROUTES: en.evaluate(f"location.hash = '#/{route}'"); en.wait_for_timeout(700)
