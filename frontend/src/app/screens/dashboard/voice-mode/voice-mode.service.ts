@@ -11,6 +11,7 @@ import { expectedMb, type Loading, loadingOf } from '../../../../voice/loading';
 import type { DownloadProgress } from '../../../../voice/protocol';
 import { canRunVoiceModels, lighter, loadVoiceSettings, saveVoiceSettings, SYSTEM_VOICE, voiceDevice, voiceFilter, voiceFor, type VoiceSettings } from '../../../../voice/settings';
 import { VoiceAudio } from '../../../../voice/voice-audio';
+import { forgetVoiceFiles } from '../../../../voice/voice-files';
 import { afterWakeWord } from '../../../../voice/wake-word';
 import { BASE_PATH } from '../../../core/base-path';
 import { LANGUAGE, LOCALE } from '../../../core/i18n/language';
@@ -213,6 +214,15 @@ export class VoiceModeService {
     this.ear.strict(true);
     await this.say(t('Oi! Eu sou a voz do Sigo. É assim que eu falo.'));
     this.ear.strict(false);
+  }
+  /** Começa a voz do zero: joga fora os arquivos guardados e a saída de som, e baixa tudo de novo. Os ajustes e a calibragem ficam. */
+  async repair(): Promise<void> {
+    this.stop();
+    this.unload();
+    this.audio?.close();
+    this.audio = null;
+    await forgetVoiceFiles().catch(() => undefined);
+    await this.start();
   }
   private loadSettings(): VoiceSettings { const settings = loadVoiceSettings(); return { ...settings, voice: voiceFor(LANGUAGE, settings.voice) }; }
 

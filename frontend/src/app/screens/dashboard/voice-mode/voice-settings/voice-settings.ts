@@ -45,5 +45,6 @@ export class VoiceSettingsPanel {
   protected toggleOnlyMe(): void {
     if (this.settings().onlyMe || loadVoiceprint()) this.voice.change({ onlyMe: !this.settings().onlyMe }); else this.calibrate();
   }
+  protected repair(): void { this.closed.emit(); void this.voice.repair(); }
   protected calibrate(): void { this.closed.emit(); this.voice.calibrate(); }
 }

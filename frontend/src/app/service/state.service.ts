@@ -2,6 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { ApiService, type HttpMethod } from './api.service';
 import { SoundService } from './sound.service';
 import { type Toast, ToastService } from './toast.service';
+import { followAccount, LANGUAGE, languageSaved, languageStep } from '../core/i18n/language';
 import { NetworkActivity } from '../core/network-activity';
 import { setTimeZone } from '../core/dates';
 import { LifeState } from '../model/life-state';
@@ -29,9 +30,17 @@ export class StateService {
     let dto: StateDto;
     try { dto = await this.api.request<StateDto>('GET', '/api/state', undefined, { quiet }); }
     catch (error) { this.failed.set(!this.current()); throw error; }
+    if (this.agreeOnLanguage(dto.settings.language)) return; // a página vai recarregar na língua da conta
     setTimeZone(dto.settings.timezone);
     this.sound.enabled = dto.settings.sounds_enabled;
     this.current.set(new LifeState(dto));
+  }
+
+  /** A língua da conta vale em todo navegador; a que a pessoa acabou de escolher aqui vai para a conta. true: a página vai recarregar. */
+  private agreeOnLanguage(account: StateDto['settings']['language']): boolean {
+    const step = languageStep(account);
+    if (step === 'save') void this.api.request('PATCH', '/api/profile', { language: LANGUAGE }, { quiet: true }).then(languageSaved, () => undefined); // não deu? tenta no próximo retrato
+    return step === 'switch' && followAccount(account!);
   }
 
   clear(): void { this.current.set(null); }

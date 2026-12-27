@@ -91,7 +91,7 @@ function fromBackup(table: Table, row: Record<string, unknown>, columns: Set<str
 export const wipe = (user: User): void => USER_TABLES.forEach(table => run(`DELETE FROM ${table} WHERE user_id=?`, user.id));
 export function wipeAndReset(user: User) {
   wipe(user);
-  user.settings = defaultSettings(user.settings.timezone);
+  user.settings = { ...defaultSettings(user.settings.timezone), language: user.settings.language };
   saveUser(user);
   return { wiped: true };
 }

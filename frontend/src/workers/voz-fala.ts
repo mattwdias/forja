@@ -2,8 +2,9 @@
 // Recebe frases já em fonemas (o servidor converte com o eSpeak NG) e devolve o áudio a 24 kHz, uma frase de cada vez:
 // a página começa a tocar a primeira enquanto as próximas são geradas.
 import type { MouthCommand, MouthEvent, SayCommand } from '../voice/protocol';
+import { forgetVoiceFiles, isAudible } from '../voice/voice-files';
 import { toSinglePrecision } from './paradee-file';
-import { cachedFile, forgetModels, loadTransformers, messageOf, type Model, type Tensor, type Transformers } from './transformers';
+import { cachedFile, loadTransformers, messageOf, type Model, type Tensor, type Transformers } from './transformers';
 
 const BRAZILIAN = 'eraldohug/Paradee-8M-PtBr', AMERICAN = 'sahilmahendrakar/Paradee-8M-v1.3';
 interface VoiceFile { repository: string; file: string; /** o arquivo em inglês tem várias vozes, cada uma com o seu número */ speaker?: number }
@@ -16,6 +17,8 @@ const VOICE_FILES: Record<string, VoiceFile> = {
 const OUTPUT_RATE = 24000;
 /** o modelo lê até 512 códigos, contando o 0 do começo e o do fim */
 const MAX_PHONEMES = 510;
+/** "olá": aquece o modelo e mostra se a voz sai */
+const GREETING = 'olˈa.';
 
 const post = (event: MouthEvent, transfer: Transferable[] = []) => self.postMessage(event, { transfer });
 
@@ -54,6 +57,7 @@ class Paradee {
     const library = await loadTransformers('wasm'), vocabulary = await loadVocabulary(repository);
     return new Paradee(library, vocabulary, await library.AutoModel.from_pretrained(repository, { config: { model_type: 'custom' }, model_file_name: file, dtype: 'fp32', device: 'wasm' }));
   }
+  knows(phonemes: string): boolean { return [...phonemes].every(phoneme => phoneme in this.vocabulary); }
   async speak(phonemes: string, speed: number, speaker?: number): Promise<Float32Array<ArrayBuffer>> {
     const { Tensor } = this.library, codes = [...phonemes].map(phoneme => this.vocabulary[phoneme]).filter(code => code !== undefined).slice(0, MAX_PHONEMES);
     const { waveform } = await this.model({
@@ -75,6 +79,12 @@ function open(voice: string): Promise<Paradee> {
   return paradee;
 }
 const speak = async ({ ps, voice, speed }: Pick<SayCommand, 'ps' | 'voice' | 'speed'>) => (await open(voice)).speak(ps, speed, VOICE_FILES[voice].speaker);
+
+/** Abre a voz e confere se ela sai. Com a lista de fonemas estragada, o modelo abre sem erro e a fala vira um estalo: parecia que tinha falado. */
+async function warmUp(voice: string): Promise<void> {
+  if (!(await open(voice)).knows(GREETING)) throw new Error('a lista de fonemas guardada no aparelho está estragada');
+  if (!isAudible(await speak({ ps: GREETING, voice, speed: 1 }))) throw new Error('a voz abriu, mas não faz som');
+}
 
 /* ---------- comandos da página ---------- */
 
@@ -100,9 +110,9 @@ self.onmessage = async ({ data: command }: MessageEvent<MouthCommand>) => {
   switch (command.type) {
     case 'init':
       try {
-        await speak({ ps: 'olˈa.', voice: command.voice, speed: 1 }); // aquece
+        await warmUp(command.voice);
         post({ type: 'ready' });
-        void forgetModels(/\/Kokoro-82M/).catch(() => undefined); // a voz até dezembro de 2026
+        void forgetVoiceFiles(/\/Kokoro-82M/).catch(() => undefined); // a voz até dezembro de 2026
       } catch (error) { post({ type: 'error', message: messageOf(error) }); }
       return;
     case 'voice': open(command.voice).catch(() => undefined); return;

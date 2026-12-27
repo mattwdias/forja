@@ -2,6 +2,7 @@ import type { EngineState } from './ear';
 import type { SpokenSentence } from '../app/model/api.types';
 import type { DownloadProgress, MouthCommand, MouthEvent } from './protocol';
 import type { VoiceAudio } from './voice-audio';
+import { repairVoiceFiles } from './voice-repair';
 
 /** `failed`: nenhuma frase saiu, use a voz do navegador; `stopped`: alguém interrompeu. */
 export type SpeechOutcome = 'done' | 'stopped' | 'failed';
@@ -12,6 +13,8 @@ interface Speech {
 export interface MouthHandlers { onChange?(): void; onProgress?(progress: DownloadProgress): void }
 
 const TIMEOUT_MS = 25_000;
+/** o que a fala usa, com o runtime, e o arquivo que diz se dá para baixar de novo */
+const FILES = /\/Paradee-|\/onnxruntime-web/, PROBE = '/ai/hf/eraldohug/Paradee-8M-PtBr/resolve/main/config.json';
 
 /** Boca: fala frases já em fonemas com o Paradee, emendando uma na outra. Conversa com o worker voz-fala. */
 export class Mouth {
@@ -19,15 +22,20 @@ export class Mouth {
   private worker: Worker | null = null;
   private speech: Speech | null = null;
   private lastId = 0;
+  /** apagando os arquivos estragados: abrir agora leria a mesma cópia */
+  private repairing = false;
 
-  constructor(private readonly basePath: string, private readonly handlers: MouthHandlers = {}) {}
+  private readonly basePath: string;
+  private readonly handlers: MouthHandlers;
+  constructor(basePath: string, handlers: MouthHandlers = {}) { this.basePath = basePath; this.handlers = handlers; }
 
   start(voice: string): void {
-    if (this.worker) return;
+    if (this.repairing) this.state = 'error'; // abre sozinha quando o conserto terminar
+    if (this.worker || this.repairing) return;
     this.state = 'loading';
     this.worker = new Worker(this.basePath + '/voz-fala.js', { type: 'module' });
-    this.worker.onmessage = ({ data }: MessageEvent<MouthEvent>) => this.receive(data);
-    this.worker.onerror = ({ message }) => this.fail(message || 'o worker não abriu');
+    this.worker.onmessage = ({ data }: MessageEvent<MouthEvent>) => data.type === 'error' ? void this.fail(data.message, voice) : this.receive(data);
+    this.worker.onerror = ({ message }) => void this.fail(message || 'o worker não abriu', voice);
     this.send({ type: 'init', voice });
   }
   stop(): void { this.silence(); this.worker?.terminate(); this.worker = null; this.state = 'off'; }
@@ -70,15 +78,25 @@ export class Mouth {
   }
 
   private send(command: MouthCommand): void { this.worker?.postMessage(command); }
-  /** Solta o worker, para liberar a memória e poder tentar de novo na próxima vez. */
-  private fail(message: string): void { console.warn('voz: fala local falhou:', message); this.stop(); this.change('error'); }
+  /** Solta o worker, para liberar a memória. Se o que estava guardado no aparelho estragou, baixa de novo e abre outra vez; senão, fica para a próxima. */
+  private async fail(message: string, voice: string): Promise<void> {
+    console.warn('voz: fala local falhou:', message);
+    this.stop();
+    this.repairing = true;
+    this.change('error'); // enquanto isso, fala com a voz do navegador
+    const repaired = await repairVoiceFiles(FILES, this.basePath + PROBE);
+    this.repairing = false;
+    if (!repaired || this.state !== 'error') return; // fechou a voz enquanto isso
+    console.warn('voz: arquivos da fala apagados, baixando de novo');
+    this.start(voice);
+    this.handlers.onChange?.();
+  }
   private change(state: EngineState): void { this.state = state; this.handlers.onChange?.(); }
 
-  private receive(event: MouthEvent): void {
+  private receive(event: Exclude<MouthEvent, { type: 'error' }>): void {
     switch (event.type) {
       case 'progress': return this.handlers.onProgress?.(event);
       case 'ready': return this.change('ready');
-      case 'error': return this.fail(event.message);
       case 'audio': return this.play(event);
       case 'sayError':
         console.warn('voz: frase não saiu:', event.message);

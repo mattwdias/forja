@@ -1381,6 +1381,7 @@ A voz pesou demais para este celular da última vez. Abri uma versão mais leve.
 A voz pesou demais para este celular. Agora quem reconhece a fala é o navegador, que manda o áudio para o Google ou a Apple. = Voice was too heavy for this phone. Now the browser recognizes your speech, and it sends the audio to Google or Apple.
 Motor = Engine
 Testar a voz = Test the voice
+Não sai som? Baixar a voz de novo = No sound? Download the voice again
 Encerrar = End
 Oi! Eu sou a voz do Sigo. É assim que eu falo. = Hi! I'm Sigo's voice. This is how I talk.
 consultou {} = looked up {}

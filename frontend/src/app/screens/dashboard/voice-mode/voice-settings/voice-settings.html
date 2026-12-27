@@ -31,3 +31,4 @@
   <div class="tiny muted">O do navegador manda o áudio para o Google ou a Apple e não separa a sua voz.</div>
 </sigo-field>
 <button class="btn sm block" (click)="voice.test()"><sigo-icon name="volume" [size]="14" /> Testar a voz</button>
+@if (canCalibrate()) { <button class="linkbtn tiny muted mt12" (click)="repair()">Não sai som? Baixar a voz de novo</button> }

@@ -1,6 +1,7 @@
 // Transformers.js, carregado do servidor do Sigo só quando a voz é usada. Os tipos cobrem só o que os workers usam:
 // o pacote do npm traria centenas de MB (o runtime do Node) para dentro do projeto.
 import type { Device, DownloadProgress, UsedDevice } from '../voice/protocol';
+import { SMALL_FILES } from '../voice/voice-files';
 import { modelFetch } from './model-fetch';
 
 export interface Tensor { readonly data: Float32Array; readonly dims: number[] }
@@ -50,22 +51,14 @@ export async function loadTransformers(device: UsedDevice): Promise<Transformers
   return library = loaded;
 }
 
-const CACHE = 'forja-voz';
 /** Um arquivo pequeno do modelo (lista de fonemas ou de pedaços de palavra), guardado no aparelho. */
 export async function cachedFile(repository: string, file: string): Promise<Response> {
-  const url = `${ROOT}/ai/hf/${repository}/resolve/main/${file}`, cache = await caches.open(CACHE).catch(() => null), saved = await cache?.match(url).catch(() => undefined);
+  const url = `${ROOT}/ai/hf/${repository}/resolve/main/${file}`, cache = await caches.open(SMALL_FILES).catch(() => null), saved = await cache?.match(url).catch(() => undefined);
   if (saved) return saved;
   const response = await fetch(url);
   if (!response.ok) throw new Error(`voz indisponível (${response.status})`);
   await cache?.put(url, response.clone()).catch(() => undefined);
   return response;
-}
-/** Apaga do aparelho os modelos que ele não usa mais: ocupam de dezenas a centenas de MB. */
-export async function forgetModels(address: RegExp): Promise<void> {
-  for (const name of ['transformers-cache', CACHE]) {
-    const cache = await caches.open(name);
-    for (const request of await cache.keys()) if (address.test(request.url)) await cache.delete(request);
-  }
 }
 
 /** Onde rodar de verdade: na placa de vídeo só se deixaram e se houver uma. */
