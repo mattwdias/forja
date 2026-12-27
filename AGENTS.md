@@ -12,10 +12,12 @@ Mais fundo, só se precisar: [detalhes por assunto](docs/DETALHES.md) (marca, IA
 
 | Passo | O que entra | Onde fica no Sigo |
 |---|---|---|
-| 1. Quem eu sou | Identidade + Valores e princípios | cartão no topo de Metas |
+| 1. Quem eu sou | Identidade + Valores e princípios | tela Identidade, antes de Metas |
 | 2. O que eu quero | Metas + Vision board | duas telas, Metas antes |
 | 3. Como eu chego | Plano de ação | dentro de cada meta |
 | 4. O que eu repito | Rotina + Hábitos (checklist do dia, Vícios e Egos) | duas telas |
+
+**Falhar não pode custar caro:** um dia ruim não zera a sequência, atraso não conta contra a pessoa, e a revisão da semana pergunta como ela está e se ainda quer aquilo. Regra nova que tira algo de quem falhou precisa do sim do dono.
 
 A pessoa vê os passos em **Mais → Como o Sigo se conecta** (`layout/prelude/`) e a IA os lê em `ai/guide.ts`. Mudou um passo: mude nos dois, aqui e no [guia](docs/GUIA.md#o-sistema-em-cadeia).
 
@@ -104,7 +106,8 @@ infra/                  forja.yml (pilha), bootstrap.sh (cria/atualiza), deploy.
 | Chat do Início | `assistant` | assistant, reminders | chat_conversations, chat_messages, reminders, media |
 | Personas | `personas` | personas | personas, persona_sources |
 | Vision board | `vision-board` | vision-board | vision_items, media |
-| Metas | `goals` | goals, identity, weeks | goals, goal_actions, weekly_plans |
+| Identidade | `identity` | identity | users.settings; mostra weekly_plans e diary_entries |
+| Metas | `goals` | goals, weeks | goals, goal_actions, weekly_plans |
 | Rotina | `routine` | routine | routine_blocks |
 | Hábitos | `checklist` (no menu, também `vices` e `egos`) | checklist, habits | habits, habit_logs, combos |
 | Diário | `diary` | diary, diary-emotions | diary_entries |

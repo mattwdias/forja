@@ -19,7 +19,7 @@
       </div>
     } @else {
       <div class="row wrap mt8 gap6">
-        <span class="chip"><sigo-icon name="flame" [size]="13" /> {{ progress().streak.current }} {{ plural(progress().streak.current, 'dia seguido', 'dias seguidos') }}</span>
+        <span class="chip"><sigo-icon name="flame" [size]="13" /> {{ progress().streak.current }} {{ plural(progress().streak.current, 'dia na sequência', 'dias na sequência') }}</span>
         <span class="chip"><sigo-icon name="trophy" [size]="13" /> recorde {{ progress().streak.best }}</span>
       </div>
     }

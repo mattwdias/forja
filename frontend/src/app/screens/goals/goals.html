@@ -7,8 +7,8 @@
       @if (featured().length) { <div class="gl-legend">@for (goal of featured(); track goal.id) { <span [style.--c]="colors[goal.area]"><i></i><em>{{ goal.title }}</em><b>{{ goal.progress_percent }}%</b></span> }</div> }
     </div>
     <div class="hx-body">
-      <div class="row between"><span class="eyebrow">Identidade · o critério de tudo</span><button class="btn sm" (click)="editIdentity()"><sigo-icon name="edit" [size]="13" /> Editar</button></div>
-      <p class="gl-who">@if (identity().who_i_am; as who) { {{ who }} } @else { <span class="muted">Quem você é? Escreva em uma frase.</span> }</p>
+      <div class="row between"><span class="eyebrow">Quem eu sou · o critério de tudo</span><a class="btn sm" routerLink="/identity"><sigo-icon name="compass" [size]="13" /> Identidade</a></div>
+      <p class="gl-who">@if (identity().who_i_am; as who) { <span translate="no">{{ who }}</span> } @else { <span class="muted">Quem você é? Comece por aí: as metas saem disso.</span> }</p>
     </div>
     <div class="panel">
       <div class="row between"><span class="eyebrow">Semana de {{ shortDay(week) }}</span><button class="iconbtn" (click)="editWeek()" aria-label="Editar prioridades da semana"><sigo-icon name="edit" [size]="14" /></button></div>
@@ -18,17 +18,10 @@
         </div>
       } @empty { <p class="small muted mt8">Escolha até {{ life().rules.max_weekly_priorities }} metas para focar esta semana.</p> }
       @if (plan()?.focus; as focus) { <div class="bar-accent small mt12">{{ focus }}</div> }
-      @if (plan()?.review?.reviewed_at) { <div class="small good mt12"><sigo-icon name="check" [size]="13" [stroke]="2.6" /> Semana revisada</div> }
+      @if (plan()?.review?.reviewed_at) { <div class="row gap4 small good mt12"><sigo-icon name="check" [size]="13" [stroke]="2.6" /><button class="linkbtn small" (click)="review(week)">Semana revisada{{ feeling() ? ' · ' + feeling() : '' }}</button></div> }
       @else { <button class="btn sm pri mt12" (click)="review(week)">Revisar esta semana{{ life().gamified ? ' · +20 XP' : '' }}</button> }
       @if (lastPlan(); as last) { @if (!last.review.reviewed_at) { <button class="btn sm mt8" (click)="review(last.week_start)">Revisar semana passada</button> } }
     </div>
-    <section class="gl-values">
-      <h2>Valores e princípios</h2>
-      <div class="gl-id">
-        <div><div class="flabel mb8 good">O que eu sustento</div><div class="row wrap gap6">@for (item of identity().i_sustain; track $index) { <span class="chip gl-sus"><sigo-icon name="check" [size]="12" [stroke]="2.6" /> {{ item }}</span> } @empty { <span class="small dim">—</span> }</div></div>
-        <div><div class="flabel mb8 bad">O que eu rejeito</div><div class="row wrap gap6">@for (item of identity().i_reject; track $index) { <span class="chip gl-rej"><sigo-icon name="x" [size]="12" [stroke]="2.6" /> {{ item }}</span> } @empty { <span class="small dim">—</span> }</div></div>
-      </div>
-    </section>
   </div>
 </div>
 

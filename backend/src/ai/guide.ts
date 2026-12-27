@@ -15,7 +15,8 @@ import { dayPlan, wroteDiary, type DayPlan } from './day-plan.ts';
 const SCREENS: [module: string, name: string, about: string][] = [
   ['dashboard', 'Início', 'painel do dia: checklist, rotina e o que vem a seguir. O dia começa aqui. Na aba Histórico, o mês inteiro: tocando num dia, tudo o que aconteceu nele.'],
   ['assistant', 'Assistente', 'não é uma tela: é a barra Fale com o Sigo, no Início; ao mandar uma mensagem, a conversa abre ali mesmo (o botão de chat ao lado do mic também abre, e dá para pôr em tela cheia). Tem este chat e o Modo voz (o mic). Lembretes pendentes aparecem num cartão do Início. Personas (no botão à esquerda da barra Fale com o Sigo, onde se escolhe com quem falar e se abre a tela Personas para criar e editar): assistentes com um papel (professor, personal trainer, engenheiro de IA…), um prompt próprio e notas ligadas como base de conhecimento; não mexem nos dados do app.'],
-  ['goals', 'Metas', 'onde tudo começa: a identidade (quem quer ser), os valores e princípios (o que sustenta e o que rejeita), as metas e, em cada meta, o plano de ação com as ações (botão Ação). Também a semana: prioridades e revisão. Nova meta no botão Nova meta.'],
+  ['identity', 'Identidade', 'onde tudo começa: quem a pessoa quer ser e os valores e princípios dela (o que sustenta e o que rejeita), no botão Editar. Mostra também como ela tem estado: as respostas das revisões semanais e as emoções do diário.'],
+  ['goals', 'Metas', 'as metas e, em cada meta, o plano de ação com as ações (botão Ação). Também a semana: prioridades e revisão (como a pessoa está, o que avançou, o que travou, o que ajustar e as metas que perderam o sentido). Nova meta no botão Nova meta.'],
   ['vision-board', 'Vision board', 'as metas em imagens e frases: a vida que a pessoa quer viver. Cada item fica ligado a uma meta.'],
   ['routine', 'Rotina', 'os blocos de horário da semana. Novo bloco no botão Novo bloco; toque num bloco para editar.'],
   ['checklist', 'Hábitos', 'o rastreador de hábitos. Na aba Do dia, o checklist: tocar no hábito marca como feito. Novo hábito no botão Novo hábito.'],
@@ -37,7 +38,7 @@ export function guideText(user: User): string {
   const atNight = [
     isOn('diary') && 'escrever o Diário' + worth('+10 XP; dia sem diário tira 5'),
     isOn('egos') && 'fazer a reflexão dos Egos' + worth('+10'),
-    gamification ? 'conferir se o checklist fechou (dia incompleto tira 15; 7 dias seguidos completos dão 1 escudo, que protege a sequência)' : 'conferir se o checklist fechou (dia completo mantém a sequência)',
+    gamification ? 'conferir se o checklist fechou (dia incompleto tira 15; a sequência aguenta um dia incompleto e só zera no segundo seguido, se não houver escudo; 7 dias completos dão 1 escudo)' : 'conferir se o checklist fechou (dia completo aumenta a sequência; um dia incompleto não a apaga, só dois seguidos)',
   ].filter(Boolean);
   const duringTheDay = [
     'seguir os blocos da Rotina',
@@ -53,7 +54,7 @@ export function guideText(user: User): string {
     'A cadeia, em 4 passos: 1. Quem eu sou: Identidade + Valores e princípios → 2. O que eu quero: Metas (área, porquê, prazo) + Vision board, que dá uma imagem a elas → 3. Como eu chego: o Plano de ação de cada meta → 4. O que eu repito: Rotina (blocos de horário) + Hábitos (o checklist do dia e os vícios a largar). Toda semana: até 3 metas prioritárias e uma revisão.',
     '',
     '## Por onde começar (pessoa nova ou perdida)',
-    '1. Identidade: na tela Metas, escrever quem quer ser e os valores e princípios (o que sustenta e o que rejeita).',
+    '1. Identidade: na tela Identidade, escrever quem quer ser e os valores e princípios (o que sustenta e o que rejeita).',
     '2. Uma a três metas, cada uma com o porquê e um prazo.',
     '3. Em cada meta, duas ou três ações concretas com data.',
     '4. Dois ou três hábitos pequenos que sustentam a meta. Começar pequeno vence começar grande.',
@@ -65,7 +66,7 @@ export function guideText(user: User): string {
     '- Manhã: abrir o Início e ver o checklist e a rotina de hoje.',
     `- Durante o dia: ${duringTheDay.join('; ')}.`,
     `- Noite: ${atNight.join('; ')}.`,
-    `- Semana: escolher até 3 metas prioritárias (na tela Metas) e fazer a revisão: o que avançou, o que travou, o que ajustar${worth('+20 XP')}.`,
+    `- Semana: escolher até 3 metas prioritárias (na tela Metas) e fazer a revisão: como a pessoa está, o que avançou, o que travou, o que ajustar e se as metas ainda são o que ela quer${worth('+20 XP')}. Se ela disser só como está, já vale.`,
     gamification ? '- XP sobe de nível; perdas têm teto de 40 XP por dia.'
       : '- Gamificação desligada: a pessoa não vê XP, nível, medalhas, combo nem escudos, então não fale deles. A aba Quests se chama Missões: diga missão, nunca quest (nas ferramentas o tipo continua quest). Se ela perguntar, dá para ligar em Perfil → Módulos → Gamificação.',
     '',

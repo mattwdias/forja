@@ -363,6 +363,8 @@ const ADDED_COLUMNS: [table: string, column: string][] = [
   ['chat_conversations', 'persona_id TEXT'], // persona da conversa (NULL = Sigo); sem FK: persona apagada deixa a conversa só para leitura
   ['notes', 'hidden INTEGER NOT NULL DEFAULT 0'], // nota no cofre: fora do mapa, da lista, da busca e da IA
   ['api_tokens', 'vault_until INTEGER'], // até quando o cofre de notas fica aberto nesta sessão
+  ['weekly_plans', 'feeling INTEGER'], // revisão: como a pessoa está, de 1 (mal) a 5 (muito bem)
+  ['weekly_plans', "rethink TEXT NOT NULL DEFAULT '[]'"], // revisão: ids das metas que perderam o sentido
 ];
 
 const LATER_TABLES = `

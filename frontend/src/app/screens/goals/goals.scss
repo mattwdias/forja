@@ -51,42 +51,6 @@
   margin: 10px 0 0;
 }
 
-.gl-values {
-  grid-column: 1 / -1;
-  padding-top: 24px;
-  border-top: 1px solid var(--line);
-}
-
-.gl-values h2 {
-  margin-bottom: 14px;
-  font-size: 18px;
-  letter-spacing: -.01em;
-}
-
-.gl-id {
-  display: grid;
-  grid-template-columns: 2fr 1fr;
-  gap: 16px 32px;
-}
-
-.chip.gl-sus {
-  border-color: rgba(74, 222, 128, .35);
-  color: var(--txt);
-}
-
-.chip.gl-sus svg {
-  color: var(--good);
-}
-
-.chip.gl-rej {
-  border-color: rgba(248, 113, 113, .35);
-  color: var(--txt);
-}
-
-.chip.gl-rej svg {
-  color: var(--bad);
-}
-
 .gl-prio {
   display: flex;
   align-items: center;
@@ -211,9 +175,6 @@
   .gl-hx {
     grid-template-columns: 1fr;
   }
-  .gl-id {
-    grid-template-columns: 1fr;
-  }
   .gl-head {
     align-items: flex-start;
   }
@@ -241,16 +202,8 @@
   .gl-legend {
     display: none;
   }
-  .gl-values {
-    margin-top: 14px;
-    padding-top: 18px;
-  }
   .gl-hx .panel {
     margin-top: 18px;
-  }
-  .gl-hx .gl-id {
-    grid-template-columns: 1fr;
-    gap: 12px;
   }
   .gl-hx .eyebrow {
     letter-spacing: .08em;
@@ -310,6 +263,15 @@
 
 .gl-planbox {
   padding: 12px;
+}
+
+/* a revisão disse que a meta perdeu o sentido */
+.gl-rethink {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(251, 191, 36, .3);
+  background: rgba(251, 191, 36, .06);
 }
 
 .gl-pick {

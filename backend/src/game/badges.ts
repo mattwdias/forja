@@ -9,9 +9,9 @@ export interface Badge { id: string; name: string; description: string; category
 
 const LIST: [id: string, name: string, description: string, category: string, rarity: Rarity, earned: (s: Stats) => boolean][] = [
   ['first-combo', 'Primeiro Fogo', 'Completou o checklist do dia pela primeira vez', 'basics', 'common', s => s.combos >= 1],
-  ['streak-7', 'Sete Brasas', '7 dias seguidos de checklist completo', 'basics', 'common', s => s.best_streak >= 7],
-  ['streak-30', 'Forjado em Ferro', '30 dias seguidos de checklist completo', 'basics', 'rare', s => s.best_streak >= 30],
-  ['streak-100', 'Aço Temperado', '100 dias seguidos de checklist completo', 'basics', 'epic', s => s.best_streak >= 100],
+  ['streak-7', 'Sete Brasas', 'Sequência de 7 dias com o checklist completo', 'basics', 'common', s => s.best_streak >= 7],
+  ['streak-30', 'Forjado em Ferro', 'Sequência de 30 dias com o checklist completo', 'basics', 'rare', s => s.best_streak >= 30],
+  ['streak-100', 'Aço Temperado', 'Sequência de 100 dias com o checklist completo', 'basics', 'epic', s => s.best_streak >= 100],
   ['clean-7', 'Uma Semana Livre', '7 dias limpo de um vício', 'basics', 'common', s => s.best_clean >= 7],
   ['clean-30', 'Um Mês Livre', '30 dias limpo de um vício', 'basics', 'rare', s => s.best_clean >= 30],
   ['clean-100', 'Cem Dias Livre', '100 dias limpo de um vício', 'basics', 'legendary', s => s.best_clean >= 100],

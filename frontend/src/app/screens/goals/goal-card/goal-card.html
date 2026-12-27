@@ -14,6 +14,12 @@
   <div class="fill"><h3>{{ goal().title }}</h3>@if (goal().why) { <p class="small muted">Por quê: {{ goal().why }}</p> }</div>
   <div class="gl-pct"><sigo-count [value]="goal().progress_percent" /><small>%</small></div>
 </div>
+@if (rethinking()) {
+  <div class="gl-rethink">
+    <div class="small">Na revisão, você disse que esta meta perdeu o sentido.</div>
+    <div class="row wrap mt8 gap8"><button class="btn sm" (click)="keep()">Ainda quero</button><button class="btn sm" (click)="edit()">Mudar a meta</button><button class="btn sm" (click)="drop()">Deixar de lado</button></div>
+  </div>
+}
 <div class="gl-track">
   <i [style.width.%]="goal().progress_percent"></i>
   @if (pace(); as pace) { <b [style.left.%]="pace.expected" [title]="'Pelo prazo, o esperado hoje é ' + round(pace.expected) + '%'"><span>hoje</span></b> }

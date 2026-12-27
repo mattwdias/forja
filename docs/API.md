@@ -960,29 +960,12 @@ curl -s "$BASE/api/calendar/2026-12-12" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
-## Identidade, metas, planos de ação e semana
+## Identidade, valores e princípios
 
 | Método | Rota | O que faz |
 |---|---|---|
 | `GET` | `/api/identity` | Identidade: quem você é e os seus valores e princípios (o que sustenta e o que rejeita). É o critério que orienta as metas. |
 | `PUT` | `/api/identity` | Define a identidade. |
-| `GET` | `/api/goals` | Metas com progresso, plano de ação (6 campos), ações, hábitos e blocos de rotina ligados. status: active (padrão), achieved, dropped ou all. |
-| `POST` | `/api/goals` | Cria uma meta. Áreas: health, career, finance, relationships, mind, learning, leisure, spirituality, personal. Os campos do plano de ação são opcionais. |
-| `GET` | `/api/goals/:id` | Uma meta com plano de ação, ações, hábitos e blocos de rotina. |
-| `PATCH` | `/api/goals/:id` | Edita a meta, o plano de ação ou a métrica (ex.: atualizar metric_current). |
-| `POST` | `/api/goals/:id/achieve` | Marca a meta como alcançada (+50 XP). |
-| `POST` | `/api/goals/:id/drop` | Desiste da meta, sem perder XP (metas mudam; tudo bem). |
-| `POST` | `/api/goals/:id/reopen` | Reabre uma meta alcançada ou abandonada. |
-| `DELETE` | `/api/goals/:id` | Apaga a meta e suas ações. Hábitos e blocos ligados continuam, só perdem o vínculo. |
-| `POST` | `/api/goals/:id/actions` | Adiciona uma ação ao plano da meta: o quê, como e quando. |
-| `PATCH` | `/api/goals/:id/actions/:actionId` | Edita uma ação. status: todo, doing ou done (done dá +10 XP; voltar desfaz). |
-| `DELETE` | `/api/goals/:id/actions/:actionId` | Remove uma ação do plano. |
-| `POST` | `/api/goals/:id/actions/:actionId/schedule` | Leva a ação para a rotina: cria um bloco de tempo ligado à meta e à ação. |
-| `POST` | `/api/goals/:id/habits` | Cria um hábito que sustenta a meta (aparece no checklist e conta no progresso da meta). |
-| `GET` | `/api/weeks/current` | A semana atual: até 3 metas prioritárias, foco e revisão. |
-| `GET` | `/api/weeks` | Histórico das semanas (prioridades e revisões). |
-| `PUT` | `/api/weeks/:weekStart` | Define as prioridades (no máximo 3 metas) e o foco da semana. weekStart: qualquer dia da semana (vira a segunda-feira). |
-| `POST` | `/api/weeks/:weekStart/review` | Revisão semanal: o que avançou, o que travou e o que ajustar. A primeira revisão da semana dá +20 XP. |
 
 **GET /api/identity** — Identidade: quem você é e os seus valores e princípios (o que sustenta e o que rejeita). É o critério que orienta as metas.
 
@@ -999,6 +982,28 @@ curl -s -X PUT "$BASE/api/identity" \
   -H 'Content-Type: application/json' \
   -d '{"who_i_am":"Alguém que cumpre o que promete a si mesmo","i_sustain":["Treino","Sono","Honestidade"],"i_reject":["Rolagem infinita","Promessa vazia"]}'
 ```
+
+## Metas, planos de ação e semana
+
+| Método | Rota | O que faz |
+|---|---|---|
+| `GET` | `/api/goals` | Metas com progresso, plano de ação (6 campos), ações, hábitos e blocos de rotina ligados. status: active (padrão), achieved, dropped ou all. |
+| `POST` | `/api/goals` | Cria uma meta. Áreas: health, career, finance, relationships, mind, learning, leisure, spirituality, personal. Os campos do plano de ação são opcionais. |
+| `GET` | `/api/goals/:id` | Uma meta com plano de ação, ações, hábitos e blocos de rotina. |
+| `PATCH` | `/api/goals/:id` | Edita a meta, o plano de ação ou a métrica (ex.: atualizar metric_current). |
+| `POST` | `/api/goals/:id/achieve` | Marca a meta como alcançada (+50 XP). |
+| `POST` | `/api/goals/:id/drop` | Desiste da meta, sem perder XP (metas mudam; tudo bem). |
+| `POST` | `/api/goals/:id/reopen` | Reabre uma meta alcançada ou abandonada. |
+| `DELETE` | `/api/goals/:id` | Apaga a meta e suas ações. Hábitos e blocos ligados continuam, só perdem o vínculo. |
+| `POST` | `/api/goals/:id/actions` | Adiciona uma ação ao plano da meta: o quê, como e quando. |
+| `PATCH` | `/api/goals/:id/actions/:actionId` | Edita uma ação. status: todo, doing ou done (done dá +10 XP; voltar desfaz). |
+| `DELETE` | `/api/goals/:id/actions/:actionId` | Remove uma ação do plano. |
+| `POST` | `/api/goals/:id/actions/:actionId/schedule` | Leva a ação para a rotina: cria um bloco de tempo ligado à meta e à ação. |
+| `POST` | `/api/goals/:id/habits` | Cria um hábito que sustenta a meta (aparece no checklist e conta no progresso da meta). |
+| `GET` | `/api/weeks/current` | A semana atual: até 3 metas prioritárias, foco e revisão. |
+| `GET` | `/api/weeks` | Histórico das semanas (prioridades e revisões). |
+| `PUT` | `/api/weeks/:weekStart` | Define as prioridades (no máximo 3 metas) e o foco da semana. weekStart: qualquer dia da semana (vira a segunda-feira). |
+| `POST` | `/api/weeks/:weekStart/review` | Revisão semanal: como a pessoa está (feeling, de 1 = mal a 5 = muito bem), o que avançou, o que travou, o que ajustar e as metas que perderam o sentido (rethink). Basta um dos campos. A primeira revisão da semana dá +20 XP. |
 
 **GET /api/goals** — Metas com progresso, plano de ação (6 campos), ações, hábitos e blocos de rotina ligados. status: active (padrão), achieved, dropped ou all.
 
@@ -1129,13 +1134,13 @@ curl -s -X PUT "$BASE/api/weeks/2026-12-07" \
   -d '{"priorities":["ID_META_1","ID_META_2"],"focus":"Constância no treino"}'
 ```
 
-**POST /api/weeks/:weekStart/review** — Revisão semanal: o que avançou, o que travou e o que ajustar. A primeira revisão da semana dá +20 XP.
+**POST /api/weeks/:weekStart/review** — Revisão semanal: como a pessoa está (feeling, de 1 = mal a 5 = muito bem), o que avançou, o que travou, o que ajustar e as metas que perderam o sentido (rethink). Basta um dos campos. A primeira revisão da semana dá +20 XP.
 
 ```bash
 curl -s -X POST "$BASE/api/weeks/2026-12-07/review" \
   -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"went_well":"Treinei 3x","got_stuck":"Diário à noite","adjust":"Escrever no almoço"}'
+  -d '{"feeling":4,"went_well":"Treinei 3x","got_stuck":"Diário à noite","adjust":"Escrever no almoço","rethink":["ID_META_1"]}'
 ```
 
 ## Vision board
@@ -1962,7 +1967,7 @@ curl -s -X DELETE "$BASE/api/reminders/ID" \
 | `POST` | `/api/import` | Restaura um backup gerado por GET /api/export. Substitui tudo. |
 | `DELETE` | `/api/data` | Apaga todos os seus registros (a conta continua). Sem volta. |
 | `POST` | `/api/demo` | Substitui seus dados por 34 dias de dados de exemplo (para explorar o app). |
-| `POST` | `/api/onboarding` | Configuração inicial: conjunto de módulos (preset), vícios a rastrear e hábitos para começar. |
+| `POST` | `/api/onboarding` | Configuração inicial: quem a pessoa é (identity), a primeira meta (goal), conjunto de módulos (preset), vícios a rastrear e hábitos para começar. Todos opcionais. |
 
 **GET /api/export** — Exporta todos os seus dados em JSON (backup). Se houver notas no cofre, precisa do cofre aberto (POST /api/notes/vault/unlock), porque o backup leva o conteúdo delas.
 
@@ -1994,13 +1999,13 @@ curl -s -X POST "$BASE/api/demo" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
-**POST /api/onboarding** — Configuração inicial: conjunto de módulos (preset), vícios a rastrear e hábitos para começar.
+**POST /api/onboarding** — Configuração inicial: quem a pessoa é (identity), a primeira meta (goal), conjunto de módulos (preset), vícios a rastrear e hábitos para começar. Todos opcionais.
 
 ```bash
 curl -s -X POST "$BASE/api/onboarding" \
   -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"preset":"balanced","vices":["Scroll infinito"],"habits":[{"label":"Meditar 10 min","frequency":"daily"}]}'
+  -d '{"identity":{"who_i_am":"Alguém presente e que cumpre o que promete","i_sustain":["Família","Saúde"]},"goal":{"title":"Dormir melhor","area":"health","why":"Ter energia para quem eu amo"},"preset":"balanced","vices":["Scroll infinito"],"habits":[{"label":"Meditar 10 min","frequency":"daily"}]}'
 ```
 
 ## Personas

@@ -20,8 +20,12 @@ export const TOUR_STOPS: TourStop[] = [
     text: 'Não é uma tela: é a barra Fale com o Sigo, aqui no Início. Mande uma mensagem e a conversa abre ali mesmo, embaixo do cabeçalho (o botão de chat ao lado do mic também abre). Pergunte sobre seus dados, marque hábitos e crie lembretes. O Modo voz é para usar andando, só falando.',
   },
   {
+    screen: 'identity', title: 'Identidade',
+    text: 'Tudo começa aqui: quem você quer ser, o que você sustenta e o que rejeita. É o critério das suas metas. Aqui também dá para ver como você tem estado, semana a semana.',
+  },
+  {
     screen: 'goals', title: 'Metas',
-    text: 'Tudo começa aqui: quem você é, seus valores e princípios e, a partir deles, suas metas. Cada meta tem um plano de ação: o que fazer, como e quando. Toda semana, até 3 prioridades e uma revisão.',
+    text: 'O que você quer, a partir de quem você é. Cada meta tem um plano de ação: o que fazer, como e quando. Toda semana, até 3 prioridades e uma revisão: como você está e se isso ainda é o que você quer.',
   },
   {
     screen: 'vision-board', title: 'Vision board',
@@ -33,8 +37,8 @@ export const TOUR_STOPS: TourStop[] = [
   },
   {
     screen: 'checklist', title: 'Hábitos',
-    text: 'Os hábitos de cada dia. Cada um marcado dá XP; completar o dia dá combo e mantém a sequência.',
-    plain: 'Os hábitos de cada dia. Completar o dia mantém a sequência.',
+    text: 'Os hábitos de cada dia. Cada um marcado dá XP; completar o dia dá combo e aumenta a sequência.',
+    plain: 'Os hábitos de cada dia. Completar o dia aumenta a sequência, e um dia ruim não a apaga.',
   },
   {
     screen: 'vices', title: 'Vícios e Egos',

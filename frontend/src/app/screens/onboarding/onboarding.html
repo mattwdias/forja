@@ -4,7 +4,7 @@
       @case ('welcome') {
         <div class="logo"><sigo-icon name="sigo" [size]="34" [stroke]="2.4" /></div>
         <h1 class="welcome">Bem-vindo ao Sigo</h1>
-        <p class="muted mt8">Seu sistema para construir disciplina, um dia de cada vez.</p>
+        <p class="muted mt8">Seu sistema para organizar a vida e viver o que importa para você, um dia de cada vez.</p>
         <div class="grid mt24 gap8 left">
           @for (pillar of pillars; track pillar.name) {
             <div class="item"><span class="acc"><sigo-icon [name]="pillar.icon" [size]="18" /></span><div><div class="lbl">{{ pillar.name }}</div><div class="tiny muted">{{ pillar.text }}</div></div></div>
@@ -16,6 +16,22 @@
           <button class="btn block" (click)="move(1)">Começar do zero</button>
         </div>
         <label class="small muted restore" sigoFile accept=".zip,.json,application/zip,application/json" (picked)="backup.restore($event[0])"><sigo-icon name="upload" [size]="14" /> Já usa o Sigo? <u>Restaurar um backup (.zip)</u></label>
+      }
+      @case ('who') {
+        <h1>Quem você quer ser?</h1>
+        <p class="muted mt8">É daqui que sai todo o resto. Uma frase basta, e dá para mudar depois.</p>
+        <textarea class="input short mt16" rows="2" [(ngModel)]="who" aria-label="Quem você quer ser?" placeholder="Ex: alguém presente, que cumpre o que promete e cuida de si"></textarea>
+        <div class="lbl mt24">O que importa para você?</div>
+        <div class="row wrap mt12 center">@for (value of suggestedValues; track value) { <button class="chip" [class.on]="values().includes(value)" (click)="toggle(values, value)">{{ value }}</button> }</div>
+      }
+      @case ('want') {
+        <h1>O que você quer para a sua vida agora?</h1>
+        <p class="muted mt8">Escolha uma coisa só. Ela vira a sua primeira meta.</p>
+        <input class="input mt16" [(ngModel)]="goal" aria-label="O que você quer para a sua vida agora?" placeholder="Ex: dormir melhor, trocar de emprego, ver mais os amigos">
+        @if (goal().trim()) {
+          <sigo-field class="mt16 left" label="Por que isso importa para você?"><input class="input" [(ngModel)]="why" placeholder="O motivo que vai te segurar nos dias difíceis"></sigo-field>
+          <sigo-field class="left" label="Área da vida"><sigo-segment [options]="areas()" [(value)]="area" /></sigo-field>
+        }
       }
       @case ('size') {
         <h1>Do que você precisa agora?</h1>
@@ -43,7 +59,8 @@
     @if (step() !== 'welcome') {
       <div class="row between mt24">
         <button class="btn" (click)="move(-1)">Voltar</button>
-        @if (step() === 'habits') { <button class="btn pri" (click)="finish()">Configurar meu sistema</button> } @else { <button class="btn pri" (click)="move(1)">Continuar</button> }
+        <span class="tiny muted">{{ position() }} de {{ steps().length - 1 }}</span>
+        @if (step() === 'habits') { <button class="btn pri" (click)="finish()">Configurar meu sistema</button> } @else { <button class="btn pri" (click)="move(1)">{{ skipping() ? 'Pular' : 'Continuar' }}</button> }
       </div>
     }
   </div>

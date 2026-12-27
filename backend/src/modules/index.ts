@@ -16,6 +16,7 @@ import './egos/egos.routes.ts';
 import './calendar/calendar.routes.ts';
 import './workouts/workouts.routes.ts';
 import './finance/finance.routes.ts';
+import './identity/identity.routes.ts';
 import './goals/goals.routes.ts';
 import './vision-board/vision-board.routes.ts';
 import './videos/videos.routes.ts';

@@ -69,12 +69,14 @@
           @if (!life().gamified) {
             @if (s.empty) { Nada vence {{ dayName() }}. O que você marcar ainda conta. }
             @else if (combo()) { Tudo feito, e a sequência segue. }
-            @else if (isToday()) { Completar tudo mantém a sequência. }
+            @else if (isToday() && streak().at_risk) { Um dia ficou incompleto, e a sequência continua. Feche hoje para ela seguir. }
+            @else if (isToday()) { Completar tudo soma mais um dia à sequência. }
             @else { Ontem já fechou: aqui é só para conferir. }
           }
           @else if (s.empty) { Nada vence {{ dayName() }}. O que você marcar ainda vale +{{ rules().habit_checked }} XP. }
           @else if (combo()) { Tudo feito: +{{ rules().daily_combo }} XP de combo e a sequência segue. }
-          @else if (isToday()) { Completar tudo dá +{{ rules().daily_combo }} XP e mantém a sequência. Dia incompleto tira {{ -rules().checklist_incomplete }}. }
+          @else if (isToday() && streak().at_risk) { Um dia ficou incompleto, e a sequência continua. Feche hoje para ela seguir. }
+          @else if (isToday()) { Completar tudo dá +{{ rules().daily_combo }} XP e soma mais um dia à sequência. Dia incompleto tira {{ -rules().checklist_incomplete }}. }
           @else { Ontem já fechou: aqui é só para conferir. }
         </div>
         @if (life().gamified) {
@@ -93,7 +95,7 @@
     <a class="hx-streak" routerLink="/calendar" title="Ver no calendário">
       <span class="hx-flame" [class.on]="streak().current"><sigo-icon name="flame" [size]="34" [stroke]="1.7" /></span>
       <div class="hx-num"><sigo-count [value]="streak().current" /></div>
-      <div class="hx-cap">{{ plural(streak().current, 'dia seguido', 'dias seguidos') }}</div>
+      <div class="hx-cap">{{ plural(streak().current, 'dia na sequência', 'dias na sequência') }}</div>
       <span class="chip mt12"><sigo-icon name="trophy" [size]="13" /> recorde {{ streak().best }}</span>
       @if (life().gamified) {
         <div class="hx-shields mt12">@for (on of shields(); track $index) { <span [class.on]="on"><sigo-icon name="shield" [size]="18" /></span> }</div>

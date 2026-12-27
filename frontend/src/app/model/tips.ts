@@ -9,8 +9,8 @@ const TIPS: Record<string, string[]> = {
   ],
   checklist: [
     'Cada item marcado vale +5 XP. Completar todos os itens do dia dá mais +10 de combo.',
-    'Dia que fecha incompleto tira 15 XP. Se você tiver escudo, ele protege a sequência; sem escudo, a sequência zera e saem mais 20.',
-    'Você ganha 1 escudo a cada 7 dias seguidos e guarda no máximo 2.',
+    'Dia que fecha incompleto tira 15 XP, mas não apaga a sequência: ela só cai no segundo dia seguido. Aí um escudo segura; sem escudo, ela zera e saem mais 20.',
+    'Você ganha 1 escudo a cada 7 dias completos e guarda no máximo 2.',
     'Hábitos "X por semana" não vencem num dia específico: aparecem em Na semana.',
   ],
   diary: [
@@ -50,7 +50,7 @@ const TIPS: Record<string, string[]> = {
     'Toque num dia para ver tudo que aconteceu nele.',
   ],
   egos: [
-    'Cada coisa boa que você faz hoje é um voto para o seu lado forte. Recaídas e tarefas atrasadas votam no lado fraco.',
+    'Cada coisa boa que você faz hoje é um voto para o seu lado forte. Só recaídas votam no lado fraco: atrasar uma tarefa não conta.',
     'No fim do dia, registre quem dominou: vale +10 XP.',
     'Dê nomes e escreva a ficha de cada lado: conhecer o inimigo ajuda.',
   ],
@@ -58,9 +58,14 @@ const TIPS: Record<string, string[]> = {
     'Aqui você muda cor, fotos, sons, fuso e exporta seus dados.',
     'No nível 30 dá para fazer prestígio: volta ao nível 1 com uma estrela.',
   ],
+  identity: [
+    'Quem você quer ser é o critério de tudo: quando uma meta não combina com isto, é a meta que muda.',
+    'Uma frase basta. Em valores, escreva o que você sustenta e o que rejeita, um por linha.',
+    'Embaixo, como você tem estado: as respostas da revisão da semana e as emoções que você marca no Diário.',
+  ],
   goals: [
     'O sistema funciona em cadeia: sua identidade e seus valores orientam as metas, cada meta ganha um plano de ação, e as ações viram blocos na rotina ou hábitos.',
-    'Escolha no máximo 3 metas prioritárias por semana. No fim da semana, revise: o que avançou, o que travou, o que ajustar (+20 XP).',
+    'Escolha no máximo 3 metas prioritárias por semana. No fim da semana, revise: como você está, o que avançou, o que travou e se isso ainda é o que você quer (+20 XP).',
     'Cada ação concluída vale +10 XP e alcançar a meta vale +50.',
   ],
   'vision-board': [
@@ -93,8 +98,8 @@ const PLAIN_TIPS: Record<string, string[]> = {
     TIPS['dashboard'][1], TIPS['dashboard'][2],
   ],
   checklist: [
-    'Marque cada item quando fizer. Completar todos os itens do dia mantém a sequência.',
-    'Dia que fecha incompleto zera a sequência, e o recorde fica guardado.',
+    'Marque cada item quando fizer. Completar todos os itens do dia aumenta a sequência.',
+    'Um dia ruim não apaga a sequência: ela só volta a zero com dois dias incompletos seguidos, e o recorde fica guardado.',
     TIPS['checklist'][3],
   ],
   diary: [
@@ -129,7 +134,7 @@ const PLAIN_TIPS: Record<string, string[]> = {
   ],
   goals: [
     TIPS['goals'][0],
-    'Escolha no máximo 3 metas prioritárias por semana. No fim da semana, revise: o que avançou, o que travou, o que ajustar.',
+    'Escolha no máximo 3 metas prioritárias por semana. No fim da semana, revise: como você está, o que avançou, o que travou e se isso ainda é o que você quer.',
   ],
   notes: [
     TIPS['notes'][0], toMissions(TIPS['notes'][1]), TIPS['notes'][2],

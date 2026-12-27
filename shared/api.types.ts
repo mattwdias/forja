@@ -49,7 +49,8 @@ export interface PasskeySignUpOptions {
 export interface Progress {
   level: number; xp_in_level: number; xp_for_next_level: number; percent: number; total: number; tier: string;
   prestige: number; can_prestige: boolean; xp_offset: number;
-  streak: { current: number; best: number; shields: number; shield_max: number };
+  /** at_risk: o último dia com itens ficou incompleto. A sequência aguenta um assim; o segundo seguido zera. */
+  streak: { current: number; best: number; shields: number; shield_max: number; at_risk: boolean };
 }
 export interface Rules {
   habit_checked: number; daily_combo: number; diary_written: number; first_channeling_of_day: number;
@@ -153,7 +154,14 @@ export interface GoalDto extends GoalSummary {
 }
 export interface WeeklyPlanDto {
   week_start: Day; priorities: string[]; focus: string;
-  review: { went_well: string; got_stuck: string; adjust: string; reviewed_at: string | null };
+  review: {
+    /** como a pessoa está, de 1 (mal) a 5 (muito bem) */
+    feeling: number | null;
+    went_well: string; got_stuck: string; adjust: string;
+    /** ids das metas que perderam o sentido */
+    rethink: string[];
+    reviewed_at: string | null;
+  };
 }
 export interface VisionItemDto {
   id: string; kind: 'image' | 'quote' | 'text'; title: string; text: string; author: string; area: LifeArea;

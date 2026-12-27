@@ -4,7 +4,7 @@
 import crypto from 'node:crypto';
 import type {
   AnswerDto, ApiTokenDto, AssistantInfo, ChannelingDto, ConversationDto, ExtensionDto, FinanceEntryDto, GoalActionDto, GoalDto, HabitDto, MusicSettings, Note, NoteGraph, NoteImport, NoteSummary, PasskeyDto, PasskeySignInOptions, PasskeySignUpOptions, PersonaDto, PersonaPreview,
-  PersonaTemplate, QuestDraft, QuestDto, RecurringDto, ReminderDto, RoteiroStart, RoutineBlockDto, SavingsGoalDto, ShortsSession, StateDto, UserDto, ViceDto, VideoCategoryDto, VideoDto, VisionItemDto, WorkoutPlanDto,
+  PersonaTemplate, QuestDraft, QuestDto, RecurringDto, ReminderDto, RoteiroStart, RoutineBlockDto, SavingsGoalDto, ShortsSession, StateDto, UserDto, ViceDto, VideoCategoryDto, VideoDto, VisionItemDto, WeeklyPlanDto, WorkoutPlanDto,
 } from '../../shared/api.types.ts';
 import { addDays } from '../src/lib/dates.ts';
 
@@ -188,7 +188,16 @@ await call('PUT', '/api/diary-emotions', { cultivate: ['Calma', 'Coragem'] });
   check('a meta mostra hábito, bloco e progresso', goal.habits.length === 1 && goal.routine_blocks.length === 1 && goal.metric?.percent === 50, goal);
   await call('PUT', `/api/weeks/${today}`, { priorities: [id], focus: 'f' });
   await refuses(400, 'PUT', `/api/weeks/${today}`, { priorities: [id, id, id, id] });
-  await post(`/api/weeks/${today}/review`, { went_well: 'w' });
+  await refuses(400, 'POST', `/api/weeks/${today}/review`, {});
+  await refuses(400, 'POST', `/api/weeks/${today}/review`, { feeling: 6 });
+  await refuses(404, 'POST', `/api/weeks/${today}/review`, { rethink: ['nao-existe'] });
+  const reviewWeek = async (review: object) => (await post<WeeklyPlanDto>(`/api/weeks/${today}/review`, review)).review;
+  const feltOnly = await reviewWeek({ feeling: 2 });
+  check('dizer como está já é a revisão', feltOnly.feeling === 2 && !!feltOnly.reviewed_at, feltOnly);
+  const full = await reviewWeek({ went_well: 'w', got_stuck: 't', rethink: [id] });
+  check('a revisão completa guarda o que já havia', full.feeling === 2 && full.went_well === 'w' && full.rethink.join() === id, full);
+  const cleared = await reviewWeek({ got_stuck: '', rethink: [] });
+  check('dá para apagar um texto e voltar a querer a meta', cleared.got_stuck === '' && cleared.went_well === 'w' && !cleared.rethink.length, cleared);
   for (const change of ['achieve', 'reopen', 'drop']) await post(`${path}/${change}`);
 
   const picture = await post<VisionItemDto>('/api/vision-board', { kind: 'image', text: 'legenda', image_data_url: PNG, goal_id: id }, 201);
@@ -531,6 +540,21 @@ else {
 await refuses(401, 'POST', '/api/auth/password', { current_password: 'errada', new_password: 'qualquer1' });
 await as('', () => refuses(401, 'GET', '/api/dashboard'));
 await refuses(404, 'GET', '/api/nope');
+/* ---------- primeiro acesso: começa por quem a pessoa é e pelo que ela quer ---------- */
+{
+  const newcomer = async (steps: object) => {
+    const { token: theirs } = await post<{ token: string }>('/api/auth/register', { email: `n${Date.now()}@x.com`, password, name: 'Nova' }, 201);
+    return as(theirs, async () => { await post('/api/onboarding', steps); return get<StateDto>('/api/state'); });
+  };
+  const { settings, goals, habits } = await newcomer({
+    preset: 'essential', identity: { who_i_am: 'Alguém presente', i_sustain: ['Família'] }, goal: { title: 'Dormir melhor', area: 'health', why: 'Ter energia' }, habits: [{ label: 'Ler', frequency: 'daily' }],
+  });
+  check('o primeiro acesso guarda quem a pessoa é', settings.onboarded && settings.identity.who_i_am === 'Alguém presente' && settings.identity.i_sustain.join() === 'Família', settings.identity);
+  check('e a primeira meta', goals.length === 1 && goals[0]!.why === 'Ter energia' && goals[0]!.status === 'active' && habits.length === 1, goals);
+  const skipped = await newcomer({ preset: 'essential', identity: { who_i_am: '', i_sustain: [] }, vices: [], habits: [] });
+  check('dá para pular tudo', skipped.settings.onboarded && !skipped.goals.length, skipped.goals);
+}
+
 /* ---------- gamificação: desligada por padrão, e nada é descontado ---------- */
 {
   const total = async () => (await get<StateDto>('/api/state')).progress.total;

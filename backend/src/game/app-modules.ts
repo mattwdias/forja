@@ -5,7 +5,8 @@ import type { User } from './user.ts';
 
 export const MODULES: ModuleDto[] = [
   { id: 'dashboard', name: 'Início', description: 'Painel do dia: checklist, rotina e o que vem a seguir.', core: true },
-  { id: 'goals', name: 'Metas', description: 'Identidade, valores e princípios, metas, planos de ação e a semana.', core: true },
+  { id: 'identity', name: 'Identidade', description: 'Quem você é, seus valores e princípios e como você tem estado.', core: true },
+  { id: 'goals', name: 'Metas', description: 'Metas, planos de ação e a semana.', core: true },
   { id: 'vision-board', name: 'Vision board', description: 'Suas metas em imagens e frases.', core: true },
   { id: 'routine', name: 'Rotina', description: 'Blocos do dia ligados às metas.', core: true },
   { id: 'checklist', name: 'Hábitos', description: 'Checklist do dia e sequência.', core: true },
@@ -25,11 +26,11 @@ const EXTENSIONS = MODULES.filter(module => !module.core);
 const PARENT: Record<string, string> = { channelings: 'vices', egos: 'vices', quests: 'challenges', calendar: 'dashboard' };
 /** Ids em português, de antes da tradução: continuam aceitos. */
 const OLD_NAMES: Record<string, string> = {
-  inicio: 'dashboard', metas: 'goals', rotina: 'routine', perfil: 'profile', assistente: 'assistant', diario: 'diary', notas: 'notes', vicios: 'vices', canalizacao: 'channelings', fluir: 'channelings', desafios: 'challenges', treinos: 'workouts', financas: 'finance', calendario: 'calendar', visao: 'vision-board',
+  inicio: 'dashboard', identidade: 'identity', metas: 'goals', rotina: 'routine', perfil: 'profile', assistente: 'assistant', diario: 'diary', notas: 'notes', vicios: 'vices', canalizacao: 'channelings', fluir: 'channelings', desafios: 'challenges', treinos: 'workouts', financas: 'finance', calendario: 'calendar', visao: 'vision-board',
 };
 
 export const MODULE_PRESETS: Record<string, ModulePreset> = {
-  essential: { name: 'Essencial', description: 'O núcleo (metas, vision board, rotina e hábitos) mais diário, treinos, finanças e assistente.', on: ['diary', 'workouts', 'finance', 'assistant'] },
+  essential: { name: 'Essencial', description: 'O núcleo (identidade, metas, vision board, rotina e hábitos) mais diário, treinos, finanças e assistente.', on: ['diary', 'workouts', 'finance', 'assistant'] },
   balanced: { name: 'Equilibrado', description: 'Núcleo + assistente, diário, notas, autocontrole, desafios, treinos e finanças.', on: ['assistant', 'diary', 'notes', 'vices', 'challenges', 'workouts', 'finance'] },
   complete: { name: 'Completo', description: 'Tudo ligado.', on: EXTENSIONS.map(module => module.id) },
 };

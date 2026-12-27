@@ -1,9 +1,9 @@
-import type { ActionStatus, Day, GoalActionDto, GoalDto, GoalSummary, HabitDto, Identity, LifeArea, RoutineBlockDto } from '../../../../shared/api.types.ts';
+import type { ActionStatus, Day, GoalActionDto, GoalDto, GoalSummary, HabitDto, LifeArea, RoutineBlockDto } from '../../../../shared/api.types.ts';
 import { all, insert, json, owned, remove, rowOf, rowsOf, run, update, value } from '../../db/db.ts';
 import type { GoalActionRow, GoalRow } from '../../db/tables.ts';
 import { LIFE_AREAS, RULES } from '../../game/catalog.ts';
 import { habitDto } from '../../game/habits.ts';
-import { saveUser, today, type User } from '../../game/user.ts';
+import { today, type User } from '../../game/user.ts';
 import { addXp, hasXp, undoXp, type XpContext } from '../../game/xp.ts';
 import { iso } from '../../lib/dates.ts';
 import { badRequest, conflict, notFound } from '../../lib/errors.ts';
@@ -121,15 +121,4 @@ export function scheduleAction(user: User, goalId: string, actionId: string, inp
   insert('routine_blocks', { id, user_id: user.id, name, start, end, category, weekdays: json(weekdays as number[]), goal_id: goalId, action_id: actionId });
   if (action.status === 'todo') update('goal_actions', actionId, { status: 'doing' });
   return blockDto(owned('routine_blocks', id, user));
-}
-
-/* ---------- identidade ---------- */
-export function setIdentity(user: User, { who_i_am, i_sustain, i_reject }: { who_i_am?: string; i_sustain?: unknown[]; i_reject?: unknown[] }): Identity {
-  const { identity } = user.settings;
-  user.settings.identity = {
-    ...identity, who_i_am: who_i_am ?? identity.who_i_am,
-    i_sustain: (i_sustain ?? identity.i_sustain).map(String), i_reject: (i_reject ?? identity.i_reject).map(String),
-  };
-  saveUser(user);
-  return user.settings.identity;
 }

@@ -71,6 +71,7 @@ export interface GoalActionRow extends Owned {
 }
 export interface WeeklyPlanRow {
   user_id: string; week_start: Day; priorities: Json<string[]>; focus: string; went_well: string; got_stuck: string; adjust: string; reviewed_at: Timestamp | null;
+  feeling: number | null; rethink: Json<string[]>;
 }
 export interface VisionRow extends Owned {
   kind: 'image' | 'quote' | 'text'; title: string; text: string; author: string; media_id: string | null; image_url: string | null; area: LifeArea; goal_id: string | null;

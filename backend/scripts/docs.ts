@@ -11,7 +11,7 @@ const { CATALOG } = await import('../src/http/router.ts');
 const SECTIONS: Record<string, string> = {
   Meta: 'Descoberta', Auth: 'Autenticação', Profile: 'Perfil e configurações', Modules: 'Módulos', Dashboard: 'Painel e estado', Progress: 'XP, nível e medalhas', Habits: 'Hábitos',
   Checklist: 'Checklist do dia', Diary: 'Diário', Quests: 'Quests', Vices: 'Vícios', Routine: 'Rotina', Challenges: 'Desafios', Channeling: 'Canalização', Egos: 'Egos', Calendar: 'Calendário',
-  Goals: 'Identidade, metas, planos de ação e semana', 'Vision board': 'Vision board', Videos: 'Vídeos (curadoria)', Notes: 'Notas (Markdown, ligações e mapa)',
+  Identity: 'Identidade, valores e princípios', Goals: 'Metas, planos de ação e semana', 'Vision board': 'Vision board', Videos: 'Vídeos (curadoria)', Notes: 'Notas (Markdown, ligações e mapa)',
   Shorts: 'Shorts (baralho com orçamento de tempo)', Music: 'Música de fundo', Workouts: 'Treinos', Finance: 'Finanças', Assistant: 'Assistente (chat, voz e anexos)', Reminders: 'Lembretes',
   Data: 'Dados (backup, demo, reset)',
 };

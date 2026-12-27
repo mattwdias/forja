@@ -11,6 +11,7 @@ export * from './screens/checklist/habit-row/habit-row';
 export * from './screens/diary/diary-editor/diary-editor';
 export * from './screens/diary/diary-reader/diary-reader';
 export * from './screens/diary/diary-window';
+export * from './screens/goals/week-review/week-review';
 export * from './screens/notes/link-chip/link-chip';
 export * from './screens/notes/notes-store.service';
 export * from './service/diary.service';

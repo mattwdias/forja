@@ -90,6 +90,9 @@ route('PUT', '/api/extensions/:id', {
 
 /* ---------- primeiro acesso ---------- */
 route('POST', '/api/onboarding', {
-  tag: 'Data', summary: 'Configuração inicial: conjunto de módulos (preset), vícios a rastrear e hábitos para começar.',
-  body: { preset: 'balanced', vices: ['Scroll infinito'], habits: [{ label: 'Meditar 10 min', frequency: 'daily' }] },
-}, ({ user, body }) => profile.onboard(user, read(body, { preset: text, vices: list, habits: list })));
+  tag: 'Data', summary: 'Configuração inicial: quem a pessoa é (identity), a primeira meta (goal), conjunto de módulos (preset), vícios a rastrear e hábitos para começar. Todos opcionais.',
+  body: {
+    identity: { who_i_am: 'Alguém presente e que cumpre o que promete', i_sustain: ['Família', 'Saúde'] }, goal: { title: 'Dormir melhor', area: 'health', why: 'Ter energia para quem eu amo' },
+    preset: 'balanced', vices: ['Scroll infinito'], habits: [{ label: 'Meditar 10 min', frequency: 'daily' }],
+  },
+}, ({ user, body }) => profile.onboard(user, read(body, { identity: anything, goal: anything, preset: text, vices: list, habits: list })));
