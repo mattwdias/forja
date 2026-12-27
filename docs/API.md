@@ -298,7 +298,7 @@ curl -s -X POST "$BASE/api/auth/apps/token" \
 | Método | Rota | O que faz |
 |---|---|---|
 | `GET` | `/api/profile` | Nome, email e todas as configurações (fuso, cor, fundo, sons, egos). |
-| `PATCH` | `/api/profile` | Altera nome e configurações. Mande só os campos que mudam. city é a cidade da pessoa (usada em Gerar quest, para eventos). gamification mostra XP, nível, medalhas, combo e escudos no app; desligada (o padrão), os ganhos contam por trás e nada é descontado. |
+| `PATCH` | `/api/profile` | Altera nome e configurações. Mande só os campos que mudam. city é a cidade da pessoa (usada em Gerar quest, para eventos). gamification mostra XP, nível, medalhas, combo e escudos no app; desligada (o padrão), os ganhos contam por trás e nada é descontado. language é a língua do app (pt ou en), que vale em todo aparelho. |
 | `PUT` | `/api/profile/avatar` | Envia a foto de perfil (imagem em base64). |
 | `DELETE` | `/api/profile/avatar` | Remove a foto de perfil. |
 | `PUT` | `/api/profile/background` | Envia a foto de fundo do app (imagem em base64). |
@@ -312,13 +312,13 @@ curl -s "$BASE/api/profile" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
-**PATCH /api/profile** — Altera nome e configurações. Mande só os campos que mudam. city é a cidade da pessoa (usada em Gerar quest, para eventos). gamification mostra XP, nível, medalhas, combo e escudos no app; desligada (o padrão), os ganhos contam por trás e nada é descontado.
+**PATCH /api/profile** — Altera nome e configurações. Mande só os campos que mudam. city é a cidade da pessoa (usada em Gerar quest, para eventos). gamification mostra XP, nível, medalhas, combo e escudos no app; desligada (o padrão), os ganhos contam por trás e nada é descontado. language é a língua do app (pt ou en), que vale em todo aparelho.
 
 ```bash
 curl -s -X PATCH "$BASE/api/profile" \
   -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"name":"Matheus","timezone":"America/Sao_Paulo","city":"São Paulo","accent_color":"#38bdf8","background_preset":"aurora","background_dim":0.6,"sounds_enabled":true,"paper_diary":false,"notifications":true,"gamification":true}'
+  -d '{"name":"Matheus","timezone":"America/Sao_Paulo","city":"São Paulo","accent_color":"#38bdf8","background_preset":"aurora","background_dim":0.6,"sounds_enabled":true,"paper_diary":false,"notifications":true,"gamification":true,"language":"pt"}'
 ```
 
 **PUT /api/profile/avatar** — Envia a foto de perfil (imagem em base64).

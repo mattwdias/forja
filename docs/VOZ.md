@@ -30,6 +30,7 @@ Como o modo voz ouve e fala sem chamar IA de fora, o que já foi medido e o que 
 |---|---|
 | A conexão WebRTC local não abre em 4 s (rede, VPN, firewall) ou cai no meio | toca direto no alto-falante. O painel mostra "saída direta" em vez de "saída sem eco". No Chrome, aí falar por cima pode ser atrapalhado pelo eco |
 | Nenhuma frase sai do Paradee, ou ele não responde em 25 s | fala com a voz do navegador na língua do app (pt-BR ou en-US) |
+| O arquivo da voz ou a lista de fonemas guardados no navegador estragaram | ao abrir, o worker diz "olá" para si mesmo e confere se todos os fonemas são conhecidos e se há som (`warmUp`). Se não, a página apaga os arquivos da fala e baixa de novo, uma vez por dia e só com o servidor respondendo (`voice-repair.ts`). Sem essa conferência, uma lista vazia fazia a tela dizer "Falando" e sair só um estalo |
 | iPhone | a voz do navegador é liberada já no toque que abre o modo voz, para a reserva também ter som |
 
 Testado no Chromium sem tela, simulando cada falha: nos quatro casos a frase saiu com som. O caso da placa de vídeo não dá para simular sem placa e ainda falta conferir num Chrome de verdade.
@@ -39,7 +40,7 @@ Testado no Chromium sem tela, simulando cada falha: nos quatro casos a frase sai
 | Arquivo | O que faz |
 |---|---|
 | `frontend/src/app/screens/dashboard/voice-mode/` | o modo voz na tela: estados, interrupção e ajustes |
-| `frontend/src/voice/` | a voz no app, que o Sigo Companion copia daqui num commit fixo: `ear.ts` (ouvido), `mouth.ts` (fala), `voice-audio.ts` (saída sem eco), `wake-word.ts` (palavra de ativação), `browser-speech.ts` (a reserva com a voz do navegador), `device.ts` (celular fraco ou forte), `settings.ts` (ajustes guardados no aparelho), `crash-guard.ts` (a página morreu com a voz ligada?), `voiceprint.ts` (a regra de "é a mesma voz?"), `enrollment.ts` (as frases da calibragem e o que é recusado), `voiceprint-store.ts` (a assinatura guardada no aparelho) e `protocol.ts` (as mensagens dos workers) |
+| `frontend/src/voice/` | a voz no app, que o Sigo Companion copia daqui num commit fixo: `ear.ts` (ouvido), `mouth.ts` (fala), `voice-audio.ts` (saída sem eco), `wake-word.ts` (palavra de ativação), `browser-speech.ts` (a reserva com a voz do navegador), `device.ts` (celular fraco ou forte), `settings.ts` (ajustes guardados no aparelho), `crash-guard.ts` (a página morreu com a voz ligada?), `voiceprint.ts` (a regra de "é a mesma voz?"), `enrollment.ts` (as frases da calibragem e o que é recusado), `voiceprint-store.ts` (a assinatura guardada no aparelho), `voice-files.ts` e `voice-repair.ts` (os arquivos guardados pelo navegador e o conserto deles) e `protocol.ts` (as mensagens dos workers) |
 | `frontend/src/workers/voz-ouvido.ts` | worker do ouvido: abre os modelos e troca mensagens com a página |
 | `frontend/src/workers/listener.ts` | separa as falas, confere de quem é a voz e pede o texto |
 | `frontend/src/workers/speaker.ts` | o modelo que tira a assinatura da voz |

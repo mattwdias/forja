@@ -26,6 +26,8 @@ export interface Settings {
   avatar_url: string | null; background_url: string | null; sounds_enabled: boolean; paper_diary: boolean; notifications: boolean;
   /** XP, nível, medalhas, combo e escudos aparecem. Desligada, os ganhos contam por trás e nada é descontado. */
   gamification: boolean;
+  /** null: a pessoa nunca escolheu; vale a do navegador */
+  language: 'pt' | 'en' | null;
   good_ego_name: string; bad_ego_name: string; good_ego_profile: string; bad_ego_profile: string;
   city: string; identity: Identity; emotions: Emotions; modules: Record<string, boolean>;
   music: MusicSettings; shorts: ShortsSettings; tips_seen: Record<string, boolean>;

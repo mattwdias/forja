@@ -3,11 +3,12 @@
 // O detector separa cada fala (listener.ts, com um pedacinho antes, para não cortar o começo) e o texto sai de uma vez.
 // Com "Só a minha voz" ligado, um terceiro modelo (speaker.ts) deixa passar só quem calibrou.
 import { type EarCommand, type EarEvent, FRAME_SAMPLES, SAMPLE_RATE, type SpeechModel, type UsedDevice, usesWhisper, type VoiceLanguage, type WhisperSize } from '../voice/protocol';
+import { forgetVoiceFiles } from '../voice/voice-files';
 import type { VoiceFilter } from '../voice/voiceprint';
 import { BEM_TE_VI, BemTeVi } from './bem-te-vi';
 import { type Detector, Listener, type Transcribes } from './listener';
 import { SpeakerModel } from './speaker';
-import { type FileProgress, forgetModels, loadTransformers, messageOf, type Model, pickDevice, type Tensor, toProgress, type TranscribeOptions, type Transcriber, type Transformers } from './transformers';
+import { type FileProgress, loadTransformers, messageOf, type Model, pickDevice, type Tensor, toProgress, type TranscribeOptions, type Transcriber, type Transformers } from './transformers';
 
 const post = (event: EarEvent) => self.postMessage(event);
 
@@ -128,7 +129,7 @@ const ready = (speechToText: SpeechToText): Ready => ({ speechToText, device: sp
 async function loadBemTeVi(library: Transformers): Promise<Ready> {
   const speechToText = await retry(() => BemTeVi.load(library, track('stt')));
   await speechToText.transcribe(new Float32Array(SAMPLE_RATE)); // aquece
-  void forgetModels(/\/whisper-/).catch(() => undefined); // quem ouvia até dezembro de 2026
+  void forgetVoiceFiles(/\/whisper-/).catch(() => undefined); // quem ouvia até dezembro de 2026
   return { speechToText, device: 'wasm', model: BEM_TE_VI };
 }
 async function loadSpeechToText(library: Transformers, wanted: SpeechModel, device: UsedDevice, lang: VoiceLanguage): Promise<Ready> {

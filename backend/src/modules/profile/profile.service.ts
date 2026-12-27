@@ -13,7 +13,7 @@ import { xpEventDto } from '../calendar/calendar.service.ts';
 
 export const profile = (user: User) => ({ user: userDto(user), settings: settingsDto(user) });
 
-type Editable = 'timezone' | 'city' | 'accent_color' | 'background_preset' | 'background_dim' | 'sounds_enabled' | 'paper_diary' | 'notifications' | 'gamification'
+type Editable = 'timezone' | 'city' | 'accent_color' | 'background_preset' | 'background_dim' | 'sounds_enabled' | 'paper_diary' | 'notifications' | 'gamification' | 'language'
   | 'good_ego_name' | 'bad_ego_name' | 'good_ego_profile' | 'bad_ego_profile';
 export function edit(user: User, { name, ...changes }: Partial<Pick<UserSettings, Editable>> & { name?: string }) {
   if (changes.timezone && !isTimezone(changes.timezone)) throw badRequest('Unknown timezone (use an IANA name like America/Sao_Paulo)');

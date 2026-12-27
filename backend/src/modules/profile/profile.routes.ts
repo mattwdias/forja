@@ -5,7 +5,7 @@ import { LIFE_AREAS, ROUTINE_CATEGORIES, RULES, TIERS } from '../../game/catalog
 import { statsOf } from '../../game/stats.ts';
 import { progressOf } from '../../game/xp.ts';
 import { moduleRoutes } from '../../http/router.ts';
-import { anything, bool, limitOf, list, number, read, required, text } from '../../http/validate.ts';
+import { anything, bool, limitOf, list, number, oneOf, read, required, text } from '../../http/validate.ts';
 import { CATALOG_LISTS } from '../core/core.service.ts';
 import * as profile from './profile.service.ts';
 
@@ -15,13 +15,13 @@ const route = moduleRoutes('profile');
 route('GET', '/api/profile', { tag: 'Profile', summary: 'Nome, email e todas as configurações (fuso, cor, fundo, sons, egos).' }, ({ user }) => profile.profile(user));
 
 route('PATCH', '/api/profile', {
-  tag: 'Profile', summary: 'Altera nome e configurações. Mande só os campos que mudam. city é a cidade da pessoa (usada em Gerar quest, para eventos). gamification mostra XP, nível, medalhas, combo e escudos no app; desligada (o padrão), os ganhos contam por trás e nada é descontado.',
+  tag: 'Profile', summary: 'Altera nome e configurações. Mande só os campos que mudam. city é a cidade da pessoa (usada em Gerar quest, para eventos). gamification mostra XP, nível, medalhas, combo e escudos no app; desligada (o padrão), os ganhos contam por trás e nada é descontado. language é a língua do app (pt ou en), que vale em todo aparelho.',
   body: {
     name: 'Matheus', timezone: 'America/Sao_Paulo', city: 'São Paulo', accent_color: '#38bdf8', background_preset: 'aurora', background_dim: 0.6,
-    sounds_enabled: true, paper_diary: false, notifications: true, gamification: true,
+    sounds_enabled: true, paper_diary: false, notifications: true, gamification: true, language: 'pt',
   },
 }, ({ user, body }) => profile.edit(user, read(body, {
-  name: text, timezone: text, city: text, accent_color: text, background_preset: text, background_dim: number, sounds_enabled: bool, paper_diary: bool, notifications: bool, gamification: bool,
+  name: text, timezone: text, city: text, accent_color: text, background_preset: text, background_dim: number, sounds_enabled: bool, paper_diary: bool, notifications: bool, gamification: bool, language: oneOf(['pt', 'en']),
   good_ego_name: text, bad_ego_name: text, good_ego_profile: text, bad_ego_profile: text,
 })));
 

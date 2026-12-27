@@ -64,7 +64,7 @@ O Sigo Companion e o Teacher têm repositório, publicação e endereço própri
 
 ## Idiomas
 
-**Na tela** (`core/i18n/`): o código é escrito em português. Em inglês (`forja.lang` ou língua do aparelho), o `Translator` troca os nós de texto e os atributos `placeholder`, `title`, `aria-label` e `alt` pelo dicionário, que só é baixado nesse caso. No dicionário, `#` é qualquer número e `{}` é qualquer texto (`Hábito criado: {} = Habit created: {}`); frases compostas com " · ", ". " e ": " são traduzidas parte por parte. Texto fora da tela (voz, área de transferência) usa `t('texto')`, e datas usam `LOCALE`.
+**Na tela** (`core/i18n/`): o código é escrito em português. A escolha fica na conta (`settings.language`) e em cada navegador (`forja.lang`); ao receber os dados da pessoa, `languageStep` decide qual das duas muda. Em inglês, o `Translator` troca os nós de texto e os atributos `placeholder`, `title`, `aria-label` e `alt` pelo dicionário, que só é baixado nesse caso. No dicionário, `#` é qualquer número e `{}` é qualquer texto (`Hábito criado: {} = Habit created: {}`); frases compostas com " · ", ". " e ": " são traduzidas parte por parte. Texto fora da tela (voz, área de transferência) usa `t('texto')`, e datas usam `LOCALE`.
 
 **No servidor** (`lib/lang.ts`): o app manda `x-lang: pt|en` em toda chamada, e qualquer parte lê com `isEn()` ou `tr('pt', 'en')`. Os dados de exemplo nascem em português e são traduzidos por `seed/texts.en.json`; as quests prontas têm uma lista por língua, na mesma ordem; as datas faladas entendem as duas línguas (12/25 é mês/dia só em inglês). A IA recebe as mesmas instruções, com um bloco no topo mandando responder em inglês.
 
