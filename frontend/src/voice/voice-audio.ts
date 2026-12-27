@@ -63,6 +63,15 @@ export class VoiceAudio {
     this.microphone = null;
   }
 
+  /** Solta tudo. Depois disso, crie outro. */
+  close(): void {
+    this.closeMicrophone();
+    this.loop?.near.close();
+    this.loop?.far.close();
+    this.loop = null;
+    void this.context.close().catch(() => undefined);
+  }
+
   /** Dois tons curtos: subindo, acordou; descendo, voltou a dormir. */
   chime(kind: 'wake' | 'sleep'): void {
     this.play(kind === 'wake' ? [[660, 0], [990, 0.09]] : [[700, 0], [470, 0.1]], 0.12);

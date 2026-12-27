@@ -3,6 +3,7 @@ import type { Emotions, Identity, MusicSettings, Settings, ShortsSettings, UserD
 import { fromJson, one, update } from '../db/db.ts';
 import type { ApiToken, UserTable } from '../db/tables.ts';
 import { dayKey, iso } from '../lib/dates.ts';
+import type { Lang } from '../lib/lang.ts';
 import { currentName, moduleStates } from './app-modules.ts';
 
 export interface StoredMusic extends MusicSettings { v: number }
@@ -14,7 +15,7 @@ export interface UserSettings {
   extensions: Partial<Record<string, boolean>>;
   accent_color: string; background_preset: string; background_dim: number;
   avatar_media_id: string | null; background_media_id: string | null; sounds_enabled: boolean; paper_diary: boolean; notifications: boolean;
-  gamification: boolean; prestige: number; xp_offset: number; good_ego_name: string; bad_ego_name: string; good_ego_profile: string; bad_ego_profile: string;
+  gamification: boolean; language: Lang | null; prestige: number; xp_offset: number; good_ego_name: string; bad_ego_name: string; good_ego_profile: string; bad_ego_profile: string;
   start_day: string | null; last_closed_day: string | null; city: string;
   shorts: ShortsSettings; shorts_state: ShortsState; music: StoredMusic; identity: Identity; emotions: Emotions;
   streak: { current: number; best: number; shields: number }; shield_log: { day: string; type: 'earned' | 'used' }[];
@@ -36,7 +37,7 @@ export function defaultSettings(timezone?: string): UserSettings {
   return {
     timezone: timezone || 'America/Sao_Paulo', modules: {}, extensions: {}, accent_color: '#ffffff', background_preset: 'estacao', background_dim: 0.6,
     avatar_media_id: null, background_media_id: null, sounds_enabled: true, paper_diary: false, notifications: true,
-    gamification: false, prestige: 0, xp_offset: 0, good_ego_name: 'Titã', bad_ego_name: 'Sombra', good_ego_profile: '', bad_ego_profile: '',
+    gamification: false, language: null, prestige: 0, xp_offset: 0, good_ego_name: 'Titã', bad_ego_name: 'Sombra', good_ego_profile: '', bad_ego_profile: '',
     start_day: null, last_closed_day: null, city: '',
     shorts: { enabled: true, minutes: 5, cooldown_hours: 1, deck_size: 200 },
     shorts_state: { remaining_ms: null, locked_until: 0, deck: [], seen: [] },
@@ -85,7 +86,7 @@ export function settingsDto(user: User): Settings {
   return {
     timezone: settings.timezone, accent_color: settings.accent_color, background_preset: settings.background_preset, background_dim: settings.background_dim,
     avatar_url: mediaUrl(settings.avatar_media_id), background_url: mediaUrl(settings.background_media_id),
-    sounds_enabled: settings.sounds_enabled, paper_diary: settings.paper_diary, notifications: settings.notifications, gamification: settings.gamification,
+    sounds_enabled: settings.sounds_enabled, paper_diary: settings.paper_diary, notifications: settings.notifications, gamification: settings.gamification, language: settings.language,
     good_ego_name: settings.good_ego_name, bad_ego_name: settings.bad_ego_name, good_ego_profile: settings.good_ego_profile, bad_ego_profile: settings.bad_ego_profile,
     city: settings.city || '', identity: settings.identity, emotions: settings.emotions, modules: moduleStates(user), music: settings.music, shorts: settings.shorts,
     tips_seen: settings.tips_seen, onboarded: !!settings.onboarded, start_day: settings.start_day, last_closed_day: settings.last_closed_day,
