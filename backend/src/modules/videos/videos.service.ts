@@ -1,7 +1,7 @@
 // Curadoria: só os vídeos mais recentes de canais escolhidos, sem recomendação e sem rolagem infinita.
-import type { VideoCategoryDto, VideoDto } from '../../../../shared/api.types.ts';
+import type { CourseLinkDto, VideoCategoryDto, VideoDto } from '../../../../shared/api.types.ts';
 import { all, countOf, exists, insert, one, owned, remove, rowsOf, run, transaction, update, value } from '../../db/db.ts';
-import type { VideoChannelRow, VideoRow } from '../../db/tables.ts';
+import type { CourseLinkRow, VideoChannelRow, VideoRow } from '../../db/tables.ts';
 import type { User } from '../../game/user.ts';
 import { HOUR, iso } from '../../lib/dates.ts';
 import { badRequest, conflict, notFound } from '../../lib/errors.ts';
@@ -39,6 +39,28 @@ export function editCategory(user: User, id: string, changes: { name?: string; p
   return owned('video_categories', id, user);
 }
 /** Apagar uma categoria leva os canais dela; apagar um canal leva os vídeos. */
+/* ---------- cursos ---------- */
+const courseDto = ({ id, title, url, platform, position }: CourseLinkRow): CourseLinkDto => ({ id, title, url, platform, position });
+export const courses = (user: User): CourseLinkDto[] => rowsOf('course_links', user, 'ORDER BY position, created_at').map(courseDto);
+/** Só http e https: o link vai para um botão que abre em outra aba. */
+export function addCourse(user: User, { url, title }: { url: string; title?: string }): CourseLinkDto {
+  let address: URL;
+  try { address = new URL(url); } catch { throw badRequest('O endereço do curso precisa começar com https://'); }
+  if (!/^https?:$/.test(address.protocol)) throw badRequest('O endereço do curso precisa começar com https://');
+  const platform = address.hostname.replace(/^www\./, ''), id = uid();
+  const position = value<number>('SELECT COALESCE(MAX(position),-1)+1 FROM course_links WHERE user_id=?', user.id)!;
+  insert('course_links', { id, user_id: user.id, title: title || platform, url: address.href, platform, position, created_at: Date.now() });
+  return courseDto(owned('course_links', id, user));
+}
+export function editCourse(user: User, id: string, changes: { title?: string; position?: number }): CourseLinkDto {
+  update('course_links', owned('course_links', id, user).id, changes);
+  return courseDto(owned('course_links', id, user));
+}
+export function removeCourse(user: User, id: string) {
+  remove('course_links', owned('course_links', id, user).id);
+  return { deleted: id };
+}
+
 export function destroy(table: 'video_categories' | 'video_channels', user: User, id: string) {
   remove(table, owned(table, id, user).id);
   return { deleted: id };

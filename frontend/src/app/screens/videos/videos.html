@@ -1,8 +1,19 @@
-<sigo-page-head eyebrow="Curadoria · sem rolagem infinita" heading="Vídeos" tips="videos">
-  @if (shorts().enabled) { <button class="btn sh-chip" (click)="watchingShorts.set(true)"><sigo-icon name="play" [size]="14" /> Shorts · {{ shorts().minutes }} min</button> }
+<sigo-page-head eyebrow="Curadoria · sem rolagem infinita" heading="Conteúdos" tips="videos">
+  @if (section() === 'videos' && shorts().enabled) { <button class="btn sh-chip" (click)="watchingShorts.set(true)"><sigo-icon name="play" [size]="14" /> Shorts · {{ shorts().minutes }} min</button> }
+  @if (section() === 'videos') {
   <button class="btn" (click)="videos.update()" [disabled]="videos.catchingUp()"><sigo-icon name="refresh" [size]="15" /> {{ videos.catchingUp() ? 'Buscando…' : 'Atualizar' }}</button>
   <button class="btn" (click)="manage()"><sigo-icon name="list" [size]="15" /> Canais</button>
+  }
 </sigo-page-head>
+
+<div class="row wrap mb12">
+  <button class="chip" [class.on]="section() === 'videos'" (click)="section.set('videos')">Vídeos</button>
+  <button class="chip" [class.on]="section() === 'courses'" (click)="section.set('courses')">Cursos</button>
+</div>
+
+@if (section() === 'courses') {
+  <sigo-courses />
+} @else {
 
 <div class="row mb12 vid-search">
   <sigo-search-field placeholder="Buscar em todos os vídeos guardados" [value]="videos.query()" (searched)="videos.search($event)" />
@@ -31,3 +42,4 @@
 @else { <sigo-loading text="Carregando vídeos…" /> }
 
 @if (watchingShorts()) { <sigo-shorts (closed)="watchingShorts.set(false)" /> }
+}

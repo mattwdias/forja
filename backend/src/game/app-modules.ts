@@ -18,7 +18,7 @@ export const MODULES: ModuleDto[] = [
   { id: 'challenges', name: 'Desafios', description: 'Desafios de 30 dias com regras fixas e missões com etapas e dificuldade.' },
   { id: 'workouts', name: 'Treinos', description: 'Fichas, sessões e volume.' },
   { id: 'finance', name: 'Finanças', description: 'Entradas, saídas, recorrentes e caixinhas.' },
-  { id: 'videos', name: 'Vídeos', description: 'Curadoria de canais e Shorts com tempo limitado.' },
+  { id: 'videos', name: 'Conteúdos', description: 'Vídeos dos canais escolhidos, Shorts com tempo limitado e links dos seus cursos.' },
 ];
 const EXTENSIONS = MODULES.filter(module => !module.core);
 

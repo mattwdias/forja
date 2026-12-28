@@ -79,6 +79,7 @@ export interface VisionRow extends Owned {
 }
 
 export interface VideoCategoryRow extends Owned { name: string; position: number }
+export interface CourseLinkRow extends Owned { title: string; url: string; platform: string; position: number; created_at: Timestamp }
 export interface VideoChannelRow extends Owned { category_id: string; name: string; youtube_channel_id: string; last_fetched_at: Timestamp | null; last_error: string | null }
 export interface VideoRow {
   user_id: string; youtube_id: string; channel_id: string; title: string; channel_name: string; published_at: string; is_short: Flag; watched_at: Timestamp | null; favorite_at: Timestamp | null;
@@ -104,7 +105,7 @@ export interface Tables {
   routine_blocks: RoutineBlockRow; challenges: ChallengeRow; workout_plans: WorkoutPlanRow; workout_sessions: WorkoutSessionRow;
   finance_entries: FinanceEntryRow; finance_recurring: RecurringRow; savings_goals: SavingsRow;
   goals: GoalRow; goal_actions: GoalActionRow; weekly_plans: WeeklyPlanRow; vision_items: VisionRow;
-  video_categories: VideoCategoryRow; video_channels: VideoChannelRow; videos: VideoRow;
+  video_categories: VideoCategoryRow; video_channels: VideoChannelRow; videos: VideoRow; course_links: CourseLinkRow;
   notes: NoteRow; note_links: NoteLinkRow; reminders: ReminderRow;
   chat_conversations: ConversationRow; chat_messages: MessageRow; personas: PersonaRow; persona_sources: PersonaSourceRow;
 }
@@ -116,5 +117,5 @@ export type OwnedTable = { [T in Table]: Tables[T] extends Owned ? T : never }[T
 export const USER_TABLES = [
   'persona_sources', 'personas', 'chat_messages', 'chat_conversations', 'reminders', 'xp_events', 'habit_logs', 'habits', 'combos', 'diary_entries', 'quests',
   'relapses', 'vices', 'routine_blocks', 'challenges', 'channelings', 'workout_sessions', 'workout_plans', 'finance_entries', 'finance_recurring', 'savings_goals',
-  'ego_reflections', 'badges', 'note_links', 'notes', 'goal_actions', 'goals', 'weekly_plans', 'vision_items', 'videos', 'video_channels', 'video_categories', 'media',
+  'ego_reflections', 'badges', 'note_links', 'notes', 'goal_actions', 'goals', 'weekly_plans', 'vision_items', 'course_links', 'videos', 'video_channels', 'video_categories', 'media',
 ] as const satisfies Table[];

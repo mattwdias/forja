@@ -291,6 +291,16 @@ CREATE TABLE IF NOT EXISTS videos (
   PRIMARY KEY (user_id, youtube_id)
 );
 CREATE INDEX IF NOT EXISTS videos_user_pub ON videos(user_id, published_at);
+-- Cursos: links para plataformas externas (Alura, Udemy…), não são vídeos do YouTube
+CREATE TABLE IF NOT EXISTS course_links (
+  id         TEXT PRIMARY KEY,
+  user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title      TEXT NOT NULL,
+  url        TEXT NOT NULL,
+  platform   TEXT NOT NULL DEFAULT '',            -- o site, sem www (ex.: alura.com.br)
+  position   INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL
+);
 -- Notas livres (Markdown), independentes do diário, com ligações a outros itens
 CREATE TABLE IF NOT EXISTS notes (
   id         TEXT PRIMARY KEY,

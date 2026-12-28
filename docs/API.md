@@ -1214,6 +1214,10 @@ curl -s -X DELETE "$BASE/api/vision-board/ID" \
 | `DELETE` | `/api/videos/:youtubeId/watched` | Desmarca como visto (volta ao feed). |
 | `PUT` | `/api/videos/:youtubeId/favorite` | Favorita. |
 | `DELETE` | `/api/videos/:youtubeId/favorite` | Tira dos favoritos. |
+| `GET` | `/api/videos/courses` | Cursos guardados, na ordem que a pessoa escolheu. |
+| `POST` | `/api/videos/courses` | Guarda o link de um curso (http ou https). Sem título, usa o nome do site. |
+| `PATCH` | `/api/videos/courses/:id` | Renomeia ou reposiciona um curso. |
+| `DELETE` | `/api/videos/courses/:id` | Tira um curso da lista. O site não é afetado. |
 
 **GET /api/videos/categories** — Categorias da curadoria com seus canais.
 
@@ -1325,6 +1329,38 @@ curl -s -X PUT "$BASE/api/videos/VIDEO_ID/favorite" \
 
 ```bash
 curl -s -X DELETE "$BASE/api/videos/VIDEO_ID/favorite" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+**GET /api/videos/courses** — Cursos guardados, na ordem que a pessoa escolheu.
+
+```bash
+curl -s "$BASE/api/videos/courses" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+**POST /api/videos/courses** — Guarda o link de um curso (http ou https). Sem título, usa o nome do site.
+
+```bash
+curl -s -X POST "$BASE/api/videos/courses" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"url":"https://www.alura.com.br/curso-online-python","title":"Python básico"}'
+```
+
+**PATCH /api/videos/courses/:id** — Renomeia ou reposiciona um curso.
+
+```bash
+curl -s -X PATCH "$BASE/api/videos/courses/ID" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"title":"Python intermediário"}'
+```
+
+**DELETE /api/videos/courses/:id** — Tira um curso da lista. O site não é afetado.
+
+```bash
+curl -s -X DELETE "$BASE/api/videos/courses/ID" \
   -H "Authorization: Bearer $TOKEN"
 ```
 

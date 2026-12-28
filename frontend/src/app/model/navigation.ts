@@ -14,7 +14,7 @@ export const NAV_LADDER: ScreenGroup[] = [
   { name: 'O que eu repito', screens: [{ id: 'routine', name: 'Rotina', icon: 'clock' }, { id: 'checklist', name: 'Hábitos', icon: 'checksq' }] },
   { name: 'Reflexão', screens: [{ id: 'diary', name: 'Diário', icon: 'book' }, { id: 'notes', name: 'Notas', icon: 'note' }] },
   { name: 'Força', screens: [{ id: 'challenges', name: 'Desafios', icon: 'flag' }, { id: 'workouts', name: 'Treinos', icon: 'dumbbell' }] },
-  { name: 'Recursos', screens: [{ id: 'finance', name: 'Finanças', icon: 'wallet' }, { id: 'videos', name: 'Vídeos', icon: 'film' }] },
+  { name: 'Recursos', screens: [{ id: 'finance', name: 'Finanças', icon: 'wallet' }, { id: 'videos', name: 'Conteúdos', icon: 'film' }] },
 ];
 export const NAV_SCREENS = NAV_LADDER.flatMap(group => group.screens);
 

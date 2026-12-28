@@ -3,6 +3,7 @@
 //   direto no API Gateway com CDN:  FORJA_ORIGIN_SECRET=... node test/smoke.ts https://<api>/prod
 import crypto from 'node:crypto';
 import type {
+  CourseLinkDto,
   AnswerDto, ApiTokenDto, AssistantInfo, ChannelingDto, ConversationDto, ExtensionDto, FinanceEntryDto, GoalActionDto, GoalDto, HabitDto, MusicSettings, Note, NoteGraph, NoteImport, NoteSummary, PasskeyDto, PasskeySignInOptions, PasskeySignUpOptions, PersonaDto, PersonaPreview,
   PersonaTemplate, QuestDraft, QuestDto, RecurringDto, ReminderDto, RoteiroStart, RoutineBlockDto, SavingsGoalDto, ShortsSession, StateDto, UserDto, ViceDto, VideoCategoryDto, VideoDto, VisionItemDto, WeeklyPlanDto, WorkoutPlanDto,
 } from '../../shared/api.types.ts';
@@ -228,6 +229,18 @@ await refuses(409, 'POST', '/api/progress/prestige');
   const { id } = await post<VideoCategoryDto>('/api/videos/categories', { name: 'Nova' }, 201);
   await refuses(400, 'POST', '/api/videos/channels', { category_id: id, youtube_channel: '@handle' });
   await call('DELETE', `/api/videos/categories/${id}`);
+}
+
+/* ---------- cursos: links de fora, sem vídeo ---------- */
+{
+  const course = await post<CourseLinkDto>('/api/videos/courses', { url: 'https://www.alura.com.br/curso-online-python' }, 201);
+  check('curso sem título usa o nome do site', course.title === 'alura.com.br' && course.platform === 'alura.com.br', course);
+  await refuses(400, 'POST', '/api/videos/courses', { url: 'javascript:alert(1)' });
+  await refuses(400, 'POST', '/api/videos/courses', { url: 'não é um link' });
+  await call('PATCH', `/api/videos/courses/${course.id}`, { title: 'Python básico' });
+  check('curso aparece na lista com o nome novo', (await get<CourseLinkDto[]>('/api/videos/courses')).some(({ id, title }) => id === course.id && title === 'Python básico'));
+  await call('DELETE', `/api/videos/courses/${course.id}`);
+  check('curso apagado sai da lista', !(await get<CourseLinkDto[]>('/api/videos/courses')).some(({ id }) => id === course.id));
 }
 
 /* ---------- notas ---------- */

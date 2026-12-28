@@ -67,7 +67,7 @@ export const TOUR_STOPS: TourStop[] = [
     text: 'Entradas, saídas, contas recorrentes e caixinhas para juntar dinheiro. Em Lançar extrato, mande o print do app do banco: a IA lança tudo.',
   },
   {
-    screen: 'videos', title: 'Vídeos',
+    screen: 'videos', title: 'Conteúdos',
     text: 'Só os canais que você escolheu, sem algoritmo. Os Shorts têm tempo limite por sessão.',
   },
   {
