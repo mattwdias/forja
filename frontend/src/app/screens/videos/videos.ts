@@ -36,8 +36,8 @@ export class Videos {
   protected readonly plural = plural;
   protected readonly shorts = computed(() => this.life().settings.shorts);
   protected readonly watchingShorts = signal(false);
-  /** a aba de cima: vídeos dos canais, ou cursos de outras plataformas */
-  protected readonly section = signal<'videos' | 'courses'>('videos');
+  /** a aba de cima: cursos de outras plataformas (abre nela), ou vídeos dos canais */
+  protected readonly section = signal<'videos' | 'courses'>('courses');
 
   /** Uma linha por canal, na ordem do vídeo mais recente de cada um. */
   protected readonly shelves = computed(() => {

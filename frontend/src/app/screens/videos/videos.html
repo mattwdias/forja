@@ -7,8 +7,8 @@
 </sigo-page-head>
 
 <div class="row wrap mb12">
-  <button class="chip" [class.on]="section() === 'videos'" (click)="section.set('videos')">Vídeos</button>
   <button class="chip" [class.on]="section() === 'courses'" (click)="section.set('courses')">Cursos</button>
+  <button class="chip" [class.on]="section() === 'videos'" (click)="section.set('videos')">Vídeos</button>
 </div>
 
 @if (section() === 'courses') {
