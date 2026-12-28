@@ -21,6 +21,8 @@ export class VoiceAudio {
   private output: AudioNode = this.context.destination;
   private microphone: Microphone | null = null;
   private workletLoaded = false;
+  /** mutado: o microfone segue ligado, mas manda silêncio para o ouvido */
+  private muted = false;
   /** precisa continuar referenciado: sem isso o navegador recolhe a conexão no meio da fala */
   protected loop: { near: RTCPeerConnection; far: RTCPeerConnection; player: HTMLAudioElement } | null = null;
 
@@ -35,12 +37,19 @@ export class VoiceAudio {
   get direct(): boolean { return this.output === this.context.destination; }
   get running(): boolean { return this.context.state === 'running'; }
   get listening(): boolean { return !!this.microphone; }
+  get microphoneMuted(): boolean { return this.muted; }
+  /** Muta sem fechar o microfone: a faixa de áudio fica desligada, e a conversa segue no mesmo ponto. */
+  setMicrophoneMuted(on: boolean): void {
+    this.muted = on;
+    this.microphone?.stream.getAudioTracks().forEach(track => { track.enabled = !on; });
+  }
   async resume(): Promise<void> { if (!this.running && this.context.state !== 'closed') await this.context.resume().catch(() => undefined); }
 
   /** Liga o microfone e devolve o canal com os quadros a 16 kHz, para mandar ao ouvido. */
   async openMicrophone(): Promise<void> {
     if (this.microphone) return;
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+    stream.getAudioTracks().forEach(track => { track.enabled = !this.muted; });
     if (!this.workletLoaded) { await this.context.audioWorklet.addModule(this.basePath + '/voz-microfone.js'); this.workletLoaded = true; }
     const source = this.context.createMediaStreamSource(stream), frames = new AudioWorkletNode(this.context, 'sigo-mic', { numberOfOutputs: 1 });
     const mute = this.context.createGain();
