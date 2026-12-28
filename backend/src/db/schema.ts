@@ -365,6 +365,9 @@ const ADDED_COLUMNS: [table: string, column: string][] = [
   ['media', 'name TEXT'], // nome original (anexos do assistente)
   ['course_links', 'login TEXT'], // acesso à plataforma do curso: só com o cofre aberto
   ['course_links', 'password TEXT'],
+  ['course_links', 'goal_id TEXT'], // meta à qual o curso está ligado (sem FK: a meta apagada solta o curso)
+  ['course_links', 'done_at INTEGER'], // concluído quando
+  ['course_links', 'certificate_id TEXT'], // id do arquivo em media (kind certificate)
   ['chat_conversations', 'summary TEXT'], // resumo das mensagens antigas (ai/context.ts)
   ['chat_conversations', 'summary_until INTEGER'], // created_at da última mensagem resumida
   ['quests', 'category TEXT'], // categoria (Gerar quest)

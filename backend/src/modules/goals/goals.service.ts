@@ -41,6 +41,7 @@ export function goalDto(row: GoalRow): GoalDto {
     ...goalSummary(row, actions), actions,
     habits: rowsOf('habits', owner, 'AND goal_id=? AND archived=0', row.id).map(({ id, label }) => ({ id, label })),
     routine_blocks: rowsOf('routine_blocks', owner, 'AND goal_id=?', row.id).map(blockDto),
+    courses: all<{ id: string; title: string; done_at: number | null }>('SELECT id, title, done_at FROM course_links WHERE user_id=? AND goal_id=? ORDER BY position', row.user_id, row.id).map(course => ({ id: course.id, title: course.title, done_at: iso(course.done_at) })),
     notes: all<{ id: string; title: string }>("SELECT n.id, n.title FROM note_links l JOIN notes n ON n.id=l.note_id WHERE l.target_type='goal' AND l.target_id=? AND n.hidden=0", row.id),
   };
 }
@@ -74,6 +75,7 @@ export function destroy(user: User, id: string) {
   run('UPDATE habits SET goal_id=NULL WHERE goal_id=?', id);
   run('UPDATE routine_blocks SET goal_id=NULL, action_id=NULL WHERE goal_id=?', id);
   run('UPDATE vision_items SET goal_id=NULL WHERE goal_id=?', id);
+  run('UPDATE course_links SET goal_id=NULL WHERE goal_id=?', id);
   remove('goals', id);
   return { deleted: id };
 }

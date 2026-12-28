@@ -59,8 +59,16 @@ route('POST', '/api/videos/courses', {
   body: { url: 'https://www.alura.com.br/curso-online-python', title: 'Python básico' },
 }, ({ user, body }) => videos.addCourse(user, read(body, { url: required(text), title: text })));
 
-route('PATCH', '/api/videos/courses/:id', { tag: 'Videos', summary: 'Renomeia ou reposiciona um curso.', body: { title: 'Python intermediário' } },
-  ({ user, params, body }) => videos.editCourse(user, params.id, read(body, { title: text, position: int })));
+route('PATCH', '/api/videos/courses/:id', {
+  tag: 'Videos', summary: 'Muda um curso: título, posição, meta (goal_id; null solta), concluído (done: true/false).', body: { title: 'Python intermediário', goal_id: 'ID_DA_META', done: true },
+}, ({ user, params, body }) => videos.editCourse(user, params.id, body));
+
+route('POST', '/api/videos/courses/:id/certificate', {
+  status: 201, raw: '6mb', tag: 'Videos',
+  summary: 'Anexa o certificado do curso (PDF, PNG, JPG ou WEBP, até 4 MB): corpo binário, Content-Type do arquivo e o nome em X-Filename. Troca o anterior.',
+}, ({ user, params, req }) => videos.saveCertificate(user, params.id, req.body, req.get('content-type'), req.get('x-filename')));
+
+route('DELETE', '/api/videos/courses/:id/certificate', { tag: 'Videos', summary: 'Tira o certificado do curso.' }, ({ user, params }) => videos.removeCertificate(user, params.id));
 
 route('DELETE', '/api/videos/courses/:id', { tag: 'Videos', summary: 'Tira um curso da lista. O site não é afetado.' }, ({ user, params }) => videos.removeCourse(user, params.id));
 

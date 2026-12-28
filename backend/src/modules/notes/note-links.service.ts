@@ -8,7 +8,7 @@ import { isObject, keysOf } from '../../lib/util.ts';
 import { isVaultOpen } from './vault.service.ts';
 
 const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
-type TableOf = { goal: 'goals'; goal_action: 'goal_actions'; habit: 'habits'; routine_block: 'routine_blocks'; quest: 'quests'; vice: 'vices'; note: 'notes'; vision_item: 'vision_items' };
+type TableOf = { goal: 'goals'; goal_action: 'goal_actions'; habit: 'habits'; routine_block: 'routine_blocks'; quest: 'quests'; vice: 'vices'; note: 'notes'; vision_item: 'vision_items'; course: 'course_links' };
 interface Target<T extends LinkType> { table: TableOf[T]; screen: string; label: (row: Tables[TableOf[T]]) => string; /** o que aparece na lista de sugestões */ offered?: string }
 
 const weekdayNames = (weekdays: Json<number[]>): string => fromJson(weekdays, []).map(day => WEEKDAYS[day]).join(', ');
@@ -22,6 +22,7 @@ const TARGETS: { [T in LinkType]: Target<T> } = {
   vice: { table: 'vices', screen: 'vices', label: row => row.name },
   note: { table: 'notes', screen: 'notes', label: row => row.title, offered: 'AND hidden=0' },
   vision_item: { table: 'vision_items', screen: 'vision-board', label: row => row.title || row.text.slice(0, 60) },
+  course: { table: 'course_links', screen: 'videos', label: row => row.title },
 };
 export const LINK_TYPES = keysOf(TARGETS);
 const isLinkType = (type: unknown): type is LinkType => LINK_TYPES.includes(type as LinkType);

@@ -11,5 +11,6 @@ export const LINK_KIND: Record<NoteLinkType, { label: string; icon: IconName; co
   vice: { label: 'Vício', icon: 'noentry', color: '#f87171', screen: 'vices' },
   note: { label: 'Nota', icon: 'note', color: '#ff7a3d', screen: 'notes' },
   vision_item: { label: 'Vision', icon: 'image', color: '#f472b6', screen: 'vision-board' },
+  course: { label: 'Curso', icon: 'film', color: '#38bdf8', screen: 'videos' },
 };
 export const LINK_TYPES = Object.keys(LINK_KIND) as NoteLinkType[];

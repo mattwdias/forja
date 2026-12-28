@@ -57,4 +57,5 @@
     @for (block of goal().routine_blocks; track block.id) { <a class="chip" routerLink="/routine"><sigo-icon name="clock" [size]="12" /> {{ block.name }} · {{ weekdaysOf(block.weekdays) }} {{ block.start }}</a> }
   </div>
 }
+@if (goal().courses.length) { <div class="row wrap mt12 gap6">@for (course of goal().courses; track course.id) { <sigo-link-chip [link]="{ type: 'course', id: course.id, label: (course.done_at ? '✓ ' : '') + course.title }" /> }</div> }
 @if (goal().notes.length) { <div class="row wrap mt12 gap6">@for (note of goal().notes; track note.id) { <sigo-link-chip [link]="{ type: 'note', id: note.id, label: note.title }" /> }</div> }
