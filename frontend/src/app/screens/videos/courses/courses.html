@@ -1,15 +1,18 @@
+@if (adding()) {
 <div class="card mb12 vch">
   <div class="flabel mb8">Adicionar curso</div>
-  <input class="input" [(ngModel)]="url" placeholder="Link do curso (https://…)">
+  <input class="input" [(ngModel)]="url" placeholder="Link do curso (https://…)" autofocus>
   <input class="input mt8" [(ngModel)]="title" placeholder="Nome (opcional)">
   <div class="row mt8">
     <span class="fill tiny dim">Qualquer site: Alura, Udemy, Coursera, Khan Academy…</span>
+    <button class="btn" (click)="adding.set(false)">Cancelar</button>
     <button class="btn pri" (click)="add()" [disabled]="busy()">Adicionar</button>
   </div>
 </div>
+}
 
 @if (courses(); as list) {
-  @if (!list.length) { <div class="card"><sigo-empty icon="film" heading="Nenhum curso guardado" text="Cole acima o link de um curso que você está fazendo, para ter tudo num lugar só." /></div> }
+  @if (!list.length) { <div class="card"><sigo-empty icon="film" heading="Nenhum curso guardado" text="Toque em + no alto para guardar o link de um curso que você está fazendo e ter tudo num lugar só." /></div> }
   <div class="cgrid">
     @for (course of list; track course.id) {
       <div class="card course" [class.done]="course.done_at">
