@@ -79,7 +79,7 @@ export interface VisionRow extends Owned {
 }
 
 export interface VideoCategoryRow extends Owned { name: string; position: number }
-export interface CourseLinkRow extends Owned { title: string; url: string; platform: string; position: number; created_at: Timestamp }
+export interface CourseLinkRow extends Owned { title: string; url: string; platform: string; position: number; created_at: Timestamp; login: string | null; password: string | null }
 export interface VideoChannelRow extends Owned { category_id: string; name: string; youtube_channel_id: string; last_fetched_at: Timestamp | null; last_error: string | null }
 export interface VideoRow {
   user_id: string; youtube_id: string; channel_id: string; title: string; channel_name: string; published_at: string; is_short: Flag; watched_at: Timestamp | null; favorite_at: Timestamp | null;

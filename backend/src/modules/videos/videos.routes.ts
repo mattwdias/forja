@@ -64,6 +64,14 @@ route('PATCH', '/api/videos/courses/:id', { tag: 'Videos', summary: 'Renomeia ou
 
 route('DELETE', '/api/videos/courses/:id', { tag: 'Videos', summary: 'Tira um curso da lista. O site não é afetado.' }, ({ user, params }) => videos.removeCourse(user, params.id));
 
+route('GET', '/api/videos/courses/:id/secret', {
+  tag: 'Videos', summary: 'Login e senha do curso. Precisa do cofre aberto (POST /api/notes/vault/unlock).',
+}, ({ user, params }) => videos.courseSecret(user, params.id));
+
+route('PUT', '/api/videos/courses/:id/secret', {
+  tag: 'Videos', summary: 'Guarda login e senha do curso. Precisa do cofre aberto. Campos vazios são aceitos.', body: { login: 'usuario', password: 'senha' },
+}, ({ user, params, body }) => videos.setCourseSecret(user, params.id, body));
+
 /* ---------- Shorts ---------- */
 route('GET', '/api/shorts/session', {
   tag: 'Shorts', summary: 'Sessão de Shorts: tempo que resta, bloqueio e o baralho (finito, canais intercalados, os não vistos primeiro).',

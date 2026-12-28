@@ -363,6 +363,8 @@ CREATE TABLE IF NOT EXISTS badges (
 const ADDED_COLUMNS: [table: string, column: string][] = [
   ['videos', 'is_short INTEGER NOT NULL DEFAULT 0'],
   ['media', 'name TEXT'], // nome original (anexos do assistente)
+  ['course_links', 'login TEXT'], // acesso à plataforma do curso: só com o cofre aberto
+  ['course_links', 'password TEXT'],
   ['chat_conversations', 'summary TEXT'], // resumo das mensagens antigas (ai/context.ts)
   ['chat_conversations', 'summary_until INTEGER'], // created_at da última mensagem resumida
   ['quests', 'category TEXT'], // categoria (Gerar quest)
