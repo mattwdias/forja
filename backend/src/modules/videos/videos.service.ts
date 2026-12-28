@@ -4,8 +4,8 @@ import { all, countOf, exists, insert, one, owned, remove, rowsOf, run, transact
 import type { CourseLinkRow, VideoChannelRow, VideoRow } from '../../db/tables.ts';
 import type { User } from '../../game/user.ts';
 import { HOUR, iso } from '../../lib/dates.ts';
-import { badRequest, conflict, notFound } from '../../lib/errors.ts';
-import { messageOf, plain, uid } from '../../lib/util.ts';
+import { badRequest, conflict, HttpError, notFound } from '../../lib/errors.ts';
+import { messageOf, plain, randomHex, uid } from '../../lib/util.ts';
 import { channelIdIn, latestShorts, latestVideos } from './youtube.ts';
 
 export type FullVideo = VideoRow & { category_name?: string };
@@ -40,7 +40,13 @@ export function editCategory(user: User, id: string, changes: { name?: string; p
 }
 /** Apagar uma categoria leva os canais dela; apagar um canal leva os vídeos. */
 /* ---------- cursos ---------- */
-const courseDto = ({ id, title, url, platform, position }: CourseLinkRow): CourseLinkDto => ({ id, title, url, platform, position });
+const courseDto = (row: CourseLinkRow): CourseLinkDto => {
+  const { id, title, url, platform, position, goal_id, done_at, certificate_id } = row;
+  const goal = goal_id ? one<{ title: string }>('SELECT title FROM goals WHERE id=?', goal_id) : undefined;
+  const certificate = certificate_id ? one<{ name: string | null }>('SELECT name FROM media WHERE id=?', certificate_id) : undefined;
+  return { id, title, url, platform, position, goal_id: goal ? goal_id : null, goal_title: goal?.title ?? null, done_at: iso(done_at),
+    certificate: certificate && certificate_id ? { id: certificate_id, name: certificate.name || 'certificado', url: `/media/${certificate_id}` } : null };
+};
 export const courses = (user: User): CourseLinkDto[] => rowsOf('course_links', user, 'ORDER BY position, created_at').map(courseDto);
 /** Só http e https: o link vai para um botão que abre em outra aba. */
 export function addCourse(user: User, { url, title }: { url: string; title?: string }): CourseLinkDto {
@@ -52,8 +58,40 @@ export function addCourse(user: User, { url, title }: { url: string; title?: str
   insert('course_links', { id, user_id: user.id, title: title || platform, url: address.href, platform, position, created_at: Date.now() });
   return courseDto(owned('course_links', id, user));
 }
-export function editCourse(user: User, id: string, changes: { title?: string; position?: number }): CourseLinkDto {
-  update('course_links', owned('course_links', id, user).id, changes);
+/** Mudanças de um curso. goal_id null solta da meta; done liga ou desliga o "concluído". */
+export function editCourse(user: User, id: string, body: unknown): CourseLinkDto {
+  const { title, position, goal_id, done } = (body ?? {}) as Record<string, unknown>;
+  const goal = typeof goal_id === 'string' ? owned('goals', goal_id, user).id : goal_id === null ? null : undefined;
+  update('course_links', owned('course_links', id, user).id, {
+    ...(typeof title === 'string' && title.trim() ? { title: title.trim().slice(0, 200) } : {}),
+    ...(typeof position === 'number' && Number.isInteger(position) ? { position } : {}),
+    ...(goal !== undefined ? { goal_id: goal } : {}),
+    ...(typeof done === 'boolean' ? { done_at: done ? Date.now() : null } : {}),
+  });
+  return courseDto(owned('course_links', id, user));
+}
+
+/* ---------- certificado: um arquivo por curso (PDF ou imagem, até 4 MB) ---------- */
+const CERTIFICATE_MAX = 4 * 1024 * 1024;
+export function saveCertificate(user: User, id: string, content: unknown, contentType: string | undefined, encodedName: string | undefined): CourseLinkDto {
+  const course = owned('course_links', id, user);
+  if (!Buffer.isBuffer(content) || !content.length) throw badRequest('Envie o arquivo como corpo binário');
+  if (content.length > CERTIFICATE_MAX) throw new HttpError(413, 'too_large', 'O certificado passa de 4 MB');
+  const mime = (contentType ?? '').split(';')[0]!.trim().toLowerCase();
+  if (!/^(application\/pdf|image\/(png|jpeg|webp))$/.test(mime)) throw badRequest('O certificado precisa ser PDF, PNG, JPG ou WEBP');
+  let decoded = 'certificado';
+  try { decoded = decodeURIComponent(encodedName ?? 'certificado'); } catch { /* nome estranho: fica o padrão */ }
+  const name = decoded.replace(/[/\\\0]/g, '_').slice(0, 160);
+  const media = randomHex(16);
+  insert('media', { id: media, user_id: user.id, kind: 'certificate', mime, data: content, created_at: Date.now(), name });
+  if (course.certificate_id) run("DELETE FROM media WHERE id=? AND user_id=? AND kind='certificate'", course.certificate_id, user.id);
+  update('course_links', course.id, { certificate_id: media });
+  return courseDto(owned('course_links', id, user));
+}
+export function removeCertificate(user: User, id: string): CourseLinkDto {
+  const course = owned('course_links', id, user);
+  if (course.certificate_id) run("DELETE FROM media WHERE id=? AND user_id=? AND kind='certificate'", course.certificate_id, user.id);
+  update('course_links', course.id, { certificate_id: null });
   return courseDto(owned('course_links', id, user));
 }
 /** Login e senha do curso: qualquer sessão logada vê, sem pedir senha de novo. Vazio é válido. */

@@ -211,3 +211,4 @@
   gap: 16px;
 }
 .course { display: flex; flex-direction: column; }
+.course.done { border-color: var(--ok, #22c55e); }

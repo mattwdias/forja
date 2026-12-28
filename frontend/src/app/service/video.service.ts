@@ -30,6 +30,11 @@ export class VideoService {
   courses() { return this.api.get<CourseLinkDto[]>('/api/videos/courses'); }
   addCourse(url: string, title: string) { return this.api.request<CourseLinkDto>('POST', '/api/videos/courses', { url, title: title || undefined }); }
   removeCourse(id: string) { return this.api.request('DELETE', `/api/videos/courses/${id}`); }
+  /** Meta (null solta), concluído (done) e posição. */
+  async patchCourse(id: string, changes: { goal_id?: string | null; done?: boolean; title?: string }) { return (await this.api.request<{ data: CourseLinkDto }>('PATCH', `/api/videos/courses/${id}`, changes)).data; }
+  /** O certificado é um arquivo (PDF ou imagem, até 4 MB); troca o anterior. */
+  uploadCertificate(id: string, file: File) { return this.api.upload(`/api/videos/courses/${id}/certificate`, file, file.type || 'application/octet-stream'); }
+  removeCertificate(id: string) { return this.api.request('DELETE', `/api/videos/courses/${id}/certificate`); }
   courseSecret(id: string) { return this.api.request<{ login: string; password: string }>('GET', `/api/videos/courses/${id}/secret`); }
   saveCourseSecret(id: string, login: string, password: string) { return this.api.request('PUT', `/api/videos/courses/${id}/secret`, { login, password }); }
 

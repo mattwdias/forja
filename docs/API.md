@@ -1216,7 +1216,9 @@ curl -s -X DELETE "$BASE/api/vision-board/ID" \
 | `DELETE` | `/api/videos/:youtubeId/favorite` | Tira dos favoritos. |
 | `GET` | `/api/videos/courses` | Cursos guardados, na ordem que a pessoa escolheu. |
 | `POST` | `/api/videos/courses` | Guarda o link de um curso (http ou https). Sem título, usa o nome do site. |
-| `PATCH` | `/api/videos/courses/:id` | Renomeia ou reposiciona um curso. |
+| `PATCH` | `/api/videos/courses/:id` | Muda um curso: título, posição, meta (goal_id; null solta), concluído (done: true/false). |
+| `POST` | `/api/videos/courses/:id/certificate` | Anexa o certificado do curso (PDF, PNG, JPG ou WEBP, até 4 MB): corpo binário, Content-Type do arquivo e o nome em X-Filename. Troca o anterior. |
+| `DELETE` | `/api/videos/courses/:id/certificate` | Tira o certificado do curso. |
 | `DELETE` | `/api/videos/courses/:id` | Tira um curso da lista. O site não é afetado. |
 | `GET` | `/api/videos/courses/:id/secret` | Login e senha do curso. Só a sessão logada vê; não pede senha de novo. |
 | `PUT` | `/api/videos/courses/:id/secret` | Guarda login e senha do curso. Campos vazios são aceitos. |
@@ -1350,13 +1352,29 @@ curl -s -X POST "$BASE/api/videos/courses" \
   -d '{"url":"https://www.alura.com.br/curso-online-python","title":"Python básico"}'
 ```
 
-**PATCH /api/videos/courses/:id** — Renomeia ou reposiciona um curso.
+**PATCH /api/videos/courses/:id** — Muda um curso: título, posição, meta (goal_id; null solta), concluído (done: true/false).
 
 ```bash
 curl -s -X PATCH "$BASE/api/videos/courses/ID" \
   -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"title":"Python intermediário"}'
+  -d '{"title":"Python intermediário","goal_id":"ID_DA_META","done":true}'
+```
+
+**POST /api/videos/courses/:id/certificate** — Anexa o certificado do curso (PDF, PNG, JPG ou WEBP, até 4 MB): corpo binário, Content-Type do arquivo e o nome em X-Filename. Troca o anterior.
+
+```bash
+curl -s -X POST "$BASE/api/videos/courses/ID/certificate" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: image/jpeg' -H 'X-Filename: foto.jpg' \
+  --data-binary @foto.jpg
+```
+
+**DELETE /api/videos/courses/:id/certificate** — Tira o certificado do curso.
+
+```bash
+curl -s -X DELETE "$BASE/api/videos/courses/ID/certificate" \
+  -H "Authorization: Bearer $TOKEN"
 ```
 
 **DELETE /api/videos/courses/:id** — Tira um curso da lista. O site não é afetado.
@@ -1392,7 +1410,7 @@ curl -s -X PUT "$BASE/api/videos/courses/ID/secret" \
 | `GET` | `/api/notes/graph` | Mapa de relações: nós (notas e itens ligados) e arestas (ligações e links [[Título]]). Use para desenhar o grafo. Notas do cofre nunca entram, nem com ele aberto. |
 | `POST` | `/api/notes` | Cria uma nota em Markdown. Use [[Título]] no texto para ligar a outra nota e "links" para ligar a metas, hábitos, rotina etc. hidden: true cria já no cofre (precisa do cofre aberto). |
 | `PATCH` | `/api/notes/:id` | Edita título, conteúdo, pasta, tags, fixada, ligações (links substitui a lista inteira) ou cofre (hidden: true guarda no cofre e não precisa dele aberto; tirar precisa). |
-| `PUT` | `/api/notes/:id/links` | Substitui as ligações da nota. type: goal, goal_action, habit, routine_block, quest, vice, note, vision_item. |
+| `PUT` | `/api/notes/:id/links` | Substitui as ligações da nota. type: goal, goal_action, habit, routine_block, quest, vice, note, vision_item, course. |
 | `DELETE` | `/api/notes/:id` | Apaga a nota. |
 | `GET` | `/api/notes/vault` | Estado do cofre nesta sessão: aberto ou trancado e até quando. A contagem de notas só vem com ele aberto. |
 | `POST` | `/api/notes/vault/unlock` | Abre o cofre com a senha do login. Vale só para esta sessão e tranca depois de 10 minutos sem uso. Token de API não abre o cofre. |
@@ -1408,7 +1426,7 @@ curl -s -X PUT "$BASE/api/videos/courses/ID/secret" \
 - `q`: texto (título e conteúdo, sem acento)
 - `folder`: pasta
 - `tag`: tag
-- `linked_type`: goal, goal_action, habit, routine_block, quest, vice, note, vision_item
+- `linked_type`: goal, goal_action, habit, routine_block, quest, vice, note, vision_item, course
 - `linked_id`: id do item ligado
 - `limit`: padrão 200
 
@@ -1458,7 +1476,7 @@ curl -s -X PATCH "$BASE/api/notes/ID" \
   -d '{"body":"Texto novo em **Markdown**","tags":["treino"],"pinned":true,"hidden":false}'
 ```
 
-**PUT /api/notes/:id/links** — Substitui as ligações da nota. type: goal, goal_action, habit, routine_block, quest, vice, note, vision_item.
+**PUT /api/notes/:id/links** — Substitui as ligações da nota. type: goal, goal_action, habit, routine_block, quest, vice, note, vision_item, course.
 
 ```bash
 curl -s -X PUT "$BASE/api/notes/ID/links" \

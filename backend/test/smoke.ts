@@ -251,6 +251,43 @@ await refuses(409, 'POST', '/api/progress/prestige');
   check('curso apagado sai da lista', !(await get<CourseLinkDto[]>('/api/videos/courses')).some(({ id }) => id === course.id));
 }
 
+/* ---------- curso ligado a meta, concluído e certificado ---------- */
+{
+  const course = await post<CourseLinkDto>('/api/videos/courses', { url: 'https://www.udemy.com/course/teste-metas' }, 201);
+  const linked = await call<CourseLinkDto>('PATCH', `/api/videos/courses/${course.id}`, { goal_id: firstGoal.id });
+  check('curso ligado a uma meta mostra o nome dela', linked.goal_id === firstGoal.id && linked.goal_title === firstGoal.title, linked);
+  check('a meta lista o curso', (await get<GoalDto>(`/api/goals/${firstGoal.id}`)).courses.some(({ id }) => id === course.id));
+  await refuses(404, 'PATCH', `/api/videos/courses/${course.id}`, { goal_id: 'meta-que-nao-existe' });
+
+  const done = await call<CourseLinkDto>('PATCH', `/api/videos/courses/${course.id}`, { done: true });
+  check('marcar concluído grava a data', done.done_at !== null, done);
+  check('desmarcar limpa a data', (await call<CourseLinkDto>('PATCH', `/api/videos/courses/${course.id}`, { done: false })).done_at === null);
+
+  const pdf = Buffer.from('%PDF-1.4 certificado de teste');
+  const sent = await fetch(base + `/api/videos/courses/${course.id}/certificate`, {
+    method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/pdf', 'x-filename': encodeURIComponent('certificado.pdf'), ...origin }, body: pdf,
+  });
+  const withFile = (await sent.json() as { data: CourseLinkDto }).data; // respostas de escrita vêm em { data, effects }
+  check('certificado anexado aparece no curso', sent.status === 201 && withFile.certificate?.name === 'certificado.pdf', withFile);
+  const served = await fetch(base + withFile.certificate!.url, { headers: origin });
+  check('o certificado é servido como PDF', served.headers.get('content-type') === 'application/pdf' && Buffer.from(await served.arrayBuffer()).equals(pdf));
+  const text = await fetch(base + `/api/videos/courses/${course.id}/certificate`, {
+    method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'text/plain', ...origin }, body: Buffer.from('não é certificado'),
+  });
+  check('tipo de arquivo que não é certificado é recusado', text.status === 400);
+  await call('DELETE', `/api/videos/courses/${course.id}/certificate`);
+  check('tirar o certificado limpa o curso', (await get<CourseLinkDto[]>('/api/videos/courses')).find(({ id }) => id === course.id)?.certificate === null);
+
+  const note = await post<Note>('/api/notes', { title: 'Anotações do curso', body: 'resumo', links: [{ type: 'course', id: course.id }] }, 201);
+  const linkedNote = await get<{ linked_items: { type: string; id: string }[] }>(`/api/notes/${note.id}`);
+  check('nota ligada ao curso mostra o curso', linkedNote.linked_items.some(({ type, id }) => type === 'course' && id === course.id), linkedNote.linked_items);
+  await call('DELETE', `/api/notes/${note.id}`);
+
+  await call('PATCH', `/api/videos/courses/${course.id}`, { goal_id: null });
+  check('soltar da meta tira o curso da lista da meta', !(await get<GoalDto>(`/api/goals/${firstGoal.id}`)).courses.some(({ id }) => id === course.id));
+  await call('DELETE', `/api/videos/courses/${course.id}`);
+}
+
 /* ---------- notas ---------- */
 {
   const noteA = await post<Note>('/api/notes', { title: 'Nota A', body: 'oi [[Nota B]]', folder: 'Teste', tags: 'x, #y', links: [{ type: 'goal', id: firstGoal.id }] }, 201);

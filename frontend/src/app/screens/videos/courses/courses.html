@@ -12,10 +12,42 @@
   @if (!list.length) { <div class="card"><sigo-empty icon="film" heading="Nenhum curso guardado" text="Cole acima o link de um curso que você está fazendo, para ter tudo num lugar só." /></div> }
   <div class="cgrid">
     @for (course of list; track course.id) {
-      <div class="card course">
-        <div class="row between"><b class="lbl" translate="no">{{ course.title }}</b><span class="row gap8"><button class="iconbtn" (click)="openSecret(course)" title="Login e senha do curso (cofre)"><sigo-icon name="lock" [size]="14" /></button><button class="iconbtn" (click)="remove(course)" title="Tirar da lista"><sigo-icon name="trash" [size]="14" /></button></span></div>
+      <div class="card course" [class.done]="course.done_at">
+        <div class="row between">
+          <b class="lbl" translate="no">{{ course.title }}</b>
+          <span class="row gap8">
+            <button class="iconbtn" (click)="openSecret(course)" title="Login e senha do curso"><sigo-icon name="lock" [size]="14" /></button>
+            <button class="iconbtn" (click)="remove(course)" title="Tirar da lista"><sigo-icon name="trash" [size]="14" /></button>
+          </span>
+        </div>
         <div class="tiny muted mt8" translate="no">{{ course.platform }}</div>
-        <div class="mt12"><a class="btn sm" [href]="course.url" target="_blank" rel="noopener">Abrir curso</a></div>
+
+        <div class="row mt12 gap8">
+          <button class="btn sm" [class.pri]="course.done_at" (click)="toggleDone(course)" [attr.aria-pressed]="!!course.done_at">
+            <sigo-icon name="check" [size]="14" /> {{ course.done_at ? 'Concluído' : 'Marcar concluído' }}
+          </button>
+          <a class="btn sm" [href]="course.url" target="_blank" rel="noopener">Abrir curso</a>
+        </div>
+
+        <label class="flabel mt12">Meta</label>
+        <select class="input" [ngModel]="course.goal_id ?? ''" (ngModelChange)="setGoal(course, $event)">
+          <option value="">Sem meta</option>
+          @for (goal of goals(); track goal.id) { <option [value]="goal.id">{{ goal.title }}</option> }
+        </select>
+
+        <div class="mt12">
+          @if (course.certificate; as cert) {
+            <div class="row between gap8">
+              <a class="small" [href]="cert.url" target="_blank" rel="noopener"><sigo-icon name="film" [size]="13" /> {{ cert.name }}</a>
+              <button class="iconbtn" (click)="removeCertificate(course)" title="Tirar o certificado"><sigo-icon name="x" [size]="14" /></button>
+            </div>
+          } @else {
+            <label class="btn sm">
+              <sigo-icon name="plus" [size]="14" /> Anexar certificado
+              <input type="file" accept="application/pdf,image/png,image/jpeg,image/webp" hidden #file (change)="attach(course, file)">
+            </label>
+          }
+        </div>
       </div>
     }
   </div>

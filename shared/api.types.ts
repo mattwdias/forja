@@ -151,6 +151,8 @@ export interface GoalSummary {
 }
 export interface GoalDto extends GoalSummary {
   actions: GoalActionDto[]; habits: { id: string; label: string }[]; routine_blocks: RoutineBlockDto[]; notes: { id: string; title: string }[];
+  /** cursos ligados a esta meta */
+  courses: { id: string; title: string; done_at: string | null }[];
 }
 export interface WeeklyPlanDto {
   week_start: Day; priorities: string[]; focus: string;
@@ -169,7 +171,7 @@ export interface VisionItemDto {
 }
 
 /* ---------- notas ---------- */
-export type NoteLinkType = 'goal' | 'goal_action' | 'habit' | 'routine_block' | 'quest' | 'vice' | 'note' | 'vision_item';
+export type NoteLinkType = 'goal' | 'goal_action' | 'habit' | 'routine_block' | 'quest' | 'vice' | 'note' | 'vision_item' | 'course';
 export interface NoteLink { type: NoteLinkType; id: string; label: string; screen?: string }
 export interface NoteSummary {
   id: string; title: string; folder: string; tags: string[]; pinned: boolean; hidden: boolean; excerpt: string; words: number; links: number;
@@ -196,7 +198,15 @@ export interface VideoChannelDto { id: string; name: string; youtube_channel_id:
 export interface VideoCategoryDto { id: string; name: string; position: number; channels: VideoChannelDto[] }
 export interface ShortDto extends VideoDto { seen: boolean }
 /** Curso: um link para uma plataforma externa, guardado pela pessoa. */
-export interface CourseLinkDto { id: string; title: string; url: string; platform: string; position: number }
+export interface CourseLinkDto {
+  id: string; title: string; url: string; platform: string; position: number;
+  /** meta à qual o curso está ligado, ou null */
+  goal_id: string | null; goal_title: string | null;
+  /** concluído quando, ou null */
+  done_at: string | null;
+  /** certificado anexado (PDF ou imagem), ou null */
+  certificate: { id: string; name: string; url: string } | null;
+}
 export interface ShortsSession {
   enabled: boolean; budget_minutes: number; cooldown_hours: number; remaining_seconds: number;
   locked: boolean; locked_until: string | null; unlock_in_minutes: number; deck?: ShortDto[];

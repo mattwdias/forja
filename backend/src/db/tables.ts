@@ -23,7 +23,7 @@ export interface MailToken extends Owned { kind: MailTokenKind; token_hash: stri
 export interface Passkey extends Owned {
   credential_id: string; public_key: string; counter: number; name: string; created_at: Timestamp; last_used_at: Timestamp | null; last_challenge_at: Timestamp;
 }
-export interface Media extends Owned { kind: 'avatar' | 'background' | 'vision' | 'chat'; mime: string; data: Buffer; created_at: Timestamp; name: string | null }
+export interface Media extends Owned { kind: 'avatar' | 'background' | 'vision' | 'chat' | 'certificate'; mime: string; data: Buffer; created_at: Timestamp; name: string | null }
 
 export interface XpRow extends Owned { ts: Timestamp; day: Day; amount: number; reason: string; pillar: Pillar; ref: string | null }
 export interface Badge { user_id: string; badge_id: string; earned_at: Timestamp }
@@ -79,7 +79,7 @@ export interface VisionRow extends Owned {
 }
 
 export interface VideoCategoryRow extends Owned { name: string; position: number }
-export interface CourseLinkRow extends Owned { title: string; url: string; platform: string; position: number; created_at: Timestamp; login: string | null; password: string | null }
+export interface CourseLinkRow extends Owned { title: string; url: string; platform: string; position: number; created_at: Timestamp; login: string | null; password: string | null; goal_id: string | null; done_at: Timestamp | null; certificate_id: string | null }
 export interface VideoChannelRow extends Owned { category_id: string; name: string; youtube_channel_id: string; last_fetched_at: Timestamp | null; last_error: string | null }
 export interface VideoRow {
   user_id: string; youtube_id: string; channel_id: string; title: string; channel_name: string; published_at: string; is_short: Flag; watched_at: Timestamp | null; favorite_at: Timestamp | null;
@@ -88,7 +88,7 @@ export interface VideoRow {
 export interface NoteRow extends Owned {
   title: string; body: string; folder: string; tags: Json<string[]>; pinned: Flag; source: string | null; source_id: string | null; created_at: Timestamp; updated_at: Timestamp; hidden: Flag;
 }
-export type LinkType = 'goal' | 'goal_action' | 'habit' | 'routine_block' | 'quest' | 'vice' | 'note' | 'vision_item';
+export type LinkType = 'goal' | 'goal_action' | 'habit' | 'routine_block' | 'quest' | 'vice' | 'note' | 'vision_item' | 'course';
 export interface NoteLinkRow { user_id: string; note_id: string; target_type: LinkType; target_id: string }
 
 export interface ReminderRow extends Owned { text: string; due_at: Timestamp | null; source: string; created_at: Timestamp; notified_at: Timestamp | null; done_at: Timestamp | null }
