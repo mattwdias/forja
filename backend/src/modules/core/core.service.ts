@@ -21,6 +21,7 @@ import { entryDto, recurring, savings } from '../finance/finance.service.ts';
 import { goalDto } from '../goals/goals.service.ts';
 import { weekDto } from '../goals/weeks.service.ts';
 import { hasHiddenNotes, requireVault } from '../notes/vault.service.ts';
+import { hasCourseSecrets } from '../videos/videos.service.ts';
 import { questDto } from '../quests/quests.service.ts';
 import { blockDto } from '../routine/routine.service.ts';
 import { vices } from '../vices/vices.service.ts';
@@ -58,9 +59,9 @@ export const fullState = (user: User): StateDto => ({
 });
 
 /* ---------- backup ---------- */
-/** As imagens vão em base64. Com notas no cofre, pede o cofre aberto: sem elas, restaurar o backup as apagaria. */
+/** As imagens vão em base64. Com notas no cofre, ou login de curso guardado, pede o cofre aberto: o backup leva o conteúdo deles. */
 export async function exportData(user: User) {
-  if (hasHiddenNotes(user)) requireVault(user);
+  if (hasHiddenNotes(user) || hasCourseSecrets(user)) requireVault(user);
   await loadMedia(column<string>('SELECT id FROM media WHERE user_id=?', user.id));
   const tables = Object.fromEntries(USER_TABLES.map(table => [table, table === 'media'
     ? rowsOf('media', user).map(row => ({ ...row, data: row.data.toString('base64') }))

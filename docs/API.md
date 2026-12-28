@@ -1218,6 +1218,8 @@ curl -s -X DELETE "$BASE/api/vision-board/ID" \
 | `POST` | `/api/videos/courses` | Guarda o link de um curso (http ou https). Sem título, usa o nome do site. |
 | `PATCH` | `/api/videos/courses/:id` | Renomeia ou reposiciona um curso. |
 | `DELETE` | `/api/videos/courses/:id` | Tira um curso da lista. O site não é afetado. |
+| `GET` | `/api/videos/courses/:id/secret` | Login e senha do curso. Precisa do cofre aberto (POST /api/notes/vault/unlock). |
+| `PUT` | `/api/videos/courses/:id/secret` | Guarda login e senha do curso. Precisa do cofre aberto. Campos vazios são aceitos. |
 
 **GET /api/videos/categories** — Categorias da curadoria com seus canais.
 
@@ -1362,6 +1364,22 @@ curl -s -X PATCH "$BASE/api/videos/courses/ID" \
 ```bash
 curl -s -X DELETE "$BASE/api/videos/courses/ID" \
   -H "Authorization: Bearer $TOKEN"
+```
+
+**GET /api/videos/courses/:id/secret** — Login e senha do curso. Precisa do cofre aberto (POST /api/notes/vault/unlock).
+
+```bash
+curl -s "$BASE/api/videos/courses/ID/secret" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+**PUT /api/videos/courses/:id/secret** — Guarda login e senha do curso. Precisa do cofre aberto. Campos vazios são aceitos.
+
+```bash
+curl -s -X PUT "$BASE/api/videos/courses/ID/secret" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"login":"usuario","password":"senha"}'
 ```
 
 ## Notas (Markdown, ligações e mapa)

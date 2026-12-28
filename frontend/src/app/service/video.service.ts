@@ -30,6 +30,9 @@ export class VideoService {
   courses() { return this.api.get<CourseLinkDto[]>('/api/videos/courses'); }
   addCourse(url: string, title: string) { return this.api.request<{ data: CourseLinkDto }>('POST', '/api/videos/courses', { url, title: title || undefined }); }
   removeCourse(id: string) { return this.api.request('DELETE', `/api/videos/courses/${id}`); }
+  /** Só com o cofre aberto: senão, 403 com o código vault_locked. */
+  async courseSecret(id: string) { return (await this.api.request<{ data: { login: string; password: string } }>('GET', `/api/videos/courses/${id}/secret`)).data; }
+  saveCourseSecret(id: string, login: string, password: string) { return this.api.request('PUT', `/api/videos/courses/${id}/secret`, { login, password }); }
 
   shortsSession() { return this.api.get<ShortsSession>('/api/shorts/session'); }
   async spendShortsTime(seconds: number) {
