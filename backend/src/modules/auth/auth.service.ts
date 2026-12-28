@@ -131,5 +131,6 @@ export function revokeToken(user: User, id: string) {
 }
 export function whoAmI(user: User) {
   const { id, kind, name, expires_at } = user.token!;
-  return { user: userDto(user), token: { id, kind, name, expires_at: iso(expires_at) } };
+  // a língua da conta vai junto: o Companion (outra origem) não enxerga a escolha feita no Sigo
+  return { user: userDto(user), language: user.settings.language, token: { id, kind, name, expires_at: iso(expires_at) } };
 }
