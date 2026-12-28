@@ -51,6 +51,19 @@ route('DELETE', '/api/videos/:youtubeId/watched', { tag: 'Videos', summary: 'Des
 route('PUT', '/api/videos/:youtubeId/favorite', { tag: 'Videos', summary: 'Favorita.' }, ({ user, params }) => videos.mark(user, params.youtubeId, 'favorite_at', true));
 route('DELETE', '/api/videos/:youtubeId/favorite', { tag: 'Videos', summary: 'Tira dos favoritos.' }, ({ user, params }) => videos.mark(user, params.youtubeId, 'favorite_at', false));
 
+/* ---------- cursos: links para plataformas externas ---------- */
+route('GET', '/api/videos/courses', { tag: 'Videos', summary: 'Cursos guardados, na ordem que a pessoa escolheu.' }, ({ user }) => videos.courses(user));
+
+route('POST', '/api/videos/courses', {
+  status: 201, tag: 'Videos', summary: 'Guarda o link de um curso (http ou https). Sem título, usa o nome do site.',
+  body: { url: 'https://www.alura.com.br/curso-online-python', title: 'Python básico' },
+}, ({ user, body }) => videos.addCourse(user, read(body, { url: required(text), title: text })));
+
+route('PATCH', '/api/videos/courses/:id', { tag: 'Videos', summary: 'Renomeia ou reposiciona um curso.', body: { title: 'Python intermediário' } },
+  ({ user, params, body }) => videos.editCourse(user, params.id, read(body, { title: text, position: int })));
+
+route('DELETE', '/api/videos/courses/:id', { tag: 'Videos', summary: 'Tira um curso da lista. O site não é afetado.' }, ({ user, params }) => videos.removeCourse(user, params.id));
+
 /* ---------- Shorts ---------- */
 route('GET', '/api/shorts/session', {
   tag: 'Shorts', summary: 'Sessão de Shorts: tempo que resta, bloqueio e o baralho (finito, canais intercalados, os não vistos primeiro).',

@@ -66,7 +66,7 @@ export const countOf = (table: Exclude<Table, 'users'>, user: Owner, rest = '', 
 const LABELS: Partial<Record<OwnedTable, string>> = {
   habits: 'Habit', quests: 'Quest', vices: 'Vice', relapses: 'Relapse', channelings: 'Channeling', challenges: 'Challenge', routine_blocks: 'Block',
   workout_plans: 'Plan', workout_sessions: 'Session', finance_entries: 'Entry', finance_recurring: 'Recurring', savings_goals: 'Savings goal',
-  goals: 'Goal', goal_actions: 'Action', vision_items: 'Vision item', video_categories: 'Category', video_channels: 'Channel', notes: 'Note',
+  goals: 'Goal', goal_actions: 'Action', vision_items: 'Vision item', video_categories: 'Category', video_channels: 'Channel', course_links: 'Course', notes: 'Note',
   reminders: 'Reminder', chat_conversations: 'Conversation', personas: 'Persona', api_tokens: 'Token', passkeys: 'Passkey',
 };
 /** A linha, só se for da pessoa. Senão, 404. */

@@ -27,7 +27,7 @@ const SCREENS: [module: string, name: string, about: string][] = [
   ['challenges', 'Desafios', 'duas abas. 30 dias: desafios com regras fixas, um por vez. Quests: missões fora da zona de conforto, com etapas e dificuldade; Nova quest no botão Nova quest, e Gerar quest sugere uma (pela identidade, metas e cidade do Perfil), que só entra se a pessoa aceitar.'],
   ['workouts', 'Treinos', 'fichas de treino (Nova ficha) e os treinos feitos.'],
   ['finance', 'Finanças', 'entradas e saídas (Nova entrada), contas recorrentes e caixinhas. O print ou PDF do extrato do banco entra pelo botão Lançar extrato da tela ou por este chat, e você lança tudo de uma vez.'],
-  ['videos', 'Vídeos', 'só os canais que a pessoa escolheu, e Shorts com tempo limite.'],
+  ['videos', 'Conteúdos', 'vídeos só dos canais que a pessoa escolheu, Shorts com tempo limite, e os links dos cursos dela (abas Vídeos e Cursos).'],
   ['profile', 'Perfil', 'aparência, sons, fuso, música, acesso por API e Módulos (ligar e desligar telas e a Gamificação: XP, nível, medalhas, combo e escudos). Extensões não ficam aqui, e sim no menu … da barra: lá ficam os outros apps, com a mesma conta, já adicionados, e a pessoa tira os que não quiser: o Sigo Companion (só chat e voz) e o Teacher (professor de inglês por voz).'],
 ];
 

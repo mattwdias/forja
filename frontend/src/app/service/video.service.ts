@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { ApiService } from './api.service';
 import { StateService } from './state.service';
-import type { ShortsSession, ShortsSettings, VideoCategoryDto, VideoDto } from '../model/api.types';
+import type { CourseLinkDto, ShortsSession, ShortsSettings, VideoCategoryDto, VideoDto } from '../model/api.types';
 
 /** Vídeos dos canais escolhidos e o baralho de Shorts, com o saldo de tempo guardado no servidor. */
 @Injectable({ providedIn: 'root' })
@@ -26,6 +26,10 @@ export class VideoService {
     return (await this.api.request<{ data: { ok: boolean; name: string; fetched: number } }>('POST', '/api/videos/channels', body)).data;
   }
   removeChannel(id: string) { return this.api.request('DELETE', `/api/videos/channels/${id}`); }
+
+  courses() { return this.api.get<CourseLinkDto[]>('/api/videos/courses'); }
+  addCourse(url: string, title: string) { return this.api.request<{ data: CourseLinkDto }>('POST', '/api/videos/courses', { url, title: title || undefined }); }
+  removeCourse(id: string) { return this.api.request('DELETE', `/api/videos/courses/${id}`); }
 
   shortsSession() { return this.api.get<ShortsSession>('/api/shorts/session'); }
   async spendShortsTime(seconds: number) {

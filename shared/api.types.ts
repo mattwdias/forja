@@ -195,6 +195,8 @@ export interface VideoDto {
 export interface VideoChannelDto { id: string; name: string; youtube_channel_id: string; url: string; last_fetched_at: string | null; last_error: string | null; videos: number }
 export interface VideoCategoryDto { id: string; name: string; position: number; channels: VideoChannelDto[] }
 export interface ShortDto extends VideoDto { seen: boolean }
+/** Curso: um link para uma plataforma externa, guardado pela pessoa. */
+export interface CourseLinkDto { id: string; title: string; url: string; platform: string; position: number }
 export interface ShortsSession {
   enabled: boolean; budget_minutes: number; cooldown_hours: number; remaining_seconds: number;
   locked: boolean; locked_until: string | null; unlock_in_minutes: number; deck?: ShortDto[];

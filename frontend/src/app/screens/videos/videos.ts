@@ -11,6 +11,7 @@ import { ModalService } from '../../ui/modal/modal.service';
 import { PageHead } from '../../ui/page-head/page-head';
 import { SearchField } from '../../ui/search-field/search-field';
 import { ChannelsDialog } from './channels-dialog/channels-dialog';
+import { Courses } from './courses/courses';
 import { Shorts } from './shorts/shorts';
 import { VideoCard } from './video-card/video-card';
 import { VideoDialog } from './video-dialog/video-dialog';
@@ -19,7 +20,7 @@ import { FAVORITES, VideosStore } from './videos-store.service';
 /** Vídeos só dos canais que a pessoa escolheu, uma linha por canal, sem rolagem infinita. */
 @Component({
   selector: 'sigo-videos',
-  imports: [Empty, Icon, LoadError, Loading, PageHead, SearchField, Shorts, VideoCard],
+  imports: [Courses, Empty, Icon, LoadError, Loading, PageHead, SearchField, Shorts, VideoCard],
   templateUrl: './videos.html',
   styleUrl: './videos.scss',
   encapsulation: ViewEncapsulation.None,
@@ -29,11 +30,14 @@ export class Videos {
   protected readonly videos = inject(VideosStore);
   private readonly modal = inject(ModalService);
   private readonly life = inject(StateService).life;
-  private readonly searchField = viewChild.required(SearchField);
+  /** some na aba Cursos */
+  private readonly searchField = viewChild(SearchField);
   protected readonly favorites = FAVORITES;
   protected readonly plural = plural;
   protected readonly shorts = computed(() => this.life().settings.shorts);
   protected readonly watchingShorts = signal(false);
+  /** a aba de cima: vídeos dos canais, ou cursos de outras plataformas */
+  protected readonly section = signal<'videos' | 'courses'>('videos');
 
   /** Uma linha por canal, na ordem do vídeo mais recente de cada um. */
   protected readonly shelves = computed(() => {
@@ -56,7 +60,9 @@ export class Videos {
   protected onKey(event: KeyboardEvent): void {
     const shortcut = event.key === '/' || (event.key === 'k' && (event.metaKey || event.ctrlKey));
     if (!shortcut || /INPUT|TEXTAREA/.test(document.activeElement?.tagName ?? '')) return;
+    const field = this.searchField();
+    if (!field) return;
     event.preventDefault();
-    this.searchField().focus();
+    field.focus();
   }
 }

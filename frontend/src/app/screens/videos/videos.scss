@@ -203,3 +203,11 @@
 .vch-row {
   padding: 5px 0;
 }
+
+/* cursos */
+.cgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 16px;
+}
+.course { display: flex; flex-direction: column; }

@@ -1,0 +1,23 @@
+<div class="card mb12 vch">
+  <div class="flabel mb8">Adicionar curso</div>
+  <input class="input" [(ngModel)]="url" placeholder="Link do curso (https://…)">
+  <input class="input mt8" [(ngModel)]="title" placeholder="Nome (opcional)">
+  <div class="row mt8">
+    <span class="fill tiny dim">Qualquer site: Alura, Udemy, Coursera, Khan Academy…</span>
+    <button class="btn pri" (click)="add()" [disabled]="busy()">Adicionar</button>
+  </div>
+</div>
+
+@if (courses(); as list) {
+  @if (!list.length) { <div class="card"><sigo-empty icon="film" heading="Nenhum curso guardado" text="Cole acima o link de um curso que você está fazendo, para ter tudo num lugar só." /></div> }
+  <div class="cgrid">
+    @for (course of list; track course.id) {
+      <div class="card course">
+        <div class="row between"><b class="lbl" translate="no">{{ course.title }}</b><button class="iconbtn" (click)="remove(course)" title="Tirar da lista"><sigo-icon name="trash" [size]="14" /></button></div>
+        <div class="tiny muted mt8" translate="no">{{ course.platform }}</div>
+        <div class="mt12"><a class="btn sm" [href]="course.url" target="_blank" rel="noopener">Abrir curso</a></div>
+      </div>
+    }
+  </div>
+} @else if (failed()) { <div class="card"><sigo-load-error (again)="load()" /></div> }
+@else { <sigo-loading text="Carregando cursos…" /> }
