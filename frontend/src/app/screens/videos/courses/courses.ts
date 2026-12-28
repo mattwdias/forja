@@ -28,6 +28,8 @@ export class Courses implements OnInit {
   protected readonly url = signal('');
   protected readonly title = signal('');
   protected readonly busy = signal(false);
+  /** o formulário de adicionar fica escondido até o + do alto */
+  readonly adding = signal(false);
 
   ngOnInit(): void { void this.load(); }
 
@@ -43,6 +45,7 @@ export class Courses implements OnInit {
       await this.api.addCourse(url, this.title().trim());
       this.url.set('');
       this.title.set('');
+      this.adding.set(false);
       await this.load();
     } catch (error) { this.toast.error(error); } finally { this.busy.set(false); }
   }

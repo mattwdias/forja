@@ -32,6 +32,8 @@ export class Videos {
   private readonly life = inject(StateService).life;
   /** some na aba Cursos */
   private readonly searchField = viewChild(SearchField);
+  /** some na aba Vídeos */
+  private readonly coursesView = viewChild(Courses);
   protected readonly favorites = FAVORITES;
   protected readonly plural = plural;
   protected readonly shorts = computed(() => this.life().settings.shorts);
@@ -55,6 +57,7 @@ export class Videos {
   }
 
   protected play(video: VideoDto): void { this.modal.open(VideoDialog, { inputs: { video }, wide: true }); }
+  protected addCourse(): void { this.coursesView()?.adding.update(open => !open); }
   protected manage(): void { this.modal.open(ChannelsDialog, { wide: true }); }
   /** "/" ou Ctrl/Cmd+K levam à busca. */
   protected onKey(event: KeyboardEvent): void {
