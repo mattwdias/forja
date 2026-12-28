@@ -241,18 +241,12 @@ await refuses(409, 'POST', '/api/progress/prestige');
   check('curso aparece na lista com o nome novo', (await get<CourseLinkDto[]>('/api/videos/courses')).some(({ id, title }) => id === course.id && title === 'Python básico'));
   await call('DELETE', `/api/videos/courses/${course.id}`);
   const kept = await post<CourseLinkDto>('/api/videos/courses', { url: 'https://www.udemy.com/course/x' }, 201);
-  await refuses(403, 'GET', `/api/videos/courses/${kept.id}/secret`); // cofre fechado
-  await post('/api/notes/vault/unlock', { password });
   await call('PUT', `/api/videos/courses/${kept.id}/secret`, { login: 'aluno@exemplo.com', password: 'senha do curso' });
   const secret = await get<{ login: string; password: string }>(`/api/videos/courses/${kept.id}/secret`);
-  check('login e senha voltam com o cofre aberto', secret.login === 'aluno@exemplo.com' && secret.password === 'senha do curso', secret);
-  await post('/api/notes/vault/lock');
-  await refuses(403, 'GET', `/api/videos/courses/${kept.id}/secret`);
+  check('login e senha voltam para a sessão logada', secret.login === 'aluno@exemplo.com' && secret.password === 'senha do curso', secret);
   check('senha do curso não sai na lista', !JSON.stringify(await get<CourseLinkDto[]>('/api/videos/courses')).includes('senha do curso'));
-  await post('/api/notes/vault/unlock', { password });
   await call('PUT', `/api/videos/courses/${kept.id}/secret`, { login: '', password: '' });
   check('campos em branco são aceitos', (await get<{ login: string; password: string }>(`/api/videos/courses/${kept.id}/secret`)).password === '');
-  await post('/api/notes/vault/lock');
   await call('DELETE', `/api/videos/courses/${kept.id}`);
   check('curso apagado sai da lista', !(await get<CourseLinkDto[]>('/api/videos/courses')).some(({ id }) => id === course.id));
 }
