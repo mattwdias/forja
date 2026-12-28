@@ -6,7 +6,6 @@ import type { User } from '../../game/user.ts';
 import { HOUR, iso } from '../../lib/dates.ts';
 import { badRequest, conflict, notFound } from '../../lib/errors.ts';
 import { messageOf, plain, uid } from '../../lib/util.ts';
-import { requireVault } from '../notes/vault.service.ts';
 import { channelIdIn, latestShorts, latestVideos } from './youtube.ts';
 
 export type FullVideo = VideoRow & { category_name?: string };
@@ -57,16 +56,14 @@ export function editCourse(user: User, id: string, changes: { title?: string; po
   update('course_links', owned('course_links', id, user).id, changes);
   return courseDto(owned('course_links', id, user));
 }
-/** Login e senha do curso: só com o cofre aberto, como as notas do cofre. Vazio é válido. */
+/** Login e senha do curso: qualquer sessão logada vê, sem pedir senha de novo. Vazio é válido. */
 const plainOf = (value: unknown): string => (typeof value === 'string' ? value.slice(0, 500) : '');
 export const hasCourseSecrets = (user: User): boolean => exists("SELECT 1 FROM course_links WHERE user_id=? AND (COALESCE(login,'')<>'' OR COALESCE(password,'')<>'') LIMIT 1", user.id);
 export function courseSecret(user: User, id: string): { login: string; password: string } {
-  requireVault(user);
   const row = owned('course_links', id, user);
   return { login: row.login ?? '', password: row.password ?? '' };
 }
 export function setCourseSecret(user: User, id: string, body: unknown): { login: string; password: string } {
-  requireVault(user);
   const { login, password } = (body ?? {}) as Record<string, unknown>;
   update('course_links', owned('course_links', id, user).id, { login: plainOf(login), password: plainOf(password) });
   return courseSecret(user, id);
