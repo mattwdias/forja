@@ -35,6 +35,7 @@
           @for (goal of goals(); track goal.id) { <option [value]="goal.id">{{ goal.title }}</option> }
         </select>
 
+        @if (course.done_at) {
         <div class="mt12">
           @if (course.certificate; as cert) {
             <div class="row between gap8">
@@ -48,6 +49,7 @@
             </label>
           }
         </div>
+        }
       </div>
     }
   </div>
