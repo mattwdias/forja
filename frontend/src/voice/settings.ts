@@ -18,7 +18,7 @@ export interface VoiceSettings {
 export const SYSTEM_VOICE = 'system';
 
 const STORAGE_KEY = 'forja.voz', VERSION = 5;
-const DEFAULTS: VoiceSettings = { engine: 'local', voice: 'pm_alex', speed: 1.05, wake: true, stt: 'fast', device: 'auto', onlyMe: false, rigor: 'normal' };
+const DEFAULTS: VoiceSettings = { engine: 'local', voice: 'pm_alex', speed: 1.05, wake: true, stt: 'fast', device: 'auto', onlyMe: true, rigor: 'normal' };
 /** O que cabe num celular fraco: o modelo leve, no processador. */
 const LIGHT = { stt: 'fast', device: 'auto' } as const satisfies Partial<VoiceSettings>;
 /** Se nem isso couber: também sem a voz do Sigo. */
