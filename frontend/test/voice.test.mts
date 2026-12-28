@@ -39,7 +39,7 @@ test('celular fraco começa com o Whisper leve e a voz do Sigo', () => {
 });
 test('ajustes antigos não trazem os modelos pesados para o celular fraco, e o resto fica', () => {
   stored.set('forja.voz', JSON.stringify({ stt: 'small', voice: 'pf_dora', device: 'webgpu', wake: false, speed: 1.2 }));
-  assert.deepEqual(loadVoiceSettings(true), { engine: 'local', stt: 'fast', voice: 'pm_alex', device: 'auto', wake: false, speed: 1.2, onlyMe: false, rigor: 'normal' });
+  assert.deepEqual(loadVoiceSettings(true), { engine: 'local', stt: 'fast', voice: 'pm_alex', device: 'auto', wake: false, speed: 1.2, onlyMe: true, rigor: 'normal' }); // sem impressão de voz salva, ligado não filtra nada
   assert.equal(loadVoiceSettings(false).stt, 'small'); // no computador vale o que a pessoa escolheu
 });
 test('no celular fraco, o que a pessoa escolhe depois disso vale', () => {
