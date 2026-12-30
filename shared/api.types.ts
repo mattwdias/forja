@@ -15,7 +15,9 @@ export type QuestCategory = 'social' | 'coragem' | 'corpo' | 'mente' | 'aventura
 
 /* ---------- pessoa e configurações ---------- */
 export interface UserDto { id: string; email: string; name: string; email_verified: boolean; created_at: string }
-export interface Identity { who_i_am: string; i_sustain: string[]; i_reject: string[] }
+/** Um grupo do que a pessoa sustenta, ex.: "Para minha companheira". Sem título, é a lista simples de antes. */
+export interface ValueGroup { title: string; items: string[] }
+export interface Identity { who_i_am: string; i_sustain: ValueGroup[]; i_reject: string[] }
 export interface Emotions { cultivate: string[]; observe: string[]; reduce: string[] }
 export interface MusicTrack { video_id: string; title: string; artist: string }
 export interface MusicSettings { enabled: boolean; volume: number; tracks: MusicTrack[] }

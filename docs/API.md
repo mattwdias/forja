@@ -980,7 +980,7 @@ curl -s "$BASE/api/identity" \
 curl -s -X PUT "$BASE/api/identity" \
   -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"who_i_am":"Alguém que cumpre o que promete a si mesmo","i_sustain":["Treino","Sono","Honestidade"],"i_reject":["Rolagem infinita","Promessa vazia"]}'
+  -d '{"who_i_am":"Alguém que cumpre o que promete a si mesmo","i_sustain":[{"title":"Para mim mesmo","items":["Treino","Sono","Honestidade"]},{"title":"Para minha companheira","items":["Presença"]}],"i_reject":["Rolagem infinita","Promessa vazia"]}'
 ```
 
 ## Metas, planos de ação e semana
@@ -2077,7 +2077,7 @@ curl -s -X POST "$BASE/api/demo" \
 curl -s -X POST "$BASE/api/onboarding" \
   -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"identity":{"who_i_am":"Alguém presente e que cumpre o que promete","i_sustain":["Família","Saúde"]},"goal":{"title":"Dormir melhor","area":"health","why":"Ter energia para quem eu amo"},"preset":"balanced","vices":["Scroll infinito"],"habits":[{"label":"Meditar 10 min","frequency":"daily"}]}'
+  -d '{"identity":{"who_i_am":"Alguém presente e que cumpre o que promete","i_sustain":[{"title":"Para minha família","items":["Família","Saúde"]}]},"goal":{"title":"Dormir melhor","area":"health","why":"Ter energia para quem eu amo"},"preset":"balanced","vices":["Scroll infinito"],"habits":[{"label":"Meditar 10 min","frequency":"daily"}]}'
 ```
 
 ## Personas

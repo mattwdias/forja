@@ -11,12 +11,17 @@
       @if (identity().who_i_am; as who) { <p class="who" translate="no">{{ who }}</p> } @else { <p class="who muted">Quem você é? Escreva em uma frase.</p> }
     </div>
     <div class="values">
-      @for (group of values(); track group.title) {
-        <section>
-          <h2 class="flabel mb8">{{ group.title }}</h2>
-          <div class="row wrap gap6">@for (item of group.items; track $index) { <span class="chip {{ group.look }}"><sigo-icon [name]="group.icon" [size]="12" [stroke]="2.6" /> <span translate="no">{{ item }}</span></span> } @empty { <span class="small dim">—</span> }</div>
-        </section>
-      }
+      <section>
+        <h2 class="flabel mb8">O que eu sustento</h2>
+        @for (group of sustain(); track $index) {
+          @if (group.title) { <h3 class="tiny muted mb8" translate="no">{{ group.title }}</h3> }
+          <div class="row wrap gap6 mb12">@for (item of group.items; track $index) { <span class="chip good"><sigo-icon name="check" [size]="12" [stroke]="2.6" /> <span translate="no">{{ item }}</span></span> }</div>
+        } @empty { <span class="small dim">—</span> }
+      </section>
+      <section>
+        <h2 class="flabel mb8">O que eu rejeito</h2>
+        <div class="row wrap gap6">@for (item of identity().i_reject; track $index) { <span class="chip bad"><sigo-icon name="x" [size]="12" [stroke]="2.6" /> <span translate="no">{{ item }}</span></span> } @empty { <span class="small dim">—</span> }</div>
+      </section>
     </div>
   </div>
 }

@@ -18,7 +18,7 @@ export function seedDemo(user: User): void {
     bad_ego_profile: 'Aparece à noite, cansado e entediado. Diz "só cinco minutinhos" e "amanhã você compensa".',
     identity: {
       who_i_am: 'Alguém que cumpre o que promete a si mesmo, com calma e constância.',
-      i_sustain: ['Treino e sono em dia', 'Honestidade comigo e com os outros', 'Aprender um pouco todo dia', 'Dinheiro com propósito'],
+      i_sustain: [{ title: 'Para mim mesmo', items: ['Treino e sono em dia', 'Aprender um pouco todo dia', 'Dinheiro com propósito'] }, { title: 'Para com os outros', items: ['Honestidade comigo e com os outros'] }],
       i_reject: ['Rolagem infinita', 'Promessa vazia', 'Comparação com os outros', 'Gastar por impulso'],
     },
   };

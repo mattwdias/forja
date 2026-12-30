@@ -5,6 +5,7 @@ import type { ApiToken, UserTable } from '../db/tables.ts';
 import { dayKey, iso } from '../lib/dates.ts';
 import type { Lang } from '../lib/lang.ts';
 import { currentName, moduleStates } from './app-modules.ts';
+import { identityOf } from './identity.ts';
 
 export interface StoredMusic extends MusicSettings { v: number }
 export interface ShortsState { remaining_ms: number | null; locked_until: number; deck: string[]; seen: string[] }
@@ -60,6 +61,7 @@ function openUser(row: UserTable): User {
   settings.modules = withCurrentNames(settings.modules);
   settings.tips_seen = withCurrentNames(settings.tips_seen);
   settings.music = currentMusic(settings.music);
+  settings.identity = identityOf(settings.identity);
   return { ...row, settings };
 }
 /** As telas e os módulos passaram a ter nome em inglês: converte o que foi salvo com os nomes antigos. */

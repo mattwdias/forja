@@ -30,11 +30,9 @@ export class Identity {
   protected readonly plural = plural;
 
   protected readonly identity = computed(() => this.life().settings.identity);
-  protected readonly blank = computed(() => { const { who_i_am, i_sustain, i_reject } = this.identity(); return !who_i_am && !i_sustain.length && !i_reject.length; });
-  protected readonly values = computed(() => [
-    { title: 'O que eu sustento', items: this.identity().i_sustain, icon: 'check' as const, look: 'good' },
-    { title: 'O que eu rejeito', items: this.identity().i_reject, icon: 'x' as const, look: 'bad' },
-  ]);
+  /** Só os grupos com itens aparecem; um grupo vazio fica salvo para a pessoa completar depois. */
+  protected readonly sustain = computed(() => this.identity().i_sustain.filter(group => group.items.length));
+  protected readonly blank = computed(() => { const { who_i_am, i_reject } = this.identity(); return !who_i_am && !this.sustain().length && !i_reject.length; });
 
   private readonly week = weekStart(today());
   protected readonly reviewed = computed(() => !!this.life().weeks.find(plan => plan.week_start === this.week)?.review.reviewed_at);
