@@ -3,7 +3,7 @@
 //   direto no API Gateway com CDN:  FORJA_ORIGIN_SECRET=... node test/smoke.ts https://<api>/prod
 import crypto from 'node:crypto';
 import type {
-  CourseLinkDto,
+  CourseLinkDto, Identity,
   AnswerDto, ApiTokenDto, AssistantInfo, ChannelingDto, ConversationDto, ExtensionDto, FinanceEntryDto, GoalActionDto, GoalDto, HabitDto, MusicSettings, Note, NoteGraph, NoteImport, NoteSummary, PasskeyDto, PasskeySignInOptions, PasskeySignUpOptions, PersonaDto, PersonaPreview,
   PersonaTemplate, QuestDraft, QuestDto, RecurringDto, ReminderDto, RoteiroStart, RoutineBlockDto, SavingsGoalDto, ShortsSession, StateDto, UserDto, ViceDto, VideoCategoryDto, VideoDto, VisionItemDto, WeeklyPlanDto, WorkoutPlanDto,
 } from '../../shared/api.types.ts';
@@ -179,7 +179,7 @@ await call('PUT', '/api/diary-emotions', { cultivate: ['Calma', 'Coragem'] });
 /* ---------- metas, semana e vision board ---------- */
 {
   await call('PUT', '/api/identity', { who_i_am: 'Eu', i_sustain: ['a'] });
-  const grouped = await call('PUT', '/api/identity', { who_i_am: 'Eu', i_sustain: [{ title: 'Para minha companheira', items: ['Presença'] }, { title: 'Sem itens', items: [] }] });
+  const grouped = await call<Identity>('PUT', '/api/identity', { who_i_am: 'Eu', i_sustain: [{ title: 'Para minha companheira', items: ['Presença'] }, { title: 'Sem itens', items: [] }] });
   check('os grupos do que sustento voltam como foram salvos, inclusive o que ainda não tem itens', JSON.stringify(grouped.i_sustain) === JSON.stringify([{ title: 'Para minha companheira', items: ['Presença'] }, { title: 'Sem itens', items: [] }]), grouped);
   const { id } = await post<GoalDto>('/api/goals', { title: 'Meta', area: 'health', metric_start: 0, metric_target: 10, metric_current: 2, if_then_plan: 'se X, Y' }, 201), path = `/api/goals/${id}`;
   const action = await post<GoalActionDto>(`${path}/actions`, { title: 'Ação 1', due_day: today }, 201);
