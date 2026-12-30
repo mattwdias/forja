@@ -92,7 +92,7 @@ function addIdentity(text: string): void {
     const section = text.split(/^(?=## )/m).find(part => part.startsWith(`## ${number}.`)) ?? '';
     return [...section.matchAll(/^- \*\*(.+?):?\*\*/gm)].map(([, item = '']) => clean(item));
   };
-  user.settings.identity = { who_i_am: northOf(text), i_sustain: [...items('01'), ...items('03')], i_reject: items('02') };
+  user.settings.identity = { who_i_am: northOf(text), i_sustain: [{ title: '', items: [...items('01'), ...items('03')] }], i_reject: items('02') };
 }
 
 /* ---------- metas (Metas.md) ---------- */

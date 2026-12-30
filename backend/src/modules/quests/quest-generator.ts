@@ -8,6 +8,7 @@ import { aiEnabled, complete } from '../../ai/llm.ts';
 import { rowsOf } from '../../db/db.ts';
 import type { QuestRow } from '../../db/tables.ts';
 import { DIFFICULTIES, LIFE_AREAS, QUEST_CATEGORIES, QUEST_CATEGORY_IDS } from '../../game/catalog.ts';
+import { sustainedTexts } from '../../game/identity.ts';
 import { today, type User } from '../../game/user.ts';
 import { addDays } from '../../lib/dates.ts';
 import { isEn, tr } from '../../lib/lang.ts';
@@ -98,7 +99,7 @@ function describe(user: User, { category, difficulty, history, shown }: Plan): s
     `Dificuldade: ${DIFFICULTY_NAMES[difficulty]}`,
     `Cidade: ${cityOf(user) || 'não informada'}`,
     who_i_am && `Quem a pessoa quer ser: ${who_i_am}`,
-    list(i_sustain) && `O que ela sustenta: ${list(i_sustain)}`,
+    list(sustainedTexts(i_sustain)) && `O que ela sustenta: ${list(sustainedTexts(i_sustain))}`,
     list(i_reject) && `O que ela rejeita: ${list(i_reject)}`,
     goals.length && `Metas ativas: ${goals.map(goal => `${goal.title} (${LIFE_AREAS[goal.area]})`).join('; ')}`,
     history.length && `Quests da pessoa (não repetir): ${history.slice(0, 20).map(quest => `${quest.title} (${STATUS_NAMES[quest.status]})`).join('; ')}`,

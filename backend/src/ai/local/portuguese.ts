@@ -1,5 +1,6 @@
 import type { LifeArea } from '../../../../shared/api.types.ts';
 import { isModuleOn } from '../../game/app-modules.ts';
+import { sustainedTexts } from '../../game/identity.ts';
 import type { User } from '../../game/user.ts';
 import { plain } from '../../lib/util.ts';
 import { nextSteps } from '../guide.ts';
@@ -114,7 +115,7 @@ const intents: Intent[] = [
   { id: 'identity', module: 'identity', pattern: /\b(quem (eu )?sou|minha identidade|meu norte|meus (valores|principios)|o que eu rejeito)\b/, answer: ({ use, voice }) => {
     const { who_i_am, i_sustain, i_reject } = use('get_identity');
     if (!who_i_am) return { text: 'Sua identidade ainda está em branco. Preencha na tela Identidade.' };
-    const sustain = i_sustain.length ? ` Você sustenta ${list(i_sustain, voice ? 4 : 8)}.` : '', reject = i_reject.length ? ` E rejeita ${list(i_reject, 4)}.` : '';
+    const sustained = sustainedTexts(i_sustain), sustain = sustained.length ? ` Você sustenta ${list(sustained, voice ? 4 : 8)}.` : '', reject = i_reject.length ? ` E rejeita ${list(i_reject, 4)}.` : '';
     return { text: `Seu norte: "${who_i_am.replace(/[.\s]+$/, '')}".${sustain}${reject}` };
   } },
 

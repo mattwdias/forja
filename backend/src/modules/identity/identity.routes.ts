@@ -11,5 +11,5 @@ route('GET', '/api/identity', {
 
 route('PUT', '/api/identity', {
   tag: 'Identity', summary: 'Define a identidade.',
-  body: { who_i_am: 'Alguém que cumpre o que promete a si mesmo', i_sustain: ['Treino', 'Sono', 'Honestidade'], i_reject: ['Rolagem infinita', 'Promessa vazia'] },
+  body: { who_i_am: 'Alguém que cumpre o que promete a si mesmo', i_sustain: [{ title: 'Para mim mesmo', items: ['Treino', 'Sono', 'Honestidade'] }, { title: 'Para minha companheira', items: ['Presença'] }], i_reject: ['Rolagem infinita', 'Promessa vazia'] },
 }, ({ user, body }) => setIdentity(user, read(body, { who_i_am: text, i_sustain: list, i_reject: list })));

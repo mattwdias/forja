@@ -179,6 +179,8 @@ await call('PUT', '/api/diary-emotions', { cultivate: ['Calma', 'Coragem'] });
 /* ---------- metas, semana e vision board ---------- */
 {
   await call('PUT', '/api/identity', { who_i_am: 'Eu', i_sustain: ['a'] });
+  const grouped = await call('PUT', '/api/identity', { who_i_am: 'Eu', i_sustain: [{ title: 'Para minha companheira', items: ['Presença'] }, { title: 'Sem itens', items: [] }] });
+  check('os grupos do que sustento voltam como foram salvos, inclusive o que ainda não tem itens', JSON.stringify(grouped.i_sustain) === JSON.stringify([{ title: 'Para minha companheira', items: ['Presença'] }, { title: 'Sem itens', items: [] }]), grouped);
   const { id } = await post<GoalDto>('/api/goals', { title: 'Meta', area: 'health', metric_start: 0, metric_target: 10, metric_current: 2, if_then_plan: 'se X, Y' }, 201), path = `/api/goals/${id}`;
   const action = await post<GoalActionDto>(`${path}/actions`, { title: 'Ação 1', due_day: today }, 201);
   await call('PATCH', `${path}/actions/${action.id}`, { status: 'done' });
@@ -607,7 +609,7 @@ await refuses(404, 'GET', '/api/nope');
   const { settings, goals, habits } = await newcomer({
     preset: 'essential', identity: { who_i_am: 'Alguém presente', i_sustain: ['Família'] }, goal: { title: 'Dormir melhor', area: 'health', why: 'Ter energia' }, habits: [{ label: 'Ler', frequency: 'daily' }],
   });
-  check('o primeiro acesso guarda quem a pessoa é', settings.onboarded && settings.identity.who_i_am === 'Alguém presente' && settings.identity.i_sustain.join() === 'Família', settings.identity);
+  check('o primeiro acesso guarda quem a pessoa é', settings.onboarded && settings.identity.who_i_am === 'Alguém presente' && settings.identity.i_sustain.flatMap((group: { items: string[] }) => group.items).join() === 'Família', settings.identity);
   check('e a primeira meta', goals.length === 1 && goals[0]!.why === 'Ter energia' && goals[0]!.status === 'active' && habits.length === 1, goals);
   const skipped = await newcomer({ preset: 'essential', identity: { who_i_am: '', i_sustain: [] }, vices: [], habits: [] });
   check('dá para pular tudo', skipped.settings.onboarded && !skipped.goals.length, skipped.goals);

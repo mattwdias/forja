@@ -5,7 +5,7 @@ Como o sistema funciona por dentro: a cadeia de metas, as regras de XP, as notas
 ## O sistema em cadeia
 
 ```
-1. Quem eu sou      Identidade + Valores e princípios (o que sustento, o que rejeito)
+1. Quem eu sou      Identidade + Valores e princípios (o que sustento, em grupos, o que rejeito)
 2. O que eu quero   Metas (área, por quê, prazo, métrica) + Vision board (as metas em imagens, um quadro por ano)
 3. Como eu chego    Plano de ação de cada meta (dificuldades, benefícios de curto e médio prazo,
                     "se acontecer X, farei Y", como vou me sentir ao concluir)
@@ -243,6 +243,7 @@ O quadro aparece **inteiro ou nada**: enquanto as fotos chegam (no máximo 4 por
 O passo 1 da cadeia (`#/identity`), antes de Metas no menu:
 
 - **Quem eu sou:** uma frase, com o que eu sustento e o que eu rejeito (valores e princípios). É o critério das metas.
+- **O que eu sustento:** em grupos com nome (por exemplo, "Para mim mesmo", "Para com os outros", "Para minha companheira"). Em Editar, dá para renomear, criar e apagar grupos e itens. Um grupo sem nome é a lista simples de antes; grupo sem itens não aparece na tela.
 - **Como eu tenho estado:** uma barra por semana, das últimas 8, com a resposta de "Como eu estou?" na revisão. Embaixo, as emoções mais marcadas no Diário em 30 dias; com pelo menos 10 dias escritos no mês anterior, aparece também quantas vezes eram.
 - **O que eu quero:** as metas ativas, com o porquê de cada uma.
 
