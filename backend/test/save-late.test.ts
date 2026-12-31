@@ -1,43 +1,13 @@
 // Duas Lambdas atendendo a mesma pessoa ao mesmo tempo, com um DynamoDB de mentira: o que a IA fez depois de pensar não pode se
 // perder porque outra tela, ou outra pergunta, gravou durante a espera.
 import assert from 'node:assert/strict';
-import http from 'node:http';
-import type { AddressInfo } from 'node:net';
 import { after, test } from 'node:test';
 import type { Request } from 'express';
+import { fakeDynamo } from './fake-dynamo.ts';
 
-/* ---------- DynamoDB em memória: só as operações e as condições que o dynamo.ts usa aqui ---------- */
-type Item = Record<string, { S?: string; N?: string }>;
-interface Write { Item?: Item; Key?: Item; ConditionExpression?: string; ExpressionAttributeValues?: Item }
-const items = new Map<string, Item>(), idOf = ({ pk, sk }: Item) => `${pk!.S} ${sk!.S}`;
-const passes = ({ ConditionExpression: condition, ExpressionAttributeValues: values }: Write, now?: Item) =>
-  !condition || (condition === 'ver = :v' ? now?.ver?.N === values![':v']!.N : !now || (condition.includes('uid = :u') && now.uid?.S === values![':u']!.S));
-const OPERATIONS: Record<string, (input: any) => object> = {
-  GetItem: ({ Key }) => ({ Item: items.get(idOf(Key)) }),
-  Query: ({ ExpressionAttributeValues: values }) => ({ Items: [...items.values()].filter(({ pk }) => pk!.S === values[':p'].S) }),
-  TransactWriteItems: ({ TransactItems }: { TransactItems: Record<string, Write>[] }) => {
-    const writes = TransactItems.map(entry => Object.entries(entry)[0]!), results = writes.map(([, write]) => passes(write, items.get(idOf((write.Item ?? write.Key)!))));
-    if (results.includes(false)) return { __type: 'TransactionCanceledException', CancellationReasons: results.map(ok => ({ Code: ok ? 'None' : 'ConditionalCheckFailed' })) };
-    for (const [kind, { Item, Key, ExpressionAttributeValues: values }] of writes) {
-      const id = idOf((Item ?? Key)!);
-      if (kind === 'Delete') items.delete(id); else items.set(id, Item ?? { ...items.get(id) ?? Key, ver: values![':n']! });
-    }
-    return {};
-  },
-};
-const server = http.createServer(async (req, res) => {
-  let body = '';
-  for await (const chunk of req) body += chunk;
-  const answer = OPERATIONS[String(req.headers['x-amz-target']).split('.')[1]!]!(JSON.parse(body));
-  res.writeHead('__type' in answer ? 400 : 200, { 'content-type': 'application/x-amz-json-1.0' }).end(JSON.stringify(answer));
-}).listen(0, '127.0.0.1');
-await new Promise(resolve => server.once('listening', resolve));
-after(() => { server.closeAllConnections(); server.close(); });
-
-Object.assign(process.env, {
-  FORJA_STORE: 'dynamo', FORJA_TABLE: 'teste', AWS_ENDPOINT_URL: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
-  AWS_REGION: 'sa-east-1', AWS_ACCESS_KEY_ID: 'teste', AWS_SECRET_ACCESS_KEY: 'teste',
-});
+const dynamo = await fakeDynamo();
+after(dynamo.close);
+Object.assign(process.env, dynamo.env);
 const { all, insert, requestDb } = await import('../src/db/db.ts');
 const { INNER_CALL_HEADER, saveLate, withStore } = await import('../src/http/store.ts');
 const lambda = await import('../src/db/dynamo.ts');

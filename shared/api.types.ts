@@ -255,9 +255,11 @@ export interface MessageDto {
 }
 export interface AssistantInfo { ai_connected: boolean; model: string | null }
 export interface AnswerDto { conversation_id: string; message: MessageDto; reply: MessageDto }
-export interface Question { content: string; conversation_id?: string | null; persona_id?: string; voice?: boolean; attachment_ids?: string[] }
+export interface Question { content: string; conversation_id?: string | null; persona_id?: string; voice?: boolean; attachment_ids?: string[]; interrupt?: boolean }
 export type AnswerEvent =
   | { type: 'start' } | { type: 'ping' }
+  /** a pergunta está guardada, nesta conversa: já dá para interromper */
+  | { type: 'asked'; conversation_id: string }
   | ({ type: 'tool' } & ToolUse)
   | { type: 'done'; data: AnswerDto; effects: Effects }
   | { type: 'error'; error: { code: string; message: string } };

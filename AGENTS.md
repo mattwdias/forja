@@ -166,6 +166,7 @@ route('POST', '/api/vices', { status: 201, tag: 'Vices', summary: 'O que faz…'
 
 - **Só três ferramentas do app, por decisão do dono:** `consultar`, `criar`, `marcar_feito` (`app-tools.ts`), mais `pesquisar_web` (`web-search.ts`), que ele pediu porque a IA chutava fatos do mundo. Para a web vai só a frase da pesquisa, limpa por `personal-data.ts`; ela só existe com o OpenRouter, então hoje está fora do ar em produção. Editar e apagar ficam nas telas. As de `tools.ts` são do cérebro local e de `POST /api/assistant/tools/:name`.
 - `guide.ts` diz à IA como o app funciona, a situação da pessoa e os próximos passos; `day-plan.ts` faz o roteiro do dia. As listas saem do código, nunca do modelo.
+- `interrupt.ts`: mensagem com `interrupt: true` (o Companion manda quando a pessoa fala por cima) para a resposta que ainda vinha na mesma conversa, mesmo em outra Lambda. Só fechar a conexão não para nada: a resposta termina e fica guardada.
 - `context.ts` mantém tudo em `FORJA_LLM_CONTEXT` tokens (o excesso vira resumo) e põe data e hora nas falas antigas; sem isso a IA repetia a hora de ontem.
 - Persona = prompt próprio + notas ligadas, presa à conversa, sem as ferramentas do app.
 - Teste sempre em conversa longa, na mesma `conversation_id`: é onde ela diz que fez sem fazer. Cada mensagem custa uma chamada.
@@ -248,7 +249,7 @@ navegador ─► API Gateway forja-api (prod) ─┬─ /api/assistant, /api/rem
 
 - As 3 Lambdas são Node 22 arm64 com **o mesmo pacote**: `lambda.mjs` (esbuild junta `backend/src`), `node_modules` e `site/`. A divisão é pelo jeito de rodar, não por tela. `lambda.ts` sobe o Express numa porta local e repassa cada evento.
 - **CloudFront está desligado** (`EnableCdn=false`, a conta espera liberação): por isso o site sai da Lambda. Ligado, o site vai para o S3 e a API só aceita quem traz `X-Forja-Origin`.
-- Chaves do DynamoDB: `U#<pessoa>` / `<tabela>#<rowid>` (a linha em JSON) e `/#meta` (versão); `E#<e-mail>`, `T#<hash do token>`, `P#<hash da passkey>`, `M#<imagem>` → dono; `S#<nome>` (segredo que as Lambdas dividem); `B#<pessoa>#<imagem>` (bytes, em partes).
+- Chaves do DynamoDB: `U#<pessoa>` / `<tabela>#<rowid>` (a linha em JSON) e `/#meta` (versão); `E#<e-mail>`, `T#<hash do token>`, `P#<hash da passkey>`, `M#<imagem>` → dono; `S#<nome>` (segredo que as Lambdas dividem); `X#<pessoa>` (a última interrupção, `ai/interrupt.ts`); `B#<pessoa>#<imagem>` (bytes, em partes).
 
 **Deploy** (`.github/workflows/deploy.yml`, uns 2 min): testes unitários → build com tipos → smoke num banco de teste → `infra/deploy.sh` (pacote das Lambdas → rotas → site → `/api/health`). Mudou `forja.yml`? O deploy não aplica: rode `infra/bootstrap.sh` com credenciais de administrador.
 

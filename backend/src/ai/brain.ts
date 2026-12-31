@@ -33,6 +33,8 @@ export interface Turn {
   persona: LoadedPersona | null;
   /** a tela mostra o que a IA está fazendo */
   onTool?: (name: string, args: Record<string, unknown>) => void;
+  /** dispara quando a pessoa fala por cima: larga o modelo e não começa mais nada */
+  signal?: AbortSignal;
 }
 export interface Answer {
   /** o que a resposta foi: 'ai', 'persona', 'care' (ajuda, sem a IA) ou a intenção que o cérebro local reconheceu */
@@ -58,7 +60,12 @@ export async function respond(turn: Turn): Promise<Answer> {
   try {
     return await converse(turn, role, used);
   } catch (error) {
-    const reason = messageOf(error), changes = changesMade(used), outage = error instanceof OutOfCredit ? 'credit' : 'failure';
+    const changes = changesMade(used);
+    if (turn.signal?.aborted) {
+      if (!changes.length) throw turn.signal.reason;
+      return { ...answered('ai', interruptedAfter(changes), 'ai'), tools: used }; // o que já foi feito fica na conversa, para a IA não fazer de novo
+    }
+    const reason = messageOf(error), outage = error instanceof OutOfCredit ? 'credit' : 'failure';
     console.warn(`  IA falhou (${role.name}):`, reason);
     if (danger) return { ...help(), tools: used, ai_error: reason };
     if (persona) return { ...orCare(turn, answered('persona', outage === 'credit' ? NO_CREDIT() : 'A IA não respondeu agora. Tente de novo daqui a pouco.', 'ai')), tools: used, ai_error: reason };
@@ -73,17 +80,18 @@ function orCare({ context: { user }, text, conversationId, messageId }: Turn, re
   const lately = () => all<{ content: string }>("SELECT content FROM chat_messages WHERE conversation_id=? AND role='user' AND id!=? AND created_at>? ORDER BY created_at DESC LIMIT 6", conversationId, messageId, Date.now() - CARE_MS);
   return maybeUnwell(text) || lately().some(({ content }) => inDanger(content)) ? answered('care', careNotice(user), 'local') : reply;
 }
+const interruptedAfter = (changes: string[]) => tr(`Feito (${changes.join(', ')}). Parei aí porque você falou de novo.`, `Done (${changes.join(', ')}). I stopped there because you spoke again.`);
 const CARE_MS = 12 * 3600_000;
 const NO_CREDIT = () => tr('Estou sem a IA agora: acabou o crédito dela no OpenRouter. Quando recarregar, volto a conversar.', "I don't have my AI right now: its OpenRouter credit ran out. Once it's topped up, we can talk again.");
 
-async function converse({ context: { user, source }, text, attachments, conversationId, messageId, onTool }: Turn, role: Role, used: UsedTool[]): Promise<Answer> {
+async function converse({ context: { user, source }, text, attachments, conversationId, messageId, onTool, signal }: Turn, role: Role, used: UsedTool[]): Promise<Answer> {
   const danger = inDanger(text), voice = source === 'voice', maxAnswer = attachments.length ? ANSWER.files : ANSWER.normal;
   const tools = role.tools.map(asFunction), toolTokens = textTokens(JSON.stringify(tools));
   const question: ChatMessage = { role: 'user', content: withAttachments(user, stamp(user, Date.now()) + (text.trim() || 'O que tem neste anexo?'), attachments) };
 
   // o histórico fica com o que sobra depois das instruções, das ferramentas, da mensagem e da resposta
   const fixed = textTokens(role.instructions('')) + toolTokens + messageTokens(question) + maxAnswer + TOOLS_ROOM;
-  const history = await historyOf(user, conversationId, messageId, Math.max(0, TOKEN_LIMIT - fixed), summarizeFor(role));
+  const history = await historyOf(user, conversationId, messageId, Math.max(0, TOKEN_LIMIT - fixed), summarizeFor(role, signal));
   // sem ferramentas nesta chamada, o histórico vai sem as chamadas antigas: há provedor que recusa
   const past = tools.length ? history.messages : history.messages.filter(message => message.role !== 'tool' && !('tool_calls' in message));
   const messages: ChatMessage[] = [system(role.instructions(history.summary)), ...past, question], turnStart = messages.length;
@@ -91,7 +99,7 @@ async function converse({ context: { user, source }, text, attachments, conversa
   let promptTokens = 0, rechecked = false, wasEmpty = false;
   const ask = async (choice?: 'none'): Promise<Reply> => {
     shrinkToolAnswers(messages, turnStart, TOKEN_LIMIT - maxAnswer - toolTokens);
-    const reply = await chat(messages, { max_tokens: maxAnswer, timeout: voice ? 30000 : 90000, ...(tools.length ? { tools, tool_choice: choice } : {}) });
+    const reply = await chat(messages, { max_tokens: maxAnswer, timeout: voice ? 30000 : 90000, signal, ...(tools.length ? { tools, tool_choice: choice } : {}) });
     promptTokens = Math.max(promptTokens, reply.promptTokens);
     return reply;
   };
@@ -103,7 +111,7 @@ async function converse({ context: { user, source }, text, attachments, conversa
   for (let round = 0; round < MAX_ROUNDS; round++) {
     const reply = await ask();
     if (reply.toolCalls.length) {
-      messages.push(...await runTools(reply, role, used, onTool));
+      messages.push(...await runTools(reply, role, used, onTool, signal));
       continue;
     }
     if (!wasEmpty && (!reply.content || (voice && reply.cut))) {
@@ -127,17 +135,18 @@ const WAS_EMPTY = '[sistema] Sua resposta não chegou inteira. Se a pessoa pediu
 const emptyAnswer = (used: UsedTool[]): string => (changesMade(used).length ? (isEn() ? 'Done.' : 'Pronto.') : isEn() ? "I couldn't answer that. Can you say it another way?" : 'Não consegui responder. Pode falar de outro jeito?');
 const OUT_OF_ROUNDS = '[sistema] Acabaram as chamadas de ferramenta desta mensagem. Responda só com o que as respostas das ferramentas confirmaram. Se ficou algo por fazer, diga o quê e que a pessoa pode pedir para continuar.';
 
-const summarizeFor = (role: Role): Summarize => (previous, conversation) => complete([
+const summarizeFor = (role: Role, signal?: AbortSignal): Summarize => (previous, conversation) => complete([
   system(role.summaryPrompt), { role: 'user', content: `${previous ? `Resumo anterior:\n${previous}\n\n` : ''}Conversa para resumir:\n${conversation}` },
-], { max_tokens: 700, temperature: 0.2, timeout: 90000 });
+], { max_tokens: 700, temperature: 0.2, timeout: 90000, signal });
 
 /* ---------- ferramentas ---------- */
 const asFunction = ({ name, description, input_schema }: Role['tools'][number]): FunctionTool => ({ type: 'function', function: { name, description, parameters: input_schema } });
 
 /** Roda as ferramentas pedidas e devolve as mensagens que entram na conversa: o pedido e a resposta de cada uma. */
-async function runTools({ raw, toolCalls, cut }: Reply, role: Role, used: UsedTool[], onTool: Turn['onTool']): Promise<ChatMessage[]> {
+async function runTools({ raw, toolCalls, cut }: Reply, role: Role, used: UsedTool[], onTool: Turn['onTool'], signal: Turn['signal']): Promise<ChatMessage[]> {
   const answers: ToolMessage[] = [], sent: ToolCall[] = [];
   for (const call of toolCalls) {
+    signal?.throwIfAborted(); // a que já começou termina; as outras, não
     const { name } = call.function, args = parseArgs(call.function.arguments);
     let result: unknown;
     if (args) {

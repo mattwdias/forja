@@ -64,18 +64,20 @@ route('DELETE', '/api/assistant/conversations/:id', {
 }, ({ user, params }) => conversations.destroy(user, params.id));
 
 /* ---------- mensagens ---------- */
-const MESSAGE = { content: text, conversation_id: text, persona_id: text, voice: bool, attachment_ids: list, stream: bool };
+const MESSAGE = { content: text, conversation_id: text, persona_id: text, voice: bool, attachment_ids: list, stream: bool, interrupt: bool };
 
 route('POST', '/api/assistant/messages', {
   async: true, tag: 'Assistant', apps: ['companion'],
-  summary: 'Manda uma mensagem e recebe a resposta. Com stream=true a resposta vem em NDJSON, uma linha por evento: start, tool (cada ferramenta que a IA usa), ping (a cada 10 s), done (o mesmo { data, effects } do modo normal) ou error. Sem conversation_id, abre uma conversa nova, com o Sigo ou com a persona de persona_id (GET /api/personas). voice=true pede resposta curta, boa para ouvir, e a resposta traz reply.speech (frases com fonemas para a voz do aparelho). attachment_ids anexa arquivos enviados antes em /api/assistant/attachments (content pode ficar vazio); com a IA ligada, ela lê fotos, PDFs e arquivos de texto. A resposta diz quem respondeu (brain: ai ou local), quais ferramentas foram usadas e o que foi criado (lembretes, notas).',
-  body: { content: 'Me lembra de ligar pro dentista amanhã às 10h', conversation_id: null, persona_id: null, voice: false, attachment_ids: [] },
+  summary: 'Manda uma mensagem e recebe a resposta. Com stream=true a resposta vem em NDJSON, uma linha por evento: start, asked (a pergunta foi guardada; traz o conversation_id), tool (cada ferramenta que a IA usa), ping (a cada 10 s), done (o mesmo { data, effects } do modo normal) ou error. Sem conversation_id, abre uma conversa nova, com o Sigo ou com a persona de persona_id (GET /api/personas). voice=true pede resposta curta, boa para ouvir, e a resposta traz reply.speech (frases com fonemas para a voz do aparelho). attachment_ids anexa arquivos enviados antes em /api/assistant/attachments (content pode ficar vazio); com a IA ligada, ela lê fotos, PDFs e arquivos de texto. interrupt=true, junto com conversation_id, para a resposta que ainda vinha nessa conversa: a pessoa falou por cima, e o modelo atende uma mensagem por vez. A interrompida termina com o erro interrupted e não fica na conversa, a não ser que já tenha criado ou marcado algo. Só fechar a conexão não interrompe: a resposta termina e fica guardada. A resposta diz quem respondeu (brain: ai ou local), quais ferramentas foram usadas e o que foi criado (lembretes, notas).',
+  body: { content: 'Me lembra de ligar pro dentista amanhã às 10h', conversation_id: null, persona_id: null, voice: false, attachment_ids: [], interrupt: false },
 }, async ({ user, xp, body, req, res }) => {
   assistant.requireAssistant(user);
   const { stream, ...message } = read(body, MESSAGE), api = innerApi(req);
   if (!stream) return assistant.answer(xp, message, api);
   return streamAnswer(res, async send => {
-    const data = await assistant.answer(xp, message, api, (name, args) => send({ type: 'tool', name, args }));
+    const data = await assistant.answer(xp, message, api, {
+      onAsked: conversation_id => send({ type: 'asked', conversation_id }), onTool: (name, args) => send({ type: 'tool', name, args }),
+    });
     await saveNow();
     send({ type: 'done', data, effects: effectsOf(xp) });
   });

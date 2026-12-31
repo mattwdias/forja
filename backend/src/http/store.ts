@@ -78,6 +78,10 @@ export async function saveLate<T>(work: () => T): Promise<T> {
     }
   }
 }
+/** Mais de um processo responde a mesma pessoa: quem interrompe uma resposta pode não ser quem a está fazendo (ai/interrupt.ts). */
+export const sharesAnswers = !!dynamo;
+export const markInterrupted = async (userId: string, conversationId: string): Promise<void> => dynamo?.markInterrupted(userId, conversationId);
+export const interruptedAt = async (userId: string, conversationId: string): Promise<number> => dynamo?.interruptedAt(userId, conversationId) ?? 0;
 /** Na AWS, media.data chega vazio e os bytes vêm sob demanda: chame antes de ler media.data. */
 export async function loadMedia(ids: string[]): Promise<void> {
   const userDb = currentUserDb();

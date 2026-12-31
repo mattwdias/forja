@@ -2,6 +2,7 @@ import type { AnswerDto, AttachmentDto, ToolUse } from '../../../../shared/api.t
 import type { InnerApi } from '../../ai/api-client.ts';
 import { respond, type Answer } from '../../ai/brain.ts';
 import { TOKEN_LIMIT } from '../../ai/context.ts';
+import { interrupt, interruptible } from '../../ai/interrupt.ts';
 import { aiEnabled, aiStatus } from '../../ai/llm.ts';
 import { sigoTools } from '../../ai/roles/sigo-role.ts';
 import { toolDefinitions } from '../../ai/tools.ts';
@@ -36,12 +37,18 @@ export function status(user: User) {
 
 /* ---------- uma mensagem ---------- */
 const MAX_MESSAGE = 4000, MAX_TITLE = 48;
-export interface MessageInput { content?: string; conversation_id?: string; persona_id?: string; voice?: boolean; attachment_ids?: unknown[] }
+export interface MessageInput { content?: string; conversation_id?: string; persona_id?: string; voice?: boolean; attachment_ids?: unknown[]; interrupt?: boolean }
+export interface AnswerHandlers {
+  /** a pergunta já está guardada */
+  onAsked?(conversationId: string): void;
+  onTool?(name: string, args: Record<string, unknown>): void;
+}
 
-export async function answer(xp: XpContext, input: MessageInput, api: InnerApi, onTool?: (name: string, args: Record<string, unknown>) => void): Promise<AnswerDto> {
+export async function answer(xp: XpContext, input: MessageInput, api: InnerApi, { onAsked, onTool }: AnswerHandlers = {}): Promise<AnswerDto> {
   const { user } = xp, { content = '', voice = false } = input, attachments = await openAttachments(user, input.attachment_ids);
   if (!content.trim() && !attachments.length) throw badRequest('Send content or attachment_ids');
   const persona = personaFor(user, input);
+  if (input.interrupt && input.conversation_id) await interrupt(user, input.conversation_id);
 
   const message = transaction(() => {
     const id = input.conversation_id ?? open(user, titleOf(content.trim() || attachments.map(file => file.name).join(', ')), persona?.id).id;
@@ -49,9 +56,11 @@ export async function answer(xp: XpContext, input: MessageInput, api: InnerApi, 
   });
   const { conversationId, ...question } = message;
   await saveNow(); // na AWS, grava já a mensagem da pessoa: se a IA demorar, ela não se perde
+  onAsked?.(conversationId);
 
   // a IA pode levar alguns segundos, e as ferramentas que ela chama gravam cada uma na sua transação
-  const reply = await respond({ context: { user, xp, source: voice ? 'voice' : 'chat', api }, text: content, attachments, conversationId, messageId: question.id, persona, onTool });
+  const reply = await interruptible(user, conversationId, Date.parse(question.created_at!), signal =>
+    respond({ context: { user, xp, source: voice ? 'voice' : 'chat', api }, text: content, attachments, conversationId, messageId: question.id, persona, onTool, signal }));
   const answered = await saveLate(() => addMessage(user, conversationId, 'assistant', reply.text, metaOf(reply), Math.max(Date.now(), Date.parse(question.created_at!) + 1)));
   const speech = voice && phonemesStatus().ready ? { speech: speechOf(reply.text, isEn() ? 'en' : 'pt') } : {}; // o aparelho já começa a falar
   return { conversation_id: conversationId, message: question, reply: { ...answered, ...speech } };
