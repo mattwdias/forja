@@ -25,7 +25,7 @@ export class ScanService {
   /** Manda o extrato numa conversa nova, o mesmo caminho do chat: a IA lança cada linha. */
   async readStatement(files: File[]) {
     const attachments = await this.assistant.uploadAll(files.slice(0, MAX_FILES));
-    const { data, effects } = await this.assistant.ask({ content: 'Lança esse extrato nas minhas finanças.', attachment_ids: attachments }, () => undefined);
+    const { data, effects } = await this.assistant.ask({ content: 'Lança esse extrato nas minhas finanças.', attachment_ids: attachments });
     this.store.celebrate(effects);
     this.store.refresh({ quiet: true }).catch(() => undefined);
     return data;

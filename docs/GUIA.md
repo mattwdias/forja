@@ -62,7 +62,7 @@ Ouvir e falar rodam **no seu aparelho**, dentro do navegador, sem gastar chamada
 Como o modo voz se comporta:
 
 - **Escuta o tempo todo** enquanto está aberto. Quando você para de falar (~0,6 s de silêncio), ele transcreve e responde.
-- **Para de falar quando você fala.** Fale por cima e ele se cala na hora para ouvir. Sem fone também funciona, porque o eco da própria voz é cancelado (no Chrome a voz passa por uma conexão WebRTC local só para isso; Safari e Firefox cancelam sozinhos).
+- **Para de falar quando você fala.** Fale por cima e ele se cala na hora para ouvir; se ainda estava pensando, larga aquela resposta e responde ao que você disse agora. Sem fone também funciona, porque o eco da própria voz é cancelado (no Chrome a voz passa por uma conexão WebRTC local só para isso; Safari e Firefox cancelam sozinhos).
 - **Palavra de ativação "Sigo"** (ligada por padrão): ele fica esperando até ouvir "Sigo", "ei Sigo" ou "ok Sigo". Você pode já emendar o pedido ("Sigo, como está meu dia?"). Depois de cada resposta fica acordado 12 segundos para você continuar sem repetir o nome. "Pode dormir" ou "obrigado" o fazem voltar a esperar. A palavra é reconhecida no próprio aparelho: nada sai dali até você chamar.
 - A resposta é falada **frase a frase**: a primeira já toca enquanto as outras são geradas.
 - Muletas no começo da fala não atrapalham: "espera, me lembra de beber água daqui a 10 minutos" cria o lembrete.
