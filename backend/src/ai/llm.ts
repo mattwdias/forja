@@ -37,7 +37,7 @@ function attachmentPart(mime: string, name: string, data: Buffer): Part {
 }
 
 /* ---------- chamada ---------- */
-export interface ChatOptions { max_tokens: number; temperature?: number; tools?: (FunctionTool | ServerTool)[]; tool_choice?: 'none' | 'required'; timeout?: number }
+export interface ChatOptions { max_tokens: number; temperature?: number; tools?: (FunctionTool | ServerTool)[]; tool_choice?: 'none' | 'required'; timeout?: number; signal?: AbortSignal }
 export interface Reply {
   /** já sem o raciocínio e sem o carimbo de hora */
   content: string;
@@ -65,10 +65,10 @@ const openRouterOptions = {
   provider: { data_collection: 'deny' }, plugins: [{ id: 'file-parser', pdf: { engine: llm.pdfEngine } }],
 };
 
-export async function chat(messages: ChatMessage[], { max_tokens, temperature = 0.4, tools, tool_choice, timeout = 90000 }: ChatOptions): Promise<Reply> {
+export async function chat(messages: ChatMessage[], { max_tokens, temperature = 0.4, tools, tool_choice, timeout = 90000, signal }: ChatOptions): Promise<Reply> {
   if (!llm.enabled) throw new Error('IA desligada');
   const response = await fetch(`${llm.url}/chat/completions`, {
-    method: 'POST', signal: AbortSignal.timeout(timeout),
+    method: 'POST', signal: AbortSignal.any([AbortSignal.timeout(timeout), ...(signal ? [signal] : [])]),
     headers: { 'content-type': 'application/json', ...(llm.key ? { authorization: `Bearer ${llm.key}` } : {}), ...(llm.openrouter ? { 'x-title': 'Sigo' } : {}) },
     body: JSON.stringify({
       model: llm.model, reasoning_effort: llm.reasoning, temperature, messages, tools, tool_choice,

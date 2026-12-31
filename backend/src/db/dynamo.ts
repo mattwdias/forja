@@ -9,6 +9,7 @@
 //   P#<hash>    / #                    passkey     -> usuário  (entrar com biometria)
 //   M#<id>      / #                    imagem      -> usuário  (GET /media/:id)
 //   S#<nome>    / #                    segredo que as Lambdas dividem (atributo d)
+//   X#<usuário> / #                    a última interrupção: conversa (d) e hora (at)
 //   B#<usuário>#<id> / #<i>            bytes da imagem/anexo, em partes (base64)
 //
 // Os bytes das imagens (media.data) ficam fora da partição da pessoa: carregar tudo a cada Lambda nova leria MB de
@@ -138,6 +139,17 @@ export async function sharedSecret(name: string): Promise<string> {
   try { await client.send(new PutCommand({ TableName, Item: { ...Key, d: randomHex(32) }, ConditionExpression: 'attribute_not_exists(pk)' })); }
   catch (error) { if ((error as Error).name !== 'ConditionalCheckFailedException') throw error; }
   return (await read())!;
+}
+
+/* ---------- interromper uma resposta (ai/interrupt.ts) ---------- */
+const interruptionKey = (userId: string): Key => ({ pk: 'X#' + userId, sk: '#' });
+export async function markInterrupted(userId: string, conversationId: string): Promise<void> {
+  await client.send(new PutCommand({ TableName, Item: { ...interruptionKey(userId), d: conversationId, at: Date.now() } }));
+}
+/** Quando a última interrupção desta conversa aconteceu; 0 = nunca, ou a última foi em outra conversa. */
+export async function interruptedAt(userId: string, conversationId: string): Promise<number> {
+  const { Item } = await client.send(new GetCommand({ TableName, Key: interruptionKey(userId) }));
+  return Item?.d === conversationId ? Item.at as number : 0;
 }
 
 const emptyUserDb = (db: Database, userId: string | null): UserDb =>
