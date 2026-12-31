@@ -8,7 +8,7 @@ import { today, type User } from './user.ts';
 import { addXp, undoXp, type XpContext } from './xp.ts';
 
 export function habitDto(row: HabitRow): HabitDto {
-  const { user_id, ...habit } = row;
+  const { user_id, said, ...habit } = row;
   return { ...habit, weekdays: fromJson(row.weekdays, []), goal_id: row.goal_id || null, archived: !!row.archived };
 }
 export const activeHabits = (user: User): HabitDto[] => rowsOf('habits', user, 'AND archived=0 ORDER BY created_at').map(habitDto);
@@ -60,6 +60,17 @@ export function setValueToday(context: XpContext, habit: HabitDto, amount: numbe
   if (wasDone && !done) undoXp(context, ref);
   updateCombo(context, day);
   return { day, value: valueOn(habit, day), done };
+}
+/**
+ * Feito num dia que já passou (sem internet, a pessoa só conseguiu mandar depois). Entra no histórico e vale o XP do hábito, mas o dia já
+ * fechou: a sequência e o combo dele não são refeitos.
+ */
+export function setDoneOn(context: XpContext, habit: HabitDto, day: Day): void {
+  const amount = habit.type === 'check' ? 1 : habit.goal || 1;
+  if (day === today(context.user)) return void setValueToday(context, habit, amount);
+  run('INSERT INTO habit_logs (user_id,habit_id,day,value,ts) VALUES (?,?,?,?,?) ON CONFLICT(habit_id,day) DO UPDATE SET value=excluded.value, ts=excluded.ts',
+    context.user.id, habit.id, day, amount, Date.now());
+  addXp(context, RULES.habit_checked, habit.label, 'basics', { ref: `habit:${habit.id}:${day}`, day });
 }
 /** Combo: o checklist inteiro do dia. Desmarcar um hábito desfaz. */
 function updateCombo(context: XpContext, day: Day): void {

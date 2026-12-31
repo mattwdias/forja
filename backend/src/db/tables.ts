@@ -31,6 +31,7 @@ export interface Badge { user_id: string; badge_id: string; earned_at: Timestamp
 export interface HabitRow extends Owned {
   label: string; description: string; frequency: Frequency; times_per_week: number | null; weekdays: Json<number[]>; every_n_days: number | null; on_date: Day | null;
   start_day: Day; type: HabitType; goal: number | null; unit: string; due_time: string | null; goal_id: string | null; archived: Flag; created_at: Timestamp;
+  said: string | null;
 }
 export interface HabitLogRow { user_id: string; habit_id: string; day: Day; value: number; ts: Timestamp }
 export interface Combo { user_id: string; day: Day }

@@ -263,6 +263,25 @@ export type AnswerEvent =
   | ({ type: 'tool' } & ToolUse)
   | { type: 'done'; data: AnswerDto; effects: Effects }
   | { type: 'error'; error: { code: string; message: string } };
+/* sem internet: o que o Companion guarda no aparelho */
+export interface OfflineHabit { id: string; label: string; /** jeitos de dizer que fez, em inglês (a IA prepara antes) */ said: string[] }
+export interface OfflineDay { day: Day; /** ids dos hábitos que vencem no dia */ due: string[]; done: string[]; blocks: { start: string; end: string; name: string }[] }
+export interface OfflineDto {
+  user_id: string; timezone: string; saved_at: string;
+  habits: OfflineHabit[];
+  /** quantos hábitos ainda não têm os jeitos de dizer: POST /api/assistant/offline/phrases */
+  untaught: number;
+  /** hoje e os próximos dias */
+  days: OfflineDay[];
+  reminders: { id: string; text: string; due_ts: number | null }[];
+  actions: { title: string; goal: string; due_day: Day | null }[];
+}
+/** O que a pessoa fez sem internet. `id` é de quem manda: mandar de novo não repete. */
+export type OfflineChange = { id: string; type: 'habit'; habit_id: string; day: Day } | { id: string; type: 'reminder'; text: string; said_at: number };
+/** `already`: já estava feito. `refused`: não dá mais (hábito arquivado, dia antigo demais ou mudança que o Sigo não entendeu). */
+export interface OfflineResult { id: string; status: 'applied' | 'already' | 'refused' }
+export interface OfflineSync { results: OfflineResult[]; offline: OfflineDto }
+
 export type RoteiroStart = { started: false } | { started: true; conversation: ConversationDto; message: MessageDto };
 
 export type SourceKind = 'note' | 'folder' | 'tag';
