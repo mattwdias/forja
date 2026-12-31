@@ -380,6 +380,7 @@ const ADDED_COLUMNS: [table: string, column: string][] = [
   ['api_tokens', 'vault_until INTEGER'], // até quando o cofre de notas fica aberto nesta sessão
   ['weekly_plans', 'feeling INTEGER'], // revisão: como a pessoa está, de 1 (mal) a 5 (muito bem)
   ['weekly_plans', "rethink TEXT NOT NULL DEFAULT '[]'"], // revisão: ids das metas que perderam o sentido
+  ['habits', 'said TEXT'], // JSON { label, words }: jeitos de dizer que fez, em inglês (assistant/offline.service.ts)
 ];
 
 const LATER_TABLES = `

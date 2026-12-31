@@ -4,7 +4,7 @@
 import crypto from 'node:crypto';
 import type {
   CourseLinkDto, Identity,
-  AnswerDto, ApiTokenDto, AssistantInfo, ChannelingDto, ConversationDto, ExtensionDto, FinanceEntryDto, GoalActionDto, GoalDto, HabitDto, MusicSettings, Note, NoteGraph, NoteImport, NoteSummary, PasskeyDto, PasskeySignInOptions, PasskeySignUpOptions, PersonaDto, PersonaPreview,
+  AnswerDto, ApiTokenDto, AssistantInfo, ChannelingDto, ConversationDto, ExtensionDto, FinanceEntryDto, GoalActionDto, GoalDto, HabitDto, MusicSettings, Note, NoteGraph, NoteImport, NoteSummary, OfflineDto, OfflineSync, PasskeyDto, PasskeySignInOptions, PasskeySignUpOptions, PersonaDto, PersonaPreview,
   PersonaTemplate, QuestDraft, QuestDto, RecurringDto, ReminderDto, RoteiroStart, RoutineBlockDto, SavingsGoalDto, ShortsSession, StateDto, UserDto, ViceDto, VideoCategoryDto, VideoDto, VisionItemDto, WeeklyPlanDto, WorkoutPlanDto,
 } from '../../shared/api.types.ts';
 import { addDays } from '../src/lib/dates.ts';
@@ -575,6 +575,12 @@ else {
     const { conversation_id } = await post<AnswerDto>('/api/assistant/messages', { content: 'me lembra de regar as plantas amanhã às 10h' });
     await get(`/api/assistant/conversations/${conversation_id}`);
     await testAttachment(conversation_id, ai_connected);
+    // o que ele leva para funcionar sem internet, e a fila que volta depois
+    const { days, reminders } = await get<OfflineDto>('/api/assistant/offline');
+    check('leva 7 dias e o lembrete que a IA criou', days.length === 7 && reminders.length > 0, { days: days.length, reminders: reminders.length });
+    const changes = [{ id: 'fumaca-0001', type: 'reminder', text: 'water the plants tomorrow at 9', said_at: Date.now() }], sync = async () => (await post<OfflineSync>('/api/assistant/offline', { changes })).results[0]?.status;
+    check('a fila entra uma vez só', (await sync()) === 'applied' && (await sync()) === 'already');
+    await refuses(400, 'POST', '/api/assistant/offline', { changes: 'x' });
     await get('/api/personas');
     await refuses(403, 'POST', '/api/personas', { name: 'x', prompt: 'x' }); // escolhe com quem falar, mas não cria nem muda
     for (const path of ['state', 'notes', 'export', 'reminders', 'auth/tokens', 'extensions', 'assistant/conversations']) await refuses(403, 'GET', `/api/${path}`);

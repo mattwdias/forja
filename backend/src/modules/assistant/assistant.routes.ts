@@ -13,6 +13,7 @@ import { messageOf } from '../../lib/util.ts';
 import * as assistant from './assistant.service.ts';
 import * as attachments from './attachments.service.ts';
 import * as conversations from './conversations.service.ts';
+import * as offline from './offline.service.ts';
 import * as reminders from './reminders.service.ts';
 
 const route = moduleRoutes('assistant');
@@ -106,6 +107,33 @@ async function streamAnswer(res: Response, work: (send: (event: AnswerEvent) => 
     res.end();
   }
 }
+
+/* ---------- sem internet ---------- */
+route('GET', '/api/assistant/offline', {
+  tag: 'Assistant', apps: ['companion'],
+  summary: 'O que o Companion guarda no aparelho para funcionar sem internet: hoje e os próximos 6 dias (hábitos que vencem, os já feitos e a rotina), lembretes pendentes e próximas ações das metas. Cada hábito traz em said os jeitos de dizer que fez, em inglês; untaught diz quantos ainda não têm.',
+}, ({ user, xp }) => {
+  assistant.requireAssistant(user);
+  return offline.offlineCopy(xp);
+});
+
+route('POST', '/api/assistant/offline', {
+  tag: 'Assistant', apps: ['companion'],
+  summary: 'Recebe o que a pessoa fez sem internet: hábito feito num dia (até 7 dias atrás) ou lembrete novo, com a hora em que ela disse (said_at, em ms), de onde se conta o "tomorrow at 9". O id é de quem manda: mandar a mesma mudança de novo não repete. Cada uma volta como applied, already (já estava feito) ou refused (hábito arquivado, dia antigo demais ou formato errado), junto com a cópia atualizada. Dia que já fechou ganha o hábito no histórico, mas a sequência não é refeita.',
+  body: { changes: [{ id: 'aparelho-0001', type: 'habit', habit_id: 'ID_DO_HABITO', day: '2026-12-31' }, { id: 'aparelho-0002', type: 'reminder', text: 'Call my mom tomorrow at 9', said_at: 1798740000000 }] },
+}, ({ user, xp, body }) => {
+  assistant.requireAssistant(user);
+  return offline.applyChanges(xp, read(body, { changes: required(list) }).changes);
+});
+
+route('POST', '/api/assistant/offline/phrases', {
+  async: true, tag: 'Assistant', apps: ['companion'],
+  summary: 'Prepara, com a IA, os jeitos de dizer em inglês os hábitos que ainda não têm (untaught). Uma chamada ao modelo para todos; sem nenhum faltando, ou sem IA, não faz nada.',
+  body: {},
+}, ({ user }) => {
+  assistant.requireAssistant(user);
+  return offline.teachHabits(user);
+});
 
 /* ---------- anexos e escanear ---------- */
 route('POST', '/api/assistant/attachments', {

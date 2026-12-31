@@ -75,6 +75,7 @@ O Node roda os `.ts` direto, sem compilar: importe com a extensão (`./x.ts`), u
 
 ```
 shared/api.types.ts     o contrato da API. Mudou um campo? O build acusa o lado que ficou para trás
+shared/care.ts          as frases de quem não está bem e os telefones de ajuda (o Companion usa os mesmos sem internet)
 shared/voice-models.ts  os modelos de voz e a revisão de cada um
 backend/src/
   server.ts lambda.ts   entradas: computador e AWS (o mesmo app Express)
