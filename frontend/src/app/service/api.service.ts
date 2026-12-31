@@ -44,9 +44,9 @@ export class ApiService {
     return json as T;
   }
 
-  /** Resposta em pedaços: chama `onLine` a cada linha. */
-  async stream<T>(path: string, body: unknown, onLine: (line: T) => void): Promise<void> {
-    const response = await this.fetch('POST', path, body);
+  /** Resposta em pedaços: chama `onLine` a cada linha. Cancelada pelo `signal`, lança o motivo dele. */
+  async stream<T>(path: string, body: unknown, onLine: (line: T) => void, signal?: AbortSignal): Promise<void> {
+    const response = await this.fetch('POST', path, body, {}, signal);
     if (!response.ok || !response.body) throw this.failure(response.status, (await response.json().catch(() => ({}))).error);
     await readLines(response.body, onLine);
   }
@@ -59,12 +59,12 @@ export class ApiService {
     return (json as { data: T }).data;
   }
 
-  private async fetch(method: HttpMethod, path: string, body?: unknown, extraHeaders: Record<string, string> = {}): Promise<Response> {
+  private async fetch(method: HttpMethod, path: string, body?: unknown, extraHeaders: Record<string, string> = {}, signal?: AbortSignal): Promise<Response> {
     const headers: Record<string, string> = { 'content-type': 'application/json', 'x-lang': LANGUAGE, ...extraHeaders };
     if (this.token()) headers['authorization'] = 'Bearer ' + this.token();
     let response: Response;
-    try { response = await fetch(BASE_PATH + path, { method, headers, body: body == null ? undefined : body instanceof Blob ? body : JSON.stringify(body) }); }
-    catch { this.connection.fail(); throw new ConnectionError(method !== 'GET'); }
+    try { response = await fetch(BASE_PATH + path, { method, headers, signal, body: body == null ? undefined : body instanceof Blob ? body : JSON.stringify(body) }); }
+    catch { signal?.throwIfAborted(); this.connection.fail(); throw new ConnectionError(method !== 'GET'); }
     this.connection.reached();
     return response;
   }

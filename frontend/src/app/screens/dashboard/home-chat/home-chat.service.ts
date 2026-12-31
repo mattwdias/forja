@@ -16,6 +16,8 @@ export interface PendingFile {
 }
 
 const MAX_FILES = 10;
+/** a mensagem que ainda não voltou do servidor */
+const SENDING = 'sending';
 /** ferramentas que só leem não mudam nada na tela */
 const CHANGES_DATA = /complete_|append_|create_|^criar$|^marcar_feito$/;
 
@@ -50,6 +52,10 @@ export class HomeChatService {
 
   /** sobe quando a pessoa começa ou abre outra conversa: a resposta que ainda vinha para a anterior não volta para a tela */
   visit = 0;
+  /** a pergunta falada que está sendo respondida, e a conversa dela (null: nova, e o servidor ainda não disse qual) */
+  private asking: { stop: AbortController; conversation: string | null } | null = null;
+  /** a conversa cuja resposta foi largada no meio: a próxima mensagem avisa o Sigo, que para de fazê-la */
+  private interrupted: string | null = null;
   private account = '';
   private nextFileId = 0;
   private dayStart: { day: string; opening: Promise<MessageDto | null> } | null = null;
@@ -84,7 +90,7 @@ export class HomeChatService {
     this.messages.set([]);
   }
   /** Sai da conversa sem esperar a resposta: o Sigo termina e guarda nela. */
-  private leave(): void { this.visit++; this.busy.set(false); this.status.set(''); }
+  private leave(): void { this.visit++; this.asking = null; this.busy.set(false); this.status.set(''); }
   choosePersona(id: string | null): void { this.chosenPersona.set(id); }
   async openConversation(id: string): Promise<void> {
     await this.loadConversations();
@@ -95,34 +101,56 @@ export class HomeChatService {
     this.open.set(true);
   }
 
-  /** Devolve a resposta, ou null se não deu (o motivo já apareceu num aviso, se a pessoa ainda está na conversa). */
+  /** A pessoa falou por cima enquanto a IA pensava: larga a resposta. A pergunta fica, e a conversa continua dela. */
+  interrupt(): void {
+    const { asking } = this;
+    if (!asking) return;
+    asking.stop.abort();
+    this.asking = null;
+    this.interrupted = asking.conversation;
+    this.busy.set(false);
+    this.status.set('');
+    this.messages.update(messages => messages.map(message => (message.id === SENDING ? { ...message, id: `${SENDING}-${messages.length}` } : message)));
+    if (asking.conversation === this.conversationId()) return;
+    this.conversationId.set(asking.conversation);
+    void this.loadConversations();
+  }
+
+  /** Devolve a resposta, ou null se a interromperam ou se não deu (o motivo já apareceu num aviso, se a pessoa ainda está na conversa). */
   async send(text: string, { voice = false } = {}): Promise<MessageDto | null> {
     const content = text.trim(), files = voice ? [] : this.files(), attachments = files.flatMap(file => file.uploaded ?? []);
     if (this.busy() || (!content && !attachments.length)) return null;
     if (!voice && this.files().some(file => file.status === 'uploading')) { this.toast.show('Espere os anexos terminarem de subir.'); return null; }
     if (!voice) this.files.set([]);
     const before = this.messages(), conversation = this.conversationId(), { visit } = this, isHere = () => visit === this.visit;
+    const stop = new AbortController(), asking = { stop, conversation }, interrupt = !!conversation && conversation === this.interrupted;
+    this.asking = voice ? asking : null;
+    this.interrupted = null;
     this.busy.set(true);
     this.status.set('');
-    this.messages.set([...before, { id: 'sending', role: 'user', content, attachments }]);
+    this.messages.set([...before, { id: SENDING, role: 'user', content, attachments }]);
     try {
-      const question = { content, conversation_id: conversation, voice, attachment_ids: attachments.map(({ id }) => id), persona_id: conversation ? undefined : this.chosenPersona() ?? undefined };
-      const { data, effects } = await this.assistant.ask(question, tool => { if (isHere()) this.status.set(toolStatus(tool)); });
+      const question = { content, conversation_id: conversation, voice, attachment_ids: attachments.map(({ id }) => id), persona_id: conversation ? undefined : this.chosenPersona() ?? undefined, ...(interrupt && { interrupt }) };
+      const { data, effects } = await this.assistant.ask(question, {
+        signal: stop.signal, onAsked: id => { asking.conversation = id; }, onTool: tool => { if (isHere()) this.status.set(toolStatus(tool)); },
+      });
+      if (this.asking === asking) this.asking = null;
       this.store.celebrate(effects);
       if (isHere()) {
         this.conversationId.set(data.conversation_id);
         this.messages.set([...before, data.message, { ...data.reply, fresh: !voice }]);
       }
-      if (data.reply.created?.length || data.reply.tools?.some(({ name }) => CHANGES_DATA.test(name))) void this.refreshState();
+      if (interrupt || data.reply.created?.length || data.reply.tools?.some(({ name }) => CHANGES_DATA.test(name))) void this.refreshState();
       if (data.conversation_id !== conversation) void this.loadConversations();
       return data.reply;
     } catch (error) {
-      if (!isHere()) return null;
+      if (!isHere() || stop.signal.aborted) return null;
+      this.asking = null;
       this.messages.set(before);
       if (!voice) this.files.update(added => [...files, ...added]);
       this.toast.error(error);
       return null;
-    } finally { if (isHere()) this.busy.set(false); }
+    } finally { if (isHere() && !stop.signal.aborted) this.busy.set(false); }
   }
 
   /**

@@ -26,6 +26,7 @@ export type VoiceState = 'loading' | 'sleeping' | 'listening' | 'hearing' | 'thi
 
 const AWAKE_MS = 12_000; // depois de responder, dá para continuar sem repetir "Sigo"
 const OTHER_VOICE_MS = 2500;
+const DOUBT_MS = 5000;   // saber de quem é a voz leva de 1 a 2 s; passou disso, algo falhou, e ele continua
 const MAX_SILENCES = 3;  // no reconhecimento do navegador, que ouve uma fala por vez
 const GOODBYE = /^(encerrar|encerra|parar|para tudo|tchau|sair|at[eé] mais|desligar|stop|exit|(good)?bye)[.!]?$/i;
 const REST = /^((pode )?(dormir|descansar)|obrigad[oa]|valeu|beleza|s[oó] isso|(go to )?sleep|thanks?( you)?|that'?s (it|all))[.!]?$/i;
@@ -33,9 +34,9 @@ const isReady = (sentence: SpokenSentence): sentence is Required<SpokenSentence>
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 /**
- * Modo voz: escuta o tempo todo, para de falar quando a pessoa fala e, com a palavra de ativação ligada, só presta atenção
- * depois de ouvir "Sigo". Ouvir e falar rodam no aparelho (src/voice); só o texto vai para o servidor. Se o aparelho não
- * roda os modelos, usa o reconhecimento e a voz do navegador.
+ * Modo voz: escuta o tempo todo, larga o que estava pensando ou falando quando a pessoa fala e, com a palavra de ativação
+ * ligada, só presta atenção depois de ouvir "Sigo". Ouvir e falar rodam no aparelho (src/voice); só o texto vai para o
+ * servidor. Se o aparelho não roda os modelos, usa o reconhecimento e a voz do navegador.
  */
 @Injectable({ providedIn: 'root' })
 export class VoiceModeService {
@@ -81,6 +82,10 @@ export class VoiceModeService {
   private utterance = 0;
   /** a fala que está chegando começou por cima da voz dele, ou enquanto ele pensava */
   private talkedOver = false;
+  /** "Só a minha voz": alguém falou por cima, e ainda não se sabe quem. Até saber, a voz dele fica em pausa e a resposta espera */
+  private doubt: { over: Promise<void>; end(): void } | null = null;
+  /** nesta resposta já foi outra voz: com uma TV ligada, ele não fica parando a cada frase dela */
+  private otherVoiceHeard = false;
   private otherVoiceTimer: ReturnType<typeof setTimeout> | undefined;
   private sleepTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly phonemes = new Map<string, SpokenSentence[]>();
@@ -90,8 +95,8 @@ export class VoiceModeService {
     onReady: () => { this.syncEngines(); if (this.on() && this.state() === 'loading' && this.audio?.listening) this.enter(); },
     onFailed: message => this.onEarFailed(message),
     onSpeechStart: () => this.onSpeechStart(),
-    onMisfire: () => this.onNothingSaid(),
-    onMaybe: () => { if (this.on() && this.state() === 'listening') this.sleepLater(); }, // pode ser a pessoa: não dorme no meio da fala dela
+    onMisfire: () => { this.carryOn(); this.onNothingSaid(); },
+    onMaybe: () => this.onMaybe(),
     onOtherVoice: () => this.onOtherVoice(),
     onEnrolling: () => this.calibrationReady.set(this.calibrating()),
     onSample: sample => this.sample.set(sample),
@@ -293,9 +298,26 @@ export class VoiceModeService {
     if (this.state() === 'sleeping') return this.stirring.set(true); // ainda não é com o Sigo: só um sinal discreto
     clearTimeout(this.sleepTimer);
     this.talkedOver = this.state() === 'speaking' || this.state() === 'thinking';
-    if (this.state() === 'speaking') this.silence(); // falou por cima: ele para
+    if (this.talkedOver) this.interrupt();
     this.state.set('hearing');
   }
+
+  /** Falou por cima: ele cala e larga a resposta que vinha. */
+  private interrupt(): void { this.turn++; this.chat.interrupt(); this.silence(); }
+  private onMaybe(): void {
+    if (!this.on() || this.calibrating()) return;
+    if (this.state() === 'listening') return this.sleepLater(); // pode ser a pessoa: não dorme no meio da fala dela
+    if (!['speaking', 'thinking'].includes(this.state()) || this.doubt || this.otherVoiceHeard) return;
+    this.mouth.hold();
+    const timeout = setTimeout(() => this.carryOn(), DOUBT_MS);
+    let end = () => {};
+    const over = new Promise<void>(resolve => { end = () => { clearTimeout(timeout); resolve(); }; });
+    this.doubt = { over, end };
+  }
+  /** Não era a pessoa: continua de onde parou. */
+  private carryOn(): void { if (!this.doubt) return; this.endDoubt(); this.mouth.release(); }
+  private endDoubt(): void { this.doubt?.end(); this.doubt = null; }
+
   private onNothingSaid(): void {
     this.stirring.set(false);
     if (this.on() && this.state() === 'hearing') this.listen();
@@ -303,6 +325,8 @@ export class VoiceModeService {
   /** Era a TV ou outra pessoa: avisa, para não parecer travado, e continua como estava. */
   private onOtherVoice(): void {
     if (!this.on()) return;
+    this.otherVoiceHeard ||= !!this.doubt;
+    this.carryOn();
     this.otherVoice.set(true);
     clearTimeout(this.otherVoiceTimer);
     this.otherVoiceTimer = setTimeout(() => this.otherVoice.set(false), OTHER_VOICE_MS);
@@ -316,6 +340,7 @@ export class VoiceModeService {
   private onText(text: string): void {
     if (!this.on() || this.calibrating()) return;
     this.stirring.set(false);
+    if (this.state() === 'thinking') this.interrupt(); // desligaram "Só a minha voz" no meio da frase: ela chega sem ter interrompido no começo
     if (asksForSilence(text, this.talkedOver)) return this.hush(text);
     const command = text ? afterWakeWord(text) : null;
     if (this.state() === 'sleeping') { if (command === '') this.wakeUp(); else if (command) void this.take(command); return; }
@@ -324,7 +349,7 @@ export class VoiceModeService {
     if (command === '') this.wakeUp(); else void this.take(command ?? text);
   }
 
-  /** "Pare de falar": cala e continua ouvindo. A resposta fica escrita, e a que ainda ia chegar fica só no chat. */
+  /** "Pare de falar": cala e continua ouvindo. A resposta que ele já falava fica escrita. */
   private hush(text: string): void {
     this.turn++;
     this.silence();
@@ -341,12 +366,14 @@ export class VoiceModeService {
     if (GOODBYE.test(text)) { this.state.set('speaking'); await this.say(t('Até mais!')); return this.stop(); }
     if (this.settings().wake && REST.test(text)) { this.state.set('speaking'); await this.say(t('Tá bom.')); if (this.isCurrent(turn)) this.sleep(); return; }
     this.state.set('thinking');
-    while (this.chat.busy()) await wait(80);
+    this.otherVoiceHeard = false;
+    this.ear.strict(true); // um barulho não larga a resposta, e o ouvido guarda 1 s para não perder o começo da frase
+    while (this.chat.busy()) await wait(80); // uma mensagem escrita, ainda sem resposta
     if (!this.isCurrent(turn)) return;
     const reply = await this.chat.send(text, { voice: true });
+    await this.doubt?.over;
     if (!this.isCurrent(turn)) return; // falou de novo enquanto eu pensava: vale a fala mais nova
     const content = reply?.content ?? t('Não consegui responder agora.');
-    if (this.state() === 'hearing') return this.reply.set(content); // já está falando de novo: a resposta fica no chat, sem voz por cima
     await this.speakReply(turn, content, reply?.speech);
   }
   private isCurrent(turn: number): boolean { return turn === this.turn && this.on(); }
@@ -367,17 +394,17 @@ export class VoiceModeService {
   /** Termina quando acaba de falar ou é interrompido. */
   private async say(text: string, speech?: SpokenSentence[]): Promise<void> {
     if (this.muted()) return;
-    const utterance = ++this.utterance;
+    const utterance = ++this.utterance, stillWanted = async () => { await this.doubt?.over; return utterance === this.utterance; };
     if (this.engine() === 'local' && this.mouth.state === 'ready' && this.audio) {
       const sentences = speech?.length && speech.every(isReady) ? speech : (await this.phonemesOf(text)).filter(isReady);
       await this.audio.resume();
-      if (utterance !== this.utterance) return;
+      if (!await stillWanted()) return;
       if (sentences.length && this.audio.running) {
         const { voice, speed } = this.settings();
         if (await this.mouth.say(this.audio, sentences.filter(isReady), voice, speed) !== 'failed') return;
       }
     }
-    if (!this.muted() && utterance === this.utterance) await this.browserVoice.say(text, this.settings().speed);
+    if (await stillWanted() && !this.muted()) await this.browserVoice.say(text, this.settings().speed);
   }
   private async phonemesOf(text: string): Promise<SpokenSentence[]> {
     const key = text.slice(0, 2000), known = this.phonemes.get(key);
@@ -387,7 +414,7 @@ export class VoiceModeService {
     if (sentences.length) this.phonemes.set(key, sentences);
     return sentences;
   }
-  private silence(): void { this.utterance++; this.mouth.silence(); this.browserVoice.cancel(); this.ear.strict(false); }
+  private silence(): void { this.utterance++; this.mouth.silence(); this.browserVoice.cancel(); this.ear.strict(false); this.endDoubt(); }
 
   /* ---------- reserva: o reconhecimento do navegador, uma fala por vez ---------- */
 

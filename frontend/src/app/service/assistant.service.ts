@@ -11,6 +11,14 @@ const MAX_FILE = 4 * 1048576, MAX_PHOTO = 25 * 1048576;
 const isPhoto = (file: File) => file.type.startsWith('image/');
 export const isTooBig = (file: File) => file.size > (isPhoto(file) ? MAX_PHOTO : MAX_FILE);
 
+export interface AskOptions {
+  /** a pergunta já está guardada, nesta conversa */
+  onAsked?(conversation: string): void;
+  /** o que a IA está consultando */
+  onTool?(tool: ToolUse): void;
+  /** larga a resposta. O Sigo só para de fazê-la quando a próxima mensagem da conversa leva `interrupt` */
+  signal?: AbortSignal;
+}
 export interface Transcription { title?: string; text: string }
 
 /** Chat com o Sigo e com as personas: /api/assistant. */
@@ -22,14 +30,16 @@ export class AssistantService {
   conversations() { return this.api.get<ConversationDto[]>('/api/assistant/conversations'); }
   async messages(conversation: string) { return (await this.api.get<{ messages: MessageDto[] }>('/api/assistant/conversations/' + conversation)).messages; }
 
-  /** Manda uma mensagem. A resposta pode levar um minuto: `onTool` conta o que a IA está consultando. */
-  async ask(question: Question, onTool: (tool: ToolUse) => void): Promise<{ data: AnswerDto; effects: Effects }> {
+  /** Manda uma mensagem. A resposta pode levar um minuto. */
+  async ask(question: Question, { onAsked, onTool, signal }: AskOptions = {}): Promise<{ data: AnswerDto; effects: Effects }> {
     let answer: { data: AnswerDto; effects: Effects } | null = null;
     await this.api.stream<AnswerEvent>('/api/assistant/messages', { ...question, stream: true }, event => {
-      if (event.type === 'tool') onTool(event);
+      signal?.throwIfAborted();
+      if (event.type === 'asked') onAsked?.(event.conversation_id);
+      else if (event.type === 'tool') onTool?.(event);
       else if (event.type === 'done') answer = event;
       else if (event.type === 'error') throw new ApiError(event.error.message, event.error.code);
-    });
+    }, signal);
     if (!answer) throw new ApiError('A resposta foi interrompida. Tente de novo.');
     return answer;
   }
