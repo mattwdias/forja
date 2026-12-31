@@ -128,6 +128,11 @@ def main(p):
         button('Nova nota').first.click(); page.fill('[placeholder="Título"]', 'Nota de teste'); page.fill('sigo-note-editor textarea', '## Parte\n- [ ] tarefa\n**negrito** e [[Outra nota]]')
     step('nota salva sozinha', 'notes', new_note, lambda: note() and '[[Outra nota]]' in api('notes/' + note()['id'])['body'])
     step('ler a nota', None, lambda: (page.locator('sigo-note-editor .tabs button').filter(has_text='Ler').click(), page.locator('sigo-note-editor .md h2').wait_for(), shot('nota')))
+    def download_note():
+        with page.expect_download() as info: page.locator('sigo-note-editor [title="Baixar em .md"]').click()
+        assert info.value.suggested_filename == 'Nota de teste.md', info.value.suggested_filename
+        with open(info.value.path(), encoding='utf-8') as file: assert file.read() == api('notes/' + note()['id'])['body']
+    step('baixar a nota', None, download_note)
     step('mapa das notas', 'notes', lambda: (page.locator('sigo-page-head .tabs button, .tabs button').filter(has_text='Mapa').first.click(), page.locator('sigo-notes-map').wait_for(), page.wait_for_timeout(800), shot('mapa')))
 
     def relapse_count(): return sum(len(vice['relapses']) for vice in state()['vices'])

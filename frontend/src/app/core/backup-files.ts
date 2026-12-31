@@ -1,3 +1,4 @@
+import { safeName } from './files';
 import type { ZipFile } from './zip';
 import { LOCALE } from './i18n/language';
 
@@ -5,10 +6,6 @@ export interface BackupNote {
   id: string; title: string; body: string | null; folder: string | null; tags: string | null; pinned: number; hidden: number; created_at: number; updated_at: number;
 }
 export interface Backup { exported_at?: number | string; tables: Record<string, unknown[]> & { notes?: BackupNote[] } }
-
-/** Nome de arquivo seguro em Windows, Mac e Linux. */
-const safeName = (text: string) =>
-  text.replace(/[/\\:*?"<>|\x00-\x1f]/g, '-').replace(/^[.\s]+/, '').replace(/\s+/g, ' ').trim().slice(0, 80);
 
 /** Cada nota vira notas/<pasta>/<título>.md, com os dados dela no topo; as do cofre vão em notas/Cofre/. */
 function noteFiles(notes: BackupNote[]): ZipFile[] {
