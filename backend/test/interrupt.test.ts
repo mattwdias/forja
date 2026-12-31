@@ -9,13 +9,14 @@ import { after, test } from 'node:test';
 import type { AnswerEvent, ConversationDto, MessageDto } from '../../shared/api.types.ts';
 import { fakeDynamo } from './fake-dynamo.ts';
 
-/* ---------- o modelo: pensa sem parar quando a mensagem tem "demora", e anota quem desistiu dele ---------- */
+/* ---------- o modelo: pensa sem parar quando a mensagem tem "demora", e anota o que recebeu e quem desistiu dele ---------- */
 interface Asked { messages: { role: string; content: string }[] }
-const dropped: string[] = [], modelSaid = (message: object) => JSON.stringify({ choices: [{ message }] });
+const received: string[] = [], dropped: string[] = [], modelSaid = (message: object) => JSON.stringify({ choices: [{ message }] });
 const model = http.createServer(async (request, response) => {
   let body = '';
-  for await (const chunk of request) body += chunk;
+  try { for await (const chunk of request) body += chunk; } catch { return; } // desistiram antes de o pedido chegar inteiro
   const { messages } = JSON.parse(body) as Asked, last = messages.at(-1)!, question = messages.findLast(({ role }) => role === 'user')!.content;
+  received.push(question);
   if (question.includes('lembrete') && last.role !== 'tool') {
     const args = JSON.stringify({ tipo: 'lembrete', dados: { text: 'Regar as plantas', when: 'amanhã às 10h' } });
     return void response.end(modelSaid({ content: '', tool_calls: [{ id: '1', type: 'function', function: { name: 'criar', arguments: args } }] }));
@@ -25,6 +26,11 @@ const model = http.createServer(async (request, response) => {
   response.on('close', () => { clearTimeout(late); if (!response.writableEnded) dropped.push(question); });
 });
 await new Promise<void>(done => model.listen(0, '127.0.0.1', done));
+
+async function until(what: string, happened: () => boolean): Promise<void> {
+  for (let tries = 0; tries < 200; tries++) { if (happened()) return; await new Promise(resolve => setTimeout(resolve, 20)); }
+  assert.fail(`não aconteceu: ${what}`);
+}
 
 /* ---------- os servidores ---------- */
 const running: ChildProcess[] = [], dynamo = await fakeDynamo();
@@ -87,13 +93,13 @@ for (const [where, start] of setups) test(`falar por cima, ${where}`, async t =>
   const [first, second] = await start(), token = await signUp(first);
 
   await t.test('para a resposta antiga: ela larga o modelo e não fica na conversa', async () => {
-    dropped.length = 0;
     const old = await say(first, token, { content: 'demora um' }, { until: 'asked' }), conversation_id = conversationIn(old.events);
+    await until('o modelo receber a primeira', () => received.some(question => question.includes('demora um'))); // interrompida antes disso, ela nem chega a ele
     const { events } = await say(second, token, { content: 'pergunta nova', conversation_id, interrupt: true });
     assert.equal(events.at(-1)!.type, 'done');
     const end = (await old.readOn()).at(-1)!;
     assert.ok(end.type === 'error' && end.error.code === 'interrupted', JSON.stringify(end));
-    assert.equal(dropped.length, 1);
+    await until('o modelo ser largado', () => dropped.some(question => question.includes('demora um')));
     assert.deepEqual(await saved(second, token, conversation_id), ['demora um', 'pergunta nova', 'resposta nova']);
   });
   await t.test('o que a IA já tinha criado continua dito na conversa', async () => {
