@@ -6,8 +6,15 @@ import { repairVoiceFiles } from './voice-repair';
 
 /** `failed`: nenhuma frase saiu, use a voz do navegador; `stopped`: alguém interrompeu. */
 export type SpeechOutcome = 'done' | 'stopped' | 'failed';
+/** Uma frase, ou o que falta dela: `from` é o segundo em que ela começa a tocar. */
+interface Piece { buffer: AudioBuffer; from: number }
+interface Playing extends Piece { source: AudioBufferSourceNode; at: number }
 interface Speech {
-  id: number; total: number; received: number; playUntil: number; sources: AudioBufferSourceNode[];
+  id: number; total: number; received: number; playUntil: number; playing: Playing[];
+  /** em espera (`hold`): o que ainda vai tocar */
+  waiting: Piece[];
+  /** a última frase já veio, ou falhou */
+  complete: boolean;
   timeout: ReturnType<typeof setTimeout>; finish(outcome: SpeechOutcome): void;
 }
 export interface MouthHandlers { onChange?(): void; onProgress?(progress: DownloadProgress): void }
@@ -22,6 +29,7 @@ export class Mouth {
   private worker: Worker | null = null;
   private speech: Speech | null = null;
   private lastId = 0;
+  private held = false;
   /** apagando os arquivos estragados: abrir agora leria a mesma cópia */
   private repairing = false;
 
@@ -47,7 +55,7 @@ export class Mouth {
     const id = ++this.lastId;
     return new Promise(resolve => {
       const speech: Speech = {
-        id, total: sentences.length, received: 0, playUntil: 0, sources: [],
+        id, total: sentences.length, received: 0, playUntil: 0, playing: [], waiting: [], complete: false,
         timeout: setTimeout(() => { console.warn('voz: o Paradee não respondeu em 25 s'); this.send({ type: 'cancel', id }); speech.finish('failed'); }, TIMEOUT_MS),
         finish: outcome => {
           if (this.speech !== speech) return;
@@ -62,19 +70,42 @@ export class Mouth {
   }
   private audio: VoiceAudio | null = null;
 
-  /** Para na hora, com um fade curtinho para não estalar. */
+  /** Para na hora e joga fora o que ainda ia tocar. */
   silence(): void {
-    const { speech, audio } = this;
-    if (!speech || !audio) return;
-    if (speech.sources.length) {
-      const now = audio.context.currentTime, { gain } = audio.voice;
-      gain.cancelScheduledValues(now);
-      gain.setTargetAtTime(0, now, 0.015);
-      for (const source of speech.sources) { source.onended = null; try { source.stop(now + 0.07); } catch { /* já tinha acabado */ } }
-      gain.setValueAtTime(1, now + 0.09);
-    }
+    this.held = false;
+    const { speech } = this;
+    if (!speech) return;
+    this.cut(speech);
     this.send({ type: 'cancel', id: speech.id });
     speech.finish('stopped');
+  }
+  /** Para na hora, mas guarda o que falta: alguém começou a falar, e ainda não se sabe se é a pessoa. Depois disso, `silence` ou `release`. */
+  hold(): void {
+    if (this.held) return;
+    this.held = true;
+    const { speech, audio } = this;
+    if (!speech || !audio) return;
+    const now = audio.context.currentTime;
+    speech.waiting = this.cut(speech).map(({ buffer, from, at }) => ({ buffer, from: from + Math.max(0, now - at) }));
+  }
+  /** Não era a pessoa: continua de onde parou. */
+  release(): void {
+    if (!this.held) return;
+    this.held = false;
+    const { speech } = this;
+    if (speech) for (const piece of speech.waiting.splice(0)) this.schedule(speech, piece);
+  }
+  /** Um fade curtinho, para não estalar. Devolve o que estava tocando ou na fila. */
+  private cut(speech: Speech): Playing[] {
+    const { audio } = this, playing = speech.playing.splice(0);
+    if (!audio || !playing.length) return playing;
+    const now = audio.context.currentTime, { gain } = audio.voice;
+    gain.cancelScheduledValues(now);
+    gain.setTargetAtTime(0, now, 0.015);
+    for (const { source } of playing) { source.onended = null; try { source.stop(now + 0.07); } catch { /* já tinha acabado */ } }
+    gain.setValueAtTime(1, now + 0.09);
+    speech.playUntil = now + 0.1;
+    return playing;
   }
 
   private send(command: MouthCommand): void { this.worker?.postMessage(command); }
@@ -100,7 +131,7 @@ export class Mouth {
       case 'audio': return this.play(event);
       case 'sayError':
         console.warn('voz: frase não saiu:', event.message);
-        if (this.speech?.id === event.id && event.i === this.speech.total - 1) this.finishAfterAudio(this.speech);
+        if (this.speech?.id === event.id) this.received(this.speech, event.i);
     }
   }
 
@@ -110,19 +141,27 @@ export class Mouth {
     if (!speech || speech.id !== id || !audio) return;
     speech.received++;
     clearTimeout(speech.timeout);
-    const { context } = audio, buffer = context.createBuffer(1, samples.length, sr), source = context.createBufferSource();
+    const buffer = audio.context.createBuffer(1, samples.length, sr);
     buffer.copyToChannel(samples, 0);
-    source.buffer = buffer;
-    source.connect(audio.voice);
-    const at = Math.max(context.currentTime + 0.03, speech.playUntil);
-    source.start(at);
-    speech.playUntil = at + buffer.duration;
-    speech.sources.push(source);
-    if (i === speech.total - 1) source.onended = () => speech.finish('done');
+    if (this.held) speech.waiting.push({ buffer, from: 0 }); else this.schedule(speech, { buffer, from: 0 });
+    this.received(speech, i);
   }
-  /** A última frase falhou: termina quando as que saíram acabarem de tocar. */
-  private finishAfterAudio(speech: Speech): void {
-    if (!speech.received || !this.audio) return speech.finish('failed');
-    setTimeout(() => speech.finish('done'), Math.max(0, (speech.playUntil - this.audio.context.currentTime) * 1000));
+  private schedule(speech: Speech, { buffer, from }: Piece): void {
+    const { context, voice } = this.audio!, source = context.createBufferSource(), at = Math.max(context.currentTime + 0.03, speech.playUntil), piece = { buffer, from, source, at };
+    source.buffer = buffer;
+    source.connect(voice);
+    source.start(at, from);
+    speech.playUntil = at + buffer.duration - from;
+    speech.playing.push(piece);
+    source.onended = () => { speech.playing.splice(speech.playing.indexOf(piece), 1); this.finishIfOver(speech); };
+  }
+  /** A frase `i` veio, ou falhou. */
+  private received(speech: Speech, i: number): void {
+    speech.complete ||= i === speech.total - 1;
+    this.finishIfOver(speech);
+  }
+  /** Termina quando as que saíram acabarem de tocar, mesmo que a última tenha falhado. */
+  private finishIfOver({ complete, playing, waiting, received, finish }: Speech): void {
+    if (complete && !playing.length && !waiting.length) finish(received ? 'done' : 'failed');
   }
 }
