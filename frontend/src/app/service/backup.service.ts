@@ -7,6 +7,7 @@ import { StateService } from './state.service';
 import { ToastService } from './toast.service';
 import { type Backup, backupFiles } from '../core/backup-files';
 import { today } from '../core/dates';
+import { download } from '../core/files';
 import { plural } from '../core/format';
 import { LOCALE } from '../core/i18n/language';
 import { createZip, readFromZip } from '../core/zip';
@@ -29,11 +30,8 @@ export class BackupService {
     try {
       const backup = await this.read();
       if (!backup) return;
-      const link = document.createElement('a'), count = backup.tables.notes?.length ?? 0;
-      link.href = URL.createObjectURL(await createZip(backupFiles(backup)));
-      link.download = `sigo-backup-${today()}.zip`;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+      const count = backup.tables.notes?.length ?? 0;
+      download(await createZip(backupFiles(backup)), `sigo-backup-${today()}.zip`);
       this.toast.show(`Backup salvo: todos os dados${count ? ` e ${count} ${plural(count, 'nota', 'notas')} em .md` : ''}`);
     } catch (error) { this.toast.error(error); }
   }

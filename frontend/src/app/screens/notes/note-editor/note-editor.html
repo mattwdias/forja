@@ -3,6 +3,8 @@
   <div class="row">
     <span class="tiny dim">{{ !notes.dirty() ? 'salvo' : connection.lost() ? 'por salvar' : 'salvando…' }}</span>
     <button class="iconbtn" (click)="toggleFull()" [title]="full() ? 'Sair da tela cheia (Esc)' : 'Tela cheia'" [attr.aria-label]="full() ? 'Sair da tela cheia' : 'Tela cheia'"><sigo-icon [name]="full() ? 'shrink' : 'expand'" [size]="16" /></button>
+    <button class="iconbtn" (click)="copy()" [disabled]="!text().trim()" title="Copiar o Markdown" aria-label="Copiar o Markdown"><sigo-icon name="copy" [size]="16" /></button>
+    <button class="iconbtn" (click)="download()" [disabled]="!text().trim()" title="Baixar em .md" aria-label="Baixar em .md"><sigo-icon name="download" [size]="16" /></button>
     <button class="iconbtn nf-hide" [class.acc]="note().pinned" (click)="notes.togglePin()" [title]="note().pinned ? 'Desafixar' : 'Fixar no topo'"><sigo-icon name="pin" [size]="16" /></button>
     <button class="iconbtn nf-hide" [class.acc]="note().hidden" (click)="notes.toggleHidden()" [title]="note().hidden ? 'Tirar do cofre' : 'Guardar no cofre (some do mapa, da busca e da IA)'" [attr.aria-label]="note().hidden ? 'Tirar do cofre' : 'Guardar no cofre'"><sigo-icon name="lock" [size]="16" /></button>
     <button class="iconbtn nf-hide" (click)="remove()" title="Apagar"><sigo-icon name="trash" [size]="16" /></button>
