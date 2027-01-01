@@ -44,6 +44,10 @@ Por escrito é igual, sem os passos 1, 2, 6 e 7. **O áudio não sai do aparelho
 | Regras, contas e dados | AWS (ou o seu computador) | Node + Express em 3 Lambdas, DynamoDB (no computador, SQLite) |
 | Inteligência | PC próprio, com RTX 5060 Ti de 16 GB e 32 GB de RAM | Qwen4-35B-A3B em 3 bits no Basalt; a AWS chega nele pela Tailscale, com senha |
 
+**Na AWS, hoje:**
+
+[![Arquitetura do Sigo na AWS](docs/img/arquitetura-aws.svg)](docs/ARQUITETURA.md)
+
 **Quando falta alguma coisa:**
 
 - **PC do modelo desligado:** o Sigo avisa que está sem a IA e continua atendendo pedidos simples ("me lembra de pagar a conta amanhã às 9h", "como está meu dia"). As telas funcionam normalmente.

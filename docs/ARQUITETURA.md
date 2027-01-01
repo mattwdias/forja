@@ -4,7 +4,15 @@ Como o Sigo está montado na AWS, como as partes se dividem e por que cada escol
 
 O código é o mesmo do computador. Na nuvem só mudam três coisas: quem entrega o site (S3 e CloudFront em vez do Express), onde o backend roda (Lambda em vez de um processo ligado) e onde os dados ficam (DynamoDB em vez do arquivo SQLite).
 
-## Visão geral
+## Como está no ar hoje
+
+![Arquitetura do Sigo na AWS: navegador, API Gateway, 3 Lambdas, DynamoDB, SES, SSM, CloudWatch Logs, S3, Budgets, o deploy pelo GitHub e o modelo de IA no PC do dono](img/arquitetura-aws.svg)
+
+Conferido na conta em 31/12/2026. Mudou a infraestrutura? Atualize também esta imagem (`docs/img/arquitetura-aws.svg`, que se edita como texto).
+
+## O desenho completo, com CloudFront
+
+É o que a pilha monta com `EnableCdn=true`. Hoje ele está desligado ([por quê](#estado-hoje-26122026)).
 
 ```mermaid
 flowchart LR

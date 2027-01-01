@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1290 760" width="1290" height="760" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-labelledby="titulo">
+<title id="titulo">Arquitetura do Sigo na AWS: navegador, API Gateway, três Lambdas, DynamoDB, SES, SSM, CloudWatch Logs, S3, Budgets, o deploy pelo GitHub e o modelo de IA no PC do dono</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4b5563"/></marker></defs>
+<rect width="1290" height="760" rx="16" fill="#fff"/>
+<text x="30" y="40" font-size="22" font-weight="700" fill="#1f2937" text-anchor="start">Sigo na AWS</text>
+<text x="30" y="62" font-size="13" font-weight="400" fill="#6b7280" text-anchor="start">Como está no ar hoje: sem CloudFront, o site sai da Lambda</text>
+<rect x="280" y="84" width="730" height="650" rx="14" fill="#f8fafc" stroke="#232f3e" stroke-width="1.5" />
+<text x="296" y="109" font-size="13.5" font-weight="600" fill="#232f3e" text-anchor="start">AWS · sa-east-1 (São Paulo)</text>
+<rect x="545" y="120" width="225" height="420" rx="14" fill="#fff7ed" stroke="#ed7100" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="561" y="145" font-size="13.5" font-weight="600" fill="#ed7100" text-anchor="start">3 Lambdas, o mesmo pacote</text>
+<rect x="30" y="270" width="190" height="100" rx="10" fill="#fff" stroke="#d1d5db"/><path d="M40 270a10 10 0 0 0-10 10v80a10 10 0 0 0 10 10z" fill="#4d6bfe"/>
+<text x="52" y="308.0" font-size="14.5" font-weight="600" fill="#1f2937" text-anchor="start">Navegador / PWA</text>
+<text x="52" y="326.0" font-size="12.5" font-weight="400" fill="#6b7280" text-anchor="start">celular e computador</text>
+<text x="52" y="343.0" font-size="12.5" font-weight="400" fill="#6b7280" text-anchor="start">ouvir e falar rodam aqui</text>
+<rect x="30" y="455" width="190" height="84" rx="10" fill="#fff" stroke="#d1d5db"/><path d="M40 455a10 10 0 0 0-10 10v64a10 10 0 0 0 10 10z" fill="#6b7280"/>
+<text x="52" y="485.0" font-size="14.5" font-weight="600" fill="#1f2937" text-anchor="start">Hugging Face, jsDelivr</text>
+<text x="52" y="503.0" font-size="12.5" font-weight="400" fill="#6b7280" text-anchor="start">modelos de voz, direto</text>
+<text x="52" y="520.0" font-size="12.5" font-weight="400" fill="#6b7280" text-anchor="start">para o aparelho</text>
+<rect x="310" y="270" width="175" height="100" rx="10" fill="#fff" stroke="#d1d5db"/><path d="M320 270a10 10 0 0 0-10 10v80a10 10 0 0 0 10 10z" fill="#8c4fff"/>
+<text x="332" y="308.0" font-size="14.5" font-weight="600" fill="#1f2937" text-anchor="start">API Gateway</text>
+<text x="332" y="326.0" font-size="12.5" font-weight="400" fill="#6b7280" text-anchor="start">REST forja-api</text>
+<text x="332" y="343.0" font-size="12.5" font-weight="400" fill="#6b7280" text-anchor="start">até 20 chamadas/s</text>
+<rect x="565" y="160" width="185" height="96" rx="10" fill="#fff" stroke="#d1d5db"/><path d="M575 160a10 10 0 0 0-10 10v76a10 10 0 0 0 10 10z" fill="#ed7100"/>
+<text x="587" y="196.0" font-size="14.5" font-weight="600" fill="#1f2937" text-anchor="start">forja-backend-app</text>
+<text x="587" y="214.0" font-size="12.5" font-weight="400" fill="#6b7280" text-anchor="start">site e todas as telas</text>
+<text x="587" y="231.0" font-size="12.5" font-weight="400" fill="#6b7280" text-anchor="start">512 MB · 30 s</text>
+<rect x="565" y="284" width="185" height="96" rx="10" fill="#fff" stroke="#d1d5db"/><path d="M575 284a10 10 0 0 0-10 10v76a10 10 0 0 0 10 10z" fill="#ed7100"/>
+<text x="587" y="320.0" font-size="14.5" font-weight="600" fill="#1f2937" text-anchor="start">…-assistant</text>
+<text x="587" y="338.0" font-size="12.5" font-weight="400" fill="#6b7280" text-anchor="start">chat e lembretes</text>
+<text x="587" y="355.0" font-size="12.5" font-weight="400" fill="#6b7280" text-anchor="start">512 MB · 300 s</text>
+<rect x="565" y="408" width="185" height="96" rx="10" fill="#fff" stroke="#d1d5db"/><path d="M575 408a10 10 0 0 0-10 10v76a10 10 0 0 0 10 10z" fill="#ed7100"/>
+<text x="587" y="444.0" font-size="14.5" font-weight="600" fill="#1f2937" text-anchor="start">…-voice</text>
+<text x="587" y="462.0" font-size="12.5" font-weight="400" fill="#6b7280" text-anchor="start">texto em fonemas</text>
+<text x="587" y="479.0" font-size="12.5" font-weight="400" fill="#6b7280" text-anchor="start">1024 MB · 60 s</text>
+<rect x="820" y="120" width="165" height="76" rx="10" fill="#fff" stroke="#d1d5db"/><path d="M830 120a10 10 0 0 0-10 10v56a10 10 0 0 0 10 10z" fill="#4d6bfe"/>
+<text x="842" y="154.5" font-size="14.5" font-weight="600" fill="#1f2937" text-anchor="start">DynamoDB</text>
+<text x="842" y="172.5" font-size="12.5" font-weight="400" fill="#6b7280" text-anchor="start">forja-data · 25/25</text>
+<rect x="820" y="216" width="165" height="76" rx="10" fill="#fff" stroke="#d1d5db"/><path d="M830 216a10 10 0 0 0-10 10v56a10 10 0 0 0 10 10z" fill="#e7157b"/>
+<text x="842" y="250.5" font-size="14.5" font-weight="600" fill="#1f2937" text-anchor="start">SES</text>
+<text x="842" y="268.5" font-size="12.5" font-weight="400" fill="#6b7280" text-anchor="start">e-mails da conta</text>
+<rect x="820" y="372" width="165" height="76" rx="10" fill="#fff" stroke="#d1d5db"/><path d="M830 372a10 10 0 0 0-10 10v56a10 10 0 0 0 10 10z" fill="#e7157b"/>
+<text x="842" y="406.5" font-size="14.5" font-weight="600" fill="#1f2937" text-anchor="start">SSM</text>
+<text x="842" y="424.5" font-size="12.5" font-weight="400" fill="#6b7280" text-anchor="start">segredos e ajustes</text>
+<rect x="820" y="464" width="165" height="76" rx="10" fill="#fff" stroke="#d1d5db"/><path d="M830 464a10 10 0 0 0-10 10v56a10 10 0 0 0 10 10z" fill="#e7157b"/>
+<text x="842" y="498.5" font-size="14.5" font-weight="600" fill="#1f2937" text-anchor="start">CloudWatch Logs</text>
+<text x="842" y="516.5" font-size="12.5" font-weight="400" fill="#6b7280" text-anchor="start">guarda 14 dias</text>
+<rect x="1070" y="272" width="195" height="120" rx="10" fill="#fff" stroke="#d1d5db"/><path d="M1080 272a10 10 0 0 0-10 10v100a10 10 0 0 0 10 10z" fill="#6b7280"/>
+<text x="1092" y="311.5" font-size="14.5" font-weight="600" fill="#1f2937" text-anchor="start">PC do dono</text>
+<text x="1092" y="329.5" font-size="12.5" font-weight="400" fill="#6b7280" text-anchor="start">Qwen4-35B-A3B</text>
+<text x="1092" y="346.5" font-size="12.5" font-weight="400" fill="#6b7280" text-anchor="start">no Basalt (RTX 5060 Ti)</text>
+<text x="1092" y="363.5" font-size="12.5" font-weight="400" fill="#6b7280" text-anchor="start">fora da AWS</text>
+<rect x="30" y="620" width="190" height="84" rx="10" fill="#fff" stroke="#d1d5db"/><path d="M40 620a10 10 0 0 0-10 10v64a10 10 0 0 0 10 10z" fill="#111827"/>
+<text x="52" y="658.5" font-size="14.5" font-weight="600" fill="#1f2937" text-anchor="start">GitHub Actions</text>
+<text x="52" y="676.5" font-size="12.5" font-weight="400" fill="#6b7280" text-anchor="start">a cada merge na main</text>
+<rect x="310" y="620" width="175" height="84" rx="10" fill="#fff" stroke="#d1d5db"/><path d="M320 620a10 10 0 0 0-10 10v64a10 10 0 0 0 10 10z" fill="#dd344c"/>
+<text x="332" y="650.0" font-size="14.5" font-weight="600" fill="#1f2937" text-anchor="start">IAM (OIDC)</text>
+<text x="332" y="668.0" font-size="12.5" font-weight="400" fill="#6b7280" text-anchor="start">forja-github-deploy</text>
+<text x="332" y="685.0" font-size="12.5" font-weight="400" fill="#6b7280" text-anchor="start">sem chave guardada</text>
+<rect x="565" y="620" width="185" height="84" rx="10" fill="#fff" stroke="#d1d5db"/><path d="M575 620a10 10 0 0 0-10 10v64a10 10 0 0 0 10 10z" fill="#3f8624"/>
+<text x="587" y="650.0" font-size="14.5" font-weight="600" fill="#1f2937" text-anchor="start">S3</text>
+<text x="587" y="668.0" font-size="12.5" font-weight="400" fill="#6b7280" text-anchor="start">releases/: pacotes das</text>
+<text x="587" y="685.0" font-size="12.5" font-weight="400" fill="#6b7280" text-anchor="start">Lambdas, 14 dias</text>
+<rect x="820" y="620" width="165" height="84" rx="10" fill="#fff" stroke="#d1d5db"/><path d="M830 620a10 10 0 0 0-10 10v64a10 10 0 0 0 10 10z" fill="#e7157b"/>
+<text x="842" y="650.0" font-size="14.5" font-weight="600" fill="#1f2937" text-anchor="start">Budgets</text>
+<text x="842" y="668.0" font-size="12.5" font-weight="400" fill="#6b7280" text-anchor="start">avisa por e-mail</text>
+<text x="842" y="685.0" font-size="12.5" font-weight="400" fill="#6b7280" text-anchor="start">perto de US$ 1/mês</text>
+<path d="M220 320H304" fill="none" stroke="#4b5563" stroke-width="1.7" marker-end="url(#a)"  />
+<text x="250" y="310" font-size="12" font-weight="500" fill="#4b5563" text-anchor="middle">HTTPS</text>
+<path d="M125 455V376" fill="none" stroke="#4b5563" stroke-width="1.7" marker-end="url(#a)"  />
+<path d="M485 320H525V208H559" fill="none" stroke="#4b5563" stroke-width="1.7" marker-end="url(#a)"  />
+<path d="M485 320H559" fill="none" stroke="#4b5563" stroke-width="1.7" marker-end="url(#a)"  />
+<path d="M525 320V456H559" fill="none" stroke="#4b5563" stroke-width="1.7" marker-end="url(#a)"  />
+<path d="M770 158H814" fill="none" stroke="#4b5563" stroke-width="1.7" marker-end="url(#a)" marker-start="url(#a)" />
+<path d="M750 240H814" fill="none" stroke="#4b5563" stroke-width="1.7" marker-end="url(#a)"  />
+<path d="M814 410H776" fill="none" stroke="#4b5563" stroke-width="1.7" marker-end="url(#a)"  />
+<path d="M770 502H814" fill="none" stroke="#4b5563" stroke-width="1.7" marker-end="url(#a)"  stroke-dasharray="5 4"/>
+<path d="M750 332H1064" fill="none" stroke="#4b5563" stroke-width="1.7" marker-end="url(#a)"  />
+<text x="905" y="324" font-size="12" font-weight="500" fill="#4b5563" text-anchor="middle">Tailscale Funnel, com senha</text>
+<path d="M220 662H304" fill="none" stroke="#4b5563" stroke-width="1.7" marker-end="url(#a)"  />
+<path d="M485 662H559" fill="none" stroke="#4b5563" stroke-width="1.7" marker-end="url(#a)"  />
+<text x="522" y="652" font-size="12" font-weight="500" fill="#4b5563" text-anchor="middle">zip</text>
+<path d="M657 620V546" fill="none" stroke="#4b5563" stroke-width="1.7" marker-end="url(#a)"  />
+<text x="667" y="588" font-size="12" font-weight="500" fill="#4b5563" text-anchor="start">código das 3</text>
+<path d="M397 620V376" fill="none" stroke="#4b5563" stroke-width="1.7" marker-end="url(#a)"  />
+<text x="389" y="500" font-size="12" font-weight="500" fill="#4b5563" text-anchor="end">rotas</text>
+</svg>
