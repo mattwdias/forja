@@ -27,7 +27,7 @@ São três apps, cada um com repositório, publicação e endereço próprios, e
 
 | App | Repositório | O que recebe do Sigo |
 |---|---|---|
-| **Sigo** (este) | `forja` | é o dono das contas e dos dados |
+| **Sigo** (este) | `sigo` | é o dono das contas e dos dados |
 | **Sigo Companion** (só chat e voz) | `sigo-companion` | um token que só alcança as rotas marcadas com `apps: ['companion']` |
 | **Teacher** (inglês por voz) | `teacher` | só id, nome e e-mail, sem token |
 
@@ -42,7 +42,7 @@ São três apps, cada um com repositório, publicação e endereço próprios, e
 - **O repositório é público.** Nada de chave, número de conta, e-mail ou dado pessoal em código, doc, teste ou commit. Segredos: `.env` na raiz (computador) e SSM `/forja/env/*` (nuvem).
 - `backend/import/` (notas e fotos pessoais) e `backend/data/` ficam fora do git: não leia, não publique, não use em teste.
 - **Custo zero na AWS:** uma tabela DynamoDB, provisionada 25/25. Nada de on-demand, tabela nova, EC2, RDS, NAT ou API Gateway HTTP.
-- **"forja" é o nome interno antigo e fica** (repositório, recursos da AWS, `FORJA_*`, `forja.token`, `X-Forja-Origin`, `forja.db`): trocar desloga todos e recria recursos com dados. Para a pessoa, o nome é sempre **Sigo** (masculino).
+- **"forja" é o nome interno antigo e fica** (recursos da AWS, `FORJA_*`, `forja.token`, `X-Forja-Origin`, `forja.db`): trocar desloga todos e recria recursos com dados. Para a pessoa, o nome é sempre **Sigo** (masculino).
 - Textos do app, docs, comentários e commits em **português do Brasil**; código, rotas, campos JSON e códigos de erro em **inglês**.
 - **Notas privadas:** a tag `privada` nunca chega à IA (`PUBLIC_NOTES` em `ai/tools.ts`). Nota no cofre (`hidden=1`) não aparece em lugar nenhum: consulta nova à tabela `notes` leva `AND hidden=0`.
 - **O endereço público do servidor do modelo, o IP do PC e a senha não entram no repositório.** Ficam só no SSM e no PC.
