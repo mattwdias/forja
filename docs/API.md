@@ -1205,6 +1205,7 @@ curl -s -X DELETE "$BASE/api/vision-board/ID" \
 | `PATCH` | `/api/videos/categories/:id` | Renomeia ou reposiciona uma categoria. |
 | `DELETE` | `/api/videos/categories/:id` | Apaga a categoria, seus canais e vídeos guardados (favoritos também). |
 | `POST` | `/api/videos/channels` | Adiciona um canal do YouTube a uma categoria e já busca os vídeos. Aceita o ID UC… ou um link youtube.com/channel/UC… |
+| `PATCH` | `/api/videos/channels/:id` | Leva um canal para outra categoria, com os vídeos, os vistos e os favoritos dele. |
 | `DELETE` | `/api/videos/channels/:id` | Remove um canal e os vídeos guardados dele. |
 | `POST` | `/api/videos/refresh` | Busca os vídeos novos e os Shorts dos canais (RSS do YouTube, até 15 por canal por vez; o arquivo vai acumulando). Sem corpo, busca em todos; com older_than_hours, só nos que estão há mais que isso sem busca. |
 | `GET` | `/api/videos/feed` | Os vídeos mais recentes de cada canal (padrão 15 por canal), sem os já vistos. Filtre por categoria. |
@@ -1263,6 +1264,15 @@ curl -s -X POST "$BASE/api/videos/channels" \
   -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"category_id":"ID_DA_CATEGORIA","youtube_channel":"UCiKhN0fi01tPKjK5tweGL2Q","name":"Rafael Gratta"}'
+```
+
+**PATCH /api/videos/channels/:id** — Leva um canal para outra categoria, com os vídeos, os vistos e os favoritos dele.
+
+```bash
+curl -s -X PATCH "$BASE/api/videos/channels/ID" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"category_id":"ID_DA_CATEGORIA"}'
 ```
 
 **DELETE /api/videos/channels/:id** — Remove um canal e os vídeos guardados dele.

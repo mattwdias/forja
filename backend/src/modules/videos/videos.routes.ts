@@ -27,6 +27,10 @@ route('POST', '/api/videos/channels', {
   body: { category_id: 'ID_DA_CATEGORIA', youtube_channel: 'UCiKhN0fi01tPKjK5tweGL2Q', name: 'Rafael Gratta' },
 }, ({ user, body }) => videos.addChannel(user, read(body, { category_id: required(text), youtube_channel: required(text), name: text })));
 
+route('PATCH', '/api/videos/channels/:id', {
+  tag: 'Videos', summary: 'Leva um canal para outra categoria, com os vídeos, os vistos e os favoritos dele.', body: { category_id: 'ID_DA_CATEGORIA' },
+}, ({ user, params, body }) => videos.moveChannel(user, params.id, read(body, { category_id: required(text) }).category_id));
+
 route('DELETE', '/api/videos/channels/:id', { tag: 'Videos', summary: 'Remove um canal e os vídeos guardados dele.' }, ({ user, params }) => videos.destroy('video_channels', user, params.id));
 
 route('POST', '/api/videos/refresh', {

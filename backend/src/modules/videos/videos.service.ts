@@ -133,6 +133,13 @@ export async function addChannel(user: User, { category_id, youtube_channel, nam
   return { id, name: owned('video_channels', id, user).name, youtube_channel_id: channelId, ...result };
 }
 
+/** Os vídeos são do canal, então vão junto sem mudar nada neles. */
+export function moveChannel(user: User, id: string, categoryId: string) {
+  const channel = owned('video_channels', id, user), category = owned('video_categories', categoryId, user);
+  update('video_channels', channel.id, { category_id: category.id });
+  return { id: channel.id, name: channel.name, category_id: category.id };
+}
+
 /** Busca o que há de novo num canal. Se o YouTube falhar, guarda o erro no canal e segue. */
 async function refreshChannel(user: User, channel: VideoChannelRow) {
   try {
