@@ -1,5 +1,7 @@
 <sigo-page-head eyebrow="Externalizar pensamento · registrar a vida" heading="Seu diário" tips="diary">
+  <!-- IA DESLIGADA (FORJA_AI, em backend/src/config.ts): ler foto precisa dela
   @if (canScan()) { <button class="btn" (click)="write(today(), true)" title="Foto de uma página do seu diário de papel: a IA transcreve no diário de hoje"><sigo-icon name="image" [size]="16" /> Escanear</button> }
+  -->
   <button class="btn pri" (click)="write(today())"><sigo-icon name="edit" [size]="16" /> {{ mine() ? 'Editar hoje' : 'Escrever hoje' }}</button>
 </sigo-page-head>
 

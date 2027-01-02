@@ -30,7 +30,9 @@ export const routes: Routes = [
   { path: 'finance', loadComponent: () => import('./screens/finance/finance').then(m => m.Finance) },
   { path: 'videos', loadComponent: () => import('./screens/videos/videos').then(m => m.Videos) },
   { path: 'profile', loadComponent: () => import('./screens/profile/profile').then(m => m.Profile) },
-  { path: 'personas', loadComponent: () => import('./screens/personas/personas').then(m => m.Personas) },
+  // PERSONAS DESLIGADAS: fora da tela por decisão do dono. Para religar, tire do comentário tudo que está marcado assim (e em frontend/test/ui.py),
+  // ligue a IA (FORJA_AI=on) e religue no Companion.
+  // { path: 'personas', loadComponent: () => import('./screens/personas/personas').then(m => m.Personas) },
   { path: 'connect', canActivate: [connectGuard], children: none },
   { path: 'assistant', canActivate: [openAssistant], children: none },
   ...['confirm-email', 'reset-password', 'confirm-new-email'].map(path => ({ path, canActivate: [emailLinkGuard], children: none })),

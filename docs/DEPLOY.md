@@ -95,7 +95,8 @@ aws ssm put-parameter --name /forja/env/FORJA_LLM_KEY --type SecureString --valu
 | `FORJA_PUBLIC_URL` | endereço do site: vai nos links dos e-mails, e a biometria fica presa a ele (mudou o endereço, cada pessoa cadastra de novo) |
 | `FORJA_APP_COMPANION_URL`, `FORJA_APP_TEACHER_URL` | endereços do Sigo Companion e do Teacher, com a barra no fim: é o que os põe em **… → Extensões** e deixa entrar com a conta do Sigo |
 | `FORJA_MAIL_FROM` | remetente dos e-mails (verificado no SES). Sem ele, cadastro não pede confirmação e "esqueci a senha" fica desligado |
-| `FORJA_LLM_KEY` | liga a IA do assistente: a senha do servidor do modelo ou a chave do OpenRouter |
+| `FORJA_AI` | `on` liga a IA do assistente. Sem ele, o Sigo não usa as de baixo, mas o Teacher usa: não apague |
+| `FORJA_LLM_KEY` | a IA do assistente: a senha do servidor do modelo ou a chave do OpenRouter |
 | `FORJA_LLM_URL`, `FORJA_LLM_MODEL`, `FORJA_LLM_REASONING` | outro servidor de IA, o modelo e quanto ele pensa antes de responder (`low` por padrão) |
 
 **SES em sandbox.** Toda conta começa em sandbox: só envia para endereços verificados. Para duas pessoas, basta verificar os dois e-mails (`SES_VERIFY="voce@x.com mae@y.com"` no bootstrap; cada um clica no link que a AWS manda). Para qualquer pessoa, peça a saída do sandbox no console do SES (Account dashboard → Request production access).

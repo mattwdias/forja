@@ -9,7 +9,7 @@ import { today, type User } from '../game/user.ts';
 import { addXp, hasXp, levelOf, progressOf, totalXp, xpOnDay, type XpContext } from '../game/xp.ts';
 import { dayKey, isDay, isMonth, nowHM } from '../lib/dates.ts';
 import { isEn } from '../lib/lang.ts';
-import { keysOf, plain, sum, uid } from '../lib/util.ts';
+import { keysOf, sum, uid } from '../lib/util.ts';
 import { describeWhen, parseWhen } from '../lib/when.ts';
 import { entryOn, writeText } from '../modules/diary/diary.service.ts';
 import { goalDto, goalSummary } from '../modules/goals/goals.service.ts';
@@ -121,9 +121,7 @@ const TOOLS = {
     matches(args.query, rowsOf('notes', user, PUBLIC_NOTES), note => `${note.title} ${note.title} ${note.body}`).slice(0, 5)
       .map(({ id, title, folder, body }) => ({ id, title, folder, snippet: snippet(body, args.query) }))),
   read_note: query('notes', 'Lê uma nota inteira pelo título.', { title: required('título ou parte dele') }, ({ user }, args) => {
-    // a privada só abre para quem diz o título inteiro
-    const readable = rowsOf('notes', user, 'AND hidden=0').filter(row => !row.tags.includes('"privada"') || plain(args.title).includes(plain(row.title)));
-    const note = bestMatch(args.title, readable, row => row.title);
+    const note = bestMatch(args.title, rowsOf('notes', user, PUBLIC_NOTES), row => row.title);
     return note ? { found: true as const, id: note.id, title: note.title, body: note.body.slice(0, MAX_NOTE) } : { found: false as const };
   }),
   create_note: action('notes', 'Cria uma nota (ideias, rascunhos). Vai para a pasta "Ideias" se não disser outra.', {

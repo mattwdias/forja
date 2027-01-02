@@ -1,13 +1,13 @@
 import { Component, computed, inject, output } from '@angular/core';
-import { RouterLink } from '@angular/router';
+// import { RouterLink } from '@angular/router';
 import { PERSONA_STARTERS } from '../../../../model/assistant-labels';
 import { PersonaService } from '../../../../service/persona.service';
 import { StateService } from '../../../../service/state.service';
-import { Icon } from '../../../../ui/icon/icon';
+// import { Icon } from '../../../../ui/icon/icon';
 import { HomeChatService } from '../home-chat.service';
 
 /** Conversa vazia: com quem falar e por onde começar. */
-@Component({ selector: 'sigo-chat-welcome', imports: [Icon, RouterLink], templateUrl: './chat-welcome.html', host: { class: 'as-empty' } })
+@Component({ selector: 'sigo-chat-welcome', /* imports: [Icon, RouterLink], */ templateUrl: './chat-welcome.html', host: { class: 'as-empty' } })
 export class ChatWelcome {
   readonly suggested = output<string>();
   readonly personaChosen = output();

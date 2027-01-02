@@ -73,7 +73,7 @@ export class HomeChatService {
     this.loadLists();
   }
   private loadLists(): void {
-    this.personas.load().catch(() => undefined);
+    // PERSONAS DESLIGADAS: this.personas.load().catch(() => undefined);
     this.assistant.info().then(info => this.aiConnected.set(info.ai_connected)).catch(() => undefined);
     void this.loadConversations();
   }
@@ -83,9 +83,9 @@ export class HomeChatService {
   talkTo(persona: string | null): void { this.startNew(); this.chosenPersona.set(persona); this.open.set(true); }
   /** A conversa nova continua com a mesma persona. */
   startNew(): void {
-    const persona = this.persona();
+    // PERSONAS DESLIGADAS: const persona = this.persona();
     this.leave();
-    this.chosenPersona.set(persona && !persona.deleted ? persona.id : null);
+    this.chosenPersona.set(null); // persona && !persona.deleted ? persona.id : null
     this.conversationId.set(null);
     this.messages.set([]);
   }

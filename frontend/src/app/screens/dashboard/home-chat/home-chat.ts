@@ -10,7 +10,7 @@ import { ChatAvatar } from './chat-avatar';
 import { ChatMessageView } from './chat-message/chat-message';
 import { ChatWelcome } from './chat-welcome/chat-welcome';
 import { HomeChatService } from './home-chat.service';
-import { PersonaMenu } from './persona-menu/persona-menu';
+// import { PersonaMenu } from './persona-menu/persona-menu';
 
 const MAX_INPUT_HEIGHT = 140, SLIDE_MS = 520;
 
@@ -20,7 +20,7 @@ const MAX_INPUT_HEIGHT = 140, SLIDE_MS = 520;
  */
 @Component({
   selector: 'sigo-home-chat',
-  imports: [ChatAvatar, ChatMessageView, ChatWelcome, Icon, PersonaMenu, VoiceMode],
+  imports: [ChatAvatar, ChatMessageView, ChatWelcome, Icon, /* PersonaMenu, */ VoiceMode],
   templateUrl: './home-chat.html',
   styleUrl: './home-chat.scss',
   encapsulation: ViewEncapsulation.None,

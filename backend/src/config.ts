@@ -36,7 +36,11 @@ export const config = {
   mailFrom: (env.FORJA_MAIL_FROM || '').trim(),
 
   llm: {
-    enabled: !!(env.FORJA_LLM_KEY || env.FORJA_LLM_URL),
+    /**
+     * DESLIGADA por decisão do dono (01/01/2027): quem conversa é o modelo do celular, no app do Companion. FORJA_AI=on religa. O endereço e a
+     * chave continuam guardados, porque o Teacher usa os mesmos.
+     */
+    enabled: env.FORJA_AI === 'on' && !!(env.FORJA_LLM_KEY || env.FORJA_LLM_URL),
     url: llmUrl,
     key: env.FORJA_LLM_KEY || '',
     model: env.FORJA_LLM_MODEL || 'meta/muse-glimmer-1.5',

@@ -66,7 +66,7 @@ node backend/test/smoke.ts http://127.0.0.1:3077                               #
 python3 frontend/test/ui.py http://localhost:3077 <pasta-de-prints> [chrome]   # telas (Playwright); em 127.0.0.1 não há biometria
 
 # testar com o modelo local, na mesma rede do PC (sempre com FORJA_LLM_KEY, senão vai a chave do .env)
-cd backend && PORT=3077 FORJA_DB=/tmp/teste.db FORJA_LLM_URL=http://<ip-do-pc>:18080/v1 FORJA_LLM_KEY=local FORJA_LLM_MODEL=Qwen4-35B-A3B node src/server.ts
+cd backend && PORT=3077 FORJA_DB=/tmp/teste.db FORJA_AI=on FORJA_LLM_URL=http://<ip-do-pc>:18080/v1 FORJA_LLM_KEY=local FORJA_LLM_MODEL=Qwen4-35B-A3B node src/server.ts
 ```
 
 O Node roda os `.ts` direto, sem compilar: importe com a extensão (`./x.ts`), use `import type` para tipos e nada de `enum` ou `private x` no construtor.
@@ -160,6 +160,8 @@ route('POST', '/api/vices', { status: 201, tag: 'Vices', summary: 'O que faz…'
 | mudar o que a pessoa vê | atualize também `docs/GUIA.md` (voz: `docs/VOZ.md`) |
 
 ## Assistente (`backend/src/ai/`)
+
+**A IA está desligada desde 01/01/2027, por decisão do dono** (`FORJA_AI`, em `config.ts`): no Sigo responde o cérebro local, e quem conversa é o modelo do celular, no app do Companion. As personas e os botões de ler foto saíram da tela, mas o código fica: procure por `PERSONAS DESLIGADAS` e `IA DESLIGADA`. O Teacher usa os mesmos parâmetros `/forja/env/FORJA_LLM_*`: não apague. O que segue vale com ela ligada.
 
 `brain.ts` responde: monta o papel (`roles/sigo-role.ts` ou `persona-role.ts`), chama o modelo (`llm.ts`, API no formato OpenAI; em produção, o Qwen4 do PC do dono) e roda as ferramentas, até 6 rodadas por mensagem. Sem chave, ou se a IA falhar, responde o cérebro local (`local/`, só regras); se ela falhou e ele não entendeu, avisa que está sem a IA (`outage`).
 
