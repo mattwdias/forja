@@ -291,6 +291,17 @@ CREATE TABLE IF NOT EXISTS videos (
   PRIMARY KEY (user_id, youtube_id)
 );
 CREATE INDEX IF NOT EXISTS videos_user_pub ON videos(user_id, published_at);
+-- Vídeos que a pessoa guardou pelo link, sem canal na curadoria. Sem favorite_at, só espera ela mudar de ideia
+CREATE TABLE IF NOT EXISTS saved_videos (
+  user_id      TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  youtube_id   TEXT NOT NULL,
+  title        TEXT NOT NULL,
+  channel_name TEXT NOT NULL DEFAULT '',
+  added_at     INTEGER NOT NULL,
+  watched_at   INTEGER,
+  favorite_at  INTEGER,
+  PRIMARY KEY (user_id, youtube_id)
+);
 -- Cursos: links para plataformas externas (Alura, Udemy…), não são vídeos do YouTube
 CREATE TABLE IF NOT EXISTS course_links (
   id         TEXT PRIMARY KEY,

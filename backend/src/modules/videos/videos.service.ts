@@ -1,12 +1,12 @@
 // Curadoria: só os vídeos mais recentes de canais escolhidos, sem recomendação e sem rolagem infinita.
 import type { CourseLinkDto, VideoCategoryDto, VideoDto } from '../../../../shared/api.types.ts';
 import { all, countOf, exists, insert, one, owned, remove, rowsOf, run, transaction, update, value } from '../../db/db.ts';
-import type { CourseLinkRow, VideoChannelRow, VideoRow } from '../../db/tables.ts';
+import type { CourseLinkRow, SavedVideoRow, VideoChannelRow, VideoRow } from '../../db/tables.ts';
 import type { User } from '../../game/user.ts';
 import { HOUR, iso } from '../../lib/dates.ts';
 import { badRequest, conflict, HttpError, notFound } from '../../lib/errors.ts';
 import { messageOf, plain, randomHex, uid } from '../../lib/util.ts';
-import { channelIdIn, latestShorts, latestVideos } from './youtube.ts';
+import { channelIdIn, latestShorts, latestVideos, videoIdIn, videoInfo } from './youtube.ts';
 
 export type FullVideo = VideoRow & { category_name?: string };
 export const videoDto = (row: FullVideo): VideoDto => ({
@@ -14,6 +14,10 @@ export const videoDto = (row: FullVideo): VideoDto => ({
   url: `https://www.youtube.com/watch?v=${row.youtube_id}`, thumbnail: `https://i.ytimg.com/vi/${row.youtube_id}/mqdefault.jpg`,
   is_short: !!row.is_short, watched: !!row.watched_at, watched_at: iso(row.watched_at), favorite: !!row.favorite_at, category: row.category_name,
 });
+
+/** Os guardados pelo link não têm canal, e o YouTube não diz quando saíram: vale o dia em que entraram. */
+const savedAsVideo = ({ added_at, ...row }: SavedVideoRow): FullVideo => ({ ...row, channel_id: '', published_at: iso(added_at)!, is_short: 0 });
+const savedVideos = (user: User): FullVideo[] => all<SavedVideoRow>('SELECT * FROM saved_videos WHERE user_id=? AND favorite_at IS NOT NULL', user.id).map(savedAsVideo);
 
 const select = (user: User, isShort: 0 | 1, rest: string, ...args: (string | number)[]) => all<FullVideo>(
   `SELECT v.*, c.name AS category_name FROM videos v JOIN video_channels ch ON ch.id=v.channel_id JOIN video_categories c ON c.id=ch.category_id
@@ -137,6 +141,10 @@ async function refreshChannel(user: User, channel: VideoChannelRow) {
     transaction(() => {
       for (const video of shortVideos) run(`${save} DO NOTHING`, user.id, video.id, channel.id, video.title, video.channel || channel.name, video.published, 1);
       for (const video of videos) run(`${save} DO UPDATE SET title=excluded.title WHERE title<>excluded.title`, user.id, video.id, channel.id, video.title, video.channel || channel.name, video.published, 0);
+      // o vídeo guardado pelo link chegou pelo canal: fica um só, com a estrela
+      run(`UPDATE videos SET favorite_at=COALESCE(videos.favorite_at, s.favorite_at), watched_at=COALESCE(videos.watched_at, s.watched_at)
+           FROM saved_videos s WHERE s.user_id=videos.user_id AND s.youtube_id=videos.youtube_id AND videos.user_id=? AND videos.is_short=0`, user.id);
+      run('DELETE FROM saved_videos WHERE user_id=? AND youtube_id IN (SELECT youtube_id FROM videos WHERE user_id=? AND is_short=0)', user.id, user.id);
     });
     const isUnnamed = channel.name === channel.youtube_channel_id;
     update('video_channels', channel.id, { last_fetched_at: Date.now(), last_error: null, name: (isUnnamed && videos[0]?.channel) || channel.name });
@@ -169,7 +177,7 @@ export function feed(user: User, { category, perChannel, includeWatched }: { cat
 const stem = (word: string): string => word.replace(/(mente|coes|cao|oes|ar|er|ir|ando|endo|indo|ado|ido|as|es|os|s|a|o|e)$/, '');
 /** Cada palavra precisa aparecer: no título vale mais, no canal ou na categoria vale menos, e só a raiz vale o mínimo. */
 function score(row: FullVideo, words: string[]): number {
-  const title = plain(row.title), about = plain(`${row.channel_name} ${row.category_name}`), stems = new Set(title.split(/\W+/).map(stem).filter(Boolean));
+  const title = plain(row.title), about = plain(`${row.channel_name} ${row.category_name ?? ''}`), stems = new Set(title.split(/\W+/).map(stem).filter(Boolean));
   let total = 0;
   for (const word of words) {
     const points = title.includes(word) ? 3 : about.includes(word) ? 2 : stems.has(stem(word)) ? 1 : 0;
@@ -181,14 +189,30 @@ function score(row: FullVideo, words: string[]): number {
 export function search(user: User, text: string, limit: number): VideoDto[] {
   const words = plain(text).split(/\s+/).filter(Boolean);
   if (!words.length) throw badRequest('q is required');
-  return select(user, 0, NEWEST).map(row => ({ row, points: score(row, words) })).filter(({ points }) => points > 0)
+  return [...select(user, 0, NEWEST), ...savedVideos(user)].map(row => ({ row, points: score(row, words) })).filter(({ points }) => points > 0)
     .sort((a, b) => b.points - a.points || b.row.published_at.localeCompare(a.row.published_at)).slice(0, limit).map(({ row }) => videoDto(row));
 }
-export const favorites = (user: User): VideoDto[] => select(user, 0, 'AND v.favorite_at IS NOT NULL ORDER BY v.favorite_at DESC').map(videoDto);
+export const favorites = (user: User): VideoDto[] =>
+  [...select(user, 0, 'AND v.favorite_at IS NOT NULL'), ...savedVideos(user)].sort((a, b) => b.favorite_at! - a.favorite_at!).map(videoDto);
+
+/** Favorita um vídeo pelo link. O canal não precisa estar na curadoria; se o vídeo já veio de um, só ganha a estrela. */
+export async function addFavorite(user: User, url: string): Promise<VideoDto> {
+  const id = videoIdIn(url.trim());
+  if (!id) throw badRequest('Cole o link de um vídeo do YouTube.');
+  const isKnown = () => exists('SELECT 1 FROM videos WHERE user_id=? AND youtube_id=? AND is_short=0', user.id, id) || exists('SELECT 1 FROM saved_videos WHERE user_id=? AND youtube_id=?', user.id, id);
+  const info = isKnown() ? {} : await videoInfo(id);
+  if (!info) throw new HttpError(404, 'not_found', 'O YouTube não achou esse vídeo. Confira o link.');
+  return transaction(() => {
+    if (!isKnown()) insert('saved_videos', { user_id: user.id, youtube_id: id, title: info.title || 'Vídeo do YouTube', channel_name: info.channel || '', added_at: Date.now() });
+    return mark(user, id, 'favorite_at', true);
+  });
+}
 
 export function mark(user: User, youtubeId: string, what: 'watched_at' | 'favorite_at', on: boolean): VideoDto {
+  const saved = () => one<SavedVideoRow>('SELECT * FROM saved_videos WHERE user_id=? AND youtube_id=?', user.id, youtubeId);
+  const table = saved() ? 'saved_videos' : 'videos';
   const video = () => one<VideoRow>('SELECT * FROM videos WHERE user_id=? AND youtube_id=?', user.id, youtubeId);
-  if (!video()) throw notFound('Video');
-  run(`UPDATE videos SET ${what}=? WHERE user_id=? AND youtube_id=?`, on ? Date.now() : null, user.id, youtubeId);
-  return videoDto(video()!);
+  if (table === 'videos' && !video()) throw notFound('Video');
+  run(`UPDATE ${table} SET ${what}=? WHERE user_id=? AND youtube_id=?`, on ? Date.now() : null, user.id, youtubeId);
+  return videoDto(table === 'videos' ? video()! : savedAsVideo(saved()!));
 }

@@ -21,7 +21,7 @@ export class VideoCard {
   readonly opened = output<void>();
   readonly starred = output<void>();
   protected readonly detail = computed(() => {
-    const { channel, published_at, watched } = this.video();
-    return `${this.shelf() ? '' : channel + ' · '}${timeAgo(published_at)}${watched ? ' · visto' : ''}`;
+    const { channel, channel_id, published_at, watched } = this.video();
+    return [this.shelf() ? '' : channel, channel_id ? timeAgo(published_at) : '', watched ? 'visto' : ''].filter(Boolean).join(' · '); // guardado pelo link: não se sabe quando saiu
   });
 }

@@ -117,7 +117,7 @@ infra/                  forja.yml (pilha), bootstrap.sh (cria/atualiza), deploy.
 | Desafios | `challenges` (`quests`) | challenges, quests | challenges, quests |
 | Treinos | `workouts` | workouts | workout_plans, workout_sessions |
 | Finanças | `finance` | finance | finance_entries, finance_recurring, savings_goals |
-| Vídeos | `videos` | videos, shorts, music | video_categories, video_channels, videos |
+| Vídeos | `videos` | videos, shorts, music | video_categories, video_channels, videos, saved_videos |
 | Perfil | `profile` | profile, modules, extensions, progress, xp, badges, stats, rules, catalog, onboarding | users.settings (JSON), xp_events, badges |
 | sem tela | `auth`, `core`, `voice` | auth · state, export, import, demo, data · voice | users, api_tokens, auth_tokens, passkeys |
 

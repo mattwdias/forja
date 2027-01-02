@@ -47,7 +47,18 @@ export async function latestShorts(channelId: string): Promise<FeedVideo[]> {
 /** O id do canal (UC…) num link ou sozinho. */
 export const channelIdIn = (text: string): string | null => /(UC[0-9A-Za-z_-]{22})/.exec(text)?.[1] ?? null;
 /** O id de um vídeo num link ou sozinho. */
-export const videoIdIn = (text: string): string | null => /(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/.exec(text)?.[1] ?? (/^[\w-]{11}$/.test(text) ? text : null);
+export const videoIdIn = (text: string): string | null => /(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/.exec(text)?.[1] ?? (/^[\w-]{11}$/.test(text) ? text : null);
+
+/** Título e canal de um vídeo. null: não existe. Se o YouTube não responde ou não diz (privado, bloqueio): {}. */
+export async function videoInfo(videoId: string): Promise<{ title?: string; channel?: string } | null> {
+  try {
+    const response = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent('https://www.youtube.com/watch?v=' + videoId)}`, { signal: AbortSignal.timeout(5000) });
+    if ([400, 404].includes(response.status)) return null;
+    if (!response.ok) return {};
+    const { title, author_name } = await response.json() as { title?: string; author_name?: string };
+    return { title, channel: author_name };
+  } catch { return {}; }
+}
 
 /** Título e artista de uma música. "Artista - Música" vira os dois campos. */
 export async function trackInfo(videoId: string): Promise<{ title?: string; artist?: string }> {

@@ -27,6 +27,13 @@
   </div>
 }
 
+@if (!videos.query() && videos.tab() === favorites) {
+  <form class="row mb12 gap8" (submit)="$event.preventDefault(); addFavorite()">
+    <input class="input fill" type="text" inputmode="url" name="link" autocomplete="off" placeholder="Cole o link de um vídeo do YouTube" aria-label="Link do vídeo" [(ngModel)]="link">
+    <button class="btn pri" type="submit" [disabled]="adding() || !link().trim()">Adicionar</button>
+  </form>
+}
+
 @if (videos.list(); as list) {
   @if (!list.length) { <div class="card"><sigo-empty icon="film" [heading]="empty().heading" [text]="empty().text" /></div> }
   @else if (videos.query() || videos.tab() === favorites) {

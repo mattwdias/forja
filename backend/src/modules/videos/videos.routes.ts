@@ -44,7 +44,11 @@ route('GET', '/api/videos/search', {
   tag: 'Videos', summary: 'Busca em todos os vídeos guardados (ignora acento e caixa; "jejum" acha "jejuar").', query: { q: 'texto', limit: 'padrão 30' },
 }, ({ user, query }) => videos.search(user, query.q ?? '', limitOf(query.limit, 30, 200)));
 
-route('GET', '/api/videos/favorites', { tag: 'Videos', summary: 'Vídeos favoritos.' }, ({ user }) => videos.favorites(user));
+route('GET', '/api/videos/favorites', { tag: 'Videos', summary: 'Vídeos favoritos: os dos canais e os guardados pelo link (channel_id vazio).' }, ({ user }) => videos.favorites(user));
+
+route('POST', '/api/videos/favorites', {
+  status: 201, async: true, tag: 'Videos', summary: 'Favorita um vídeo pelo link do YouTube (ou ID). O canal não precisa estar na curadoria.', body: { url: 'https://www.youtube.com/watch?v=iqr3khMncqM' },
+}, ({ user, body }) => videos.addFavorite(user, read(body, { url: required(text) }).url));
 
 route('PUT', '/api/videos/:youtubeId/watched', { tag: 'Videos', summary: 'Marca como visto (some do feed).' }, ({ user, params }) => videos.mark(user, params.youtubeId, 'watched_at', true));
 route('DELETE', '/api/videos/:youtubeId/watched', { tag: 'Videos', summary: 'Desmarca como visto (volta ao feed).' }, ({ user, params }) => videos.mark(user, params.youtubeId, 'watched_at', false));
