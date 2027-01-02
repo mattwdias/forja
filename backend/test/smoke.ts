@@ -235,6 +235,14 @@ await refuses(409, 'POST', '/api/progress/prestige');
   await refuses(404, 'PUT', `/api/videos/${loose}/favorite`);
   const { id } = await post<VideoCategoryDto>('/api/videos/categories', { name: 'Nova' }, 201);
   await refuses(400, 'POST', '/api/videos/channels', { category_id: id, youtube_channel: '@handle' });
+  const moved = category!.channels[0]!, where = async () => (await get<VideoCategoryDto[]>('/api/videos/categories')).find(({ channels }) => channels.some(channel => channel.id === moved.id));
+  await call('PATCH', `/api/videos/channels/${moved.id}`, { category_id: id });
+  const now = await where();
+  check('o canal muda de categoria com os vídeos dele', now?.id === id && now.channels[0]!.videos === moved.videos && (await get<VideoDto[]>(`/api/videos/feed?category_id=${id}`)).every(video => video.channel_id === moved.id), now);
+  await refuses(404, 'PATCH', `/api/videos/channels/${moved.id}`, { category_id: 'categoria-que-nao-existe' });
+  await refuses(400, 'PATCH', `/api/videos/channels/${moved.id}`, {});
+  await call('PATCH', `/api/videos/channels/${moved.id}`, { category_id: category!.id });
+  check('e volta', (await where())?.id === category!.id);
   await call('DELETE', `/api/videos/categories/${id}`);
 }
 

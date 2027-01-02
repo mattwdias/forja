@@ -1,10 +1,12 @@
 <sigo-modal-head heading="Canais da curadoria" sub="Só o que você escolher aparece. Nada de recomendação." />
 @for (category of videos.categories(); track category.id) {
-  <div class="card mb12 vch">
+  <div class="card mb12 vch" [attr.data-category]="category.id" [class.vch-over]="dragged() && target() === category.id">
     <div class="row between"><b>{{ category.name }}</b><button class="iconbtn" (click)="removeCategory(category)" title="Apagar categoria"><sigo-icon name="trash" [size]="14" /></button></div>
     @for (item of category.channels; track item.id) {
-      <div class="row between small vch-row">
-        <span><span translate="no">{{ item.name }}</span>&ngsp;<span class="dim">· {{ item.videos }} vídeos@if (item.last_error) {&ngsp;· <span class="bad">falhou ao atualizar</span>}</span></span>
+      <div class="row between small vch-row" [class.vch-held]="dragged()?.id === item.id" [style.transform]="dragged()?.id === item.id ? 'translateY(' + shift() + 'px)' : null"
+        (pointerdown)="press($event, item, category)" (pointermove)="drag($event)" (pointerup)="drop()" (pointercancel)="cancel()">
+        <button class="iconbtn vch-grip" (keydown.arrowup)="step($event, item, category, -1)" (keydown.arrowdown)="step($event, item, category, 1)" title="Arraste para outra categoria" aria-label="Mudar de categoria: arraste, ou use as setas para cima e para baixo"><sigo-icon name="grip" [size]="14" /></button>
+        <span class="fill"><span translate="no">{{ item.name }}</span>&ngsp;<span class="dim">· {{ item.videos }} vídeos@if (item.last_error) {&ngsp;· <span class="bad">falhou ao atualizar</span>}</span></span>
         <button class="iconbtn" (click)="videos.removeChannel(item)" title="Remover canal"><sigo-icon name="x" [size]="14" /></button>
       </div>
     } @empty { <div class="small dim">Sem canais.</div> }

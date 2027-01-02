@@ -107,6 +107,19 @@ export class VideosStore {
     });
     return added;
   }
+  /** Muda na hora na tela; se o servidor recusar, volta. Os vídeos vão junto. */
+  async moveChannel(channel: VideoChannelDto, target: VideoCategoryDto): Promise<void> {
+    const before = this.categories();
+    this.categories.update(categories => categories?.map(category => {
+      const others = category.channels.filter(({ id }) => id !== channel.id);
+      return { ...category, channels: category.id === target.id ? [...others, channel].sort((a, b) => a.name.localeCompare(b.name)) : others };
+    }) ?? null);
+    await this.attempt(async () => {
+      try { await this.api.moveChannel(channel.id, target.id); } catch (error) { this.categories.set(before); throw error; }
+      this.toast.show({ text: 'Canal agora em', name: target.name });
+      await this.refresh();
+    });
+  }
   async removeChannel(channel: VideoChannelDto): Promise<void> { await this.attempt(async () => { await this.api.removeChannel(channel.id); await this.refresh(); }); }
   async removeCategory(category: VideoCategoryDto): Promise<void> { await this.attempt(async () => { await this.api.removeCategory(category.id); await this.refresh(); }); }
 }

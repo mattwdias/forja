@@ -27,6 +27,7 @@ export class VideoService {
     const body = { category_id: categoryId, youtube_channel: channel, name: name || undefined };
     return (await this.api.request<{ data: { ok: boolean; name: string; fetched: number } }>('POST', '/api/videos/channels', body)).data;
   }
+  moveChannel(id: string, categoryId: string) { return this.api.request('PATCH', `/api/videos/channels/${id}`, { category_id: categoryId }); }
   removeChannel(id: string) { return this.api.request('DELETE', `/api/videos/channels/${id}`); }
 
   courses() { return this.api.get<CourseLinkDto[]>('/api/videos/courses'); }

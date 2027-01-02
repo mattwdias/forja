@@ -202,6 +202,39 @@
 
 .vch-row {
   padding: 5px 0;
+  gap: 4px;
+  cursor: grab;
+}
+
+/* só a alça segura o dedo: no resto da linha ele rola a janela */
+.vch-grip {
+  cursor: grab;
+  touch-action: none;
+  margin-left: -8px;
+}
+
+/* o canal na mão: não recebe o ponteiro, para a categoria embaixo dele aparecer */
+.vch-held {
+  position: relative;
+  z-index: 2;
+  padding-inline: 8px;
+  border-radius: 10px;
+  background: #26262c;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .5);
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* a categoria de onde ele saiu fica por cima das outras, senão o canal passa por trás delas */
+.vch:has(.vch-held) {
+  position: relative;
+  z-index: 3;
+}
+
+.vch-over {
+  outline: 2px solid var(--txt);
+  outline-offset: -2px;
 }
 
 /* cursos */
