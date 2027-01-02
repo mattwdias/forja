@@ -51,7 +51,6 @@ export const ICONS = {
   pin: 'M12 17v5M9 10.76V6h6v4.76l2 3.24H7z M8 2h8',
   play: 'M6 4l14 8-14 8z',
   plus: 'M12 5v14M5 12h14',
-  prev: 'M18 5l-9 7 9 7V5zM6 5v14',
   refresh: 'M23 4v6h-6M1 20v-6h6M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15',
   search: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35',
   send: 'M22 2L11 13M22 2l-7 20-4-9-9-4z',
