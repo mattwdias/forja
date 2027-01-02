@@ -14,7 +14,7 @@ from playwright.sync_api import sync_playwright
 URL, OUT = sys.argv[1].rstrip('/'), sys.argv[2]
 BROWSER = sys.argv[3] if len(sys.argv) > 3 else None
 ROUTES = ['dashboard', 'calendar', 'identity', 'vision-board', 'goals', 'routine', 'checklist', 'diary', 'notes', 'vices', 'channelings', 'egos',
-          'challenges', 'quests', 'workouts', 'finance', 'videos', 'profile', 'personas']
+          'challenges', 'quests', 'workouts', 'finance', 'videos', 'profile']  # PERSONAS DESLIGADAS: 'personas'
 IMAGE = os.path.join(os.path.dirname(__file__), '..', 'public', 'icon-192.png')
 IGNORED = ('ytimg', 'youtube', 'ERR_')
 os.makedirs(OUT, exist_ok=True)
@@ -223,17 +223,18 @@ def main(p):
         chooser.value.set_files(f'{OUT}/backup.zip'); page.wait_for_timeout(500); shot('janela-backup'); save_danger(); page.wait_for_timeout(1500)
     step('restaurar o backup', 'profile', restore, lambda: note() and goal() is None and state()['user']['name'])
 
-    def new_persona(): button('Usar modelo').first.click(); page.wait_for_timeout(500); dialog().locator('.ps-hit:enabled').first.click(); button('Criar persona').click()
-    step('persona de um modelo', 'personas', new_persona, lambda: len(api('personas')) == 1 and api('personas')[0]['sources'])
-    def talk():
-        page.locator('.ps-card').filter(has=page.get_by_role('button', name='Editar')).get_by_role('button', name='Conversar').first.click()
-        page.locator('.askbar-in').wait_for(); page.wait_for_timeout(400); shot('conversa-persona')
-    step('conversar com a persona', 'personas', talk)
-    def pick_persona():
-        page.locator('.askbar-who').click(); page.locator('.pm').wait_for(); shot('menu-personas'); page.locator('.pm button').nth(1).click(); page.wait_for_timeout(500)
-        page.locator('.askbar-in').fill('oi, persona'); page.keyboard.press('Enter')
-    step('escolher a persona na barra', 'dashboard', pick_persona, lambda: any((item['persona'] or {}).get('id') == api('personas')[0]['id'] for item in api('assistant/conversations')))
-    step('voltar ao Sigo pela barra', 'dashboard', lambda: (page.locator('.askbar-who').click(), page.locator('.pm button').first.click(), page.locator('.askbar-who').filter(has_text='Sigo').wait_for()))
+    # PERSONAS DESLIGADAS (veja frontend/src/app/app.routes.ts)
+    # def new_persona(): button('Usar modelo').first.click(); page.wait_for_timeout(500); dialog().locator('.ps-hit:enabled').first.click(); button('Criar persona').click()
+    # step('persona de um modelo', 'personas', new_persona, lambda: len(api('personas')) == 1 and api('personas')[0]['sources'])
+    # def talk():
+    #     page.locator('.ps-card').filter(has=page.get_by_role('button', name='Editar')).get_by_role('button', name='Conversar').first.click()
+    #     page.locator('.askbar-in').wait_for(); page.wait_for_timeout(400); shot('conversa-persona')
+    # step('conversar com a persona', 'personas', talk)
+    # def pick_persona():
+    #     page.locator('.askbar-who').click(); page.locator('.pm').wait_for(); shot('menu-personas'); page.locator('.pm button').nth(1).click(); page.wait_for_timeout(500)
+    #     page.locator('.askbar-in').fill('oi, persona'); page.keyboard.press('Enter')
+    # step('escolher a persona na barra', 'dashboard', pick_persona, lambda: any((item['persona'] or {}).get('id') == api('personas')[0]['id'] for item in api('assistant/conversations')))
+    # step('voltar ao Sigo pela barra', 'dashboard', lambda: (page.locator('.askbar-who').click(), page.locator('.pm button').first.click(), page.locator('.askbar-who').filter(has_text='Sigo').wait_for()))
     def ask():
         field = page.locator('.askbar-in'); field.fill('oi'); page.keyboard.press('Enter'); page.locator('sigo-chat-message').first.wait_for()
         button('Nova conversa').click(); button('Nova conversa').wait_for(state='detached') # sem esperar a resposta: conversa vazia, sem o botão

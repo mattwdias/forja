@@ -30,6 +30,8 @@ Endereços e ids antigos em português (`#/financas`, módulo `financas`) contin
 
 ## Personas
 
+> **Desligado desde 01/01/2027**, por decisão do dono: fora da tela, com o código no lugar. Procure por `PERSONAS DESLIGADAS`.
+
 Prompt próprio e notas ligadas (nota, pasta ou tag) como base de conhecimento, sem as ferramentas do app e sem o cérebro local. As notas vão inteiras até 40% do limite de contexto; passando disso, por `consultar_notas`, e a resposta dada sem leitura é conferida, porque o modelo inventa o conteúdo pelo título. A persona fica presa à conversa (`chat_conversations.persona_id`): apagada, a conversa vira só leitura. Os modelos prontos ficam em `modules/personas/persona-templates.ts`.
 
 ## Entrar com biometria (passkey)

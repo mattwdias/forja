@@ -16,6 +16,6 @@ app.listen(port, host, () => {
     ...addresses.map(network => `Celular (mesmo Wi-Fi): http://${network!.address}:${port}`),
     `API:  http://localhost:${port}/api  (${CATALOG.length} rotas)`,
     `Banco: ${config.store === 'dynamo' ? `DynamoDB ${config.table}` : databaseFile}`,
-    `IA:   ${connected ? `${model} (${provider})` : 'desligada (cérebro local). Veja FORJA_LLM_KEY no README'}`, '',
+    `IA:   ${connected ? `${model} (${provider})` : 'desligada (cérebro local). Para ligar: FORJA_AI=on e FORJA_LLM_KEY (README)'}`, '',
   ].map(line => line && `  ${line}`).join('\n'));
 });

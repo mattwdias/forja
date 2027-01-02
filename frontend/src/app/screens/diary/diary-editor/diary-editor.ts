@@ -10,12 +10,12 @@ import { ToastService } from '../../../service/toast.service';
 import { EmotionPicker } from '../../../ui/emotion-picker/emotion-picker';
 import { Field } from '../../../ui/field/field';
 import { FilePick } from '../../../ui/file-pick/file-pick';
-import { Icon } from '../../../ui/icon/icon';
+// import { Icon } from '../../../ui/icon/icon';
 import { ModalHead } from '../../../ui/modal/modal-parts';
 import { ModalService } from '../../../ui/modal/modal.service';
 
 /** Escrever um dia do diário. A foto de uma página de papel vira texto no fim do que já está escrito, e só é gravada ao salvar. */
-@Component({ selector: 'sigo-diary-editor', imports: [EmotionPicker, Field, FilePick, FormsModule, Icon, ModalHead], templateUrl: './diary-editor.html' })
+@Component({ selector: 'sigo-diary-editor', imports: [EmotionPicker, Field, /* FilePick, */ FormsModule, /* Icon, */ ModalHead], templateUrl: './diary-editor.html' })
 export class DiaryEditor implements OnInit {
   readonly day = input.required<Day>();
   /** já abre escolhendo a foto da página */

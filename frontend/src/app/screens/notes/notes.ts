@@ -5,7 +5,7 @@ import { ScanService } from '../../service/scan.service';
 import { StateService } from '../../service/state.service';
 import { ToastService } from '../../service/toast.service';
 import { Empty } from '../../ui/empty/empty';
-import { FilePick } from '../../ui/file-pick/file-pick';
+// import { FilePick } from '../../ui/file-pick/file-pick';
 import { Icon } from '../../ui/icon/icon';
 import { LoadError } from '../../ui/load-error/load-error';
 import { Loading } from '../../ui/loading/loading';
@@ -21,7 +21,7 @@ import { NotesStore } from './notes-store.service';
 /** Anotações em Markdown, ligadas entre si e ao resto do sistema, com lista, editor e mapa. */
 @Component({
   selector: 'sigo-notes',
-  imports: [LoadError, Empty, FilePick, Icon, Loading, NoteEditor, NotesMap, NotesSide, PageHead, Tabs],
+  imports: [LoadError, Empty, /* FilePick, */ Icon, Loading, NoteEditor, NotesMap, NotesSide, PageHead, Tabs],
   templateUrl: './notes.html',
   styleUrl: './notes.scss',
   encapsulation: ViewEncapsulation.None,

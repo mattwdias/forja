@@ -106,6 +106,7 @@ Se o `npm install` reclamar ao compilar o `better-sqlite3` (acontece com versõe
 | `HOST` | `127.0.0.1` | Use `0.0.0.0` para abrir na rede local (celular na mesma Wi-Fi) |
 | `FORJA_DB` | `backend/data/forja.db` | Caminho do arquivo SQLite |
 | `FORJA_AI_DIR` | `backend/data/ai` | Onde o servidor guarda os modelos de voz que baixa (uns 200 a 700 MB, conforme os aparelhos) |
+| `FORJA_AI` | (desligada) | `on` liga a IA do assistente, junto com a chave abaixo. Sem isso, responde o cérebro local |
 | `FORJA_LLM_KEY` | (vazia) | Chave do OpenRouter: liga a IA do assistente. Sem ela, responde o cérebro local |
 | `FORJA_LLM_MODEL` | `meta/muse-glimmer-1.5` | Modelo da IA |
 | `FORJA_LLM_REASONING` | `low` | Quanto a IA "pensa" antes de responder. Vai em toda chamada como `reasoning_effort`: `none`, `minimal`, `low`, `medium`, `high` ou `xhigh`, conforme o modelo (o Muse Glimmer não aceita `none`; o Qwen4 local aceita `none`, `low`, `high` e `xhigh`) |

@@ -46,12 +46,12 @@ export const TOUR_STOPS: TourStop[] = [
   },
   {
     screen: 'diary', title: 'Diário',
-    text: 'No fim do dia, escreva o que viveu, a gratidão e as emoções. Escreve no papel? Escanear página transcreve a foto. Dia sem diário tira XP.',
-    plain: 'No fim do dia, escreva o que viveu, a gratidão e as emoções. Escreve no papel? Escanear página transcreve a foto.',
+    text: 'No fim do dia, escreva o que viveu, a gratidão e as emoções. Dia sem diário tira XP.',
+    plain: 'No fim do dia, escreva o que viveu, a gratidão e as emoções.',
   },
   {
     screen: 'notes', title: 'Notas',
-    text: 'Notas livres em Markdown, ligadas a metas e hábitos. [[Título]] conecta uma nota a outra, e o mapa mostra tudo. O botão de tela cheia deixa ler e escrever sem distração, e Escanear transforma a foto de uma página de caderno numa nota.',
+    text: 'Notas livres em Markdown, ligadas a metas e hábitos. [[Título]] conecta uma nota a outra, e o mapa mostra tudo. O botão de tela cheia deixa ler e escrever sem distração.',
   },
   {
     screen: 'challenges', title: 'Desafios',
@@ -64,7 +64,7 @@ export const TOUR_STOPS: TourStop[] = [
   },
   {
     screen: 'finance', title: 'Finanças',
-    text: 'Entradas, saídas, contas recorrentes e caixinhas para juntar dinheiro. Em Lançar extrato, mande o print do app do banco: a IA lança tudo.',
+    text: 'Entradas, saídas, contas recorrentes e caixinhas para juntar dinheiro.',
   },
   {
     screen: 'videos', title: 'Conteúdos',

@@ -7,7 +7,7 @@ import { FinanceService } from '../../service/finance.service';
 import { ScanService } from '../../service/scan.service';
 import { StateService } from '../../service/state.service';
 import { ToastService } from '../../service/toast.service';
-import { FilePick } from '../../ui/file-pick/file-pick';
+// import { FilePick } from '../../ui/file-pick/file-pick';
 import { Icon } from '../../ui/icon/icon';
 import { ModalService } from '../../ui/modal/modal.service';
 import { describeFiles, WaitDialog } from '../../ui/modal/wait-dialog';
@@ -26,7 +26,7 @@ const total = (entries: FinanceEntryDto[]) => sum(entries.map(entry => entry.amo
 /** Receitas e despesas do mês, caixinhas e contas que se repetem. */
 @Component({
   selector: 'sigo-finance',
-  imports: [Donut, FilePick, Icon, MiniRing, MonthNav, PageHead],
+  imports: [Donut, /* FilePick, */ Icon, MiniRing, MonthNav, PageHead],
   templateUrl: './finance.html',
   styleUrl: './finance.scss',
   encapsulation: ViewEncapsulation.None,

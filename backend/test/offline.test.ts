@@ -26,7 +26,7 @@ async function startSigo(env: Record<string, string>): Promise<string> {
   const { port } = probe.address() as AddressInfo, base = `http://127.0.0.1:${port}`, llm = `http://127.0.0.1:${(model.address() as AddressInfo).port}`;
   await new Promise(resolve => probe.close(resolve));
   running.push(spawn(process.execPath, [path.join(import.meta.dirname, '../src/server.ts')], {
-    stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, PORT: String(port), FORJA_DB: ':memory:', FORJA_LLM_URL: llm, FORJA_LLM_KEY: '', FORJA_ORIGIN_SECRET: '', ...env },
+    stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, PORT: String(port), FORJA_DB: ':memory:', FORJA_AI: 'on', FORJA_LLM_URL: llm, FORJA_LLM_KEY: '', FORJA_ORIGIN_SECRET: '', ...env },
   }));
   for (let tries = 0; tries < 100; tries++) {
     if (await fetch(`${base}/api/health`).then(({ ok }) => ok, () => false)) return base;

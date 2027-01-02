@@ -361,6 +361,8 @@ async function testVault(cited: Note): Promise<void> {
 {
   const training = await post<Note>('/api/notes', { title: 'Treino da semana', folder: 'Academia/Fichas', tags: ['treino'], body: 'Supino 4x8' });
   await post('/api/notes', { title: 'Particular', folder: 'Academia', tags: ['privada'], body: 'não vai para a IA' });
+  const byTitle = await post<{ result: { found: boolean } }>('/api/assistant/tools/read_note', { title: 'Particular' });
+  check('a nota privada não abre nem pelo título inteiro', byTitle.result.found === false, byTitle);
   const templates = await get<PersonaTemplate[]>('/api/personas/templates'), sources = [{ kind: 'folder', value: 'Academia' }];
   check('o modelo sugere a nota de treino', templates.length === 3 && templates.find(({ key }) => key === 'personal')!.suggested_sources.some(({ value }) => value === training.id), templates);
   const preview = await post<PersonaPreview>('/api/personas/preview', { sources });
