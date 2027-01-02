@@ -12,6 +12,8 @@ export class VideoService {
   categories() { return this.api.get<VideoCategoryDto[]>('/api/videos/categories'); }
   search(text: string) { return this.api.get<VideoDto[]>('/api/videos/search?limit=60&q=' + encodeURIComponent(text)); }
   favorites() { return this.api.get<VideoDto[]>('/api/videos/favorites'); }
+  /** Pelo link do YouTube; o canal não precisa estar na lista. */
+  addFavorite(url: string) { return this.api.request('POST', '/api/videos/favorites', { url }); }
   feed(categoryId: string) { return this.api.get<VideoDto[]>('/api/videos/feed?category_id=' + categoryId); }
   async refreshFeeds() { return (await this.api.request<{ data: { ok: number; failed: number } }>('POST', '/api/videos/refresh')).data; }
   /** Só nos canais parados há mais de `hours` horas, sem mostrar carregando. */

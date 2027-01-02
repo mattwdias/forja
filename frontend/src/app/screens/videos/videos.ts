@@ -1,4 +1,5 @@
 import { Component, ViewEncapsulation, computed, inject, signal, viewChild } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { plural } from '../../core/format';
 import type { VideoDto } from '../../model/api.types';
 import { ConnectionService } from '../../service/connection.service';
@@ -20,7 +21,7 @@ import { FAVORITES, VideosStore } from './videos-store.service';
 /** Vídeos só dos canais que a pessoa escolheu, uma linha por canal, sem rolagem infinita. */
 @Component({
   selector: 'sigo-videos',
-  imports: [Courses, Empty, Icon, LoadError, Loading, PageHead, SearchField, Shorts, VideoCard],
+  imports: [Courses, Empty, FormsModule, Icon, LoadError, Loading, PageHead, SearchField, Shorts, VideoCard],
   templateUrl: './videos.html',
   styleUrl: './videos.scss',
   encapsulation: ViewEncapsulation.None,
@@ -38,6 +39,9 @@ export class Videos {
   protected readonly plural = plural;
   protected readonly shorts = computed(() => this.life().settings.shorts);
   protected readonly watchingShorts = signal(false);
+  /** o link colado em Favoritos */
+  protected readonly link = signal('');
+  protected readonly adding = signal(false);
   /** a aba de cima: cursos de outras plataformas (abre nela), ou vídeos dos canais */
   protected readonly section = signal<'videos' | 'courses'>('courses');
 
@@ -48,7 +52,7 @@ export class Videos {
     return [...channels].map(([channel, videos]) => ({ channel, videos }));
   });
   protected readonly empty = computed(() => this.videos.query() ? { heading: 'Nada encontrado', text: 'Tente outra palavra.' }
-    : this.videos.tab() === FAVORITES ? { heading: 'Nenhum favorito', text: 'Toque na estrela de um vídeo para guardar aqui.' }
+    : this.videos.tab() === FAVORITES ? { heading: 'Nenhum favorito', text: 'Toque na estrela de um vídeo, ou cole um link acima, para guardar aqui.' }
     : { heading: 'Tudo visto por aqui', text: 'Você viu tudo desta categoria. Toque em Atualizar para buscar novos vídeos dos canais.' });
 
   constructor() {
@@ -57,6 +61,13 @@ export class Videos {
   }
 
   protected play(video: VideoDto): void { this.modal.open(VideoDialog, { inputs: { video }, wide: true }); }
+  protected async addFavorite(): Promise<void> {
+    const link = this.link().trim();
+    if (!link || this.adding()) return;
+    this.adding.set(true);
+    if (await this.videos.addFavorite(link)) this.link.set('');
+    this.adding.set(false);
+  }
   protected addCourse(): void { this.coursesView()?.adding.update(open => !open); }
   protected manage(): void { this.modal.open(ChannelsDialog, { wide: true }); }
   /** "/" ou Ctrl/Cmd+K levam à busca. */

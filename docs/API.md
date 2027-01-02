@@ -1209,7 +1209,8 @@ curl -s -X DELETE "$BASE/api/vision-board/ID" \
 | `POST` | `/api/videos/refresh` | Busca os vídeos novos e os Shorts dos canais (RSS do YouTube, até 15 por canal por vez; o arquivo vai acumulando). Sem corpo, busca em todos; com older_than_hours, só nos que estão há mais que isso sem busca. |
 | `GET` | `/api/videos/feed` | Os vídeos mais recentes de cada canal (padrão 15 por canal), sem os já vistos. Filtre por categoria. |
 | `GET` | `/api/videos/search` | Busca em todos os vídeos guardados (ignora acento e caixa; "jejum" acha "jejuar"). |
-| `GET` | `/api/videos/favorites` | Vídeos favoritos. |
+| `GET` | `/api/videos/favorites` | Vídeos favoritos: os dos canais e os guardados pelo link (channel_id vazio). |
+| `POST` | `/api/videos/favorites` | Favorita um vídeo pelo link do YouTube (ou ID). O canal não precisa estar na curadoria. |
 | `PUT` | `/api/videos/:youtubeId/watched` | Marca como visto (some do feed). |
 | `DELETE` | `/api/videos/:youtubeId/watched` | Desmarca como visto (volta ao feed). |
 | `PUT` | `/api/videos/:youtubeId/favorite` | Favorita. |
@@ -1301,11 +1302,20 @@ curl -s "$BASE/api/videos/search" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
-**GET /api/videos/favorites** — Vídeos favoritos.
+**GET /api/videos/favorites** — Vídeos favoritos: os dos canais e os guardados pelo link (channel_id vazio).
 
 ```bash
 curl -s "$BASE/api/videos/favorites" \
   -H "Authorization: Bearer $TOKEN"
+```
+
+**POST /api/videos/favorites** — Favorita um vídeo pelo link do YouTube (ou ID). O canal não precisa estar na curadoria.
+
+```bash
+curl -s -X POST "$BASE/api/videos/favorites" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"url":"https://www.youtube.com/watch?v=iqr3khMncqM"}'
 ```
 
 **PUT /api/videos/:youtubeId/watched** — Marca como visto (some do feed).

@@ -81,6 +81,18 @@ export class VideosStore {
     });
   }
 
+  /** Guarda nos favoritos um vídeo de qualquer canal, pelo link. */
+  async addFavorite(url: string): Promise<boolean> {
+    let added = false;
+    await this.attempt(async () => {
+      await this.api.addFavorite(url);
+      added = true;
+      this.toast.show('Nos favoritos');
+      await this.loadList();
+    });
+    return added;
+  }
+
   /** Numa categoria que já existe, ou numa nova com o nome dado. */
   async addChannel(category: { id: string } | { name: string }, address: string, name: string): Promise<boolean> {
     let added = false;
