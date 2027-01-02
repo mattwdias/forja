@@ -1,6 +1,6 @@
 // Service worker do Sigo: guarda a casca do app para abrir rápido e sem rede.
 // Dados (/api, /media) nunca vão para o cache: sempre vêm do servidor.
-// Modelos de voz (/ai) também não: o Transformers.js já guarda os dele no cache próprio.
+// Modelos de voz (/ai) e a música (/musica) também não: cada um já se guarda num cache próprio.
 // Caminhos relativos: o app pode estar na raiz (computador, CDN) ou em /prod/ (direto no API Gateway).
 const BUILD = { version: 'dev', files: [], screens: [] }; // preenchido pelo build-extras.mjs: cada versão do app tem o seu cache
 const PREFIX = 'forja-shell-', CACHE = PREFIX + BUILD.version;
@@ -22,7 +22,7 @@ self.addEventListener('activate', event => event.waitUntil((async () => {
 
 self.addEventListener('fetch', event => {
   const { request } = event, url = new URL(request.url), path = url.pathname.slice(ROOT.length - 1);
-  if (request.method !== 'GET' || url.origin !== location.origin || /^\/(api|media|ai)(\/|$)/.test(path)) return;
+  if (request.method !== 'GET' || url.origin !== location.origin || /^\/(api|media|ai|musica)(\/|$)/.test(path)) return;
   event.respondWith(respond(request));
 });
 

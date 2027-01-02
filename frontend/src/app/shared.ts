@@ -41,5 +41,6 @@ export * from './ui/rings/multi-ring';
 export * from './ui/search-field/search-field';
 export * from './ui/segment/segment';
 export * from './ui/stat/stat';
+export * from './ui/switch/switch';
 export * from './ui/tabs/tabs';
 export * from './ui/xp-float';

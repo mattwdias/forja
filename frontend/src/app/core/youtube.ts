@@ -1,7 +1,6 @@
 /** O pedaço da YouTube IFrame API que o app usa. */
 export interface YouTubePlayer {
-  playVideo(): void; pauseVideo(): void; setVolume(volume: number): void; destroy(): void;
-  loadVideoById(video: { videoId: string }): void; cueVideoById(video: { videoId: string }): void;
+  playVideo(): void; pauseVideo(): void; destroy(): void;
 }
 interface PlayerOptions {
   width?: number; height?: number; videoId: string; playerVars: Record<string, string | number>;

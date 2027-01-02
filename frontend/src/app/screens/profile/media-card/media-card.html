@@ -8,6 +8,6 @@
   </div>
 }
 <div class="row between mt16">
-  <div class="fill"><div class="lbl">Música de fundo</div><div class="small muted">{{ playlist() }}</div></div>
-  <div class="row"><button class="btn sm" (click)="editMusic()">Músicas</button><sigo-switch [on]="!!music.settings()?.enabled" label="Música de fundo" (toggled)="toggleMusic($event)" /></div>
+  <div class="fill"><div class="lbl">Música de fundo</div><div class="small muted">Um piano calmo, no botão do canto da tela.</div></div>
+  <sigo-switch [on]="!!music.settings()?.enabled" label="Música de fundo" (toggled)="music.setEnabled($event)" />
 </div>

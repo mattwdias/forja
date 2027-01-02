@@ -1846,9 +1846,9 @@ curl -s -X DELETE "$BASE/api/finance/savings-goals/ID" \
 | `PATCH` | `/api/assistant/conversations/:id` | Renomeia a conversa. |
 | `DELETE` | `/api/assistant/conversations/:id` | Apaga a conversa, as mensagens e os anexos dela. |
 | `POST` | `/api/assistant/messages` | Manda uma mensagem e recebe a resposta. Com stream=true a resposta vem em NDJSON, uma linha por evento: start, asked (a pergunta foi guardada; traz o conversation_id), tool (cada ferramenta que a IA usa), ping (a cada 10 s), done (o mesmo { data, effects } do modo normal) ou error. Sem conversation_id, abre uma conversa nova, com o Sigo ou com a persona de persona_id (GET /api/personas). voice=true pede resposta curta, boa para ouvir, e a resposta traz reply.speech (frases com fonemas para a voz do aparelho). attachment_ids anexa arquivos enviados antes em /api/assistant/attachments (content pode ficar vazio); com a IA ligada, ela lê fotos, PDFs e arquivos de texto. interrupt=true, junto com conversation_id, para a resposta que ainda vinha nessa conversa: a pessoa falou por cima, e o modelo atende uma mensagem por vez. A interrompida termina com o erro interrupted e não fica na conversa, a não ser que já tenha criado ou marcado algo. Só fechar a conexão não interrompe: a resposta termina e fica guardada. A resposta diz quem respondeu (brain: ai ou local), quais ferramentas foram usadas e o que foi criado (lembretes, notas). |
-| `GET` | `/api/assistant/offline` | O que o Companion guarda no aparelho para funcionar sem internet: hoje e os próximos 6 dias (hábitos que vencem, os já feitos e a rotina), lembretes pendentes e próximas ações das metas. Cada hábito traz em said os jeitos de dizer que fez, em inglês; untaught diz quantos ainda não têm. |
+| `GET` | `/api/assistant/offline` | O que o Companion guarda no aparelho para funcionar sem internet: hoje e os próximos 6 dias (hábitos que vencem, os já feitos e a rotina), lembretes pendentes e próximas ações das metas. Cada hábito traz em said os jeitos de dizer que fez, em inglês e em português; untaught diz quantos ainda não têm. |
 | `POST` | `/api/assistant/offline` | Recebe o que a pessoa fez sem internet: hábito feito num dia (até 7 dias atrás) ou lembrete novo, com a hora em que ela disse (said_at, em ms), de onde se conta o "tomorrow at 9". O id é de quem manda: mandar a mesma mudança de novo não repete. Cada uma volta como applied, already (já estava feito) ou refused (hábito arquivado, dia antigo demais ou formato errado), junto com a cópia atualizada. Dia que já fechou ganha o hábito no histórico, mas a sequência não é refeita. |
-| `POST` | `/api/assistant/offline/phrases` | Prepara, com a IA, os jeitos de dizer em inglês os hábitos que ainda não têm (untaught). Uma chamada ao modelo para todos; sem nenhum faltando, ou sem IA, não faz nada. |
+| `POST` | `/api/assistant/offline/phrases` | Prepara, com a IA, os jeitos de dizer, em inglês e em português, os hábitos que ainda não têm (untaught). Uma chamada ao modelo para todos; sem nenhum faltando, ou sem IA, não faz nada. |
 | `POST` | `/api/assistant/attachments` | Envia um arquivo (até 4 MB; o app reduz fotos antes de enviar) para anexar numa mensagem: corpo binário, com Content-Type do arquivo e o nome em X-Filename. Devolve o id para usar em attachment_ids. Ex.: curl --data-binary @foto.jpg -H "Content-Type: image/jpeg" -H "X-Filename: foto.jpg". |
 | `POST` | `/api/assistant/transcribe` | Escanear: transcreve fotos ou PDFs de páginas (caderno, papel, print), enviados antes em /api/assistant/attachments, e devolve o texto sem gravar nada. kind: note (Markdown, com título sugerido) ou diary (texto simples, sem título). Precisa da IA ligada. Os anexos são apagados depois da leitura. Para guardar: POST /api/notes ou PUT /api/diary/:day. |
 | `GET` | `/api/assistant/tools` | Ferramentas que o assistente usa, com parâmetros em JSON Schema (formato de "tool use"). Só aparecem as dos módulos ligados. |
@@ -1925,7 +1925,7 @@ curl -s -X POST "$BASE/api/assistant/messages" \
   -d '{"content":"Me lembra de ligar pro dentista amanhã às 10h","conversation_id":null,"persona_id":null,"voice":false,"attachment_ids":[],"interrupt":false}'
 ```
 
-**GET /api/assistant/offline** — O que o Companion guarda no aparelho para funcionar sem internet: hoje e os próximos 6 dias (hábitos que vencem, os já feitos e a rotina), lembretes pendentes e próximas ações das metas. Cada hábito traz em said os jeitos de dizer que fez, em inglês; untaught diz quantos ainda não têm.
+**GET /api/assistant/offline** — O que o Companion guarda no aparelho para funcionar sem internet: hoje e os próximos 6 dias (hábitos que vencem, os já feitos e a rotina), lembretes pendentes e próximas ações das metas. Cada hábito traz em said os jeitos de dizer que fez, em inglês e em português; untaught diz quantos ainda não têm.
 
 ```bash
 curl -s "$BASE/api/assistant/offline" \
@@ -1941,7 +1941,7 @@ curl -s -X POST "$BASE/api/assistant/offline" \
   -d '{"changes":[{"id":"aparelho-0001","type":"habit","habit_id":"ID_DO_HABITO","day":"2026-12-31"},{"id":"aparelho-0002","type":"reminder","text":"Call my mom tomorrow at 9","said_at":1798740000000}]}'
 ```
 
-**POST /api/assistant/offline/phrases** — Prepara, com a IA, os jeitos de dizer em inglês os hábitos que ainda não têm (untaught). Uma chamada ao modelo para todos; sem nenhum faltando, ou sem IA, não faz nada.
+**POST /api/assistant/offline/phrases** — Prepara, com a IA, os jeitos de dizer, em inglês e em português, os hábitos que ainda não têm (untaught). Uma chamada ao modelo para todos; sem nenhum faltando, ou sem IA, não faz nada.
 
 ```bash
 curl -s -X POST "$BASE/api/assistant/offline/phrases" \

@@ -111,7 +111,7 @@ async function streamAnswer(res: Response, work: (send: (event: AnswerEvent) => 
 /* ---------- sem internet ---------- */
 route('GET', '/api/assistant/offline', {
   tag: 'Assistant', apps: ['companion'],
-  summary: 'O que o Companion guarda no aparelho para funcionar sem internet: hoje e os próximos 6 dias (hábitos que vencem, os já feitos e a rotina), lembretes pendentes e próximas ações das metas. Cada hábito traz em said os jeitos de dizer que fez, em inglês; untaught diz quantos ainda não têm.',
+  summary: 'O que o Companion guarda no aparelho para funcionar sem internet: hoje e os próximos 6 dias (hábitos que vencem, os já feitos e a rotina), lembretes pendentes e próximas ações das metas. Cada hábito traz em said os jeitos de dizer que fez, em inglês e em português; untaught diz quantos ainda não têm.',
 }, ({ user, xp }) => {
   assistant.requireAssistant(user);
   return offline.offlineCopy(xp);
@@ -128,7 +128,7 @@ route('POST', '/api/assistant/offline', {
 
 route('POST', '/api/assistant/offline/phrases', {
   async: true, tag: 'Assistant', apps: ['companion'],
-  summary: 'Prepara, com a IA, os jeitos de dizer em inglês os hábitos que ainda não têm (untaught). Uma chamada ao modelo para todos; sem nenhum faltando, ou sem IA, não faz nada.',
+  summary: 'Prepara, com a IA, os jeitos de dizer, em inglês e em português, os hábitos que ainda não têm (untaught). Uma chamada ao modelo para todos; sem nenhum faltando, ou sem IA, não faz nada.',
   body: {},
 }, ({ user }) => {
   assistant.requireAssistant(user);
