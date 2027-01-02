@@ -71,6 +71,14 @@ for (const [where, env] of [['no computador', {}], ['como na AWS', dynamo.env]] 
     assert.equal((await copy()).untaught, 1);
     assert.ok(!JSON.stringify(await call<StateDto>('GET', '/api/state')).includes('take the dog out'), 'isso é só do Companion');
   });
+  await t.test('depois de mudar o nome, a IA prepara o novo, com o português junto', async () => {
+    modelAnswer = '[["read", "li um pouco"]]';
+    assert.deepEqual(await call('POST', '/api/assistant/offline/phrases', {}), { taught: 1 });
+    const { habits, untaught } = await copy();
+    assert.deepEqual([untaught, habits[1]!.said], [0, ['read', 'li um pouco']]);
+    await call('PATCH', `/api/habits/${read.id}`, { label: 'Ler' });
+    assert.equal((await copy()).untaught, 1);
+  });
   await t.test('a fila entra uma vez, mesmo mandada de novo', async () => {
     const saidAt = Date.now() - 2 * HOUR, queue = [
       { id: 'aparelho-1', type: 'habit', habit_id: dog.id, day: today }, { id: 'aparelho-2', type: 'reminder', text: 'call my mom in 5 hours', said_at: saidAt },
